@@ -294,9 +294,17 @@ def boards(ctx) -> list[Item]:
     return out
 
 
+def _step(folder: Path) -> str | None:
+    f = folder / "step"
+    step = f.read_text().strip() if f.exists() else ""
+    return step if step in ("rough", "finished") else None
+
+
 def experiments(ctx) -> list[Item]:
     """Method tests the owner decides on: design-data/review/experiments/<name>/manifest.json
-    {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder."""
+    {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder.
+    An optional `step` file beside it ("rough" or "finished") labels stills so the owner sees which is which
+    (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""
     out = []
     for m in sorted((ctx["design_dir"] / "review" / "experiments").glob("*/manifest.json")):
         d, folder = json.loads(m.read_text()), m.parent
@@ -306,7 +314,8 @@ def experiments(ctx) -> list[Item]:
                    for c in d.get("compare", [])]
         digest = hashlib.sha1(m.read_bytes()).hexdigest()[:10]
         out.append(Item(f"test--{folder.name}--{digest}", "test", "pre-production", folder.name, d["title"], files, compare,
-                        context=d.get("context", "")))
+                        context=d.get("context", ""),
+                        extra={"step": step} if (step := _step(folder)) else {}))
     return out
 
 

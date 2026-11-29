@@ -88,7 +88,7 @@ UNION = "xinsir-union-sdxl-promax.safetensors"
 DEPTH_CN, POSE_CN = (0.55, 0.65), (0.85, 0.75)  # (strength, end): depth keeps who is in front, pose sets the limbs
 
 
-def photo_wf(plate, depth, pose, text, seed, denoise=0.75):
+def photo_wf_sdxl(plate, depth, pose, text, seed, denoise=0.75):  # RealVisXL, the photo step until 2026-11-29
     wf = {
         "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "RealVisXL_V5.0_fp16.safetensors"}},
         "6": {"class_type": "CLIPTextEncode", "inputs": {"text": text, "clip": ["4", 1]}},
@@ -115,10 +115,43 @@ def photo_wf(plate, depth, pose, text, seed, denoise=0.75):
     return wf
 
 
+ZPOSE, ZDEPTH = (0.85, 0.8), (0.5, 0.6)  # (strength, end)
+
+
+# Z-Image-Turbo + Fun ControlNet Union 2.1 lite: the photo step since 2026-11-29 (owner: "switch to z-image" after
+# the v9 test; it keeps props and actions the SDXL step lost: phone in hand, eating a skewer, carrying a bag)
+def photo_wf(plate, depth, pose, text, seed, denoise=0.75):
+    wf = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "z_image_turbo_bf16.safetensors", "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_3_4b_fp8_mixed.safetensors", "type": "lumina2"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},
+        "4": {"class_type": "ModelPatchLoader", "inputs": {"name": "Z-Image-Turbo-Fun-Controlnet-Union-2.1-lite-2602-8steps.safetensors"}},
+        "5": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": text, "clip": ["2", 0]}},
+        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["2", 0]}},
+        "11": {"class_type": "LoadImage", "inputs": {"image": plate}},
+        "12": {"class_type": "ImageScale", "inputs": {"image": ["11", 0], "upscale_method": "lanczos", "width": 1216, "height": 832, "crop": "center"}},
+        "13": {"class_type": "VAEEncode", "inputs": {"pixels": ["12", 0], "vae": ["3", 0]}},
+        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["9", 0], "vae": ["3", 0]}},
+        "10": {"class_type": "SaveImage", "inputs": {"filename_prefix": "nightwire_phototest/v5-photo", "images": ["8", 0]}},
+    }
+    model = ["5", 0]
+    for base, img, (st, end) in ((20, pose, ZPOSE), (30, depth, ZDEPTH)):
+        wf[str(base)] = {"class_type": "LoadImage", "inputs": {"image": img}}
+        wf[str(base + 1)] = {"class_type": "ImageScale", "inputs": {"image": [str(base), 0], "upscale_method": "lanczos",
+                             "width": 1216, "height": 832, "crop": "center"}}
+        wf[str(base + 2)] = {"class_type": "ZImageFunControlnet", "inputs": {"model": model, "model_patch": ["4", 0], "vae": ["3", 0],
+                             "strength": st, "image": [str(base + 1), 0], "start_percent": 0.0, "end_percent": end}}
+        model = [str(base + 2), 0]
+    wf["9"] = {"class_type": "KSampler", "inputs": {"seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
+               "denoise": denoise, "model": model, "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["13", 0]}}
+    return wf
+
+
 async def photos(name, seeds):
     from narrator.comfyui_backend import ComfyUIBackend
     s, d = SHOTS[name], OUT / name
-    be = ComfyUIBackend(base_url=URL, profile="noobai", timeout=900.0)
+    be = ComfyUIBackend(base_url=URL, profile="noobai", timeout=1800.0)
     up = [await be.upload_image(f"v5-{name}-{k}.png", b) for k, b in
           (("plate", s["plate"].read_bytes()), ("depth", (d / "depth-guide.png").read_bytes()), ("pose", (d / "board.pose.png").read_bytes()))]
     for seed in seeds:

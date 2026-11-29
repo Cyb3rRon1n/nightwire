@@ -31,6 +31,8 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .kind{font-size:.7em;color:var(--label);text-transform:uppercase;letter-spacing:.14em}
 .title{margin:0;font-size:1em;font-weight:600}
+.step{display:inline-block;margin-left:.5em;padding:1px 7px;border-radius:4px;font:700 .68rem Inter;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
+.step.rough{background:#ffb02e;color:#1a1100} .step.finished{background:var(--ok);color:#fff}
 .ctx{margin:0;color:var(--dim);font-size:.84em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 button{font:inherit}
@@ -147,12 +149,16 @@ function big(f) {
     : el("img", {src: f.url, alt: f.label, onclick: e => e.target.closest(".stage").classList.toggle("zoom")});
   return el("figure", {}, m, el("figcaption", {textContent: f.label}));
 }
+// Rough = a first pass to judge pose, story and staging; Finished = fixed, detailed and upscaled (owner 2026-11-29)
+const STEP = {rough: "Rough: judge pose, story and staging", finished: "Finished: fixed, detailed and upscaled"};
+const stepTag = it => STEP[it.extra?.step] ? el("span", {className: `step ${it.extra.step}`, textContent: it.extra.step, title: STEP[it.extra.step]}) : "";
+
 function drawView() {
   const it = V.it, fs = frames(it), f = fs[V.i];
   view.textContent = "";
   const btn = (txt, fn, title) => el("button", {className: "plain", textContent: txt, title: title || txt, onclick: fn});
   const bar = el("div", {className: "vbar"},
-    el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : `${V.i + 1} of ${fs.length}`}`}), el("b", {textContent: it.title})),
+    el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : `${V.i + 1} of ${fs.length}`}`}, stepTag(it)), el("b", {textContent: it.title})),
     btn("‹ Card", () => nextCard(-1), "Previous card waiting (K)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
   if (it.compare.length) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
   bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (F)"), btn("Close ✕", closeView, "Close (Esc)"));
@@ -207,7 +213,7 @@ function card(it) {
     fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j)}, thumb(g.url), g.own ? "" : el("i", {textContent: "compare"}))); });
     c.append(t);
   }
-  const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}), el("p", {className: "title", textContent: it.title}));
+  const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}));
   if (v) body.append(el("p", {className: "answer", textContent: `Your answer: ${v.verdict}${v.note ? " — " + v.note : ""}`}));
   if (it.context) body.append(it.kind === "bible"
     ? el("details", {open: true}, el("summary", {textContent: "Bible text (what you are approving)"}), el("pre", {textContent: it.context}))
