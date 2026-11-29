@@ -1,5 +1,6 @@
 """python -m tools.review build [--world-ids PATH] | migrate"""
 
+import json
 import argparse
 import os
 import sys
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from narrator.designs import load_designs
 from tools.shorts import SHORTS_DIR
+from tools.review.board import build_board
 from tools.review import migrate, producers
 from tools.review.registry import build_items, write_items
 
@@ -51,6 +53,7 @@ def main(argv=None) -> int:
         items = [i for i in items if i.kind not in a.retire]
         print(f"retired {len(gone)} item(s) of kind {', '.join(a.retire)}")
     write_items(items, site)
+    (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
     for e in errors:
         print(f"warning: {e}", file=sys.stderr)
