@@ -53,7 +53,13 @@ def guides(name):
     meta = json.loads((entry / "meta.json").read_text())
     cam = plate_camera.load(s["plate"])
     person = getattr(load_designs()[s["who"]], "height_cm", None) or 165
-    h = plate_camera.figure_height(s["feet"][1], cam, plate_camera.pose_height_m(meta), person)
+    if s.get("ruler"):  # measured: a known-size thing at the figure's distance gives pixels per metre (v7)
+        (x0, y0), (x1, y1), metres = s["ruler"]
+        W0, H0 = Image.open(s["plate"]).size
+        px_per_m = ((x1 - x0) ** 2 * W0 ** 2 + (y1 - y0) ** 2 * H0 ** 2) ** 0.5 / metres
+        h = plate_camera.pose_height_m(meta) * (person / 100 / plate_camera.MANNEQUIN_M) * px_per_m / H0
+    else:  # guessed camera height: made figures too small (bar: half size), see v7
+        h = plate_camera.figure_height(s["feet"][1], cam, plate_camera.pose_height_m(meta), person)
     depth = plate_camera.depth_map(s["plate"]) if not plate_camera.depth_path(s["plate"]).exists() else Image.open(plate_camera.depth_path(s["plate"]))
     depth = depth.convert("L").resize(Image.open(s["plate"]).size)
     front = plate_camera.in_front_mask(depth, (s["feet"][0], min(s["feet"][1], 0.999))) if s.get("front", True) else None
