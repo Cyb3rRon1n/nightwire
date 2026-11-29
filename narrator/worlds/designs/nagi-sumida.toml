@@ -3,6 +3,7 @@ kind = "character"
 source = "npc:Nagi Sumida"
 presentation = "feminine"
 height_cm = 172
+canon = ["Her mother recorded the Yomi Line's station announcements; Hachi still speaks in that voice, which may be why the dead ask for Nagi", "Relights her paper lantern with matches, never a lighter: the Guild says flame from chrome confuses the dead", "Writes each name the dead say on a slip, folds it into a paper crane and keeps it in a box at the Low-city shrine", "Hums the old departure chime under her breath; sometimes the platform speakers hum back"]
 tags = "black hair, short hair, grey streak in hair, tired eyes, calm, gentle smile, mature female, tall, slender, beautiful face, neck port, thin cables, holding lantern, glowing paper lantern, long dark navy coat, simple clothes, plain coat, white shirt collar, plain trousers, work shoes"
 required = ["light skin", "black hair", "short hair", "grey streak in hair", "grey eyes", "long dark navy coat", "neck port"]
 held = ["holding lantern", "glowing paper lantern"]
@@ -10,7 +11,7 @@ negative = "robe, hood, monk, nun, tattoo, face tattoo, forehead mark, cleavage,
 status = "approved"
 seed = 2284112963
 palette = ["#080a08", "#ccd4d8", "#182025", "#2e3235", "#555c5f"]
-notes = ["2026-11-04 draft: Lantern Guild keeper", "2026-11-04 round 1: 4 candidates", "2026-11-04 approved r1 #2 (seed 2284112963)"]
+notes = ["2026-11-04 draft: Lantern Guild keeper", "2026-11-04 round 1: 4 candidates", "2026-11-04 approved r1 #2 (seed 2284112963)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["short black hair slicked back off the face into a small low bun at the nape, with a short side-swept fringe", "grey heavy-lidded eyes, tired calm look, red lips", "pale light skin", "tall adult woman with a composed, androgynous presence"]
 appearance = "1girl, mature female, short hair, black hair, slicked back hair, low bun, side-swept bangs, grey eyes, tired eyes, heavy-lidded eyes, red lips, calm, pale skin, tall, slender"
 

@@ -4,6 +4,7 @@ source = "new:Shinji Okubo"
 presentation = "masculine"
 height_cm = 181
 bio = "A jaded police detective, half-owned by the Hoshikawa. Tired eyes, long coat, one mechanical eye."
+canon = ["His mechanical eye was paid for by the Hoshikawa and records for them; when he wants privacy he simply shuts it", "Still carries a paper notebook and a pencil stub, and will not file a report from memory", "Drinks at Mama Sato's, never in uniform; she calls him 'child' and he lets her", "Knows about Captain Ide's private army and has not decided who to sell it to"]
 tags = "messy hair, dark grey hair, stubble, tired eyes, mature male, 40 years old, lean, tall, police detective, long black trench coat, loose necktie, holster, badge, cigarette, mechanical right eye, human left eye"
 required = ["messy hair", "dark grey hair", "stubble", "mechanical right eye"]
 held = ["cigarette"]
@@ -11,7 +12,7 @@ negative = "scar, facial scar, eyepatch, eye patch, visor, goggles, circuit line
 status = "approved"
 seed = 1784598690
 palette = ["#151413", "#000000", "#373532", "#cbc8c3", "#6f6c68", "#242220"]
-notes = ["2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)"]
+notes = ["2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["messy dark hair", "rough stubble and a deeply lined, tired face", "one mechanical eye with a glowing yellow iris", "heavy-shouldered large build in the turnaround, mid-forties"]
 appearance = "1boy, mature male, 40 years old, messy hair, dark grey hair, stubble, tired eyes, mechanical eye, glowing yellow eye, single mechanical eye, tall, large build, broad shoulders"
 

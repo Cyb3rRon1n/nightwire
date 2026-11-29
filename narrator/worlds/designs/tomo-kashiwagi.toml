@@ -1,0 +1,26 @@
+name = "Tomo Kashiwagi"
+kind = "character"
+source = "new:Tomo Kashiwagi"
+presentation = "androgynous"
+height_cm = 170
+bio = "A Night Movers driver who gets debtors out of the city before dawn. Quiet, quick, and never asks for names."
+canon = ["Drives an unmarked grey van with every light that can be switched off switched off; crews call Tomo 'Lights-Off'", "Cut out their own status light years ago; the burn scar on the left wrist is the only payment record left", "Charges by distance, belongings and how hard you are hunted, up front; then plays the same lo-fi tape for the whole drive", "Moved Mama Sato's nephew out of Ikebe Low; Mama Sato inherited his debt and still feeds Tomo for free", "Hook: a client is willing to pay triple to be moved, and the guarantor left behind is Saeko Kirigaya"]
+tags = "1other, androgynous, short hair, ash grey hair, shaved sides, side-swept fringe, green eyes, slit pupils, night vision eyes, lean, burn scar, wrist scar, grey work jacket, high collar, black cargo pants, black boots, van keys, neon night, cyberpunk"
+required = ["ash grey hair", "green eyes", "slit pupils", "burn scar"]
+held = ["van keys"]
+negative = "child, chubby, smile, bright colours, status light, glowing wrist, daylight"
+status = "draft"
+seed = 0
+palette = []
+notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card"]
+identity = ["short ash-grey hair, shaved at the sides, a side-swept fringe over one eye", "green night-vision chrome eyes with thin slit pupils, steady flat look", "round burn scar on the inside of the left wrist where a status light was cut out", "lean, wiry androgynous adult, mid-thirties, tan skin"]
+appearance = "1other, androgynous, adult, short hair, ash grey hair, shaved sides, side-swept bangs, green eyes, slit pupils, burn scar, lean, tan skin"
+
+[wardrobe.work]
+text = "Dark grey padded driver's jacket with the reflective tape picked off, high collar zipped to the chin, black cargo pants and black work boots, fingerless black gloves."
+tags = "grey padded jacket, high collar, zipped, black cargo pants, black boots, fingerless gloves"
+props = ["van keys"]
+
+[wardrobe.offduty]
+text = "Faded black hooded sweatshirt with the hood down, grey track pants and black slip-on shoes."
+tags = "black hoodie, hood down, grey track pants, black slip-on shoes"

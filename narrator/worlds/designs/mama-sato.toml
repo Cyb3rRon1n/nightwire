@@ -3,6 +3,7 @@ kind = "character"
 source = "npc:Mama Sato"
 presentation = "feminine"
 height_cm = 163
+canon = ["Keeps a tab book of debts nobody can pay and burns one page every New Year", "Her cybernetic ear came from Old Hara, off the books; she can hear a status light's chime from across the room", "Never sits while the izakaya is open; at 3am, closing time, she finally eats, standing, alone at the counter"]
 tags = "grey hair, hair bun, hair stick, brown eyes, mature female, slender, narrow waist, large breasts, long legs, toned, beautiful face, idol, seductive smile, red kimono, gold obi, low-cut kimono, cleavage, side slit, techwear apron, led trim, arm tattoo, cybernetic ear"
 required = ["grey hair", "hair bun", "hair stick", "brown eyes", "cybernetic ear", "red kimono"]
 held = []
@@ -10,7 +11,7 @@ negative = "wide hips, thick thighs, plump, chubby, gigantic breasts, huge breas
 status = "approved"
 seed = 1159170696
 palette = ["#d52c2a", "#41161a", "#bb2425", "#71151a", "#981f20", "#81473f"]
-notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 owner note: females more sexy, voluptuous (no nudity, adult)", "2026-10-29 round 3: 4 candidates", "2026-10-29 owner note: idol proportions - slender, narrow waist, slightly larger bust, long legs, beautiful idol face; not wide hips", "2026-10-29 round 4: 4 candidates", "2026-10-29 approved r4 #3 (seed 1159170696)"]
+notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 owner note: females more sexy, voluptuous (no nudity, adult)", "2026-10-29 round 3: 4 candidates", "2026-10-29 owner note: idol proportions - slender, narrow waist, slightly larger bust, long legs, beautiful idol face; not wide hips", "2026-10-29 round 4: 4 candidates", "2026-10-29 approved r4 #3 (seed 1159170696)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["grey hair pinned in a high bun held by three gold hairsticks with tassels", "brown eyes with red eyeliner, warm knowing half-smile", "gold cybernetic ear piece", "circuit-line tech marks and a glowing circle implant on the neck", "floral tattoos over both shoulders and upper arms", "mature woman, slender with narrow waist and long legs"]
 appearance = "1girl, mature female, grey hair, hair bun, hair stick, brown eyes, red eyeliner, cybernetic ear, neck implant, circuit tattoo, shoulder tattoo, arm tattoo, slender, narrow waist, long legs, large breasts, light skin"
 

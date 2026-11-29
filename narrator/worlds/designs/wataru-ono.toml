@@ -3,6 +3,7 @@ kind = "character"
 source = "npc:Wataru Ono"
 presentation = "masculine"
 height_cm = 180
+canon = ["The purple cables from his ears are a Guild listening rig: he hears each of the dead for forty-nine days after they go", "Never says 'debt'; he says 'what is still owed'", "Burns the records he loses in the brazier at the Low-city shrine, one at a time, with a short prayer", "Kept Kenji Moro's sister out of the ledgers; Kenji does not know"]
 tags = "black hair, swept back hair, grey temples, stubble, tired eyes, calm, gentle smile, middle-aged, mature male, tall, lean, slim, neck port, thin cables, holding lantern, glowing paper lantern, long dark navy coat, simple clothes, plain coat, white shirt collar, plain trousers, work shoes"
 required = ["black hair", "grey temples", "stubble", "grey eyes", "long dark navy coat", "neck port"]
 held = ["holding lantern", "glowing paper lantern"]
@@ -10,7 +11,7 @@ negative = "robe, hood, monk, tattoo, face tattoo, forehead mark, bald, shaved h
 status = "approved"
 seed = 1228695734
 palette = ["#040d13", "#11534b", "#033033", "#464a48", "#589991", "#b2dabb"]
-notes = ["2026-11-04 draft: Lantern Guild steward", "2026-11-04 round 1: 4 candidates", "2026-11-04 approved r1 #1 (seed 1228695734)", "2026-11-04 turnaround seed 3699854649: the picked seed rendered black on black with the coat"]
+notes = ["2026-11-04 draft: Lantern Guild steward", "2026-11-04 round 1: 4 candidates", "2026-11-04 approved r1 #1 (seed 1228695734)", "2026-11-04 turnaround seed 3699854649: the picked seed rendered black on black with the coat", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["thick black hair swept back, grey temples", "short dark stubble along the jaw and chin", "pale grey-blue eyes, weary hard gaze under heavy brows", "thin purple cables from both ears hanging down the chest to the collar", "tall broad adult man, tan skin, lined face"]
 appearance = "1boy, mature male, middle-aged, black hair, swept back hair, grey temples, stubble, grey eyes, tired eyes, thick eyebrows, purple ear cables, neck port, tan skin, tall, broad shoulders"
 

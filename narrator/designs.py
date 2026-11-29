@@ -13,7 +13,7 @@ DESIGNS_DIR = Path(__file__).parent / "worlds" / "designs"
 KINDS = ("character", "location")
 STATUSES = ("draft", "candidates", "approved")
 PRESENTATIONS = ("feminine", "masculine", "androgynous")
-_ORDER = ("name", "kind", "source", "presentation", "height_cm", "bio", "tags", "required", "held", "negative", "alt_tags", "props",
+_ORDER = ("name", "kind", "source", "presentation", "height_cm", "bio", "canon", "tags", "required", "held", "negative", "alt_tags", "props",
           "status", "seed", "palette", "notes", "identity", "appearance", "wardrobe")
 _STATE_NAME = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
 
@@ -49,6 +49,7 @@ class Design:
     notes: list[str] = field(default_factory=list)
     height_cm: int = 0  # 0 = not set; characters only, drives line-ups and group scale
     bio: str = ""  # for characters without a world card
+    canon: list[str] = field(default_factory=list)  # story facts (habits, history, voice); never sent to image prompts
     identity: list[str] = field(default_factory=list)  # marks that stay constant across every wardrobe state
     appearance: str = ""  # booru tags for the look that never changes (hair, eyes, build, skin, face, marks); used under a wardrobe state
     wardrobe: dict[str, WardrobeState] = field(default_factory=dict)
@@ -74,8 +75,8 @@ def validate(d: Design) -> None:
             raise ValueError(f"{d.name}: alt_tags and props are for locations only")
     elif d.presentation is not None:
         raise ValueError(f"{d.name}: presentation is for characters only")
-    elif d.held or d.required or d.height_cm or d.bio:
-        raise ValueError(f"{d.name}: held, required, height_cm and bio are for characters only")
+    elif d.held or d.required or d.height_cm or d.bio or d.canon:
+        raise ValueError(f"{d.name}: held, required, height_cm, bio and canon are for characters only")
     if d.kind != "character" and (d.identity or d.wardrobe or d.appearance):
         raise ValueError(f"{d.name}: identity, appearance and wardrobe are for characters only")
     if d.wardrobe and not any(m.strip() for m in d.identity):
@@ -124,7 +125,7 @@ def save_design(d: Design, path: Path) -> None:
             continue
         if key in ("held", "required") and d.kind != "character":
             continue
-        if key in ("height_cm", "bio", "identity", "appearance") and not value:
+        if key in ("height_cm", "bio", "canon", "identity", "appearance") and not value:
             continue
         if key == "wardrobe":
             continue

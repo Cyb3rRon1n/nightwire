@@ -3,6 +3,7 @@ kind = "character"
 source = "npc:Kenji Moro"
 presentation = "masculine"
 height_cm = 175
+canon = ["Called 'Static' because his mechanical eye crackles with interference when he lies", "Rides with his late older sister's Kaminari Run patch sewn inside his collar; she went to the lantern in a speed duel on the Loop", "Chews mint gum before every race and spits it on the start line for luck"]
 tags = "black hair, undercut, fang, grin, adult, muscular male, abs, sleeveless black racing jacket, electric blue led stripes, arm tattoos, fingerless gloves, boots, glowing blue left eye, mechanical left eye"
 required = ["black hair", "spiked hair", "undercut", "fang", "glowing blue left eye", "mechanical left eye", "light skin"]
 held = ["electric blue led stripes", "arm tattoos"]
@@ -10,7 +11,7 @@ negative = "scar, facial scar, facial markings, glowing lines on face, circuit l
 status = "approved"
 seed = 1590859675
 palette = ["#1f222b", "#080a0e", "#5bcfda", "#3e70a3", "#39598c", "#1d3662"]
-notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #1 (seed 1590859674)", "2026-11-01 owner style pick: seed 2, both looks (seed 1590859675)"]
+notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #1 (seed 1590859674)", "2026-11-01 owner style pick: seed 2, both looks (seed 1590859675)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["black spiky hair with shaved sides carrying thin glowing light-bar stripes", "visible fang when he grins or frowns", "mismatched eyes: one plain blue eye and one mechanical glowing eye", "black tribal tattoos over both arms and forearms", "light skin, tall muscular build with defined abs"]
 appearance = "1boy, adult male, black hair, spiked hair, undercut, shaved sides, fang, heterochromia, blue eyes, mechanical eye, glowing eye, arm tattoos, light skin, muscular male, tall"
 

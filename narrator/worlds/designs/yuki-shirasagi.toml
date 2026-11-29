@@ -4,6 +4,7 @@ source = "new:Yuki Shirasagi"
 presentation = "feminine"
 height_cm = 167
 bio = "Hoshikawa corporate security chief at Tenjō Heights. Ice-cold, armoured and never off duty."
+canon = ["Her armoured legs are Hoshikawa property with no status light: if she ever quits, the legs stay", "Sleeps four hours standing in a charging cradle at security command", "Speaks in timestamps and floor numbers and uses no one's first name, not even Rei's", "Grew up in the Harbor danchi and secretly pays her mother's chrome debt: the one thing she never reports"]
 tags = "short hair, bob cut, platinum blonde hair, cold expression, sharp eyes, red eyes, mature female, slender, narrow waist, large breasts, long legs, beautiful face, idol, corporate security, black armored bodysuit, high collar, white trench coat, holographic visor, katana at hip, mechanical left eye, human right eye"
 required = ["short hair", "bob cut", "platinum blonde hair", "red eyes", "mechanical left eye"]
 held = ["katana at hip", "holographic visor"]
@@ -11,7 +12,7 @@ negative = "two mechanical eyes, wide hips, thick thighs, plump, chubby, giganti
 status = "approved"
 seed = 2620231515
 palette = ["#182026", "#dfe1db", "#f7fdfc", "#7e94a1", "#b6c7cf", "#444f56"]
-notes = ["2026-11-01 draft: Hoshikawa corp security chief, ice-cold, Tenjo Heights", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 2620231515)"]
+notes = ["2026-11-01 draft: Hoshikawa corp security chief, ice-cold, Tenjo Heights", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 2620231515)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["platinum blonde bob with blunt bangs", "red eyes with a cold flat stare, no smile", "pale smooth skin", "mechanical armoured legs with orange glow plates, black plating", "tall slender woman, narrow waist, long legs"]
 appearance = "1girl, mature female, short hair, bob cut, blunt bangs, platinum blonde hair, red eyes, cold expression, mechanical left eye, mechanical legs, pale skin, slender, narrow waist, long legs, large breasts"
 

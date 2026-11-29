@@ -4,6 +4,7 @@ source = "new:Akira Sendo"
 presentation = "masculine"
 height_cm = 183
 bio = "A freelance blade for hire working out of The Loop. Calm, precise and wired to a cybernetic spine."
+canon = ["Counts to three out loud before he draws, as a courtesy; nobody who has heard 'three' talks about it", "Pays his spine off in cash, in person, on the first of every month at a Hoshikawa kiosk under an off-ramp; his status light has never left green", "Raced the Loop with Kaminari Run before the spine; the scabbard is wrapped in a strip of his old crew jacket", "At 3am: on the roof of the arcade tower at the Loop's east off-ramp, sharpening, listening to races he no longer rides"]
 tags = "long hair, silver hair, low ponytail, calm expression, purple eyes, mature male, slender, tall, handsome, ronin, dark haori, techwear underneath, high collar, katana, glowing katana, cybernetic spine, data cables"
 required = ["silver hair", "long hair", "ponytail", "purple eyes"]
 held = ["katana", "glowing katana"]
@@ -11,7 +12,7 @@ negative = "child, teen, young, bishounen, pretty boy"
 status = "approved"
 seed = 1591239200
 palette = ["#2b3540", "#010102", "#21262c", "#314754", "#52a7ab", "#555664"]
-notes = ["2026-11-01 draft: freelance blade for hire, The Loop", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 1591239200)"]
+notes = ["2026-11-01 draft: freelance blade for hire, The Loop", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 1591239200)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["long silver-white hair, loose and slightly messy, combed back off a high forehead and tied in a low ponytail", "violet-purple eyes with a hard, narrow, frowning stare", "stern mature adult face with deep frown lines, no facial hair", "tall lean adult man", "cybernetic spine: chrome vertebrae with yellow lights at the nape of the neck, cable bundle visible at the collar"]
 appearance = "1boy, mature male, long hair, silver hair, messy hair, low ponytail, purple eyes, glowing eyes, frown lines, stern, tall, slender, cybernetic spine, chrome spine, yellow lights, data cables, pale skin"
 

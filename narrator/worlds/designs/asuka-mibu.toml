@@ -1,0 +1,26 @@
+name = "Asuka Mibu"
+kind = "character"
+source = "new:Asuka Mibu"
+presentation = "feminine"
+height_cm = 184
+bio = "Saeko Kirigaya's second on the torite crew: the one who does the lifting. Few words, steady hands, hydraulic forearms built for prying."
+canon = ["Her forearms are hydraulic pry tools with hazard-striped plates; she can open a car door or a chrome socket the same way", "Knows Saeko's chrome is throttle-locked and covers for her on bad nights; the Kuze-gumi pay her to report it, and she has not", "Tapes a paper charm from the Low-city shrine inside her crew jacket before every job", "Speaks only after Saeko has apologised; then she says 'sorry' once, and lifts", "Hook: she has been told to take Saeko's hand if the quota slips again"]
+tags = "1girl, mature female, very tall, athletic, toned, dark skin, black hair, cornrows, braided ponytail, amber eyes, stern, mechanical arms, hydraulic forearms, hazard stripes, black crew jacket, cropped jacket, black high-neck top, cargo pants, combat boots, neon night, cyberpunk"
+required = ["dark skin", "cornrows", "amber eyes", "mechanical arms"]
+held = []
+negative = "child, chubby, plump, short, smile, gigantic breasts, daylight"
+status = "draft"
+seed = 0
+palette = []
+notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card"]
+identity = ["black hair in tight cornrows ending in a long braided ponytail", "amber eyes, stern quiet look", "both forearms chrome hydraulic pry tools with black and yellow hazard-striped plates from elbow to knuckles", "very tall athletic woman, broad shoulders, narrow waist, long legs, dark skin"]
+appearance = "1girl, mature female, adult, very tall, athletic, toned, broad shoulders, narrow waist, long legs, dark skin, black hair, cornrows, braided ponytail, amber eyes"
+
+[wardrobe.work]
+text = "Black cropped torite crew jacket with a small Kuze-gumi crest on the shoulder over a black high-neck top, black cargo pants with knee pads and black combat boots."
+tags = "black cropped jacket, shoulder crest, black high-neck top, black cargo pants, knee pads, combat boots"
+props = ["pry bar"]
+
+[wardrobe.offduty]
+text = "Grey sleeveless hoodie with the hood up, black joggers and black slides."
+tags = "grey sleeveless hoodie, hood up, black joggers, black slides"

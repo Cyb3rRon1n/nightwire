@@ -61,8 +61,8 @@ def bible_text(d) -> str:
 def bibles(ctx) -> list[Item]:
     out = []
     for slug, d in sorted(ctx["designs"].items()):
-        if d.kind != "character" or not (getattr(d, "identity", None) or getattr(d, "wardrobe", None)):
-            continue
+        if d.kind != "character" or d.status == "draft" or not (getattr(d, "identity", None) or getattr(d, "wardrobe", None)):
+            continue  # drafts (proposed characters) are reviewed whole on their canon card
         folder = ctx["design_dir"] / slug
         files = [web_copy(folder / f"{s}.png", ctx["site"], f"bibles/{slug}/{s}.jpg")
                  for s in ("turnaround", "portrait") if (folder / f"{s}.png").exists()]
@@ -71,6 +71,28 @@ def bibles(ctx) -> list[Item]:
         if dec.exists():
             text += "\n\nOpen decisions (answer in the Fix note):\n" + dec.read_text()
         out.append(Item(bible_id(d, slug), "bible", "designs", slug, f"{d.name}: bible TEXT to approve — pictures are the OLD sheets, for comparison; Keep to render new matching sheets", files, context=text))
+    return out
+
+
+def canon(ctx) -> list[Item]:
+    """Story canon (bio + canon facts) to approve, one card per character; a draft's card also carries its whole bible.
+    Separate id from bible_id so canon edits never re-gate sheet rendering."""
+    out = []
+    for slug, d in sorted(ctx["designs"].items()):
+        facts = getattr(d, "canon", None)
+        if d.kind != "character" or not facts:
+            continue
+        text = "\n".join([*([f"Bio: {d.bio}"] if getattr(d, "bio", "") else []), "Canon:", *[f"- {c}" for c in facts]])
+        draft = d.status == "draft"
+        if draft:
+            text += f"\n\nHeight: {getattr(d, 'height_cm', 0)} cm\n" + bible_text(d)
+        h = hashlib.sha256(text.encode()).hexdigest()[:10]
+        folder = ctx["design_dir"] / slug
+        files = [web_copy(folder / f"{s}.png", ctx["site"], f"bibles/{slug}/{s}.jpg")
+                 for s in ("turnaround", "portrait") if (folder / f"{s}.png").exists()]
+        title = (f"New character proposal: {d.name}. Keep = add to the cast and render candidates; Fix = say what to change"
+                 if draft else f"{d.name}: canon details to approve (story only; pictures are the current sheets)")
+        out.append(Item(f"canon--{slug}--{h}", "bible", "designs", slug, title, files, context=text))
     return out
 
 
@@ -371,4 +393,4 @@ def films(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, bibles, sheet_sets, candidates, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films]
+ALL = [sheets, bibles, canon, sheet_sets, candidates, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films]

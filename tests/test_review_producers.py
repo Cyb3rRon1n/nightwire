@@ -242,3 +242,19 @@ def test_experiments_one_item_per_manifest(tmp_path):
     assert it.kind == "test" and it.id.startswith("test--photo-desk--") and it.title == "Desk"
     assert it.files == ["/review/media/experiments/photo-desk/a.jpg"]
     assert it.compare == [{"label": "Plate", "url": "/review/media/experiments/photo-desk/cmp-plate.jpg"}]
+
+
+def test_canon_one_bible_card_per_character_with_canon_and_drafts_show_their_bible(tmp_path):
+    d = warded(); d.bio, d.canon = "Runs the izakaya.", ["calls everyone child"]
+    new = warded("nova"); new.status, new.bio, new.canon = "draft", "A proposal.", ["hums"]
+    c = ctx(tmp_path, {"mama": d, "nova": new, "plain": char("plain")})
+    png(c["design_dir"] / "mama" / "turnaround.png")
+    mama, nova = P.canon(c)
+    assert mama.kind == nova.kind == "bible" and mama.id.startswith("canon--mama--") and len(mama.files) == 1
+    assert "calls everyone child" in mama.context and "Runs the izakaya." in mama.context and "ladle" not in mama.context
+    assert "ladle" in nova.context and nova.files == []  # a proposal shows its whole bible on the one card
+    d.canon = ["calls everyone child", "never sits down"]
+    assert P.canon(c)[0].id != mama.id
+    assert [i.project for i in P.bibles(c)] == ["mama"]  # drafts: the canon card is their only card
+    assert P.canon in P.ALL
+

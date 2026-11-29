@@ -4,6 +4,7 @@ source = "new:Rin Kageyama"
 presentation = "feminine"
 height_cm = 165
 bio = "A netrunner, lean and tired, always wired in. Lives behind a cyberdeck and an oversized hoodie. Left-handed: her mouse sits left of the keyboard."
+canon = ["Says goodnight to the vending machine downstairs; she is fairly sure it is waking up, and it keeps giving her the coffee she wants", "Keeps a dead deck chip on a cord in her hoodie pocket: it holds her first run", "Hums when code compiles and goes silent when she is in trouble", "3am is her best hour: wired in at the desk, room dark except the monitors"]
 tags = "short hair, undercut, black hair, shaved side, sharp eyes, mature female, lean, wiry, small breasts, long legs, pale skin, beautiful face, netrunner, oversized hoodie, fingerless gloves, cyberdeck, smirk, black cargo pants, white sneakers"
 required = ["grey eyes", "black lips", "black hair", "mostly black hair", "pink hair tips", "swept bangs", "shaved side", "undercut", "ear piercing", "white hoodie"]
 held = ["cyberdeck"]
@@ -11,7 +12,7 @@ negative = "pink hair, wide hips, thick thighs, plump, chubby, gigantic breasts,
 status = "approved"
 seed = 2593853592
 palette = ["#e3e8e6", "#cad0cf", "#242829", "#a0adb2", "#f5fdfc", "#3d4244"]
-notes = ["2026-11-28 owner: made left-handed canon (her desk plate has the mouse on the left)", "2026-10-29 draft: netrunner, lean and tired, wired-in", "2026-10-29 round 2: 4 candidates", "2026-10-31 approved r1 #1 (seed 3654015602)", "2026-11-01 approved r2 #4 (seed 2593853592)", "2026-11-03 owner: approved white hoodie, black cargo pants, white sneakers"]
+notes = ["2026-11-28 owner: made left-handed canon (her desk plate has the mouse on the left)", "2026-10-29 draft: netrunner, lean and tired, wired-in", "2026-10-29 round 2: 4 candidates", "2026-10-31 approved r1 #1 (seed 3654015602)", "2026-11-01 approved r2 #4 (seed 2593853592)", "2026-11-03 owner: approved white hoodie, black cargo pants, white sneakers", "2026-11-29 canon pass: story details added (canon), pending owner review"]
 identity = ["left-handed: mouse left of the keyboard, lighter, cigarette and tools in her left hand", "short black pixie undercut: mostly black hair, shaved grey-blue side, a short swept fringe that stops at cheek level and ends in pink tips", "black lips", "pale grey eyes, sharp tired look", "ear piercings: a silver ear cuff and a black stud on the shaved side", "pale skin, lean wiry frame, small chest, long legs"]
 appearance = "1girl, mature female, very short hair, pixie cut, undercut, shaved side, black hair, pink hair tips, swept bangs, short bangs, grey eyes, black lips, ear piercing, ear cuff, pale skin, lean, wiry, small breasts, long legs"
 
