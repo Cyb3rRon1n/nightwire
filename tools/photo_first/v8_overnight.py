@@ -73,6 +73,17 @@ SHOTS = {
               "looking at a phone in her left hand, the phone screen lighting her face, a big window full of city lights "
               "behind her, magenta lamp glow, 35mm film, realistic",
         pose="sitting on bed edge, head down, looking at phone in left hand, phone glow on face, night window"),
+    # restaged 2026-11-29 (owner): the first take put her centred, frontal and tiny. Closer crop of the angled-rail
+    # plate (rooftop-rail-c01, 0.25-1.0 of both axes), her off-centre in profile against the lit city
+    "yuki-rail-profile": dict(
+        plate=P("tenjo-heights/plates/rooftop-rail-close"), who="yuki-shirasagi", state="work", cell="lean-rail/ws-profile-eye",
+        ruler=((0.41, 0.493), (0.41, 0.733), 1.10), feet=(0.42, 0.75),  # rail top to floor at her spot, 1.1 m
+        lock="platinum blonde bob with blunt bangs, red eyes, cold flat stare, black mechanical legs with orange glow plates",
+        photo="RAW photo, side view of a pale young woman with a platinum blonde bob and blunt bangs leaning on a rooftop "
+              "railing, long white coat open and moving in the wind, black armoured mechanical legs with small orange lights, "
+              "cold flat stare out over a glowing night city, blue rim light from the skyline on her face, 35mm film, "
+              "realistic, fashion editorial",
+        pose="side view, leaning on railing, white coat blowing in wind, cold stare at city, night skyline"),
 }
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS
