@@ -18,7 +18,7 @@ RULERS = {
 }
 # feet re-placed for the true size: Saeko's seat on that foreground stool (seat top y 0.78), Rin over the shoulder with
 # her head top just under the monitors' lower edge
-FEET = {"saeko-bar": (0.63, 1.17), "rin-desk": (0.66, 2.30)}
+FEET = {"saeko-bar": (0.63, 1.17), "rin-desk": (0.70, 2.10)}
 SHOTS = {k: dict(v5.SHOTS[k], ruler=r, feet=FEET[k]) for k, r in RULERS.items()}
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS
