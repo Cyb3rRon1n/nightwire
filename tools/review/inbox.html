@@ -97,7 +97,9 @@ const isVid = u => /\.(mp4|webm)$/i.test(u);
 const thumb = u => isVid(u) ? el("video", {src: u + "#t=0.5", muted: true, preload: "metadata", playsInline: true}) : el("img", {src: u, loading: "lazy", alt: ""});
 const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extra.slug].action !== "pick" || picks[it.extra.slug].round === it.extra.round) : !!verdicts[it.id];
 const say = msg => { document.getElementById("status").textContent = msg; };
-const frames = it => [...it.files.map((u, i) => ({url: u, label: it.files.length > 1 ? `${it.title} · ${i + 1}` : it.title, own: true})),
+// each take carries its name (Seed 7, Finished...) so "seed 7" in a note can be found on the card
+const nameOf = (it, i) => it.extra?.labels?.[i] || (it.files.length > 1 ? `Take ${i + 1}` : "");
+const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true})),
                       ...it.compare.map(c => ({url: c.url, label: c.label, own: false}))];
 
 async function load() {
@@ -178,7 +180,7 @@ function drawView() {
                                     el("button", {className: "nav next", textContent: "›", "aria-label": "Next", onclick: () => step(1)}));
   }
   const strip = el("div", {className: "strip"});
-  fs.forEach((g, j) => { const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {textContent: g.own ? (isVid(g.url) ? "▶ this" : "this") : g.label}));
+  fs.forEach((g, j) => { const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {textContent: g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label}));
     if (!V.side && j === V.i) b.setAttribute("aria-current", "true"); strip.append(b); });
   const v = verdicts[it.id];
   const left = el("div", {});
@@ -213,19 +215,19 @@ function card(it) {
       hero.append(vid, el("span", {className: "play", textContent: "▶"}));
     } else hero.append(el("img", {src: first, loading: "lazy", alt: ""}));
     const vids = it.files.filter(isVid).length;
-    hero.append(el("span", {className: "badge", textContent: [vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : ""].filter(Boolean).join(" · ")}));
+    hero.append(el("span", {className: "badge", textContent: [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : ""].filter(Boolean).join(" · ")}));
   }
   const vi = it.extra?.versus ? it.compare.findIndex(x => x.label === it.extra.versus) : -1;
   let c;
   if (vi >= 0 && first && !isVid(first)) {  // comparison: this version and the one it's judged against, side by side
     const other = el("button", {className: "hero", type: "button", "aria-label": `Open ${it.extra.versus}`, onclick: () => openView(it, it.files.length + vi)},
       el("img", {src: it.compare[vi].url, loading: "lazy", alt: ""}), el("span", {className: "side", textContent: it.extra.versus}));
-    hero.append(el("span", {className: "side", textContent: it.extra.step === "finished" ? "Finished" : "This one"}));
+    hero.append(el("span", {className: "side", textContent: nameOf(it, 0) || "This one"}));
     c = el("div", {className: "card wide"}, el("div", {className: "vs"}, hero, other));
   } else c = el("div", {className: "card"}, hero);
   if (fs.length > 1) {
     const t = el("div", {className: "thumbs"});
-    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j)}, thumb(g.url), g.own ? "" : el("i", {textContent: "compare"}))); });
+    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j)}, thumb(g.url), (g.own ? g.name : "compare") ? el("i", {textContent: g.own ? g.name : "compare"}) : "")); });
     c.append(t);
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}));

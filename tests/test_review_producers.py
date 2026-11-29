@@ -273,6 +273,18 @@ def test_experiments_name_the_compare_shown_side_by_side_only_when_it_exists(tmp
     # names a compare by part of its label; empty = the first compare; no match or no file = not a comparison
     assert got == {"a": "Same shot on RealVisXL", "b": "Photo", "c": None, "d": None}
 
+
+def test_experiments_label_each_file_so_takes_can_be_told_apart(tmp_path):
+    c = ctx(tmp_path)
+    f = tmp_path / "dd" / "review" / "experiments" / "shot"
+    f.mkdir(parents=True)
+    for n in ("anime-7.png", "anime-11-5.png", "finished.png", "rin-desk-measured.png"):
+        Image.new("RGB", (8, 8)).save(f / n)
+    (f / "manifest.json").write_text(json.dumps({"title": "Shot", "files": ["anime-7.png", "anime-11-5.png", "finished.png",
+                                                                             "rin-desk-measured.png"]}))
+    [it] = P.experiments(c)
+    assert it.extra["labels"] == ["Seed 7", "Seed 5", "Finished", "Rin desk measured"]
+
 def test_canon_one_bible_card_per_character_with_canon_and_drafts_show_their_bible(tmp_path):
     d = warded(); d.bio, d.canon = "Runs the izakaya.", ["calls everyone child"]
     new = warded("nova"); new.status, new.bio, new.canon = "draft", "A proposal.", ["hums"]

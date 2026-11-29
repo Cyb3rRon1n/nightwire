@@ -310,8 +310,17 @@ def _versus(folder: Path, d: dict) -> str | None:
     return next((c["label"] for c in d.get("compare", []) if want in c["label"].lower()), None)
 
 
+def _file_label(name: str) -> str:
+    """What the owner sees on each take (2026-11-29: "i do not know which image is which seed"). anime-7 / anime-11-7 ->
+    "Seed 7" (the anime seed; 11 is the photo it was painted over); anything else -> its name in words."""
+    stem = Path(name).stem
+    if m := re.fullmatch(r"anime-(?:\d+-)?(\d+)", stem):
+        return f"Seed {m[1]}"
+    return re.sub(r"[-_]+", " ", stem).capitalize()
+
+
 def _extra(folder: Path, d: dict) -> dict:
-    out = {"step": _step(folder), "versus": _versus(folder, d)}
+    out = {"step": _step(folder), "versus": _versus(folder, d), "labels": [_file_label(f) for f in d["files"]]}
     return {k: v for k, v in out.items() if v}
 
 
