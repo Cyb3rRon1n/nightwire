@@ -285,6 +285,19 @@ def test_experiments_label_each_file_so_takes_can_be_told_apart(tmp_path):
     [it] = P.experiments(c)
     assert it.extra["labels"] == ["Seed 7", "Seed 5", "Finished", "Rin desk measured"]
 
+
+def test_experiments_mark_my_pick_by_file_name_and_ignore_a_name_that_is_not_a_file(tmp_path):
+    c = ctx(tmp_path)
+    for name, pick in (("a", "anime-8.png"), ("b", "gone.png")):
+        f = tmp_path / "dd" / "review" / "experiments" / name
+        f.mkdir(parents=True)
+        for n in ("anime-7.png", "anime-8.png"):
+            Image.new("RGB", (8, 8)).save(f / n)
+        (f / "manifest.json").write_text(json.dumps({"title": name, "files": ["anime-7.png", "anime-8.png"]}))
+        (f / "pick").write_text(pick + "\n")
+    got = {it.project: it.extra.get("pick") for it in P.experiments(c)}
+    assert got == {"a": 1, "b": None}
+
 def test_canon_one_bible_card_per_character_with_canon_and_drafts_show_their_bible(tmp_path):
     d = warded(); d.bio, d.canon = "Runs the izakaya.", ["calls everyone child"]
     new = warded("nova"); new.status, new.bio, new.canon = "draft", "A proposal.", ["hums"]

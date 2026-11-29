@@ -321,7 +321,10 @@ def _file_label(name: str) -> str:
 
 def _extra(folder: Path, d: dict) -> dict:
     out = {"step": _step(folder), "versus": _versus(folder, d), "labels": [_file_label(f) for f in d["files"]]}
-    return {k: v for k, v in out.items() if v}
+    pick = (folder / "pick").read_text().strip() if (folder / "pick").exists() else ""
+    if pick in d["files"]:  # the take I think is best (owner 2026-11-29: "include a tag that states what seed you think is best")
+        out["pick"] = d["files"].index(pick)
+    return {k: v for k, v in out.items() if v or k == "pick"}
 
 
 def experiments(ctx) -> list[Item]:

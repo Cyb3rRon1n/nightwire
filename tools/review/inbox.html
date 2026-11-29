@@ -98,7 +98,10 @@ const thumb = u => isVid(u) ? el("video", {src: u + "#t=0.5", muted: true, prelo
 const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extra.slug].action !== "pick" || picks[it.extra.slug].round === it.extra.round) : !!verdicts[it.id];
 const say = msg => { document.getElementById("status").textContent = msg; };
 // each take carries its name (Seed 7, Finished...) so "seed 7" in a note can be found on the card
-const nameOf = (it, i) => it.extra?.labels?.[i] || (it.files.length > 1 ? `Take ${i + 1}` : "");
+const nameOf = (it, i) => {
+  const n = it.extra?.labels?.[i] || (it.files.length > 1 ? `Take ${i + 1}` : "");
+  return it.extra?.pick === i ? `★ ${n} · my pick` : n;  // the take I'd choose, so the owner can agree or overrule
+};
 const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true})),
                       ...it.compare.map(c => ({url: c.url, label: c.label, own: false}))];
 
