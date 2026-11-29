@@ -300,10 +300,26 @@ def _step(folder: Path) -> str | None:
     return step if step in ("rough", "finished") else None
 
 
+def _versus(folder: Path, d: dict) -> str | None:
+    """A `versus` file makes the card a side-by-side comparison: it names the compare shown beside the main picture
+    by part of its label (empty = the first compare)."""
+    f = folder / "versus"
+    if not f.exists():
+        return None
+    want = f.read_text().strip().lower()
+    return next((c["label"] for c in d.get("compare", []) if want in c["label"].lower()), None)
+
+
+def _extra(folder: Path, d: dict) -> dict:
+    out = {"step": _step(folder), "versus": _versus(folder, d)}
+    return {k: v for k, v in out.items() if v}
+
+
 def experiments(ctx) -> list[Item]:
     """Method tests the owner decides on: design-data/review/experiments/<name>/manifest.json
     {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder.
-    An optional `step` file beside it ("rough" or "finished") labels stills so the owner sees which is which
+    Optional `step` and `versus` files beside it (see _versus).
+    The `step` file ("rough" or "finished") labels stills so the owner sees which is which
     (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""
     out = []
     for m in sorted((ctx["design_dir"] / "review" / "experiments").glob("*/manifest.json")):
@@ -315,7 +331,7 @@ def experiments(ctx) -> list[Item]:
         digest = hashlib.sha1(m.read_bytes()).hexdigest()[:10]
         out.append(Item(f"test--{folder.name}--{digest}", "test", "pre-production", folder.name, d["title"], files, compare,
                         context=d.get("context", ""),
-                        extra={"step": step} if (step := _step(folder)) else {}))
+                        extra=_extra(folder, d)))
     return out
 
 

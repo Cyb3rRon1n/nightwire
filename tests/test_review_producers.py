@@ -257,6 +257,22 @@ def test_experiments_carry_the_rough_or_finished_step_and_ignore_anything_else(t
     steps = {it.project: it.extra.get("step") for it in P.experiments(c)}
     assert steps == {"r": "rough", "f": "finished", "x": None, "n": None}
 
+
+def test_experiments_name_the_compare_shown_side_by_side_only_when_it_exists(tmp_path):
+    c = ctx(tmp_path)
+    for name, versus in (("a", "RealVisXL"), ("b", ""), ("c", "nope"), ("d", None)):
+        f = tmp_path / "dd" / "review" / "experiments" / name
+        f.mkdir(parents=True)
+        for n in ("x.png", "y.png", "z.png"):
+            Image.new("RGB", (8, 8)).save(f / n)
+        (f / "manifest.json").write_text(json.dumps({"title": name, "files": ["x.png"], "compare": [
+            {"label": "Photo", "file": "y.png"}, {"label": "Same shot on RealVisXL", "file": "z.png"}]}))
+        if versus is not None:
+            (f / "versus").write_text(versus)
+    got = {it.project: it.extra.get("versus") for it in P.experiments(c)}
+    # names a compare by part of its label; empty = the first compare; no match or no file = not a comparison
+    assert got == {"a": "Same shot on RealVisXL", "b": "Photo", "c": None, "d": None}
+
 def test_canon_one_bible_card_per_character_with_canon_and_drafts_show_their_bible(tmp_path):
     d = warded(); d.bio, d.canon = "Runs the izakaya.", ["calls everyone child"]
     new = warded("nova"); new.status, new.bio, new.canon = "draft", "A proposal.", ["hums"]

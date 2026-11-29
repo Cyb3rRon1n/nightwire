@@ -7,16 +7,24 @@
   --display:"Rajdhani","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif}
-main{max-width:1500px;margin:0 auto;padding:16px}
+main{max-width:2400px;margin:0 auto;padding:12px 16px 24px}
 a{color:var(--label)}
 header{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:baseline}
 h1{margin:.1em 0;font:700 1.8rem/1 var(--display);letter-spacing:.2em;text-transform:uppercase}
-h2{margin:1.6em 0 .5em;font:700 1rem var(--display);color:var(--label);text-transform:uppercase;letter-spacing:.16em}
+h2{scroll-margin-top:56px;margin:1.2em 0 .5em;font:700 1rem var(--display);color:var(--label);text-transform:uppercase;letter-spacing:.16em}
 h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;letter-spacing:.04em}
 .bar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:.6rem;color:var(--dim);font-size:.9em}
 .bar select{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px}
 .state{font-size:.85em;color:var(--dim)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;grid-auto-flow:dense}
+.card.wide{grid-column:span 2} @media (max-width:640px){.card.wide{grid-column:auto}}
+.jump{position:sticky;top:0;z-index:2;display:flex;gap:6px;flex-wrap:wrap;padding:8px 0;margin-top:.5rem;background:var(--bg);border-bottom:1px solid var(--line)}
+.jump a{padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--fg);font-size:.85em;white-space:nowrap}
+.jump a:hover,.jump a:focus-visible{border-color:var(--accent);outline:none} .jump b{color:var(--you,#ffb02e);font-weight:600;margin-left:.3em}
+.sec-note{margin:-.3em 0 .6em;color:var(--faint);font-size:.82em}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000}
+.vs .hero{aspect-ratio:16/10}
+.vs .hero .badge{left:auto;right:8px} .vs .hero .side{position:absolute;left:8px;bottom:8px;background:#000c;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .hero{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:zoom-in;aspect-ratio:16/10}
 .hero img,.hero video{width:100%;height:100%;object-fit:contain;display:block}
@@ -28,12 +36,12 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .thumbs button:hover{border-color:var(--accent)}
 .thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px}
 .thumbs .cmp{border-color:var(--line)} .thumbs i{position:absolute;inset:auto 0 0 0;font:600 .55rem Inter;background:#000b;color:#ccc;font-style:normal}
-.body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1}
 .kind{font-size:.7em;color:var(--label);text-transform:uppercase;letter-spacing:.14em}
 .title{margin:0;font-size:1em;font-weight:600}
 .step{display:inline-block;margin-left:.5em;padding:1px 7px;border-radius:4px;font:700 .68rem Inter;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
 .step.rough{background:#ffb02e;color:#1a1100} .step.finished{background:var(--ok);color:#fff}
-.ctx{margin:0;color:var(--dim);font-size:.84em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ctx{margin:0;color:var(--dim);font-size:.84em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 button{font:inherit}
 .ctl button,.vbar button{border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;color:#fff}
@@ -207,7 +215,14 @@ function card(it) {
     const vids = it.files.filter(isVid).length;
     hero.append(el("span", {className: "badge", textContent: [vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : ""].filter(Boolean).join(" · ")}));
   }
-  const c = el("div", {className: "card"}, hero);
+  const vi = it.extra?.versus ? it.compare.findIndex(x => x.label === it.extra.versus) : -1;
+  let c;
+  if (vi >= 0 && first && !isVid(first)) {  // comparison: this version and the one it's judged against, side by side
+    const other = el("button", {className: "hero", type: "button", "aria-label": `Open ${it.extra.versus}`, onclick: () => openView(it, it.files.length + vi)},
+      el("img", {src: it.compare[vi].url, loading: "lazy", alt: ""}), el("span", {className: "side", textContent: it.extra.versus}));
+    hero.append(el("span", {className: "side", textContent: it.extra.step === "finished" ? "Finished" : "This one"}));
+    c = el("div", {className: "card wide"}, el("div", {className: "vs"}, hero, other));
+  } else c = el("div", {className: "card"}, hero);
   if (fs.length > 1) {
     const t = el("div", {className: "thumbs"});
     fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j)}, thumb(g.url), g.own ? "" : el("i", {textContent: "compare"}))); });
@@ -223,26 +238,40 @@ function card(it) {
   return c;
 }
 
+// Sections (owner 2026-11-29: less scrolling and empty space; model comparisons in their own side-by-side section).
+// Stills first, then comparisons, then everything else in pipeline order. One dense grid per section, no per-project rows.
+const SECTIONS = [
+  {id: "finished-stills", name: "Finished stills", note: "Upscaled and detailed. Keep = done, goes to the library.", has: i => i.extra?.step === "finished"},
+  {id: "compare", name: "Model comparisons", note: "Two versions side by side; the right one is what it's measured against.", has: i => !!i.extra?.versus},
+  {id: "rough-stills", name: "Rough stills", note: "First passes: judge pose, story and staging. Kept roughs go on to finishing.", has: i => i.extra?.step === "rough"},
+  ...STAGES.map(s => ({id: s, name: NAMES[s], has: i => i.stage === s})),
+];
+const sectionOf = i => SECTIONS.find(s => s.has(i));
+
 function render() {
   const app = document.getElementById("app"); app.textContent = "";
   const shown = items.filter(i => (!q.get("kind") || i.kind === q.get("kind")) && (!q.get("project") || i.project === q.get("project")));
   const todo = shown.filter(i => !done(i));
   order = [];
   document.getElementById("count").textContent = `${todo.length} waiting on you`;
-  for (const s of STAGES) {
-    const mine = todo.filter(i => i.stage === s);
+  const jump = el("nav", {className: "jump", "aria-label": "Sections"});
+  const parts = [];
+  for (const sec of SECTIONS) {
+    const mine = todo.filter(i => sectionOf(i) === sec).sort((a, b) => a.project.localeCompare(b.project));
     if (!mine.length) continue;
-    app.append(el("h2", {textContent: `${NAMES[s]} · ${mine.length}`}));
-    for (const p of [...new Set(mine.map(i => i.project))]) {
-      const grid = el("div", {className: "grid"}); mine.filter(i => i.project === p).forEach(i => { order.push(i.id); grid.append(card(i)); });
-      app.append(el("h3", {className: "proj", textContent: p}), grid);
-    }
+    jump.append(el("a", {href: `#sec-${sec.id}`}, sec.name, el("b", {textContent: mine.length})));
+    const grid = el("div", {className: "grid"}); mine.forEach(i => { order.push(i.id); grid.append(card(i)); });
+    parts.push(el("h2", {id: `sec-${sec.id}`, textContent: `${sec.name} · ${mine.length}`}));
+    if (sec.note) parts.push(el("p", {className: "sec-note", textContent: sec.note}));
+    parts.push(grid);
   }
-  if (!todo.length) app.append(el("p", {className: "state", textContent: "Nothing waiting. Earlier answers are below."}));
   const old = shown.filter(done);
+  if (old.length) jump.append(el("a", {href: "#sec-reviewed"}, "Reviewed", el("b", {textContent: old.length})));
+  app.append(jump, ...parts);
+  if (!todo.length) app.append(el("p", {className: "state", textContent: "Nothing waiting. Earlier answers are below."}));
   if (old.length) {
     const grid = el("div", {className: "grid"}); old.forEach(i => { order.push(i.id); grid.append(card(i)); });
-    app.append(el("details", {}, el("summary", {textContent: `Reviewed · ${old.length}`}), grid));
+    app.append(el("details", {id: "sec-reviewed"}, el("summary", {textContent: `Reviewed · ${old.length}`}), grid));
   }
 }
 load().catch(e => { document.getElementById("app").textContent = "Couldn't load the inbox: " + e.message; });
