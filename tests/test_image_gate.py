@@ -34,3 +34,13 @@ def test_likeness_flags_only_when_another_character_is_closer():
 
 def test_missing_required_detail_flags():
     assert judge(**CLEAN, missing=("green eyes",)) == ["missing: green eyes"]
+
+
+def test_required_for_skips_other_outfits():
+    from narrator.designs import load_design
+    from tools.image_gate import required_for
+    from pathlib import Path
+    d = load_design(Path("narrator/worlds/designs/captain-ide.toml"))
+    assert "peaked cap" in required_for(d, "work")
+    assert "peaked cap" not in required_for(d, "offduty")
+    assert "mustache" in required_for(d, "offduty")

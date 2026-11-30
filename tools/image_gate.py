@@ -41,6 +41,15 @@ def judge(*, heads: int, hands: int, text_regions: int, age_hits: dict[str, floa
     return flags
 
 
+def required_for(d, state: str | None) -> list[str]:
+    """The design's required tags, minus those that only belong to another wardrobe state (Ide off duty has no cap)."""
+    if not state or state not in d.wardrobe:
+        return list(d.required)
+    own = d.wardrobe[state].tags
+    others = " ".join(w.tags for k, w in d.wardrobe.items() if k != state)
+    return [t for t in d.required if t in own or t not in others]
+
+
 def _crop(im, box, pad_ratio=3):
     pad = (box[2] - box[0]) // pad_ratio
     return im.crop((max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, im.width), min(box[3] + pad, im.height)))
@@ -63,6 +72,7 @@ def main(argv=None) -> int:
     parser.add_argument("images", nargs="+", type=Path)
     parser.add_argument("--character", help="approved character the image should show")
     parser.add_argument("--people", type=int, help="how many people the image should show")
+    parser.add_argument("--state", help="wardrobe state shown; required tags that belong only to other outfits are skipped")
     parser.add_argument("--empty", action="store_true", help="the shot must have nobody in it")
     parser.add_argument("--out", type=Path, default=Path("design-data/qa/gate"))
     parser.add_argument("--designs-dir", type=Path, default=Path("narrator/worlds/designs"))
@@ -101,7 +111,7 @@ def main(argv=None) -> int:
             whole = get_wd14_tags(im, model_name=TAG_MODEL, general_threshold=0.0, character_threshold=1.0,
                                   no_underline=True, drop_overlap=False)[1]
             d = load_design(args.designs_dir / f"{args.character}.toml")
-            missing = tuple(t for t in d.required if whole.get(t, 0) < REQUIRED_MIN)
+            missing = tuple(t for t in required_for(d, args.state) if whole.get(t, 0) < REQUIRED_MIN)
         counts = {"heads": len(boxes), "hands": len(detect_hands(im)), "text_regions": len(detect_text(im)),
                   "persons": len(detect_person(im))}
         flags = judge(**counts, age_hits=age_hits, expected_people=args.people, empty=args.empty,

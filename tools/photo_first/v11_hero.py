@@ -162,6 +162,17 @@ SHOTS.update({
               "necktie, a gold chain collar, leaning his shoulder against the frame of a glowing pink doorway in a narrow wet "
               "alley, head turned to the camera with a sly grin, rain, magenta neon light on his face" + F,
         pose="leaning on doorframe, looking at viewer, sly grin, pink neon doorway, rain"),
+    # saeko-hero's photos gave her two chrome arms or a sleeveless dress; spell out the one chrome hand and her jacket.
+    "saeko-hero3": dict(
+        plate=SHOTS["saeko-hero"]["plate"], who="saeko-kirigaya", state="work",
+        cell="chin-on-hand/ws-front-eye", height=1.0, feet=(0.55, 1.25), clip_y=0.7,
+        lock=SHOTS["saeko-hero"]["lock"],
+        photo="RAW photo, a tall young woman with very long straight black hair and blunt bangs sitting at a wooden izakaya "
+              "counter facing the camera, wearing a cropped navy jacket with thin red trim over a black high-collar bodysuit "
+              "zipped up, her chin resting on her single chrome mechanical right hand with a small amber light on the wrist, "
+              "her left arm is a normal human arm in a navy sleeve with a black glove, resting flat on the counter, "
+              "half-closed eyes looking into the camera, warm paper lantern light on her face, bottles glowing behind her" + F,
+        pose="sitting at counter, facing viewer, chin on hand, elbow on counter, half-closed eyes, looking at viewer, lantern light"),
 })
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS

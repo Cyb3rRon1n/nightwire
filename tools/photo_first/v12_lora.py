@@ -39,8 +39,18 @@ def photos(name) -> int:
     v11_hero.guides(name)
     asyncio.run(v11_hero.v5.photos(name, [11, 22, 33]))
     scores = {k: v6.check(name, v6.V5 / name / f"photo-{k}.png") for k in (11, 22, 33)}
-    print(name, "photos", scores, flush=True)
-    return min(scores, key=lambda k: len(scores[k]))
+    heads = {k: head_area(v6.V5 / name / f"photo-{k}.png") for k in scores}
+    print(name, "photos", scores, "head area", heads, flush=True)
+    # fewest problems first; ties go to the biggest face (2026-11-30: a pass-all tie picked a small ghostly Ayame)
+    return min(scores, key=lambda k: (len(scores[k]), -heads[k]))
+
+
+def head_area(path) -> float:
+    """Largest detected head as a share of the frame (0 if none)."""
+    from imgutils.detect import detect_heads
+    from PIL import Image
+    im = Image.open(path)
+    return max(((b[2] - b[0]) * (b[3] - b[1]) / (im.width * im.height) for b, _, _ in detect_heads(im)), default=0.0)
 
 
 if __name__ == "__main__":
