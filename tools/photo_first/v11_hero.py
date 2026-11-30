@@ -1,0 +1,114 @@
+"""v11: hero stills (owner 2026-11-29). The v8/v10 stills read as roughs because the character is small or turned away,
+so a face pass has nothing to work with. Target look = "Hachi at the pier rail" (world gallery ed-hachi-92): the
+character fills most of the frame height, face toward the camera. Rule: a hero still's figure is >= 0.9 of the frame
+tall (knees or thighs cut off by the frame), set directly instead of from a ruler, on a plate cropped closer so the set
+keeps the same scale. Then the usual guides -> Z-Image photo -> pose-checked anime step.
+Run from the repo root: .venv/bin/python tools/photo_first/gentle.py tools/photo_first/v11_hero.py guides|run [SHOT ...]"""
+import asyncio, json, sys, traceback
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, ".")
+sys.path.insert(0, str(Path(__file__).parent))
+import v5_guided as v5
+import v6_posed_anime as v6
+import v1_whole_plate as v1
+
+D = Path("design-data")
+v5.OUT = v6.V5 = v6.OUT = OUT = Path(__file__).parent / "out" / "v11"
+
+
+def crop_plate(src: str, box: tuple) -> Path:
+    """A closer camera: crop (x0, y0, x1, y1 as frame fractions, keep the 1216x832 shape) and scale back up."""
+    p = D / f"{src}.png"
+    out = OUT / "plates" / f"{p.stem}-hero.png"
+    if not out.exists():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        im = Image.open(p).convert("RGB")
+        W, H = im.size
+        im.crop((round(box[0] * W), round(box[1] * H), round(box[2] * W), round(box[3] * H))).resize((W, H), Image.LANCZOS).save(out)
+    return out
+
+
+SHOTS = {
+    "yuki-hero": dict(
+        plate=crop_plate("tenjo-heights/plates/rooftop-city-view", (0.2, 0.3, 0.8, 0.9)), who="yuki-shirasagi", state="work",
+        cell="over-shoulder-glance/ws-front-eye", height=1.05, feet=(0.46, 1.12),
+        lock="platinum blonde bob with blunt bangs, red eyes, cold flat stare, black mechanical legs with orange glow plates",
+        photo="RAW photo, fashion editorial, a pale young woman with a platinum blonde bob and blunt bangs standing with her "
+              "back to a rooftop railing, body turned three-quarters, looking straight into the camera with a cold flat stare, "
+              "long white coat open in the wind, black armoured mechanical legs, a glowing night skyline behind her, blue rim "
+              "light on her hair, her face lit softly, 35mm film, realistic",
+        pose="standing in front of railing, three-quarter view, looking at viewer, cold stare, coat blowing in wind, night skyline"),
+    "rin-hero": dict(
+        plate=crop_plate("rins-room/plates/bed-window", (0.25, 0.2, 0.95, 0.9)), who="rin-kageyama", state="offduty",
+        cell="sit-ledge/ws-front-eye", height=0.95, feet=(0.42, 1.2), front=False,
+        lock="short black pixie undercut with pink tips, black lips, pale grey eyes, silver ear cuff, pale skin, lean frame",
+        photo="RAW photo, a young woman with a short black pixie haircut with pink tips sitting on the edge of her bed at night, "
+              "facing the camera, holding a glowing phone low in her left hand, she has just looked up from it into the camera, "
+              "tired half-smile, black lipstick, the phone light on her chin, magenta lamp glow on one side of her face, a big "
+              "window full of city lights behind her, 35mm film, realistic",
+        pose="sitting on bed edge, facing viewer, looking up at viewer, phone in left hand, phone glow, night window, magenta lamp"),
+    "saeko-hero": dict(
+        plate=crop_plate("mama-satos-izakaya/plates/along-counter", (0.35, 0.25, 1.0, 0.9)), who="saeko-kirigaya", state="work",
+        cell="chin-on-hand/ws-front-eye", height=1.0, feet=(0.55, 1.25), clip_y=0.7,
+        lock="chrome right hand with an amber ring light on the wrist, long straight black hair with blunt bangs, brown eyes",
+        photo="RAW photo, a tall young woman with very long straight black hair and blunt bangs sitting at a wooden izakaya "
+              "counter facing the camera across the counter, her chin resting on her chrome mechanical right hand with a small "
+              "amber light on the wrist, elbow on the counter, half-closed eyes looking into the camera, a small glass of sake "
+              "in front of her, warm paper lantern light on her face and hair, bottles glowing behind her, night, 35mm film, realistic",
+        pose="sitting at counter, facing viewer, chin on hand, elbow on counter, half-closed eyes, looking at viewer, sake glass, lantern light"),
+}
+v5.SHOTS.update(SHOTS)
+v6.SHOTS = v5.SHOTS
+
+
+def guides(name):
+    dp = v5.plate_camera.depth_path(SHOTS[name]["plate"])
+    if not dp.exists():  # saved once so v5.guides and the leg clip use the same depth
+        v5.plate_camera.depth_map(SHOTS[name]["plate"]).save(dp)
+    v5.guides(name)
+    cy = SHOTS[name].get("clip_y")
+    if cy:  # hidden behind the counter: the depth cut-out misses the counter's dark front, so drop the legs by hand
+        import numpy as np
+        d = OUT / name
+        plate = np.asarray(Image.open(dp).convert("L").resize((1216, 832)))
+        for f, fill in (("board.pose.png", 0), ("depth-guide.png", None)):
+            a = np.array(Image.open(d / f))
+            y = round(cy * a.shape[0])
+            a[y:] = fill if fill is not None else plate[y:]
+            Image.fromarray(a).save(d / f)
+
+
+def run(name):
+    guides(name)
+    asyncio.run(v5.photos(name, [11, 22, 33]))
+    scores = {seed: v6.check(name, OUT / name / f"photo-{seed}.png") for seed in (11, 22, 33)}
+    for k, bad in scores.items():
+        print(name, "photo", k, "PASS" if not bad else "FAIL: " + "; ".join(bad), flush=True)
+    best = min(scores, key=lambda k: len(scores[k]))
+    asyncio.run(v6.main(name, best, [5, 6, 7, 8]))
+    return {"photo_checks": scores, "photo": best}
+
+
+if __name__ == "__main__":
+    cmd, names = sys.argv[1], sys.argv[2:] or list(SHOTS)
+    if cmd == "guides":
+        for n in names:
+            guides(n)
+        sys.exit()
+    log = OUT / "batch.json"
+    done = json.loads(log.read_text()) if log.exists() else {}
+    try:
+        for n in names:
+            if n in done and "error" not in done[n]:
+                continue
+            try:
+                done[n] = run(n)
+            except Exception as e:
+                traceback.print_exc()
+                done[n] = {"error": repr(e)[:400]}
+            log.write_text(json.dumps(done, indent=1))
+    finally:
+        v1.comfy_free()

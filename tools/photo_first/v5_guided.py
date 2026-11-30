@@ -53,7 +53,9 @@ def guides(name):
     meta = json.loads((entry / "meta.json").read_text())
     cam = plate_camera.load(s["plate"])
     person = getattr(load_designs()[s["who"]], "height_cm", None) or 165
-    if s.get("ruler"):  # measured: a known-size thing at the figure's distance gives pixels per metre (v7)
+    if s.get("height"):  # hero framing (v11): the figure's height as a fraction of the frame, set directly
+        h = s["height"]
+    elif s.get("ruler"):  # measured: a known-size thing at the figure's distance gives pixels per metre (v7)
         (x0, y0), (x1, y1), metres = s["ruler"]
         W0, H0 = Image.open(s["plate"]).size
         px_per_m = ((x1 - x0) ** 2 * W0 ** 2 + (y1 - y0) ** 2 * H0 ** 2) ** 0.5 / metres
