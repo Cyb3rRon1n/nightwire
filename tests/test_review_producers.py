@@ -298,6 +298,20 @@ def test_experiments_mark_my_pick_by_file_name_and_ignore_a_name_that_is_not_a_f
     got = {it.project: it.extra.get("pick") for it in P.experiments(c)}
     assert got == {"a": 1, "b": None}
 
+def test_experiments_carry_the_face_match_per_file_only_when_scored(tmp_path):
+    c = ctx(tmp_path)
+    for name in ("a", "b"):
+        f = tmp_path / "dd" / "review" / "experiments" / name
+        f.mkdir(parents=True)
+        for n in ("anime-7.png", "anime-8.png"):
+            Image.new("RGB", (8, 8)).save(f / n)
+        (f / "manifest.json").write_text(json.dumps({"title": name, "files": ["anime-7.png", "anime-8.png"]}))
+    score = {"rank": 1, "of": 9, "closest": "rin", "difference": 0.1}
+    (tmp_path / "dd" / "review" / "experiments" / "a" / "likeness.json").write_text(json.dumps({"anime-8.png": score}))
+    got = {it.project: it.extra.get("likeness") for it in P.experiments(c)}
+    assert got == {"a": [None, score], "b": None}
+
+
 def test_canon_one_bible_card_per_character_with_canon_and_drafts_show_their_bible(tmp_path):
     d = warded(); d.bio, d.canon = "Runs the izakaya.", ["calls everyone child"]
     new = warded("nova"); new.status, new.bio, new.canon = "draft", "A proposal.", ["hums"]

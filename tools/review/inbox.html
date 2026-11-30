@@ -28,6 +28,7 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .hero{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:zoom-in;aspect-ratio:16/10}
 .hero img,.hero video{width:100%;height:100%;object-fit:contain;display:block}
+.hero .score{position:absolute;right:8px;bottom:8px;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px} .score.ok{background:var(--ok)} .score.weak{background:var(--fix)} .score.off{background:var(--no)}
 .hero .badge{position:absolute;left:8px;top:8px;background:#000b;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px;letter-spacing:.04em}
 .hero .play{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:#000a;border:2px solid #fffc;display:grid;place-items:center;color:#fff;font-size:22px;pointer-events:none}
 .hero:hover .play{border-color:var(--accent)}
@@ -102,7 +103,16 @@ const nameOf = (it, i) => {
   const n = it.extra?.labels?.[i] || (it.files.length > 1 ? `Take ${i + 1}` : "");
   return it.extra?.pick === i ? `★ ${n} · my pick` : n;  // the take I'd choose, so the owner can agree or overrule
 };
-const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true})),
+// face-match badge from tools.image_gate --card: CCIP similarity to the approved expression sheet, and where the face ranks
+// against the whole cast (1st = reads as the right person). Same person usually scores 82%+ (CCIP threshold 0.178).
+const face = (it, i) => {
+  const l = it.extra?.likeness?.[i];
+  if (!l) return null;
+  const pct = Math.round((1 - l.difference) * 100), who = s => s.split("-")[0].replace(/^./, c => c.toUpperCase());
+  if (l.rank > 1) return {cls: "off", text: `Face ${pct}% · looks more like ${who(l.closest)}`};
+  return {cls: l.difference < 0.178 ? "ok" : "weak", text: `Face match ${pct}% · best of ${l.of}`};
+};
+const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), face(it, i)?.text, it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true})),
                       ...it.compare.map(c => ({url: c.url, label: c.label, own: false}))];
 
 async function load() {
@@ -220,6 +230,8 @@ function card(it) {
     const vids = it.files.filter(isVid).length;
     hero.append(el("span", {className: "badge", textContent: [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : ""].filter(Boolean).join(" · ")}));
   }
+  const f0 = face(it, 0);
+  if (f0 && first) hero.append(el("span", {className: `score ${f0.cls}`, title: "Face similarity to the approved sheet (CCIP); best of N = closest of the whole cast", textContent: f0.text}));
   const vi = it.extra?.versus ? it.compare.findIndex(x => x.label === it.extra.versus) : -1;
   let c;
   if (vi >= 0 && first && !isVid(first)) {  // comparison: this version and the one it's judged against, side by side

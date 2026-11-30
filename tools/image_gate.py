@@ -1,6 +1,8 @@
 """Automatic first pass over new renders, before anyone looks at them. CPU only, ONNX models.
 
     ~/.cache/nightwire-qa/bin/python -m tools.image_gate IMAGE... [--character SLUG] [--people N] [--empty] [--out DIR]
+    ... -m tools.image_gate --card design-data/review/experiments/NAME --character SLUG   (scores the card's files and
+    writes likeness.json beside its manifest, shown as the face-match badge on the review card)
 
 Flags are prompts to look: a clean result doesn't prove an image right, and a person still reviews it
 (see "Review before publishing" in docs/image-generation-guide.md). Writes report.json and heads.jpg, a
@@ -69,7 +71,8 @@ def _head_sheet(crops: list, path: Path, cell: int = 300, columns: int = 6) -> N
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("images", nargs="+", type=Path)
+    parser.add_argument("images", nargs="*", type=Path)
+    parser.add_argument("--card", type=Path, help="review card folder: gate its files, write likeness.json there")
     parser.add_argument("--character", help="approved character the image should show")
     parser.add_argument("--people", type=int, help="how many people the image should show")
     parser.add_argument("--state", help="wardrobe state shown; required tags that belong only to other outfits are skipped")
@@ -83,6 +86,8 @@ def main(argv=None) -> int:
     from imgutils.tagging import get_wd14_tags
     from PIL import Image
 
+    if args.card:
+        args.images = [args.card / f for f in json.loads((args.card / "manifest.json").read_text())["files"]]
     panels = {}
     if args.character:
         for p in sorted(args.designs_dir.glob("*.toml")):
@@ -106,8 +111,8 @@ def main(argv=None) -> int:
             big = max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
             feature = ccip_extract_feature(_crop(im, big))
             medians = {o: statistics.median(float(ccip_batch_differences([feature, x])[0][1]) for x in fs) for o, fs in panels.items()}
-            likeness = {"rank": rank_of(args.character, medians), "closest": min(medians, key=medians.get),
-                        "difference": medians[args.character]}
+            likeness = {"rank": rank_of(args.character, medians), "of": len(medians),
+                        "closest": min(medians, key=medians.get), "difference": medians[args.character]}
             whole = get_wd14_tags(im, model_name=TAG_MODEL, general_threshold=0.0, character_threshold=1.0,
                                   no_underline=True, drop_overlap=False)[1]
             d = load_design(args.designs_dir / f"{args.character}.toml")
@@ -120,6 +125,9 @@ def main(argv=None) -> int:
         print(path.name, flags or "no flags")
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "report.json").write_text(json.dumps(report, indent=1, sort_keys=True))
+    if args.card:  # outside the manifest: the card id hashes the manifest, and a new id would drop the verdict
+        (args.card / "likeness.json").write_text(json.dumps(
+            {Path(k).name: {f: v[f] for f in ("rank", "of", "closest", "difference")} for k, v in report.items() if "rank" in v}, indent=1))
     _head_sheet(crops, args.out / "heads.jpg")
     print(args.out / "heads.jpg")
     return 0
