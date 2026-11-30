@@ -91,9 +91,11 @@ def main(argv=None) -> int:
     panels = {}
     if args.character:
         for p in sorted(args.designs_dir.glob("*.toml")):
-            d, sheet = load_design(p), args.design_dir / p.stem / "expressions.png"
-            if d.kind == "character" and sheet.exists():
-                panels[p.stem] = [ccip_extract_feature(c) for c in panels_of(sheet)]
+            # every outfit's sheet, not only the default one: off-duty Ide (no cap) ranked 5th against his own
+            # on-duty sheet and lost to Wataru (2026-11-30); a character scores by their closest outfit
+            sheets = [args.design_dir / p.stem / "expressions.png", *sorted((args.design_dir / p.stem / "wardrobe").glob("*/expressions.png"))]
+            if load_design(p).kind == "character" and any(s.exists() for s in sheets):
+                panels[p.stem] = [[ccip_extract_feature(c) for c in panels_of(s)] for s in sheets if s.exists()]
     report, crops = {}, []
     for path in args.images:
         im = Image.open(path).convert("RGB")
@@ -110,7 +112,8 @@ def main(argv=None) -> int:
         if args.character and boxes:
             big = max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
             feature = ccip_extract_feature(_crop(im, big))
-            medians = {o: statistics.median(float(ccip_batch_differences([feature, x])[0][1]) for x in fs) for o, fs in panels.items()}
+            medians = {o: min(statistics.median(float(ccip_batch_differences([feature, x])[0][1]) for x in fs) for fs in sets)
+                       for o, sets in panels.items()}
             likeness = {"rank": rank_of(args.character, medians), "of": len(medians),
                         "closest": min(medians, key=medians.get), "difference": medians[args.character]}
             whole = get_wd14_tags(im, model_name=TAG_MODEL, general_threshold=0.0, character_threshold=1.0,

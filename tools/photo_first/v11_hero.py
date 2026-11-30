@@ -174,6 +174,32 @@ SHOTS.update({
               "half-closed eyes looking into the camera, warm paper lantern light on her face, bottles glowing behind her" + F,
         pose="sitting at counter, facing viewer, chin on hand, elbow on counter, half-closed eyes, looking at viewer, lantern light"),
 })
+# Round 4 (2026-11-30): a strong coloured key light washed out the design colours. Ide went all blue and lost his
+# warm skin and heavy jaw; magenta turned Rin's pink tips into pink hair. The face now gets neutral-warm light, and
+# the colour stays behind the character.
+SHOTS.update({
+    "ide-hero4": {**SHOTS["ide-hero3"],
+        "photo": "RAW photo, a broad heavy-set middle-aged man with a wide square jaw, short black hair grey at the temples, "
+                 "rectangular glasses, a mustache, a goatee and dark stubble, warm tan skin, wearing a dark navy zip jacket over "
+                 "a grey sweater, arms crossed, leaning back against a rooftop railing at night, stern tired look into the "
+                 "camera, warm yellow light from a rooftop lamp on his face, blue city skyline glowing behind him" + F},
+    "rin-hero4": {**SHOTS["rin-hero"],
+        "photo": "RAW photo, a lean pale woman in her twenties with a very short black pixie undercut, one side shaved, only "
+                 "the tips of her black bangs dyed pink, pale grey eyes, black lipstick, a silver ear cuff, sitting on the "
+                 "edge of her bed at night facing the camera, holding a glowing phone low in her left hand, she has just "
+                 "looked up from it into the camera, tired half-smile, soft warm white lamp light on her face, a big window "
+                 "full of blue city lights behind her, 35mm film, realistic",
+        "pose": "sitting on bed edge, facing viewer, looking up at viewer, phone in left hand, warm lamp light, night window"},
+    # the rooftop plate is solid blue and tints the photo itself (ide-hero4); off duty at the izakaya has warm lanterns
+    "ide-hero5": {**SHOTS["saeko-hero3"], "who": "captain-ide", "state": "offduty",
+        "lock": SHOTS["ide-hero3"]["lock"] + ", stubble",
+        "photo": "RAW photo, a broad heavy-set middle-aged man with a wide square jaw, short black hair with grey only at the "
+                 "temples, rectangular glasses, a mustache, a short goatee and dark stubble, warm tan skin, wearing a dark navy "
+                 "zip jacket over a grey sweater, sitting at a wooden izakaya counter at night, chin resting on his fist, "
+                 "elbow on the counter, tired stern look into the camera, warm paper lantern light on his face, bottles "
+                 "glowing behind him" + F,
+        "pose": "sitting at counter, facing viewer, chin on hand, elbow on counter, tired, stern, looking at viewer, lantern light"},
+})
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS
 
