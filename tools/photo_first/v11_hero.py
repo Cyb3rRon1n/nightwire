@@ -60,6 +60,77 @@ SHOTS = {
               "in front of her, warm paper lantern light on her face and hair, bottles glowing behind her, night, 35mm film, realistic",
         pose="sitting at counter, facing viewer, chin on hand, elbow on counter, half-closed eyes, looking at viewer, sake glass, lantern light"),
 }
+F = ", 35mm film, realistic"
+# round 2 (owner 2026-11-29: "do the same to the others"): the overnight shots re-staged as hero stills, same story,
+# face toward the camera, never plain frontal standing
+SHOTS.update({
+    "yuki-hero2": dict(
+        plate=crop_plate("tenjo-heights/plates/rooftop-rail-close", (0.15, 0.25, 0.65, 0.75)), who="yuki-shirasagi", state="work",
+        cell="lean-rail/ws-profile-eye", height=1.1, feet=(0.5, 1.15),
+        lock=SHOTS["yuki-hero"]["lock"],
+        photo="RAW photo, fashion editorial, side view of a pale young woman with a platinum blonde bob and blunt bangs leaning "
+              "her forearms on a rooftop railing, her head turned to look over her shoulder straight into the camera, cold flat "
+              "stare, long white coat moving in the wind, black armoured mechanical legs with small orange lights, a glowing "
+              "night city behind, blue rim light on her face" + F,
+        pose="side view, leaning on railing, looking back at viewer, cold stare, white coat blowing in wind, night skyline"),
+    "ayame-hero": dict(
+        plate=crop_plate("ring-line/plates/ticket-gates", (0.25, 0.25, 0.85, 0.85)), who="ayame-tsuda", state="offduty",
+        cell="lean-wall/ws-front-eye", height=1.05, feet=(0.33, 1.15),
+        lock="long vivid red hair slicked straight back, violet-purple sharp eyes, tall slender woman",
+        photo="RAW photo, a tall woman with long red hair slicked back leaning back against a glowing red vending machine in an "
+              "empty subway station at 4am, a drink can in one hand, tired hard stare into the camera, magenta glow from the "
+              "machine on one side of her face, cold blue station light on the other" + F,
+        pose="leaning back on vending machine, holding can, looking at viewer, tired stare, empty station at night"),
+    "daichi-hero": dict(
+        plate=crop_plate("danchi-block/plates/corridor", (0.15, 0.2, 0.85, 0.9)), who="daichi-tanabe", state="offduty",
+        cell="lean-wall/ws-front-eye", height=1.05, feet=(0.36, 1.15),
+        lock="black buzz cut, huge muscular man, single chrome mechanical right arm",
+        photo="RAW photo, a huge muscular man with a buzz cut and a chrome mechanical right arm leaning back on the railing of a "
+              "dim apartment block corridor, a plastic shopping bag hanging from his left hand, tired calm look into the camera, "
+              "flickering fluorescent tube light from above, cold blue night" + F,
+        pose="leaning back on railing, shopping bag in hand, looking at viewer, apartment corridor, fluorescent light, night"),
+    "ide-hero": dict(
+        plate=crop_plate("tenjo-heights/plates/rooftop-rail", (0.15, 0.25, 0.75, 0.85)), who="captain-ide", state="offduty",
+        cell="over-shoulder-glance/ws-back-eye", height=1.05, feet=(0.45, 1.15),
+        lock="short black hair grey at the temples, broad heavy muscular build",
+        photo="RAW photo, a broad middle-aged man in a long dark coat standing at a rooftop railing at night, his back to the "
+              "camera, turning his head to look back over his shoulder into the camera, cigarette in his mouth, smoke drifting, "
+              "a glowing skyline below, cold blue city light on the side of his face" + F,
+        pose="from behind, looking back over shoulder at viewer, cigarette, smoke, rooftop railing, city skyline, night"),
+    "jun-hero": dict(
+        plate=crop_plate("ikebe-low/plates/alley-doorway", (0.15, 0.2, 0.75, 0.8)), who="jun-arakawa", state="work",
+        cell="lean-wall/ws-front-eye", height=1.05, feet=(0.42, 1.15),
+        lock="black hair slicked back with spiky tufts, pointed goatee, dark tan skin, gold headset with boom mic",
+        photo="RAW photo, a tall man with slicked back black hair and a goatee wearing a gold headset with a boom mic, leaning "
+              "back against the frame of a glowing pink doorway in a narrow wet alley, hands in his pockets, sly look into the "
+              "camera, rain, magenta neon light on his face" + F,
+        pose="leaning on doorframe, hands in pockets, looking at viewer, sly smile, pink neon doorway, rain"),
+    "kaede-hero": dict(
+        plate=crop_plate("hanabira-cho/plates/yakitori-stand", (0.25, 0.25, 0.85, 0.85)), who="kaede-mori", state="offduty",
+        cell="stand/ws-profile-eye", height=1.05, feet=(0.5, 1.15),
+        lock="very long bright orange hair in a high ponytail with a yellow-lime streak, green eyes, wide grin",
+        photo="RAW photo, a young woman with a long bright orange ponytail at a street yakitori stall in the rain, side view, "
+              "biting a grilled skewer, her eyes cut sideways to the camera with a wide grin, steam from the grill, red lantern "
+              "and neon light on her face, wet street reflections, night" + F,
+        pose="from side, eating skewer, looking at viewer, grin, steam, rain, neon, food stall"),
+    "rin-desk-hero": dict(
+        plate=crop_plate("rins-room/plates/desk-screens", (0.1, 0.15, 0.8, 0.85)), who="rin-kageyama", state="offduty",
+        cell="chair-backward/ws-front-eye", height=1.25, feet=(0.5, 1.55), front=False,
+        lock="short black pixie undercut with pink tips, black lips, pale grey eyes, silver ear cuff, pale skin, lean frame",
+        photo="RAW photo, a young woman with a short black pixie haircut with pink tips sitting backwards on her desk chair in "
+              "front of two glowing computer monitors, arms folded on the chair back, chin on her arms, looking into the camera "
+              "with a sly half-smile, black lipstick, cold blue monitor glow from behind, magenta desk lamp on her face, dark "
+              "room at night" + F,
+        pose="sitting backwards on chair, arms on chair back, looking at viewer, monitors behind, monitor glow, desk lamp"),
+    "saeko-home-hero": dict(
+        plate=crop_plate("danchi-block/plates/flat-room", (0.25, 0.35, 0.85, 0.95)), who="saeko-kirigaya", state="offduty",
+        cell="cross-legged-deck/ws-front-eye", height=0.85, feet=(0.52, 1.05), front=False,
+        lock=SHOTS["saeko-hero"]["lock"],
+        photo="RAW photo, a young woman with long straight black hair and blunt bangs sitting cross-legged on a futon in a dark "
+              "small apartment at night, facing the camera, looking up from her chrome mechanical right hand into the camera, "
+              "the small amber light on her wrist lighting her face from below, cold blue light from the sliding door behind her" + F,
+        pose="sitting cross-legged on futon, looking up at viewer, amber wrist light on face, dark room, night"),
+})
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS
 
