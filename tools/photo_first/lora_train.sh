@@ -1,0 +1,24 @@
+#!/bin/bash
+# Train one character LoRA on gpu-box-4u (run there): lora_train.sh WHO [STEPS]
+# Dataset from tools/photo_first/lora_data.py, rsynced to ~/lora-train/data/<who>/. Output nw_<who>.safetensors straight into
+# ComfyUI's loras folder. NoobAI-XL v-pred base, UNet only, rank 16; ComfyUI is told to free the GPU first.
+set -e
+WHO=$1; STEPS=${2:-1200}
+cd ~/lora-train
+curl -s -X POST localhost:8188/free -H 'Content-Type: application/json' -d '{"unload_models":true,"free_memory":true}' >/dev/null || true
+mkdir -p ds/$WHO && rm -rf ds/$WHO/* && mkdir -p ds/$WHO/10_char && cp data/$WHO/* ds/$WHO/10_char/
+. sd-scripts/.venv/bin/activate
+cd sd-scripts
+python sdxl_train_network.py \
+  --pretrained_model_name_or_path ~/anvil-deploy/stack/data/comfyui/basedir/models/checkpoints/NoobAI-XL-Vpred-v1.0.safetensors \
+  --train_data_dir ~/lora-train/ds/$WHO --caption_extension .txt \
+  --output_dir ~/anvil-deploy/stack/data/comfyui/basedir/models/loras --output_name nw_$WHO \
+  --resolution 1024,1024 --enable_bucket --min_bucket_reso 512 --max_bucket_reso 1536 \
+  --network_module networks.lora --network_dim 16 --network_alpha 8 --network_train_unet_only \
+  --learning_rate 1e-4 --optimizer_type AdamW8bit --lr_scheduler cosine --lr_warmup_steps 50 \
+  --max_train_steps $STEPS --train_batch_size 1 --save_every_n_steps 400 \
+  --mixed_precision bf16 --save_precision fp16 --gradient_checkpointing --sdpa \
+  --cache_latents --cache_latents_to_disk --cache_text_encoder_outputs \
+  --v_parameterization --zero_terminal_snr --min_snr_gamma 5 \
+  --seed 7 --max_data_loader_n_workers 2
+chmod 644 ~/anvil-deploy/stack/data/comfyui/basedir/models/loras/nw_*

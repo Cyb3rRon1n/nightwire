@@ -17,6 +17,21 @@ DENOISE, TILE = 0.35, (0.6, 0.9)  # detail pass strength; tile ControlNet (stren
 TILED = {"tile_size": 512, "overlap": 64, "temporal_size": 64, "temporal_overlap": 8}
 
 
+def add_lora(wf: dict, lora: str | None, weight: float = 0.8) -> dict:
+    """Route every use of the checkpoint's model and clip through the character's LoRA (v12, 2026-11-30)."""
+    if not lora:
+        return wf
+    for node in wf.values():
+        for k, v in node["inputs"].items():
+            if v == ["4", 0]:
+                node["inputs"][k] = ["80", 0]
+            elif v == ["4", 1]:
+                node["inputs"][k] = ["80", 1]
+    wf["80"] = {"class_type": "LoraLoader", "inputs": {"model": ["4", 0], "clip": ["4", 1], "lora_name": lora,
+                                                         "strength_model": weight, "strength_clip": weight}}
+    return wf
+
+
 def finish_wf(image: str, text: str, subject: str, seed: int, denoise: float = DENOISE, tile: tuple = TILE) -> dict:
     wf = build(text, "subject", False, "photorealistic, photo, 3d, realistic, text, logo, extra limbs, blurry, cleavage",
                "base", seed, subject=subject)
@@ -43,7 +58,8 @@ async def main(a):
     from tools.image_studio import _subject
     d = load_designs()[a.who]
     subj = _subject(d)
-    text = ", ".join(x for x in (subj, "solo", d.appearance, d.wardrobe[a.state].tags, a.tags,
+    trig = f"nw_{a.who.split('-')[0]}" if a.lora else ""
+    text = ", ".join(x for x in (trig, subj, "solo", d.appearance, d.wardrobe[a.state].tags, a.tags,
                                  "anime screenshot coloring, cel shading, thick outlines, night, cyberpunk, high contrast, "
                                  "detailed face, detailed eyes, sharp focus") if x)
     be = ComfyUIBackend(base_url=URL, profile="noobai", timeout=1800.0)
@@ -59,12 +75,13 @@ async def main(a):
             Image.open(io.BytesIO(rough)).convert("RGB").crop(box).resize((1024, 1024), Image.LANCZOS).save(buf, "PNG")
             crop = await be.upload_image(f"finish-face-{a.rough.stem}.png", buf.getvalue())
             pos, neg = portrait_prompt(d, a.state)
-            rough = paste_face(rough, await be.run_workflow(face_workflow(_join(pos, SCENE_MOOD), neg, d.seed, crop)), box)
+            fw = add_lora(face_workflow(_join(trig, pos, SCENE_MOOD), neg, d.seed, crop), a.lora, a.lora_weight)
+            rough = paste_face(rough, await be.run_workflow(fw), box)
             print("face pass", box, flush=True)
         else:
             print("no head found, face pass skipped", flush=True)
     name = await be.upload_image(f"finish-{a.rough.stem}.png", rough)
-    a.out.write_bytes(await be.run_workflow(finish_wf(name, text, subj, a.seed, a.denoise, (a.tile, TILE[1]))))
+    a.out.write_bytes(await be.run_workflow(add_lora(finish_wf(name, text, subj, a.seed, a.denoise, (a.tile, TILE[1])), a.lora, a.lora_weight)))
     print("finished", a.out, flush=True)
 
 
@@ -79,4 +96,6 @@ if __name__ == "__main__":
     p.add_argument("--denoise", type=float, default=DENOISE, help="detail pass strength (more = more new detail, more drift)")
     p.add_argument("--tile", type=float, default=TILE[0], help="how hard the tile ControlNet holds the rough")
     p.add_argument("--face", action="store_true", help="redraw the face large before upscaling")
+    p.add_argument("--lora", default=None, help="the character's LoRA (nw_<who>.safetensors) for the face and detail passes")
+    p.add_argument("--lora-weight", type=float, default=0.8)
     asyncio.run(main(p.parse_args()))

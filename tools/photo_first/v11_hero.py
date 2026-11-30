@@ -131,6 +131,38 @@ SHOTS.update({
               "the small amber light on her wrist lighting her face from below, cold blue light from the sliding door behind her" + F,
         pose="sitting cross-legged on futon, looking up at viewer, amber wrist light on face, dark room, night"),
 })
+# Round 3 restages (owner 2026-11-30: faces off, details must stay true to the character). Medium shots like rin-desk-hero
+# (height ~1.5, cut at the thighs) so the face is big; face toward the camera; the outfit written from the design's own
+# wardrobe; no small hand props.
+SHOTS.update({
+    "ide-hero3": dict(
+        plate=SHOTS["ide-hero"]["plate"], who="captain-ide", state="offduty",
+        cell="arms-crossed/ws-front-eye", height=2.3, feet=(0.45, 2.45),
+        lock="short black hair grey at the temples, rectangular glasses, mustache and goatee, broad heavy build",
+        photo="RAW photo, a broad middle-aged man with short black hair grey at the temples, rectangular glasses, a mustache "
+              "and a goatee, wearing a dark navy zip jacket over a grey sweater, arms crossed, leaning back against a rooftop "
+              "railing at night, stern tired look into the camera, glowing city skyline behind him, cold blue city light on "
+              "one side of his face" + F,
+        pose="arms crossed, leaning on railing, looking at viewer, stern, rooftop, city skyline, night"),
+    "ayame-hero3": dict(
+        plate=SHOTS["ayame-hero"]["plate"], who="ayame-tsuda", state="offduty",
+        cell="arms-crossed/ws-front-eye", height=2.3, feet=(0.36, 2.45),
+        lock=SHOTS["ayame-hero"]["lock"],
+        photo="RAW photo, a tall woman with long red hair slicked straight back and sharp violet eyes, wearing a black satin "
+              "collared shirt with a yellow leopard print collar and gold rings, arms crossed, leaning back against a glowing "
+              "red vending machine in an empty subway station at 4am, confident hard stare into the camera, magenta glow from "
+              "the machine on one side of her face, cold blue station light on the other" + F,
+        pose="arms crossed, leaning on vending machine, looking at viewer, confident, empty station at night"),
+    "jun-hero3": dict(
+        plate=SHOTS["jun-hero"]["plate"], who="jun-arakawa", state="work",
+        cell="lean-wall/ws-front-eye", height=2.3, feet=(0.4, 2.45),
+        lock=SHOTS["jun-hero"]["lock"],
+        photo="RAW photo, a tall man with slicked back spiky black hair, a goatee and dark tan skin wearing a gold headset with "
+              "a boom mic, a black techwear coat with gold trim over a black shirt with an open collar and a loose black "
+              "necktie, a gold chain collar, leaning his shoulder against the frame of a glowing pink doorway in a narrow wet "
+              "alley, head turned to the camera with a sly grin, rain, magenta neon light on his face" + F,
+        pose="leaning on doorframe, looking at viewer, sly grin, pink neon doorway, rain"),
+})
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS
 
