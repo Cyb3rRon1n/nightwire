@@ -177,6 +177,9 @@ def characters(ctx) -> list[Item]:
         sids = {s: checked(slug, s, f) for s, f in folders.items()}
         if not folders or not all(sids.values()):
             continue
+        v = ctx.get("images", {})
+        if v.get(bible_id(d, slug), {}).get("verdict") == "keep" and all(v.get(i, {}).get("verdict") == "keep" for i in sids.values()):
+            continue  # nothing new since the owner's last keeps (bible text and every state's sheet set): don't ask again
         site, rel = ctx["site"], f"cast/{slug}"
         files = [web_copy(f / "portrait.png", site, f"{rel}/{s}/portrait.jpg") for s, f in folders.items()]
         compare = []

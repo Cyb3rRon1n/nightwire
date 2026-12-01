@@ -369,3 +369,14 @@ def test_one_character_card_needs_every_portrait_state_checked_and_changes_with_
     (sig / "checked").write_text(P.sheet_set_id("mama", "signature", sig))
     assert P.characters(c) == []
 
+
+
+def test_character_card_not_asked_again_when_bible_and_every_sheet_set_are_already_kept(tmp_path):
+    d = warded()
+    c = ctx(tmp_path, {"mama": d})
+    work = _state(c, "mama", "work")
+    assert len(P.characters(c)) == 1
+    c["images"] = {P.bible_id(d, "mama"): {"verdict": "keep"}, P.sheet_set_id("mama", "work", work): {"verdict": "keep"}}
+    assert P.characters(c) == []
+    c["images"][P.sheet_set_id("mama", "work", work)] = {"verdict": "reject"}
+    assert len(P.characters(c)) == 1
