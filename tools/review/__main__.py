@@ -26,6 +26,20 @@ def _fetch_images() -> dict:
     return _images_or_warn()
 
 
+def _pull_sessions(dest: Path) -> Path:
+    """A copy of the live game's sessions (gpu-box container) for the lore cards; best effort, the last copy otherwise."""
+    import subprocess
+    dest.mkdir(parents=True, exist_ok=True)
+    try:
+        tar = subprocess.run(["ssh", "-o", "ConnectTimeout=5", "192.168.10.41",
+                              "docker exec nightwire-server-1 tar -C /data/sessions -cf - ."],
+                             capture_output=True, timeout=30, check=True).stdout
+        subprocess.run(["tar", "-C", str(dest), "-xf", "-"], input=tar, timeout=30, check=True)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"lore: live sessions not pulled ({e}); using the last copy")
+    return dest
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.review")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -48,6 +62,7 @@ def main(argv=None) -> int:
         ctx["kept"] = {slug: kept_stills(slug) for slug, d in ctx["designs"].items() if d.kind == "character"}
     except OSError:
         ctx["kept"] = {}
+    ctx["sessions_dir"] = Path(os.environ.get("NIGHTWIRE_SESSIONS_DIR") or _pull_sessions(dd / "sessions"))
     retired = dd / "review" / "retired.txt"  # one id per line; retire with: build --retire KIND
     ctx["retired"] = set(retired.read_text().split()) if retired.exists() else set()
     items, errors = build_items(producers.ALL, ctx)

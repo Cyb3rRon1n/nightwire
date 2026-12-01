@@ -380,3 +380,28 @@ def test_character_card_not_asked_again_when_bible_and_every_sheet_set_are_alrea
     assert P.characters(c) == []
     c["images"][P.sheet_set_id("mama", "work", work)] = {"verdict": "reject"}
     assert len(P.characters(c)) == 1
+
+
+def test_lore_item_per_proposed_fact_across_sessions(tmp_path):
+    sessions = tmp_path / "sessions"
+    sessions.mkdir()
+    fact = {"turn": 3, "name": "Blue Kettle", "fact": "a noodle cart under the Ring Line", "source_line": "The Blue Kettle is a cart."}
+    (sessions / "a.json").write_text(json.dumps({"session_id": "a", "proposed_facts": [fact]}))
+    (sessions / "b.json").write_text(json.dumps({"session_id": "b", "proposed_facts": [dict(fact, turn=9)]}))
+    (sessions / "old.json").write_text(json.dumps({"session_id": "old"}))
+
+    (item,) = P.lore({"sessions_dir": sessions})
+
+    assert item.id == P.lore_id("Blue Kettle", "a noodle cart under the Ring Line") and item.id.startswith("lore--")
+    assert item.title == "New lore: Blue Kettle"
+    assert "a noodle cart under the Ring Line" in item.context and "turn 3" in item.context
+    assert "The Blue Kettle is a cart." in item.context
+
+
+def test_lore_already_in_the_world_bible_is_not_asked_again(tmp_path):
+    sessions = tmp_path / "sessions"
+    sessions.mkdir()
+    (sessions / "a.json").write_text(json.dumps({"proposed_facts": [
+        {"turn": 1, "name": "Ring Line", "fact": "trains", "source_line": ""}]}))
+
+    assert P.lore({"sessions_dir": sessions}) == []

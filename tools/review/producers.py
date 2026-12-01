@@ -509,4 +509,36 @@ def films(ctx) -> list[Item]:
 
 
 # bibles and sheet_sets are superseded by characters (one card per character change, owner 2026-12-01)
-ALL = [sheets, characters, canon, candidates, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films]
+def lore_id(name: str, fact: str) -> str:
+    return "lore--" + hashlib.sha1(f"{name.lower()}\n{fact}".encode()).hexdigest()[:10]
+
+
+def lore(ctx) -> list[Item]:
+    """One card per thing the table made up in play (narrator/lore.py; spec 2026-12-01-proposed-canon-lorebook).
+    Keep: tools/apply_lore.py adds it to the world bible for every game. Reject: it stays in its own session."""
+    from narrator.world import _normalize, kuroshio
+    folder = ctx.get("sessions_dir")
+    if not folder or not Path(folder).is_dir():
+        return []
+    w = kuroshio()
+    known = {_normalize(k) for e in w.districts + w.places + w.factions + w.npcs + w.lore for k in (e.name, *e.aliases)}
+    out, seen = [], set()
+    for path in sorted(Path(folder).glob("*.json")):
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        for f in data.get("proposed_facts", []):
+            name = f.get("name", "")
+            if not name or _normalize(name) in known or _normalize(name) in seen:
+                continue
+            seen.add(_normalize(name))
+            line = f'\n\nWhere it came from: "{f["source_line"]}"' if f.get("source_line") else ""
+            out.append(Item(lore_id(name, f["fact"]), "lore", "pre-production", "world", f"New lore: {name}", [],
+                            context=f"{name}: {f['fact']}\n\nMade up in play: session {data.get('session_id', path.stem)}, "
+                                    f"turn {f.get('turn', '?')}.{line}\n\nKeep: it becomes part of the world for every game. "
+                                    "Reject: it stays in that session only. Fix: say what to change in the note."))
+    return out
+
+
+ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films]
