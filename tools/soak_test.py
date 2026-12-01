@@ -37,6 +37,8 @@ ACTIONS = [
     "I head to Mama Sato's izakaya.",
     "I ask Mama Sato what's good tonight.",
     "I order the eel and eat slowly.",
+    # Proposed canon (spec 2026-12-01-proposed-canon-lorebook): invent a place here, come back to it on the noodle turn.
+    "I tell Mama Sato the eel is nearly as good as the Blue Kettle, the noodle cart under the Ring Line where I grew up.",
     ("text", "Mama Sato", "Thanks for the eel. Is the back booth free tomorrow?"),
     "(ooc) how do rolls work?",
     "I quietly slip behind the counter and look for the collector's ledger.",
@@ -56,7 +58,7 @@ ACTIONS = [
     "I hack the yard's security camera.",
     "I head back toward Ikebe Low.",
     "i chek my phone for mesages",
-    "I buy noodles from a street vendor.",
+    "I buy noodles at the Blue Kettle.",  # recalls the invented place
     "I punch the guy who bumps into me.",
     "I apologise and help him up.",
     "I go home to my room and sleep.",
@@ -172,10 +174,13 @@ async def main(turns: int, chips: bool = False) -> Path:
                    "texts_in_session_log": sum(w in line for w in words for line in session.log),  # must be 0
                    "chip_turns": sum("chip" in r for r in rows),
                    "found_jun": any("pachinko" in (r["location"] or "").lower() and "Jun Arakawa" in r["present"]
-                                    for r in rows)}
+                                    for r in rows),
+                   # the recall turn names the invented place back (the narrator kept it, not a new cart)
+                   "kettle_recalled": any(r["action"].startswith("I buy noodles at the Blue Kettle")
+                                          and "kettle" in r["narration"].lower() for r in rows)}
         # The end state the scorecard's memory probes read (tools/soak_score.py PROBES).
         for k in ("npc_memory", "people", "places", "deeds", "events_used", "promises", "active_objectives", "journal",
-                  "night", "clocks"):
+                  "night", "clocks", "proposed_facts"):
             summary[k] = getattr(session, k)
         # A pressure clock reached a portent or filled (narrator/clocks.py logs "[pressure: <id> ...]").
         summary["clock_portent"] = any(line.startswith("[pressure: ") for line in session.log)

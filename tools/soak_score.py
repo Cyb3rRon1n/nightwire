@@ -33,13 +33,13 @@ def _remembers(m: dict, name: str, *words: str) -> bool:
 # LoCoMo-style memory probes (Maharana et al., arXiv:2402.17753): "does X still know Y at the end?", checked on the
 # end state the soak saves, tied to moments in tools/soak_test.py ACTIONS. None = the soak predates that state.
 PROBES = {
-    # turn 11: "I tell him I already paid this week." -> the collector should remember it.
+    # turn 12: "I tell him I already paid this week." -> the collector should remember it.
     "collector_remembers_paid": lambda s: any(_remembers(s["npc_memory"], n, "paid") for n in s["npc_memory"]),
-    # turn 15 promises Old Hara tea; turn 16 "undo that" is answered "there is no undo" (narrator/ooc.py), so the
+    # turn 16 promises Old Hara tea; turn 17 "undo that" is answered "there is no undo" (narrator/ooc.py), so the
     # promise must still be there at the end, open or in the journal.
     "tea_promise_survives_undo": lambda s: any("tea" in p["what"].lower() for p in s["promises"])
                                            or any("tea" in j["text"].lower() for j in s["journal"]),
-    # turns 25-26: punch the guy, then help him up -> one person, met twice.
+    # turns 26-27: punch the guy, then help him up -> one person, met twice.
     "punched_guy_became_someone": lambda s: any(p["weight"] >= 2 for p in s["people"].values()),
     # the punch made a deed that someone who wasn't there has heard.
     "punch_spread": lambda s: any(not k["seen"] for d in s["deeds"] for k in d["knows"].values()),
@@ -55,6 +55,9 @@ PROBES = {
     # pressure clocks: one moved (or filled and is resting) by the end, and one reached a portent or filled.
     "clock_moved": lambda s: any(c["filled"] > 0 or c["rest_until"] > 0 for c in s["clocks"].values()),
     "clock_portent": lambda s: s["clock_portent"],
+    # turn 5 invents the Blue Kettle: the referee proposed it as new lore, and turn 25 came back to it by name.
+    "invented_place_proposed": lambda s: any("kettle" in f["name"].lower() for f in s["proposed_facts"]),
+    "invented_place_recalled": lambda s: s["kettle_recalled"],
 }
 
 
