@@ -83,3 +83,13 @@ gives the call and the reason. Where a character note sits on its review card, t
   use the chips).
 - "Progress clocks" was offered as new research. Pressure clocks were built on 2026-11-24, and the roadmap's
   candidate list hadn't been updated.
+
+## Review cleanup and new cast (owner, 2026-12-01)
+- **Review cleanup:** 70 finished cards were retired (`design-data/review/retired.txt`; delete a line to bring a card back):
+  - all 57 rejected cards (50 storyboards, 4 tests, 3 film walls)
+  - the decided Nagi style test
+  - 12 kept method tests whose decisions are in use (Z-Image photo step, photo-first and house look, the Wan 2.2 full video test)
+
+  Kept art, in-progress boards and the cast cards stay.
+- **New cast:** Asuka Mibu, Ryo Hanazawa and Tomo Kashiwagi (kept proposals) are queued after the cast refresh. Four
+  candidate looks each go to the Character gallery for the owner's pick, then sheet sets in the house style.
