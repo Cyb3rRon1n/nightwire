@@ -3,17 +3,17 @@ kind = "character"
 source = "npc:Saeko Kirigaya"
 presentation = "feminine"
 height_cm = 172
-canon = ["Bows before every repossession and apologises by name", "When her throttle lock bites, the amber ring on her chrome wrist dims and she works left-handed until it lifts", "Keeps a notebook of every arm, eye and leg her crew has taken, with the owner's name, and sends small anonymous payments to some of them", "At 3am: eats alone at Mama Sato's counter, back to the room"]
-tags = "long hair, black hair, bangs, half-closed eyes, mature female, slender, narrow waist, large breasts, long legs, toned, beautiful face, idol, smirk, unzipped leather bodysuit, cleavage, tactical harness, garter straps, high heels, mechanical right arm, human left hand"
+canon = ["Bows before every repossession and apologises by name", "When her throttle lock bites, the red ring on her black chrome wrist dims and she works left-handed until it lifts", "Keeps a notebook of every arm, eye and leg her crew has taken, with the owner's name, and sends small anonymous payments to some of them", "At 3am: eats alone at Mama Sato's counter, back to the room"]
+tags = "long hair, black hair, bangs, half-closed eyes, mature female, slender, narrow waist, large breasts, long legs, toned, beautiful face, idol, smirk, unzipped leather bodysuit, cleavage, tactical harness, garter straps, high heels, black mechanical right arm, human left hand"
 required = ["long hair", "straight hair", "black hair", "blunt bangs", "brown eyes"]
 held = []
-negative = "scar, facial scar, wavy hair, curly hair, two mechanical arms, wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, tattoo, tattoos, body markings"
+negative = "gold arm, gold hand, yellow mechanical arm, scar, facial scar, wavy hair, curly hair, two mechanical arms, wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, tattoo, tattoos, body markings"
 status = "approved"
 seed = 3206090721
 palette = ["#252934", "#06070b", "#f6e2d3", "#16161e", "#641520", "#33414e"]
 notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 owner note: females more sexy, voluptuous (no nudity, adult)", "2026-10-29 round 3: 4 candidates", "2026-10-29 owner note: idol proportions - slender, narrow waist, slightly larger bust, long legs, beautiful idol face; not wide hips", "2026-10-29 round 4: 4 candidates", "2026-10-29 approved r4 #4 (seed 3206090721)", "2026-11-01 eye colour recorded from earlier sheets: brown eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
-identity = ["very long glossy black hair with heavy blunt bangs, falling well past the waist", "brown eyes, half-lidded, calm and polite", "chrome right hand with an amber ring light on the wrist", "tall slender woman, narrow waist, long legs, pale skin"]
-appearance = "1girl, mature female, very long hair, black hair, blunt bangs, hair past waist, brown eyes, half-closed eyes, mechanical right hand, single mechanical arm, amber wrist light, pale skin, tall, slender, narrow waist, long legs, large breasts"
+identity = ["very long glossy black hair with heavy blunt bangs, falling well past the waist", "brown eyes, half-lidded, calm and polite", "black chrome right hand with a red ring light on the wrist", "tall slender woman, narrow waist, long legs, pale skin"]
+appearance = "1girl, mature female, very long hair, black hair, blunt bangs, hair past waist, brown eyes, half-closed eyes, black mechanical right hand, single mechanical arm, red wrist light, pale skin, tall, slender, narrow waist, long legs, large breasts"
 
 [wardrobe.signature]
 text = "Unzipped black leather bodysuit with a tactical harness, garter straps and high heels. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
