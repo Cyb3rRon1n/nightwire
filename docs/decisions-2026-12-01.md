@@ -1,0 +1,82 @@
+# Decisions made on 2026-12-01, and why
+
+This is a running list for the owner's honest review at the end ("do what you think is right or better"). Each line
+gives the call and the reason. Where a character note sits on its review card, the card has the detail
+(`design-data/bibles/<who>-decisions.md`).
+
+## Owner calls (for the record)
+- **Kept library stills are the source of truth.** Sheets and details follow them.
+- **No tattoos on any character.**
+- **The house drawing style is the Hachi/Kaede look,** and the owner said to go with my picks.
+- **Re-roll Rin in the house style.**
+- **Train:** a spec after the cast refresh. Runs are local, and the owner approves every change.
+
+## Character details changed to match the kept stills
+- **Yuki and Kenji:** mechanical eyes removed. They came out on a different side or in a different colour each
+  render. Both kept stills show two plain eyes. Kenji's "Static" canon line still names the eye, so it now reads as a
+  hidden implant.
+- **Kenji:** "shirtless" added to the negative. His close-ups came out shirtless.
+- **Daichi:** brown, olive, khaki and green jackets are in the negative. The close-ups drew brown; the kept stills show
+  a black bomber.
+- **Jun:** "spiked hair" replaced with a slicked-back low ponytail, which matches his kept stills and portraits.
+- **Old Hara:** the signature apron is green, with yellow gloves, and glasses are in the negative so only the monocle
+  shows. The apron had no colour, so the sheets drew it white.
+- **Rei:** "pale skin" became tan skin, to match the kept still and all three portraits.
+- **Saeko:** the arm is black chrome with a red wrist light, as in her kept stills and new portraits, and her canon
+  line was updated to match. I'd asked about this on her card; the kept-still rule settled it.
+- **Jun:** gold toned down.
+
+## Left as is, noted on the cards (say if you want a re-roll)
+- **Nagi:** a brown coat in the old turnaround. She is being re-rolled anyway.
+- **Shinji:** warmer skin on two head angles, and the body views look younger.
+- **Wataru:** heavier bangs in the portraits. His body views have red hands and a purple earpiece.
+- **Akira:** the night light tints his silver hair teal in the portraits.
+- **Tadamori:** a topknot in the turnaround, swept back in the portraits. He is being re-rolled in the house style.
+- **Kenji:** the back lettering on his work vest is gibberish. His off-duty hoodie became a T-shirt in the body views,
+  and the magenta piping came out blue.
+- **Mama Sato:** paler in the close-ups than in the warm portraits.
+- **Mei-lan:** her signature and work dresses are nearly the same. Her three portraits are near twins.
+- **Mitsu:** the body views push the pink to hot pink, and the stage collar trim is yellow vs cyan.
+- **Ayame:** the scar reads faintly.
+- **Hachi:** one head angle draws the necktie purple, not pink.
+- **Yuki:** the turnaround hair is slightly cream.
+
+## Re-rolls queued (bad sheets, not taste)
+- **Mama Sato:** a stray gold ring prop. One turnaround had a fourth figure, then two came out with a single figure;
+  new seeds.
+- **Ayame:** the signature turnaround (new seed) and its colour guide.
+- **Rin, Saeko and Yuki:** kept-look portraits.
+
+## Drawing style
+- **Cause found:** Nagi's flat look came from her own description, not the settings. Tadamori, Old Hara, Daichi and
+  Jun drifted flat too.
+- **Fix:** a style-only reference image, which is how the portraits already keep their look. A colour reference leaked
+  its hair colour (Kaede's turned Nagi orange, and Hachi's turned her blue), and "precise" mode still leaked. So the
+  house style is Kaede's head angle in greyscale at weight 0.4, the default for all sheets.
+- **Check:** Kenji's blue vest kept its colour.
+- **Queue held:** I held the fix queue so its re-rolls would come out in the new style rather than be wasted.
+
+## Systems
+- **Proposed canon and the lorebook** (owner-approved earlier; built today):
+  - Approved canon only uses spare prompt budget, so it never pushes a world card out.
+  - The referee's `new_fact` is kept only when the name really appears in the scene and is new.
+  - Session lore is used at once. Review cards come from live sessions, and kept facts are written by a tool, never by
+    the model.
+- **Character cards** appear only when every wardrobe state is checked, so a half-done character never shows.
+- **The outfit check** (`tools/outfit_check.py`):
+  - Clothing tags vs the turnaround caught every outfit slip from today.
+  - A torso-colour comparison was tried and dropped, because hair over the chest fooled it.
+- **Image checks calibrated on 336 of your verdicts:** none is good enough to throw renders away. Only the extra-hands
+  check auto-drops; the rest rank. That's why Train keeps you as the filter.
+- **The GPU rules,** for Train: a lock and a temperature guard instead of fixed rests. The rests were for two
+  sessions sharing the GPU.
+- **Train game practice** never writes to the real sessions folder, so practice games can't become lore cards.
+
+## Research done (notes in `docs/superpowers/research/`)
+- Train: simulated players, judges, pause and stop, coverage, and the calibration.
+- Style-transfer colour leak and the outfit-drift check.
+- Progress clocks: recommended as a small code-owned mechanism. Not built; it needs your yes.
+
+## Corrections
+- "Suggested actions with skill chips" was listed as unbuilt. It already exists (`session.suggestions`, soak turns
+  use the chips).
