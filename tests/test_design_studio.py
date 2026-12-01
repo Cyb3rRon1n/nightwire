@@ -387,3 +387,15 @@ async def test_bible_draft_writes_markdown(studio):
     assert await ds.main(_args(studio, "bible-draft", "mama-sato")) == 0
     text = (data / "bibles" / "mama-sato.md").read_text()
     assert "grey hair" in text and "ladle" in text and "work" in text
+
+
+async def test_style_ref_draws_every_rendered_state_sheet_in_its_style_but_props(studio, tmp_path):
+    designs, data, backend = await _warded_studio(studio)
+    ref = tmp_path / "kaede.png"; ref.write_bytes(_png())
+    backend.workflows.clear()
+    assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force",
+                               "--style-ref", str(ref), "--style-weight", "0.4"), backend=backend) == 0
+    styled = [wf for wf in backend.workflows if "63" in wf]
+    assert len(styled) == len(backend.workflows) - 1  # all but props
+    assert {wf["63"]["inputs"]["weight"] for wf in styled} == {0.4}
+    assert styled[0]["62"]["inputs"]["image"] == "style-kaede.png"

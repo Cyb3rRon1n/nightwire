@@ -235,6 +235,10 @@ async def _state_sheets_one(slug: str, args, backend) -> None:
 async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend) -> None:
     out = args.design_dir / slug / "wardrobe" / state
     out.mkdir(parents=True, exist_ok=True)
+    ref = getattr(args, "style_ref", None)
+    if ref:  # house drawing style (owner 2026-12-01: Hachi's and Kaede's linework), style only, not content
+        ref = await backend.upload_image(f"style-{ref.name}", ref.read_bytes())
+    styled = lambda wf: kept_style_workflow(wf, ref, args.style_weight) if ref else wf
     for sheet in STATE_SHEETS:
         if getattr(args, "only", None) not in (None, sheet):
             continue
@@ -246,7 +250,7 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             for label, pos, neg in expression_prompts(d, state):
                 wf = candidate_workflow(pos, neg, seed)
                 wf["5"]["inputs"].update(width=EXPRESSION_SIZE[0], height=EXPRESSION_SIZE[1])
-                panels.append((label, await backend.run_workflow(wf)))
+                panels.append((label, await backend.run_workflow(styled(wf))))
             png = expression_grid(panels)
         elif sheet in _SINGLES:  # single images (the face model trains on these) plus a strip for review
             prompts, size = _SINGLES[sheet]
@@ -255,7 +259,7 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             for label, pos, neg in prompts(d, state):
                 wf = candidate_workflow(pos, neg, seed)
                 wf["5"]["inputs"].update(width=size[0], height=size[1])
-                panels.append(await backend.run_workflow(wf))
+                panels.append(await backend.run_workflow(styled(wf)))
                 (out / sheet / f"{label.lower().replace(' ', '-')}.png").write_bytes(panels[-1])
             png = join_strip(panels)
         elif sheet == "colorguide":
@@ -270,7 +274,7 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             pos, neg = sheet_prompt(d, sheet, state=state)
             pose = await _turnaround_pose(d, backend) if sheet == "turnaround" else None
             size = EXPRESSION_SIZE if sheet == "portrait" else None
-            png = await backend.run_workflow(sheet_workflow(pos, neg, seed, size=size, pose=pose))
+            png = await backend.run_workflow(styled(sheet_workflow(pos, neg, seed, size=size, pose=pose)))
             if sheet == "turnaround":
                 png = keep_skeleton_figures(flatten_background(png), figure_spans(_pose_file(d).read_bytes()))
         target.write_bytes(png)
@@ -640,6 +644,8 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--state", help="render the v2 sheet set for this wardrobe state (or 'all') into wardrobe/<state>/; originals untouched")
     s.add_argument("--force", action="store_true", help="with --state: render even without a keep on the current bible text")
     s.add_argument("--redo", action="store_true", help="with --state: overwrite existing state sheets")
+    s.add_argument("--style-ref", type=Path, help="with --state: an image whose drawing style the sheets follow (IPAdapter style transfer)")
+    s.add_argument("--style-weight", type=float, default=0.5, help="strength of --style-ref")
     s.add_argument("--look", choices=("grey", "kept"), default="grey",
                    help="with --state: kept = the portrait in the kept library stills' look (the other sheets stay grey)")
     sc = sub.add_parser("scene"); sc.add_argument("slug"); sc.add_argument("what", help="place and action tags"); sc.add_argument("--name", required=True, help="file name, e.g. alley")

@@ -58,3 +58,19 @@ Two researcher passes. [V] marks what a source showed (often a snippet only). [I
 - **[I] Preference data:** keep Like and Dislike verdicts as KTO data for a later fine-tune on the 3090.
 - **[I] Session separation:** practice sessions are stored apart from real ones, so they never become lore cards.
 - **[I] "Needs code" cards:** a queue file, a project skill (replay, failing test, fix, suite, mark done), and a SessionStart hook that prints how many fixes are waiting.
+
+## Calibration: do our CPU image checks predict the owner's verdicts? (2026-12-01)
+- **Data:** 336 image cards mapped to files (182 keep, 118 reject, 36 fix), and 268 of them scored with image_gate (CCIP, WD14, people, hands, text) plus design_check tags.
+- **Boards excluded:** 50 rejects are grey-box boards, which inflate the pooled numbers, so they were left out.
+- **Results without boards (68 reject vs 110 keep):**
+  - Every check has an AUC of 0.47-0.67.
+  - Face likeness: 0.66. Missing required tags: 0.67. Forbidden tags: 0.66.
+  - "Any gate flag" scores 0.47 and wrongly flags 82 of 110 keeps.
+  - Text detection fires on neon signs the owner keeps.
+  - sheet_qa flagged 60% of the kept sheet sets.
+- **Only safe auto-drop:** "more than 2 hands per head" (4 hits, all rejects, 0 false). It is too rare to matter.
+- **Rank only:** face likeness and the tag counts.
+- **Reject reasons (68 notes):** outfit drift 15, place mood 9, camera/story 8, pasted-in lighting 7, small marks 5, art style 5, pose/contact 5, scale 3, artifacts 3. Many rejects are relative ("before is good enough"), and no single-image check can predict those.
+- **For Train pictures:** the checks rank candidates. The owner stays the filter, apart from the extra-hands drop.
+- **New checks worth building:** a crop-then-ask outfit and mark comparison against the turnaround, contact and scale from pose keypoints against plate furniture, and a head touching the top edge.
+- **Where the raw data was:** the session scratchpad (qa-calib/). It isn't kept.
