@@ -223,6 +223,56 @@ def portrait_prompt(d: Design, state: str | None = None) -> tuple[str, str]:
     return expression_prompts(d, state)[0][1:]
 
 
+KEPT_LOOK = "dark background, night, cinematic lighting, upper body"
+
+
+def kept_portrait_prompt(d: Design, state: str) -> tuple[str, str]:
+    """The portrait in the kept library stills' look (owner 2026-12-01): the medium-dark scene words in place of the grey
+    studio light. Paired with kept_style_workflow, which takes the look from the character's own kept still."""
+    _, pos, neg = expression_prompts(d, state)[0]
+    pos = pos.replace(NEUTRAL_LIGHT, _join(SCENE_MOOD, KEPT_LOOK))
+    return pos, _join(neg.replace(NEUTRAL_NEGATIVE, ""), _SCENE_NEGATIVE, "grey background, simple background, white background, text, letters, name tag, chest text")
+
+
+def kept_style_workflow(wf: dict, reference: str, weight: float = 0.7) -> dict:
+    """Adds the kept still as an IPAdapter style reference (style only: the content stays the prompt's) to both passes."""
+    wf["60"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file": "noobIPAMARK1_mark1.safetensors"}}
+    wf["61"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "clip-vision_vit-g.safetensors"}}
+    wf["62"] = {"class_type": "LoadImage", "inputs": {"image": reference}}
+    wf["63"] = {"class_type": "IPAdapterAdvanced", "inputs": {"model": wf["3"]["inputs"]["model"], "ipadapter": ["60", 0],
+                "image": ["62", 0], "clip_vision": ["61", 0], "weight": weight, "weight_type": "style transfer",
+                "combine_embeds": "concat", "start_at": 0.0, "end_at": 1.0, "embeds_scaling": "V only"}}
+    wf["3"]["inputs"]["model"] = ["63", 0]
+    if "34" in wf:
+        wf["34"]["inputs"]["model"] = ["63", 0]
+    return wf
+
+
+HEAD_ANGLES = (("Front", "front view, looking at viewer"), ("Three-quarter", "three-quarter view, looking to the side"),
+               ("Profile", "from side, profile, looking to the side"), ("From below", "from below, looking down at viewer"),
+               ("From above", "from above, looking up at viewer"))
+BODY_VIEWS = (("Three-quarter front", "three-quarter view, looking at viewer"), ("Three-quarter back", "from behind, three-quarter view, looking back"))
+
+
+def head_angle_prompts(d: Design, state: str) -> list[tuple[str, str, str]]:
+    """Single heads at five angles on grey (2026-12-01 research: the angle coverage a face model needs; one head per
+    image, since grids blend identity across panels)."""
+    _, pos, neg = expression_prompts(d, state)[0]
+    base = pos.replace("close-up, face focus, looking at viewer", "portrait, head and shoulders")
+    return [(label, _join(base, angle), _join(neg, "multiple views")) for label, angle in HEAD_ANGLES]
+
+
+def body_view_prompts(d: Design, state: str) -> list[tuple[str, str, str]]:
+    """The two standard turnaround angles the three-figure sheet lacks, one figure per image."""
+    pos, neg = sheet_prompt(d, "turnaround", state=state)
+    pos = pos.replace(_SHEET_TAGS["turnaround"], "full body, standing, solo")
+    # single figures lose the sheet's grey and drift semi-real (Rin, 2026-12-01): ask for the studio grey outright
+    pos = _join(pos, NEUTRAL_LIGHT, "(grey background:1.3), simple background")
+    neg = _join(neg, NEUTRAL_NEGATIVE, "multiple views, character sheet, turnaround, black background, dark background, logo, brand logo, "
+                "realistic, semi-realistic, 3d")
+    return [(label, _join(pos, view), neg) for label, view in BODY_VIEWS]
+
+
 def expression_prompts(d: Design, state: str | None = None) -> list[tuple[str, str, str]]:
     """(label, positive, negative) per panel, in the scene look like the portrait (owner pick, 2026-11-01): the
     character's face and upper-body canon only. Tags for carried items,

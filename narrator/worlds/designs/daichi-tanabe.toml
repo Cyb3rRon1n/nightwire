@@ -12,9 +12,13 @@ negative = "gold gloves, gauntlets, gold on face, gold lines on face, facial mar
 status = "approved"
 seed = 810349482
 palette = ["#0d1317", "#253638", "#cec1a7", "#020203", "#695f4b", "#86806c"]
-notes = ["2026-11-01 draft: Ikebe Low gang enforcer, irezumi and chrome jaw", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 810349481)", "2026-11-01 eye colour recorded from earlier sheets: black eyes, panels drifted without one", "2026-11-03 owner removed the chrome jaw; outfit taken from the approved group-photo master", "2026-11-03 owner: keep the mechanical right arm; approved draft heights", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-11-01 draft: Ikebe Low gang enforcer, irezumi and chrome jaw", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 810349481)", "2026-11-01 eye colour recorded from earlier sheets: black eyes, panels drifted without one", "2026-11-03 owner removed the chrome jaw; outfit taken from the approved group-photo master", "2026-11-03 owner: keep the mechanical right arm; approved draft heights", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
 identity = ["black buzz cut, thick black eyebrows, permanent scowl", "dark eyes", "single mechanical RIGHT arm (on viewer's left in front view) in silver-grey chrome with gold accents, bare from the elbow down; the LEFT arm is plain human skin with a bare hand", "irezumi tattoos: swirling patterns across the neck and chest, a rose-like mark on the abdomen", "huge, very tall, muscular build with a thick neck and broad shoulders, tan skin", "short dark stubble along the jaw and chin"]
 appearance = "1boy, mature male, buzz cut, black hair, thick eyebrows, scowl, black eyes, stubble, mechanical right arm, single mechanical arm, metal right forearm, human left arm, bare left hand, irezumi, neck tattoo, tan skin, tall, huge, muscular male, thick neck, broad shoulders"
+
+[wardrobe.signature]
+text = "Open black bomber jacket with dark gold embroidery, gold chain, black cargo pants and boots. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "black bomber jacket, open jacket, dark gold embroidery, black shirt, gold chain, black cargo pants, black boots"
 
 [wardrobe.work]
 text = "Black bomber jacket with dark-gold embroidery and a fur-trimmed collar, zipped over a black t-shirt, black cargo pants and black lace-up boots, with the right sleeve ending at the elbow so the chrome forearm shows."

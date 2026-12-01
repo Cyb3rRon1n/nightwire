@@ -12,9 +12,14 @@ negative = "two mechanical eyes, wide hips, thick thighs, plump, chubby, giganti
 status = "approved"
 seed = 2620231515
 palette = ["#182026", "#dfe1db", "#f7fdfc", "#7e94a1", "#b6c7cf", "#444f56"]
-notes = ["2026-11-01 draft: Hoshikawa corp security chief, ice-cold, Tenjo Heights", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 2620231515)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-11-01 draft: Hoshikawa corp security chief, ice-cold, Tenjo Heights", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 2620231515)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
 identity = ["platinum blonde bob with blunt bangs", "red eyes with a cold flat stare, no smile", "pale smooth skin", "mechanical armoured legs with orange glow plates, black plating", "tall slender woman, narrow waist, long legs"]
 appearance = "1girl, mature female, short hair, bob cut, blunt bangs, platinum blonde hair, red eyes, cold expression, mechanical left eye, mechanical legs, pale skin, slender, narrow waist, long legs, large breasts"
+
+[wardrobe.signature]
+text = "White trench coat over a black armoured bodysuit with a high collar; katana at the hip. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "white trench coat, black armored bodysuit, high collar, black boots"
+props = ["katana at hip"]
 
 [wardrobe.work]
 text = "Long white trench coat with a high collar worn open over a black armoured high-collar bodysuit with orange glow lines, opaque black leggings under the black leg armour, black gloves and black block-heel boots, with a katana at the hip and a holographic visor."

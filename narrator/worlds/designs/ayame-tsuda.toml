@@ -12,9 +12,14 @@ negative = "scar, facial scar, wide hips, thick thighs, plump, chubby, gigantic 
 status = "approved"
 seed = 612940568
 palette = ["#04050b", "#2d3237", "#161a1e", "#a51117", "#835a54", "#f6e0d3"]
-notes = ["2026-10-29 draft: fixer, sharp suit, deals in favours", "2026-10-29 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 612940567)", "2026-11-01 owner style pick: E portrait seed 2 (seed 612940568)", "2026-11-03 owner: chose the black suit with yellow leopard lapels", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-10-29 draft: fixer, sharp suit, deals in favours", "2026-10-29 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 612940567)", "2026-11-01 owner style pick: E portrait seed 2 (seed 612940568)", "2026-11-03 owner: chose the black suit with yellow leopard lapels", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
 identity = ["long vivid red hair slicked straight back from the forehead, falling past the shoulders", "violet-purple eyes, sharp narrow upswept eyes, confident hard stare", "tall slender adult woman, narrow waist, long legs", "defined jaw and strong cheekbones, mature face"]
 appearance = "1girl, mature female, long hair, red hair, slicked back, purple eyes, sharp eyes, tall, slender, narrow waist, long legs, large breasts, strong jaw, light skin"
+
+[wardrobe.signature]
+text = "Fitted black suit jacket with yellow leopard-print lapels, black trousers and heels, gold rings; cigarette. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "fitted black suit jacket, plain black sleeves, yellow leopard print lapels, black shirt, black trousers, black high heels, gold rings"
+props = ["cigarette"]
 
 [wardrobe.work]
 text = "Fitted black suit jacket buttoned over a black shirt, plain black sleeves and yellow leopard-print lapels, slim black trousers and black pointed high heels."

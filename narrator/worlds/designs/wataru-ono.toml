@@ -11,9 +11,14 @@ negative = "robe, hood, monk, tattoo, face tattoo, forehead mark, bald, shaved h
 status = "approved"
 seed = 1228695734
 palette = ["#040d13", "#11534b", "#033033", "#464a48", "#589991", "#b2dabb"]
-notes = ["2026-11-04 draft: Lantern Guild steward", "2026-11-04 round 1: 4 candidates", "2026-11-04 approved r1 #1 (seed 1228695734)", "2026-11-04 turnaround seed 3699854649: the picked seed rendered black on black with the coat", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-11-04 draft: Lantern Guild steward", "2026-11-04 round 1: 4 candidates", "2026-11-04 approved r1 #1 (seed 1228695734)", "2026-11-04 turnaround seed 3699854649: the picked seed rendered black on black with the coat", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
 identity = ["thick black hair swept back, grey temples", "short dark stubble along the jaw and chin", "pale grey-blue eyes, weary hard gaze under heavy brows", "thin purple cables from both ears hanging down the chest to the collar", "tall broad adult man, tan skin, lined face"]
 appearance = "1boy, mature male, middle-aged, black hair, swept back hair, grey temples, stubble, grey eyes, tired eyes, thick eyebrows, purple ear cables, neck port, tan skin, tall, broad shoulders"
+
+[wardrobe.signature]
+text = "Long dark coat over a white shirt collar, plain trousers and work shoes; glowing paper lantern. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "long black coat, plain coat, white shirt collar, plain trousers, work shoes"
+props = ["glowing paper lantern"]
 
 [wardrobe.work]
 text = "Long dark navy-black coat with a high collar and gold stud plates on the shoulders, open over a pale blue-grey shirt, dark trousers and black dress shoes."

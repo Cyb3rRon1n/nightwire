@@ -330,9 +330,10 @@ async def test_state_sheets_go_to_wardrobe_folder_never_the_originals(studio):
     backend.workflows.clear()
     assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force"), backend=backend) == 0
     out = data / "mama-sato" / "wardrobe" / "work"
-    assert sorted(p.name for p in out.glob("*.png")) == ["colorguide.png", "expressions.png", "portrait.png", "props.png", "turnaround.png"]
+    assert sorted(p.name for p in out.glob("*.png")) == ["colorguide.png", "expressions.png", "headangles.png", "portrait.png", "props.png", "turnaround.png", "views.png"]
     assert {p.name: p.read_bytes() for p in (data / "mama-sato").glob("*.png")} == orig
-    assert len(backend.workflows) == 1 + 1 + 6 + 1
+    assert len(backend.workflows) == 1 + 1 + 6 + 1 + 5 + 2  # turnaround, portrait, expressions, props, head angles, views
+    assert sorted(p.name for p in (out / "headangles").glob("*.png")) == ["from-above.png", "from-below.png", "front.png", "profile.png", "three-quarter.png"]
     backend.workflows.clear()
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force"), backend=backend)
     assert backend.workflows == []  # skips existing without --redo

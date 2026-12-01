@@ -12,9 +12,14 @@ negative = "scar, facial scar, eyepatch, eye patch, visor, goggles, circuit line
 status = "approved"
 seed = 1784598690
 palette = ["#151413", "#000000", "#373532", "#cbc8c3", "#6f6c68", "#242220"]
-notes = ["2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
 identity = ["messy dark hair", "rough stubble and a deeply lined, tired face", "one mechanical eye with a glowing yellow iris", "heavy-shouldered large build in the turnaround, mid-forties"]
 appearance = "1boy, mature male, 40 years old, messy hair, dark grey hair, stubble, tired eyes, mechanical eye, glowing yellow eye, single mechanical eye, tall, large build, broad shoulders"
+
+[wardrobe.signature]
+text = "Long black trench coat, loose necktie, holster and badge; cigarette. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "long black trench coat, white shirt, loose necktie, shoulder holster, police badge, dark trousers"
+props = ["cigarette", "coffee cup"]
 
 [wardrobe.work]
 text = "Long black police trench coat with blue shoulder panels and white reflective bands worn open over a white shirt with a loose black tie, navy trousers, black boots, gold badge on the chest and a holstered sidearm."

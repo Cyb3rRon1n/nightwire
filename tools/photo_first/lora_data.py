@@ -92,6 +92,12 @@ def build(who: str, keep: set):
         for i, e in enumerate(EXPR):
             x, y = (i % 3) * pw, (i // 3) * ph
             save(ex.crop((x, y + ph // 14, x + pw, y + ph)), d.appearance, e, "close-up, face, grey background", STYLE)
+        from narrator.design_sheets import BODY_VIEWS, HEAD_ANGLES
+        for sub, angles, frame in (("headangles", HEAD_ANGLES, "portrait, head and shoulders, grey background"),
+                                   ("views", BODY_VIEWS, "full body, standing, grey background")):
+            for label, angle in angles:
+                if (f := base / sub / f"{label.lower().replace(' ', '-')}.png").exists():
+                    save(Image.open(f), d.appearance, w.tags if sub == "views" else "", frame, angle, STYLE)
         for view, fig in zip(VIEWS, figures(Image.open(base / "turnaround.png"))):
             save(fig, d.appearance, w.tags, "full body, standing", view, "grey background, simple background", STYLE)
     for lib in LIBRARY:

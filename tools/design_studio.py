@@ -32,7 +32,7 @@ from narrator.comfyui_backend import ComfyUIBackend
 from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
-    face_workflow, front_figure, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
+    face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
 from narrator.designs import DESIGNS_DIR, Design, load_design, load_designs, save_design
@@ -189,6 +189,16 @@ async def _sheets_one(slug: str, args, backend) -> None:
                 wf["5"]["inputs"].update(width=EXPRESSION_SIZE[0], height=EXPRESSION_SIZE[1])
                 panels.append((label, await backend.run_workflow(wf)))
             png = expression_grid(panels)
+        elif sheet in _SINGLES:  # single images (the face model trains on these) plus a strip for review
+            prompts, size = _SINGLES[sheet]
+            (out / sheet).mkdir(exist_ok=True)
+            panels = []
+            for label, pos, neg in prompts(d, state):
+                wf = candidate_workflow(pos, neg, seed)
+                wf["5"]["inputs"].update(width=size[0], height=size[1])
+                panels.append(await backend.run_workflow(wf))
+                (out / sheet / f"{label.lower().replace(' ', '-')}.png").write_bytes(panels[-1])
+            png = join_strip(panels)
         elif sheet == "colorguide":
             source = (slug_dir / "turnaround.png").read_bytes()
             png = colour_guide(source, extract_palette(source), _front_head(source))
@@ -208,7 +218,8 @@ async def _sheets_one(slug: str, args, backend) -> None:
     save_design(d, args.designs_dir / f"{slug}.toml")
 
 
-STATE_SHEETS = ("turnaround", "expressions", "portrait", "props", "colorguide")
+STATE_SHEETS = ("turnaround", "expressions", "portrait", "props", "colorguide", "headangles", "views")
+_SINGLES = {"headangles": (head_angle_prompts, EXPRESSION_SIZE), "views": (body_view_prompts, (832, 1216))}
 
 
 async def _state_sheets_one(slug: str, args, backend) -> None:
@@ -247,11 +258,24 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
                 wf["5"]["inputs"].update(width=EXPRESSION_SIZE[0], height=EXPRESSION_SIZE[1])
                 panels.append((label, await backend.run_workflow(wf)))
             png = expression_grid(panels)
+        elif sheet in _SINGLES:  # single images (the face model trains on these) plus a strip for review
+            prompts, size = _SINGLES[sheet]
+            (out / sheet).mkdir(exist_ok=True)
+            panels = []
+            for label, pos, neg in prompts(d, state):
+                wf = candidate_workflow(pos, neg, seed)
+                wf["5"]["inputs"].update(width=size[0], height=size[1])
+                panels.append(await backend.run_workflow(wf))
+                (out / sheet / f"{label.lower().replace(' ', '-')}.png").write_bytes(panels[-1])
+            png = join_strip(panels)
         elif sheet == "colorguide":
             source = (out / "turnaround.png").read_bytes()
             png = colour_guide(source, extract_palette(source), _front_head(source))
         elif sheet == "props":
             png = await backend.run_workflow(sheet_workflow(*state_props_prompt(d, state), seed))
+        elif sheet == "portrait" and getattr(args, "look", "grey") == "kept":
+            png = await backend.run_workflow(kept_style_workflow(
+                sheet_workflow(*kept_portrait_prompt(d, state), seed, size=EXPRESSION_SIZE), await _kept_reference(slug, backend)))
         else:
             pos, neg = sheet_prompt(d, sheet, state=state)
             pose = await _turnaround_pose(d, backend) if sheet == "turnaround" else None
@@ -261,6 +285,14 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
                 png = keep_skeleton_figures(flatten_background(png), figure_spans(_pose_file(d).read_bytes()))
         target.write_bytes(png)
         print(f"{slug}/{state}: {sheet}", flush=True)
+
+
+async def _kept_reference(slug: str, backend) -> str:
+    """The character's newest kept library still, uploaded: the look for --look kept."""
+    from tools.kept_stills import kept_stills
+    if not (stills := kept_stills(slug)):
+        raise ValueError(f"{slug} has no kept library still for --look kept")
+    return await backend.upload_image(f"kept-{stills[0].name}", stills[0].read_bytes())
 
 
 def _pose_file(d: Design) -> Path:
@@ -611,11 +643,13 @@ def _parser() -> argparse.ArgumentParser:
     a = sub.add_parser("approve"); a.add_argument("slug"); a.add_argument("n", type=int); a.add_argument("--round", type=int)
     r = sub.add_parser("reroll"); r.add_argument("slug"); r.add_argument("note")
     s = sub.add_parser("sheets"); s.add_argument("slugs", nargs="*"); s.add_argument("--approved-missing", action="store_true")
-    s.add_argument("--only", choices=(*CHARACTER_SHEETS, *LOCATION_SHEETS, "props"), help="redo just this sheet; keeps the others")
+    s.add_argument("--only", choices=(*CHARACTER_SHEETS, *LOCATION_SHEETS, "props", "headangles", "views"), help="redo just this sheet; keeps the others")
     s.add_argument("--seed", type=int, help="render with this seed instead of the design's; not saved")
     s.add_argument("--state", help="render the v2 sheet set for this wardrobe state (or 'all') into wardrobe/<state>/; originals untouched")
     s.add_argument("--force", action="store_true", help="with --state: render even without a keep on the current bible text")
     s.add_argument("--redo", action="store_true", help="with --state: overwrite existing state sheets")
+    s.add_argument("--look", choices=("grey", "kept"), default="grey",
+                   help="with --state: kept = the portrait in the kept library stills' look (the other sheets stay grey)")
     sc = sub.add_parser("scene"); sc.add_argument("slug"); sc.add_argument("what", help="place and action tags"); sc.add_argument("--name", required=True, help="file name, e.g. alley")
     sc.add_argument("--place", type=Path, help="empty location image to start from, so the character takes its light")
     sc.add_argument("--standing", action="store_true", help="old recipe: full-body skeleton, no starting image")

@@ -11,9 +11,14 @@ negative = "(blue skin:1.4), (colored skin:1.3), blue face"
 status = "approved"
 seed = 1553498808
 palette = ["#000000", "#e4d9cb", "#0d1010", "#414848", "#333c3d", "#1a1e1f"]
-notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #2 (seed 1553498808)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #2 (seed 1553498808)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
 identity = ["black hair slicked back with spiky tufts at the crown and sides", "pointed goatee with short stubble", "brown-amber eyes, sharp, stern and watchful", "dark tan skin, strong square jaw, gold plate mark on the cheek and gold glowing lines on the neck", "broad-shouldered, tall adult man", "gold earpiece headset with a boom mic curving down his left cheek"]
 appearance = "1boy, mature male, black hair, slicked back hair, spiked hair, goatee, stubble, brown eyes, sharp eyes, dark tan skin, strong jaw, tall, broad shoulders, lean, gold headset, gold earpiece, boom mic, gold cheek plate, glowing gold neck lines, gold chain collar"
+
+[wardrobe.signature]
+text = "Black suit with LED trim, open collar, loose necktie, gold necklace; notebook, pen behind ear. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "black suit, black suit jacket, led trim, open collar, white shirt, loose necktie, gold necklace, black trousers"
+props = ["notebook", "pen behind ear"]
 
 [wardrobe.work]
 text = "Open black techwear coat with gold trim over a black shirt open at the collar with a loose black necktie, black trousers and black shoes, gold segmented chain collar at the neck."

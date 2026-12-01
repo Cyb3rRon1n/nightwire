@@ -46,10 +46,8 @@ HOUSE = os.environ.get("HOUSE") == "1"
 
 def house_ref(who):
     """The character's own kept library still (newest first)."""
-    from lora_data import kept_ids
-    keep = kept_ids()
-    ref = next((f for f in sorted(LIB.glob(f"*/world-page/*{who}*-full.jpg"), reverse=True)
-                if f.name.removesuffix("-full.jpg") in keep and "establishing" not in f.name), None)
+    from tools.kept_stills import kept_stills
+    ref = next(iter(kept_stills(who)), None)
     print("house reference:", ref, flush=True)
     return ref
 

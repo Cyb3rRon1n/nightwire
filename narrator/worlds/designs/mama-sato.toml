@@ -11,9 +11,13 @@ negative = "wide hips, thick thighs, plump, chubby, gigantic breasts, huge breas
 status = "approved"
 seed = 1159170696
 palette = ["#d52c2a", "#41161a", "#bb2425", "#71151a", "#981f20", "#81473f"]
-notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 owner note: females more sexy, voluptuous (no nudity, adult)", "2026-10-29 round 3: 4 candidates", "2026-10-29 owner note: idol proportions - slender, narrow waist, slightly larger bust, long legs, beautiful idol face; not wide hips", "2026-10-29 round 4: 4 candidates", "2026-10-29 approved r4 #3 (seed 1159170696)", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 owner note: females more sexy, voluptuous (no nudity, adult)", "2026-10-29 round 3: 4 candidates", "2026-10-29 owner note: idol proportions - slender, narrow waist, slightly larger bust, long legs, beautiful idol face; not wide hips", "2026-10-29 round 4: 4 candidates", "2026-10-29 approved r4 #3 (seed 1159170696)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
 identity = ["grey hair pinned in a high bun held by three gold hairsticks with tassels", "brown eyes with red eyeliner, warm knowing half-smile", "gold cybernetic ear piece", "circuit-line tech marks and a glowing circle implant on the neck", "floral tattoos over both shoulders and upper arms", "mature woman, slender with narrow waist and long legs"]
 appearance = "1girl, mature female, grey hair, hair bun, hair stick, brown eyes, red eyeliner, cybernetic ear, neck implant, circuit tattoo, shoulder tattoo, arm tattoo, slender, narrow waist, long legs, large breasts, light skin"
+
+[wardrobe.signature]
+text = "Low-cut red kimono with a gold obi and side slit, techwear apron with LED trim. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "red kimono, gold obi, low-cut kimono, cleavage, side slit, techwear apron, led trim"
 
 [wardrobe.work]
 text = "Red kimono with gold floral embroidery closed at the collar over a white inner collar, wide gold obi with a bow, ankle-length hem, black tabi socks and black platform sandals, with a black techwear apron over it."
