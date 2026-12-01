@@ -302,6 +302,14 @@ Each phase gets its own brainstorming pass (questions → approaches → design 
       passed all six memory probes with 0 errors.
     - **Next**: roadmap item 6, KTO training and a 14B A/B on the 4U box
       (`docs/superpowers/plans/2026-11-22-4u-box-narrator-training.md`, approved).
+    - **Proposed canon and the lorebook** (2026-12-01, spec `2026-12-01-proposed-canon-lorebook-design.md`, owner
+      approved; Mordecai's "the system proposes, the owner approves"):
+      - Approved design canon rides on NPC world cards ("Known: ..."), only in budget the cards leave free.
+      - `[[lore]]` entries in `kuroshio.toml` are selected by mention like factions.
+      - The referee's `new_fact` keeps a new name the scene really says. It stays true for the session at once and
+        becomes a `lore--` review card. `python -m tools.apply_lore` writes the kept ones into the world bible.
+      - Soak turns 5 and 25 invent the Blue Kettle and come back to it (probes `invented_place_proposed` and
+        `invented_place_recalled`).
 
 ### Studio track (candidates, surfaced 2026-10-28)
 Owner interest: if players like the world and story, grow toward an animation-studio-style pipeline. Candidate phases, roughly in order: **19c designs in play** (player design at creation, scenes and portraits reuse saved designs); **19d stronger identity** (per-character LoRA for principals, IPAdapter if it fits 8 GB, two named characters per scene via regional prompting); **props and the chrome catalog** (prop and vehicle sheets); **more character sheets** (pose and action, mouth and lip-sync, hands, height line-up, costume variants); **colour script and FX sheets** (overclock, Yomi static, glitch, bloom); **stage view** (visual-novel-style presentation: location art plus the speaking NPC with a matching expression, over free-text play); **district map** (clickable Kuroshio map from the location designs); **storyboard and animatic export** from session logs.
