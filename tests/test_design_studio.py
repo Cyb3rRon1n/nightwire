@@ -399,3 +399,14 @@ async def test_style_ref_draws_every_rendered_state_sheet_in_its_style_but_props
     assert len(styled) == len(backend.workflows) - 1  # all but props
     assert {wf["63"]["inputs"]["weight"] for wf in styled} == {0.4}
     assert styled[0]["62"]["inputs"]["image"] == "style-kaede.png"
+
+
+async def test_state_sheets_use_the_house_style_by_default_and_weight_zero_turns_it_off(studio):
+    designs, data, backend = await _warded_studio(studio)
+    backend.workflows.clear()
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles"), backend=backend)
+    assert all(wf["62"]["inputs"]["image"] == "style-house_style.png" for wf in backend.workflows)
+    backend.workflows.clear()
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
+                        "--style-weight", "0"), backend=backend)
+    assert not any("63" in wf for wf in backend.workflows)

@@ -235,7 +235,7 @@ async def _state_sheets_one(slug: str, args, backend) -> None:
 async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend) -> None:
     out = args.design_dir / slug / "wardrobe" / state
     out.mkdir(parents=True, exist_ok=True)
-    ref = getattr(args, "style_ref", None)
+    ref = getattr(args, "style_ref", None) if getattr(args, "style_weight", 0) > 0 else None
     if ref:  # house drawing style (owner 2026-12-01: Hachi's and Kaede's linework), style only, not content
         ref = await backend.upload_image(f"style-{ref.name}", ref.read_bytes())
     styled = lambda wf: kept_style_workflow(wf, ref, args.style_weight) if ref else wf
@@ -287,6 +287,9 @@ async def _kept_reference(slug: str, backend) -> str:
     if not (stills := kept_stills(slug)):
         raise ValueError(f"{slug} has no kept library still for --look kept")
     return await backend.upload_image(f"kept-{stills[0].name}", stills[0].read_bytes())
+
+
+HOUSE_STYLE = Path(__file__).parent / "poses" / "house_style.png"  # owner pick 2026-12-01: Hachi/Kaede linework
 
 
 def _pose_file(d: Design) -> Path:
@@ -644,8 +647,10 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--state", help="render the v2 sheet set for this wardrobe state (or 'all') into wardrobe/<state>/; originals untouched")
     s.add_argument("--force", action="store_true", help="with --state: render even without a keep on the current bible text")
     s.add_argument("--redo", action="store_true", help="with --state: overwrite existing state sheets")
-    s.add_argument("--style-ref", type=Path, help="with --state: an image whose drawing style the sheets follow (IPAdapter style transfer)")
-    s.add_argument("--style-weight", type=float, default=0.5, help="strength of --style-ref")
+    s.add_argument("--style-ref", type=Path, default=HOUSE_STYLE,
+                   help="with --state: an image whose drawing style the sheets follow (IPAdapter style transfer); "
+                        "default: the house style, Kaede's head angle in greyscale so no colour leaks")
+    s.add_argument("--style-weight", type=float, default=0.4, help="strength of --style-ref; 0 turns it off")
     s.add_argument("--look", choices=("grey", "kept"), default="grey",
                    help="with --state: kept = the portrait in the kept library stills' look (the other sheets stay grey)")
     sc = sub.add_parser("scene"); sc.add_argument("slug"); sc.add_argument("what", help="place and action tags"); sc.add_argument("--name", required=True, help="file name, e.g. alley")
