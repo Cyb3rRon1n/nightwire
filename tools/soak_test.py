@@ -91,19 +91,58 @@ _PROBE_SETUP = {"I ask about the debt collector in the corner.",  # collector_re
                 "I wait until the small hours."}
 
 
-async def main(turns: int, chips: bool = False) -> Path:
-    client = create_narrator_backend()
-    client.system_prompt = build_system_prompt()
-    os.environ.setdefault("FLUX_WORKER_URL", "http://127.0.0.1:9")  # images off
-    images, tts = create_image_backend(), KokoroBackend(base_url="http://127.0.0.1:9")  # voices off
-    store = JSONFileSessionStore(tempfile.mkdtemp())
-    session = Session(session_id="soak")
+NOTE_PREFIXES = ("[tool error", "[referee", "[redo", "[ooc", "[chips error", "[set-up cut", "[moved", "[update_world",
+                 "[empty reply", "[chips dropped", "[sample line cut", "[promise", "[director", "[person", "[repeat redo")
+
+
+async def play_turn(session, client, store, images, tts, player: str, action, row: dict, *, pick: dict | None = None,
+                    chips: bool = False) -> None:
+    """One player turn through the real pipeline: an action (rolling automatically when asked) or a ("text", who,
+    words) phone message. Fills `row` with the roll, outcome, error and the chips on offer. Shared by the soak and
+    Train's game practice (tools/train/game.py)."""
+    texting = isinstance(action, tuple)
+    try:
+        if texting:
+            row["text_to"] = action[1]
+            await handle_text(session, client, player, {"type": "text", "to": action[1], "text": action[2]})
+        else:
+            await handle_action(session, client, store, images, tts, player,
+                                {"type": "action", "text": action, **({"chip": pick["id"]} if pick else {})})
+            await deliver_due(session, client, player)
+        pending = None if texting else session.pending_rolls.get(player)
+        if pending:
+            row["roll"] = f"{pending['skill']} ({pending['attribute']}) vs {pending['difficulty']}"
+            rolled = resolve_roll(session, player)
+            row["outcome"] = rolled["outcome"]
+            await narrate_roll(session, client, store, images, tts, player, rolled)
+            await deliver_due(session, client, player)
+        if chips:
+            await refresh_suggestions(session, client, player)
+    except Exception as e:  # record and carry on: the point is to see everything that breaks
+        row["error"] = f"{type(e).__name__}: {e}"
+    row["offered"] = [" · ".join(str(c[k]) for k in ("text", "skill", "difficulty") if c[k])
+                      for c in session.suggestions.get(player, [])]
+
+
+def new_soak_session(session_id: str) -> Session:
+    """The soak's player: Rin the netrunner, with the two contacts a join gives her (Train's game practice too)."""
+    session = Session(session_id=session_id)
     session.characters["rin"] = CharacterSheet(player_id="rin", name="Rin", role="netrunner", lifepath="streetkid",
                                                attributes={"body": 10, "reflexes": 11, "tech": 12, "cool": 10,
                                                            "intellect": 10, "presence": 10},
                                                skills={"hacking": 2, "stealth": 1, "perception": 1})
     add_contact(session, "rin", "Saeko Kirigaya", "creditor", pace=-1)  # as the join does
     add_contact(session, "rin", "Jun Arakawa", "fixer")
+    return session
+
+
+async def main(turns: int, chips: bool = False) -> Path:
+    client = create_narrator_backend()
+    client.system_prompt = build_system_prompt()
+    os.environ.setdefault("FLUX_WORKER_URL", "http://127.0.0.1:9")  # images off
+    images, tts = create_image_backend(), KokoroBackend(base_url="http://127.0.0.1:9")  # voices off
+    store = JSONFileSessionStore(tempfile.mkdtemp())
+    session = new_soak_session("soak")
     out = Path("design-data/soak") / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     openings: list[str] = []
@@ -123,28 +162,7 @@ async def main(turns: int, chips: bool = False) -> Path:
                 pick = offered[(n // 3) % len(offered)]
                 action, row["chip"] = pick["text"], {k: pick[k] for k in ("text", "skill", "attribute", "difficulty")}
                 row["action"] = action
-            try:
-                if texting:
-                    row["text_to"] = action[1]
-                    await handle_text(session, client, "rin", {"type": "text", "to": action[1], "text": action[2]})
-                else:
-                    await handle_action(session, client, store, images, tts, "rin",
-                                        {"type": "action", "text": action,
-                                         **({"chip": pick["id"]} if pick else {})})
-                    await deliver_due(session, client, "rin")
-                pending = None if texting else session.pending_rolls.get("rin")
-                if pending:
-                    row["roll"] = f"{pending['skill']} ({pending['attribute']}) vs {pending['difficulty']}"
-                    rolled = resolve_roll(session, "rin")
-                    row["outcome"] = rolled["outcome"]
-                    await narrate_roll(session, client, store, images, tts, "rin", rolled)
-                    await deliver_due(session, client, "rin")
-                if chips:
-                    await refresh_suggestions(session, client, "rin")
-            except Exception as e:  # record and carry on: the point is to see everything that breaks
-                row["error"] = f"{type(e).__name__}: {e}"
-            row["offered"] = [" · ".join(str(c[k]) for k in ("text", "skill", "difficulty") if c[k])
-                            for c in session.suggestions.get("rin", [])]
+            await play_turn(session, client, store, images, tts, "rin", action, row, pick=pick, chips=chips)
             replies = _phone_messages(session, "rin")[seen_replies:]
             seen_replies += len(replies)
             lines = _new_lines(session.log, start)
@@ -155,7 +173,7 @@ async def main(turns: int, chips: bool = False) -> Path:
                        repeated_opening=bool(opening) and opening in openings,
                        voice_filtered=sum(line.startswith("[voice filtered") for line in lines),
                        unread=unread(session, "rin"), replies=[{"from": a, "text": b} for a, b in replies],
-                       notes=[line[:120] for line in lines if line.startswith(("[tool error", "[referee", "[redo", "[ooc", "[chips error", "[set-up cut", "[moved", "[update_world", "[empty reply", "[chips dropped", "[sample line cut", "[promise", "[director", "[person", "[repeat redo"))])
+                       notes=[line[:120] for line in lines if line.startswith(NOTE_PREFIXES)])
             openings.append(opening)
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
             f.flush()

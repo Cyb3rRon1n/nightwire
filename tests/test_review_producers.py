@@ -432,3 +432,14 @@ def test_train_findings_become_before_after_cards_worst_first_capped_at_ten(tmp_
     assert first.title.startswith("From Train:") and len(first.files) == 1 and first.compare[0]["label"].startswith("Before")
     assert "Keep" in first.context and "brown jacket" in first.context
     assert len({i.id for i in items}) == 10 and P.train(c)[0].id == items[0].id  # stable ids
+
+
+def test_game_findings_are_text_cards_with_the_moves_that_led_there(tmp_path):
+    c = ctx(tmp_path)
+    unit = {"id": "s0-t2", "session": 0, "persona": "abuser", "turn": 2, "kind": "turn"}
+    f = {"kind": "game", "unit": unit, "flags": ["the turn crashed: KeyError: 'eddies'"], "action": "I steal it.",
+         "narration": "Sato slaps your hand.", "area": "money and items", "actions": ["I haggle.", "I steal it."]}
+    _train_run(c["design_dir"], "20261202-0200-game", [f])
+    (item,) = P.train(c)
+    assert item.files == [] and "abuser found a crash" in item.title
+    assert "1. I haggle.\n2. I steal it." in item.context and "KeyError" in item.context and "Train fixes" in item.context

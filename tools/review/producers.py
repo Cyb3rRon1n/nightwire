@@ -551,10 +551,20 @@ def train(ctx) -> list[Item]:
         found = [r["finding"] for r in map(json.loads, log.read_text().splitlines()) if r.get("finding")]
         for f in sorted(found, key=lambda f: -len(f["flags"]))[:10]:
             u = f["unit"]
-            fid = "train--" + hashlib.sha1(f"{run.name}\n{u['id']}\n{f['before']}".encode()).hexdigest()[:10]
+            fid = "train--" + hashlib.sha1(f"{run.name}\n{u['id']}\n{f.get('before', '')}".encode()).hexdigest()[:10]
             rel = f"train/{run.name}"
-            name = getattr(ctx.get("designs", {}).get(u["character"]), "name", u["character"])
-            shot = f"{name}, {u['state']}, {u['label'].lower()}"
+            name = getattr(ctx.get("designs", {}).get(u.get("character")), "name", u.get("character"))
+            shot = f"{name}, {u.get('state')}, {u.get('label', '').lower()}"
+            if f["kind"] in ("game", "contradiction"):
+                what = "a crash or an impossible state" if f["kind"] == "game" else "a contradiction"
+                steps = "\n".join(f"{n}. {a}" for n, a in enumerate(f.get("actions", []), 1))
+                said = f"\n\nLast narration: {f['narration']}" if f.get("narration") else ""
+                out.append(Item(fid, "train", "pre-production", "game", f"From Train: {u['persona']} found {what}", [],
+                                context=f"Practice game, area: {f['area']}, persona: {u['persona']}.\n\nProblem: "
+                                        f"{'; '.join(f['flags'])}{said}\n\nThe player's moves:\n{steps}\n\n"
+                                        "Keep: it needs fixing (it goes to the Train fixes queue for a Claude session). "
+                                        "Reject: false alarm, the run stops raising it. Fix: say what's really wrong."))
+                continue
             if f["kind"] == "hands":
                 files = [web_copy(run / f["before"], ctx["site"], f"{rel}/{Path(f['before']).stem}.jpg")]
                 out.append(Item(fid, "train", "pre-production", u["character"], f"From Train: {shot}: extra hands", files,

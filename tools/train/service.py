@@ -1,6 +1,6 @@
 """The Train service on gpu-box: `python -m tools.train.service` serves /train/api/ on 127.0.0.1:8190 (nginx proxies
-it). Wires the Trainer to ComfyUI, Ollama, the game server's /api/live and the CPU checks. Game practice is not built
-yet (plan phase C); asking for it says so."""
+it). Wires the Trainer to ComfyUI, Ollama, the game server's /api/live and the CPU checks. Zero tokens: local
+models only. The contradiction judge (MiniCheck, then gemma4:12b) plugs into GamePractice once downloaded."""
 import asyncio
 import json
 import os
@@ -11,6 +11,7 @@ import httpx
 
 from narrator.comfyui_backend import ComfyUIBackend, gpu_temp
 from narrator.designs import load_design
+from tools.train.game import GamePractice, game_units, pick_personas
 from tools.train.gpu import Gpu
 from tools.train.pictures import make_render, practice_unit, qa_check, shot_prompts
 from tools.train.run import Run
@@ -47,6 +48,34 @@ def _tested(unit: dict) -> None:
     (ROOT / "history.json").write_text(json.dumps(h, indent=1, sort_keys=True))
 
 
+NARRATOR_MODEL = os.environ.get("NIGHTWIRE_MODEL", "qwen3:8b")
+PLAYER_MODEL = os.environ.get("TRAIN_PLAYER_MODEL", "qwen3:4b")
+
+
+def _game(run: Run, http: Http, gpu: Gpu, ollama: str) -> GamePractice:
+    """Game practice on the local narrator only: NarratorClient is the Ollama backend (never the paid API one)."""
+    from engine.persistence import JSONFileSessionStore
+    from narrator.client import NarratorClient
+    from narrator.image_backend import create_image_backend
+    from narrator.tts_backend import KokoroBackend
+    from server.__main__ import build_system_prompt
+    from tools.soak_test import new_soak_session, play_turn
+    os.environ["FLUX_WORKER_URL"] = "http://127.0.0.1:9"  # images off, as in the soak
+    client = NarratorClient(model=NARRATOR_MODEL, think=False)
+    client.system_prompt = build_system_prompt()
+    gpu.models |= {NARRATOR_MODEL, PLAYER_MODEL}  # ours: idle() ignores them, free() unloads them
+
+    async def chat(messages: list[dict], seed: int) -> str:
+        r = await http.client.post(f"{ollama}/api/chat", json={"model": PLAYER_MODEL, "messages": messages, "stream": False,
+                                                               "think": False, "options": {"seed": seed, "temperature": 0.9}})
+        r.raise_for_status()
+        return r.json()["message"]["content"]
+
+    return GamePractice(run.dir, store=JSONFileSessionStore(run.dir / "sessions"), client=client,
+                        images=create_image_backend(), tts=KokoroBackend(base_url="http://127.0.0.1:9"), chat=chat,
+                        play_turn=play_turn, new_session=new_soak_session, coverage_path=ROOT / "coverage.json")
+
+
 def build(comfy: str, ollama: str, game: str, gpu_host: str | None) -> Trainer:
     http = Http()
     gpu = Gpu(http, comfy, ollama, temp=(lambda: gpu_temp(gpu_host)) if gpu_host else (lambda: None), sleep=asyncio.sleep)
@@ -55,11 +84,14 @@ def build(comfy: str, ollama: str, game: str, gpu_host: str | None) -> Trainer:
     designs = {p.stem: load_design(p) for p in DESIGNS.glob("*.toml")}
 
     def units_for(mode: str, focus: str | None) -> list[dict]:
-        if mode != "pictures":
-            raise ValueError("game practice isn't built yet")
+        if mode == "game":
+            cov = ROOT / "coverage.json"
+            return game_units(pick_personas(json.loads(cov.read_text()) if cov.exists() else {}, focus))
         return practice_shots(designs, _history(), focus)
 
     def do_unit_for(mode: str, run: Run):
+        if mode == "game":
+            return _game(run, http, gpu, ollama).do
         style: dict[str, str] = {}
 
         async def do(unit: dict) -> dict:
