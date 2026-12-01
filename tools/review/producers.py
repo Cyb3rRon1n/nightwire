@@ -550,17 +550,18 @@ def train_signature(f: dict) -> str:
     kind and the first problem for games (session turn ids change from run to run)."""
     if f["kind"] in ("outfit", "hands"):
         return f"{f['unit']['id']}|{','.join(f.get('proposal') or f['flags'])}"
-    return f"{f['kind']}|{f['flags'][0][:60]}"
+    return f"{f['kind']}|{f['flags'][0][:200]}|{f.get('action', '')[:80]}"
 
 
 def train_findings(design_dir: Path) -> list[tuple[str, dict, Path]]:
     """(card id, finding, run folder) for every Train finding on disk."""
-    out = []
+    out: dict[str, tuple[str, dict, Path]] = {}
     for log in sorted((design_dir / "train").glob("*/log.jsonl")):
         for r in map(json.loads, log.read_text().splitlines()):
-            if r.get("finding"):
-                out.append((train_id(log.parent.name, r["finding"]), r["finding"], log.parent))
-    return out
+            if r.get("finding"):  # a unit rerun after a crash logs twice: the last one wins
+                fid = train_id(log.parent.name, r["finding"])
+                out[fid] = (fid, r["finding"], log.parent)
+    return list(out.values())
 
 
 def train(ctx) -> list[Item]:

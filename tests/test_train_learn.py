@@ -67,3 +67,19 @@ def test_a_run_summary_gives_the_pass_rate_and_failed_regressions(tmp_path):
     e = record(tmp_path, run, "pictures", ["qwen3:8b"], "done")
     assert (e["units"], e["clean"], e["pass_rate"], e["findings"], e["regressions_failed"]) == (4, 2, 0.5, 1, 1)
     assert json.loads((tmp_path / "runs.jsonl").read_text())["mode"] == "pictures"
+
+
+def test_keeping_a_failed_regression_card_does_not_add_it_to_the_suite_again(tmp_path):
+    dd, designs = tmp_path / "dd", tmp_path / "designs"
+    designs.mkdir()
+    save_design(Design(name="D", kind="character", source="npc:D", tags="x"), designs / "d.toml")
+    run = dd / "train" / "r"
+    run.mkdir(parents=True)
+    unit = {"id": "regression-d/s/front", "character": "d", "state": "s", "kind": "headangle", "label": "Front",
+            "regression": "train--1"}
+    f = {"kind": "outfit", "unit": unit, "flags": ["regression: brown jacket (0.7), sheet has black jacket"],
+         "proposal": ["brown jacket"], "after_flags": [], "fixed": False, "before": "b.png", "after": "b.png"}
+    (run / "log.jsonl").write_text(json.dumps({"id": "x", "finding": f}) + "\n" + json.dumps({"id": "x", "finding": f}))
+    (fid, _, _), = train_findings(dd)  # the crash-duplicated log line counts once
+    r = learn(dd, designs, {fid: {"verdict": "keep"}})
+    assert r["regressions"] == 0 and json.loads((dd / "train" / "regressions.json").read_text()) == []

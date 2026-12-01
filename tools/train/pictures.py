@@ -2,6 +2,7 @@
 obvious fix (the flagged garment as a negative word) on the same seed. The before/after is a finding for the owner;
 nothing is written to a design until the owner keeps the card. Checks rank; only extra hands fail a shot outright
 (the 2026-12-01 calibration on 336 verdicts)."""
+import asyncio
 import json
 import os
 import re
@@ -53,7 +54,11 @@ async def practice_unit(unit: dict, *, render, check, prompts, out: Path, seed: 
 
 async def qa_check(path: Path, character: str, state: str) -> dict:
     """The CPU checks in the QA venv (imgutils lives there, not in the server image): image_gate's hand count and
-    tools.outfit_check. Blocking subprocesses, but a check takes seconds next to a render's minute."""
+    tools.outfit_check. Run in a thread, so Stop and Status still answer while the checkers load their models."""
+    return await asyncio.to_thread(_qa_check, path, character, state)
+
+
+def _qa_check(path: Path, character: str, state: str) -> dict:
     flags, hands_fail = [], False
     design_dir = os.environ.get("NIGHTWIRE_DESIGN_DIR", "design-data")
     r = subprocess.run([str(QA_PYTHON), "-m", "tools.outfit_check", str(path), "--character", character, "--state", state,

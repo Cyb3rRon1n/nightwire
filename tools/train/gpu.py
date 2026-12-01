@@ -39,17 +39,25 @@ class Gpu:
             await self.sleep(20)
             t = self.temp()
 
-    async def free(self) -> None:
+    async def free(self, unload_models: bool = True) -> None:
+        """ComfyUI drops its models; Ollama drops the models Train loaded (unless `unload_models` is False, e.g. a
+        player's narrator uses the same model), then waits until /api/ps confirms they're gone."""
         await self.http.post_json(f"{self.comfy}/free", {"unload_models": True, "free_memory": True})
-        for m in sorted(self.models):
-            await self.http.post_json(f"{self.ollama}/api/generate", {"model": m, "keep_alive": 0})
+        if unload_models:
+            for m in sorted(self.models):
+                await self.http.post_json(f"{self.ollama}/api/generate", {"model": m, "keep_alive": 0})
+            for _ in range(10):  # unloading is asynchronous; a quick Resume would see "our" model as foreign
+                names = {x["name"] for x in (await self.http.get_json(f"{self.ollama}/api/ps")).get("models", [])}
+                if not names & self.models:
+                    break
+                await self.sleep(1)
         self.models.clear()
 
-    async def stop_now(self) -> None:
+    async def stop_now(self, unload_models: bool = True) -> None:
         running, pending = await self._queue()
         if ours := [p for p in pending if p in self.prompts]:
             await self.http.post_json(f"{self.comfy}/queue", {"delete": ours})
         for p in running:
             if p in self.prompts:
                 await self.http.post_json(f"{self.comfy}/interrupt", {"prompt_id": p})
-        await self.free()
+        await self.free(unload_models)

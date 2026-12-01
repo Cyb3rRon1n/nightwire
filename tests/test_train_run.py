@@ -41,14 +41,25 @@ async def test_pause_and_stop_are_read_between_units(tmp_path):
     assert [u["id"] for u in Run.load(tmp_path / "r1").units] == ["u1", "u2"]
 
 
-async def test_a_crash_mid_unit_loses_only_that_unit(tmp_path):
-    run = _run(tmp_path)
+async def test_a_failing_unit_costs_only_that_unit_and_three_in_a_row_end_the_run(tmp_path):
+    run, seen = _run(tmp_path, n=6), []
     async def do(unit):
+        seen.append(unit["id"])
         if unit["id"] == "u1":
-            raise RuntimeError("ComfyUI died")
-        return {}
-    try:
-        await run_until(run, deadline=1e12, do_unit=do)
-    except RuntimeError:
-        pass
-    assert [u["id"] for u in Run.load(tmp_path / "r1").units] == ["u1", "u2"]
+            raise RuntimeError("ComfyUI timed out")
+        return {"flags": []}
+    assert await run_until(run, deadline=1e12, do_unit=do) == "done"
+    log = [json.loads(x) for x in (tmp_path / "r1" / "log.jsonl").read_text().splitlines()]
+    assert log[1]["error"] == "RuntimeError: ComfyUI timed out" and len(seen) == 6
+    run2 = Run.new(tmp_path / "r2", "pictures", [{"id": f"u{i}"} for i in range(5)])
+    async def down(unit):
+        raise ConnectionError("box down")
+    assert await run_until(run2, deadline=1e12, do_unit=down) == "error"
+    assert [u["id"] for u in Run.load(tmp_path / "r2").units] == ["u3", "u4"]
+
+
+def test_the_time_left_survives_in_the_manifest(tmp_path):
+    run = _run(tmp_path)
+    run.left = 900
+    run.save()
+    assert Run.load(tmp_path / "r1").left == 900

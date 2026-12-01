@@ -57,11 +57,11 @@ def _game(run: Run, http: Http, gpu: Gpu, ollama: str) -> GamePractice:
     """Game practice on the local narrator only: NarratorClient is the Ollama backend (never the paid API one)."""
     from engine.persistence import JSONFileSessionStore
     from narrator.client import NarratorClient
-    from narrator.image_backend import create_image_backend
+    from narrator.image_backend import FluxWorkerBackend
     from narrator.tts_backend import KokoroBackend
     from server.__main__ import build_system_prompt
     from tools.soak_test import new_soak_session, play_turn
-    os.environ["FLUX_WORKER_URL"] = "http://127.0.0.1:9"  # images off, as in the soak
+    os.environ.setdefault("OLLAMA_HOST", ollama)  # the narrator and the GPU lock watch the same Ollama
     client = NarratorClient(model=NARRATOR_MODEL, think=False)
     client.system_prompt = build_system_prompt()
     gpu.models |= {NARRATOR_MODEL, PLAYER_MODEL}  # ours: idle() ignores them, free() unloads them
@@ -73,7 +73,7 @@ def _game(run: Run, http: Http, gpu: Gpu, ollama: str) -> GamePractice:
         return r.json()["message"]["content"]
 
     return GamePractice(run.dir, store=JSONFileSessionStore(run.dir / "sessions"), client=client,
-                        images=create_image_backend(), tts=KokoroBackend(base_url="http://127.0.0.1:9"), chat=chat,
+                        images=FluxWorkerBackend(base_url="http://127.0.0.1:9"), tts=KokoroBackend(base_url="http://127.0.0.1:9"), chat=chat,
                         play_turn=play_turn, new_session=new_soak_session, coverage_path=ROOT / "coverage.json")
 
 
@@ -127,7 +127,9 @@ def build(comfy: str, ollama: str, game: str, gpu_host: str | None) -> Trainer:
         models = [NARRATOR_MODEL, PLAYER_MODEL] if run.mode == "game" else ["NoobAI-XL-Vpred-v1.0", "house_style@0.4"]
         record(ROOT, run.dir, run.mode, models, state)
 
-    return Trainer(ROOT, gpu, units_for=units_for, do_unit_for=do_unit_for, live_players=live_players, on_end=on_end)
+    trainer = Trainer(ROOT, gpu, units_for=units_for, do_unit_for=do_unit_for, live_players=live_players, on_end=on_end)
+    trainer.recover()  # a run cut off by a restart comes back as paused
+    return trainer
 
 
 def main() -> None:

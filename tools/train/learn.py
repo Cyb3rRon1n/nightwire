@@ -43,16 +43,19 @@ def learn(design_dir: Path, designs_dir: Path, verdicts: dict[str, dict]) -> dic
                 d.negative = ", ".join([*new, d.negative] if d.negative else new)
                 save_design(d, path)
                 report["designs"].append(f"{f['unit']['character']}: {', '.join(new)}")
-            regressions.append({"kind": "shot", "unit": f["unit"], "card": fid})
+            if not f["unit"].get("regression"):  # a failed regression is already in the suite
+                regressions.append({"kind": "shot", "unit": f["unit"], "card": fid})
         elif f["kind"] in ("game", "contradiction"):
             with (root / "needs-code.jsonl").open("a") as q:
                 q.write(json.dumps({"card": fid, "run": run.name, "kind": f["kind"], "area": f.get("area"),
                                     "problem": f["flags"], "actions": f.get("actions", []), "status": "open",
                                     "note": (verdicts.get(fid) or {}).get("note", "")}) + "\n")
             report["needs_code"] += 1
-            regressions.append({"kind": "replay", "actions": f.get("actions", []), "persona": f["unit"].get("persona"),
-                                "card": fid})
-        report["regressions"] += 1
+            if not f["unit"].get("regression"):
+                regressions.append({"kind": "replay", "actions": f.get("actions", []), "persona": f["unit"].get("persona"),
+                                    "card": fid})
+        if not f["unit"].get("regression"):
+            report["regressions"] += 1
     root.mkdir(parents=True, exist_ok=True)
     (root / "learned.json").write_text(json.dumps(sorted(done), indent=1))
     (root / "suppress.json").write_text(json.dumps(sorted(suppress), indent=1))
