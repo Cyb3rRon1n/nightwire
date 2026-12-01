@@ -41,7 +41,7 @@ QUESTIONS: list[dict] = [
     _q("face_extras", "Facial hair or makeup", "look"),
     _q("outfit", "Outfit style", "nightwire"),
     _q("colours", "Main colours", "nightwire"),
-    _q("marks", "Tattoos, scars and piercings, with placement", "nightwire", hint="Optional. Leave blank for none."),
+    _q("marks", "Scars and piercings, with placement", "nightwire", hint="Optional. Leave blank for none."),
     _q("chrome", "Chrome or implants, with side", "nightwire", hint="Optional. Leave blank for none."),
     _q("signature", "Never without (a signature item)", "nightwire"),
     _q("never", "Must never include", "final", kind="multi", choices=NEVER_CHOICES),

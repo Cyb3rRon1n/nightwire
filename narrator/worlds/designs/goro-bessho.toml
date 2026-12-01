@@ -8,11 +8,11 @@ canon = ["Built his own leg and arm from repossessed parts, so they are paid off
 tags = "short hair, buzz cut, grey hair, stubble, mature male, broad shoulders, muscular, tall, rugged face, techie, welding goggles on forehead, oil-stained jumpsuit, tool belt, grease on forearms, mechanical left arm, prosthetic leg, gruff expression"
 required = ["buzz cut", "grey hair", "stubble", "goggles on forehead", "brown eyes"]
 held = []
-negative = "two mechanical arms, child, teen, young, slim, skinny, feminine, bishounen, pretty boy, smooth skin, eyepatch, visor"
+negative = "two mechanical arms, child, teen, young, slim, skinny, feminine, bishounen, pretty boy, smooth skin, eyepatch, visor, tattoo, tattoos, body markings"
 status = "approved"
 seed = 961023264
 palette = ["#020202", "#323d3f", "#212a2c", "#111111", "#c5bca9", "#514139"]
-notes = ["2026-10-29 draft: techie, junkyard veteran, prosthetic leg", "2026-10-29 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 961023264)", "2026-11-01 eye colour recorded from earlier sheets: brown eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review"]
+notes = ["2026-10-29 draft: techie, junkyard veteran, prosthetic leg", "2026-10-29 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 961023264)", "2026-11-01 eye colour recorded from earlier sheets: brown eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 identity = ["grey buzz-cut hair under yellow-rimmed welding goggles pushed up on the forehead", "brown eyes under a heavy furrowed brow, gruff rugged weathered face with deep lines", "grey stubble beard around the jaw and chin", "one large dark gunmetal mechanical arm with yellow accents on the character's right (viewer's left in front view)", "tall, broad, heavily muscular build"]
 appearance = "1boy, mature male, buzz cut, grey hair, stubble, grey beard, brown eyes, thick eyebrows, wrinkled, rugged face, gruff, goggles on forehead, yellow goggles, mechanical right arm, single mechanical arm, gunmetal mechanical arm, yellow accents, tall, muscular male, broad shoulders"
 

@@ -4,16 +4,16 @@ source = "npc:Old Hara"
 presentation = "masculine"
 height_cm = 160
 canon = ["Plays scratched enka vinyl during surgery; the record ends when the operation should", "Built his mechanical eye to read status lights from across the street, so he knows who needs him before they ask", "Keeps the original killswitch schematic sealed in a tea tin under the clinic floor, afraid to burn it and afraid to use it", "Eats at Mama Sato's every night in the same seat, never pays, and always leaves a favour"]
-tags = "bald, white eyebrows, bushy eyebrows, bags under eyes, old man, wrinkled skin, thin, hunched over, gritty, mask pull, green scrubs, grimy surgical apron, led trim, tattoo, rubber gloves, mechanical right eye, monocle"
+tags = "bald, white eyebrows, bushy eyebrows, bags under eyes, old man, wrinkled skin, thin, hunched over, gritty, mask pull, green scrubs, grimy surgical apron, led trim, rubber gloves, mechanical right eye, monocle"
 required = ["bald", "white eyebrows", "bushy eyebrows", "wrinkled skin", "mask pull", "mechanical right eye", "monocle", "black eyes"]
 held = []
-negative = "respirator, gas mask, two mechanical eyes, two monocles"
+negative = "respirator, gas mask, two mechanical eyes, two monocles, tattoo, tattoos, body markings"
 status = "approved"
 seed = 1024394434
 palette = ["#384c40", "#232a28", "#2c3d33", "#0b0f0f", "#c7d0c4", "#62695d"]
-notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #1 (seed 1024394433)", "2026-11-01 owner style pick: seed 2 (seed 1024394434)", "2026-11-01 eye colour recorded from earlier sheets: black eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
-identity = ["completely bald head", "bushy white eyebrows, deep wrinkles and heavy bags under black eyes", "mechanical right eye behind a gold monocle ring with a glowing spiral", "forearms covered in dark swirling tattoos", "old, thin and slightly hunched"]
-appearance = "1boy, old man, bald, white eyebrows, bushy eyebrows, bags under eyes, wrinkled skin, black eyes, mechanical right eye, monocle, forearm tattoo, thin, hunched over"
+notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #1 (seed 1024394433)", "2026-11-01 owner style pick: seed 2 (seed 1024394434)", "2026-11-01 eye colour recorded from earlier sheets: black eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
+identity = ["completely bald head", "bushy white eyebrows, deep wrinkles and heavy bags under black eyes", "mechanical right eye behind a gold monocle ring with a glowing spiral", "old, thin and slightly hunched"]
+appearance = "1boy, old man, bald, white eyebrows, bushy eyebrows, bags under eyes, wrinkled skin, black eyes, mechanical right eye, monocle, thin, hunched over"
 
 [wardrobe.signature]
 text = "Green scrubs under a grimy surgical apron with LED trim, rubber gloves, mask pulled down. The original night look from the kept library stills: for local stills, not filter-safe for paid video."

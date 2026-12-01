@@ -8,11 +8,11 @@ canon = ["His mechanical eye was paid for by the Hoshikawa and records for them;
 tags = "messy hair, dark grey hair, stubble, tired eyes, mature male, 40 years old, lean, tall, police detective, long black trench coat, loose necktie, holster, badge, cigarette, mechanical right eye, human left eye"
 required = ["messy hair", "dark grey hair", "stubble", "mechanical right eye"]
 held = ["cigarette"]
-negative = "scar, facial scar, eyepatch, eye patch, visor, goggles, circuit lines on face, cybernetic face lines, yellow necktie, yellow tie, two mechanical eyes, child, teen, young, bishounen, pretty boy"
+negative = "scar, facial scar, eyepatch, eye patch, visor, goggles, circuit lines on face, cybernetic face lines, yellow necktie, yellow tie, two mechanical eyes, child, teen, young, bishounen, pretty boy, tattoo, tattoos, body markings"
 status = "approved"
 seed = 1784598690
 palette = ["#151413", "#000000", "#373532", "#cbc8c3", "#6f6c68", "#242220"]
-notes = ["2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
+notes = ["2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 identity = ["messy dark hair", "rough stubble and a deeply lined, tired face", "one mechanical eye with a glowing yellow iris", "heavy-shouldered large build in the turnaround, mid-forties"]
 appearance = "1boy, mature male, 40 years old, messy hair, dark grey hair, stubble, tired eyes, mechanical eye, glowing yellow eye, single mechanical eye, tall, large build, broad shoulders"
 
