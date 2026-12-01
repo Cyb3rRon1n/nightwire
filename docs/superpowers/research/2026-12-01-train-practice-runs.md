@@ -88,3 +88,4 @@ Two researcher passes. [V] marks what a source showed (often a snippet only). [I
   2. A torso crop (imgutils detection) with dominant-colour clusters in Lab compared with the reference.
   3. Only flagged images go to a small VLM yes/no.
   - CLIP crop similarity is likely dominated by pose and identity, so skip it.
+- **Tested 2026-12-01:** "style transfer precise" with end_at 0.7 and Kaede's full-colour reference still turned Nagi's black hair orange, as the research predicted. The greyscale reference (weight 0.4) stays the house style. Kenji's blue vest kept its colour under it.
