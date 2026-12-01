@@ -89,3 +89,16 @@ Two researcher passes. [V] marks what a source showed (often a snippet only). [I
   3. Only flagged images go to a small VLM yes/no.
   - CLIP crop similarity is likely dominated by pose and identity, so skip it.
 - **Tested 2026-12-01:** "style transfer precise" with end_at 0.7 and Kaede's full-colour reference still turned Nagi's black hair orange, as the research predicted. The greyscale reference (weight 0.4) stays the house style. Kenji's blue vest kept its colour under it.
+
+## Models for Train (licence and fit pass, 2026-12-01)
+- **Claim checker (CPU):** `lytang/MiniCheck-Flan-T5-Large`, 0.8B, MIT [V]. The DeBERTa/RoBERTa-Large variants are
+  0.4B and MIT, if CPU latency is too high.
+  - Bespoke-MiniCheck-7B is CC BY-NC and needs 15 GB on a GPU. Skip it.
+  - Fallback: `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` (MIT, 0.4B, 512 tokens).
+  - Measure CPU latency ourselves.
+- **Judge (not Qwen):** `gemma4:12b`, about 8 GB on Ollama, Apache-2.0 per its HF card [V].
+  - **Read the licence text before download.**
+  - Fallbacks: `gemma3:12b` (8.2 GB, Gemma Terms) or `phi4:14b` (9.1 GB, MIT per recall).
+  - `mistral-small` doesn't fit in 12 GB.
+- **Player (3-4B):** `qwen3:4b` (2.5 GB, Apache-2.0) with thinking off. It keeps the player out of the judge's
+  family. gemma3:4b writes better prose, but it would share the judge's family. Alternative: phi4-mini (MIT).
