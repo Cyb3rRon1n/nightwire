@@ -8,7 +8,7 @@ canon = ["Kuze-gumi enforcer for Ikebe Low collections: he does the knocking so 
 tags = "(mechanical right arm:1.4), metal right forearm, buzz cut, black hair, thick eyebrows, scowl, mature male, tall, muscular body, broad shoulders, thick neck, bare left hand, black bomber jacket, open jacket, dark gold embroidery, gold chain, black cargo pants, black boots, tan skin"
 required = ["buzz cut", "black hair", "thick eyebrows", "black eyes", "single mechanical arm", "mechanical right arm", "metal arm", "prosthetic arm"]
 held = []
-negative = "brown jacket, olive jacket, khaki jacket, green jacket, gold gloves, gauntlets, gold on face, gold lines on face, facial markings, face tattoo, circuit lines on face, blue eyes, purple eyes, mechanical jaw, metal jaw, chrome jaw, mask, mouth mask, face mask, teeth mask, beard, two mechanical arms, metal left hand, gauntlet, child, teen, young, bishounen, pretty boy, eyepatch, tattoo, tattoos, body markings"
+negative = "(brown jacket:1.4), (olive jacket:1.3), (khaki jacket:1.3), (green jacket:1.3), brown leather, gold gloves, gauntlets, gold on face, gold lines on face, facial markings, face tattoo, circuit lines on face, blue eyes, purple eyes, mechanical jaw, metal jaw, chrome jaw, mask, mouth mask, face mask, teeth mask, beard, two mechanical arms, metal left hand, gauntlet, child, teen, young, bishounen, pretty boy, eyepatch, tattoo, tattoos, body markings"
 status = "approved"
 seed = 810349482
 palette = ["#0d1317", "#253638", "#cec1a7", "#020203", "#695f4b", "#86806c"]
@@ -18,11 +18,11 @@ appearance = "1boy, mature male, buzz cut, black hair, thick eyebrows, scowl, bl
 
 [wardrobe.signature]
 text = "Open black bomber jacket with dark gold embroidery, gold chain, black cargo pants and boots. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "black bomber jacket, open jacket, dark gold embroidery, black shirt, gold chain, black cargo pants, black boots"
+tags = "black leather bomber jacket, black bomber jacket, open jacket, dark gold embroidery, black shirt, gold chain, black cargo pants, black boots"
 
 [wardrobe.work]
 text = "Black bomber jacket with dark-gold embroidery and a fur-trimmed collar, zipped over a black t-shirt, black cargo pants and black lace-up boots, with the right sleeve ending at the elbow so the chrome forearm shows."
-tags = "black bomber jacket, gold embroidery, fur trim collar, black t-shirt, gold chain necklace, wallet chain, black cargo pants, black combat boots, right sleeve rolled up"
+tags = "black leather bomber jacket, black bomber jacket, gold embroidery, fur trim collar, black t-shirt, gold chain necklace, wallet chain, black cargo pants, black combat boots, right sleeve rolled up"
 props = ["gold chain"]
 
 [wardrobe.offduty]
