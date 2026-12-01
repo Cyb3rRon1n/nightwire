@@ -175,8 +175,8 @@ def characters(ctx) -> list[Item]:
         wd = ctx["design_dir"] / slug / "wardrobe"
         folders = {s: wd / s for s in states(d) if (wd / s / "portrait.png").exists()}
         sids = {s: checked(slug, s, f) for s, f in folders.items()}
-        if not folders or not all(sids.values()):
-            continue
+        if not folders or not all(sids.values()) or len(folders) < len(states(d)):
+            continue  # a state still unrendered (e.g. a new signature outfit mid-batch): not ready to judge
         v = ctx.get("images", {})
         if v.get(bible_id(d, slug), {}).get("verdict") == "keep" and all(v.get(i, {}).get("verdict") == "keep" for i in sids.values()):
             continue  # nothing new since the owner's last keeps (bible text and every state's sheet set): don't ask again
