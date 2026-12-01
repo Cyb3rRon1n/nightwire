@@ -405,3 +405,30 @@ def test_lore_already_in_the_world_bible_is_not_asked_again(tmp_path):
         {"turn": 1, "name": "Ring Line", "fact": "trains", "source_line": ""}]}))
 
     assert P.lore({"sessions_dir": sessions}) == []
+
+
+def _train_run(dd, name, findings):
+    run = dd / "train" / name
+    run.mkdir(parents=True)
+    with (run / "log.jsonl").open("w") as f:
+        for n, finding in enumerate(findings):
+            for side in ("before", "after"):
+                if finding and side in finding:
+                    png(run / finding[side])
+            f.write(json.dumps({"id": f"u{n}", "flags": [], "finding": finding}) + "\n")
+
+
+def test_train_findings_become_before_after_cards_worst_first_capped_at_ten(tmp_path):
+    c = ctx(tmp_path, designs={"daichi-tanabe": char("daichi-tanabe")})
+    unit = {"id": "daichi-tanabe/signature/headangle-front", "character": "daichi-tanabe", "state": "signature",
+            "kind": "headangle", "label": "Front"}
+    outfit = {"kind": "outfit", "unit": unit, "flags": ["brown jacket (0.68), sheet has black jacket"],
+              "proposal": ["brown jacket"], "after_flags": [], "fixed": True, "before": "a-before.png", "after": "a-after.png"}
+    many = [dict(outfit, before=f"b{n}-before.png", after=f"b{n}-after.png", flags=["x"] * (n % 3 + 1)) for n in range(12)]
+    _train_run(c["design_dir"], "20261202-0100-pictures", [outfit, None, *many])
+    items = P.train(c)
+    assert len(items) == 10 and all(i.id.startswith("train--") for i in items)
+    first = next(i for i in items if "brown jacket" in i.context)
+    assert first.title.startswith("From Train:") and len(first.files) == 1 and first.compare[0]["label"].startswith("Before")
+    assert "Keep" in first.context and "brown jacket" in first.context
+    assert len({i.id for i in items}) == 10 and P.train(c)[0].id == items[0].id  # stable ids

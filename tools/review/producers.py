@@ -541,4 +541,36 @@ def lore(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films]
+def train(ctx) -> list[Item]:
+    """Train findings (tools/train, spec 2026-12-01-train-practice-runs): at most 10 per run, worst first.
+    Keep: the proposed negative words go into the character's design (applied by Claude for now). Reject: the run
+    remembers it and stops proposing it. Fix: say what's really wrong."""
+    out = []
+    for log in sorted((ctx["design_dir"] / "train").glob("*/log.jsonl")):
+        run = log.parent
+        found = [r["finding"] for r in map(json.loads, log.read_text().splitlines()) if r.get("finding")]
+        for f in sorted(found, key=lambda f: -len(f["flags"]))[:10]:
+            u = f["unit"]
+            fid = "train--" + hashlib.sha1(f"{run.name}\n{u['id']}\n{f['before']}".encode()).hexdigest()[:10]
+            rel = f"train/{run.name}"
+            name = getattr(ctx.get("designs", {}).get(u["character"]), "name", u["character"])
+            shot = f"{name}, {u['state']}, {u['label'].lower()}"
+            if f["kind"] == "hands":
+                files = [web_copy(run / f["before"], ctx["site"], f"{rel}/{Path(f['before']).stem}.jpg")]
+                out.append(Item(fid, "train", "pre-production", u["character"], f"From Train: {shot}: extra hands", files,
+                                context=f"Practice render of {shot} drew too many hands ({'; '.join(f['flags'])}). "
+                                        "Keep: noted as a known weak shot. Reject: false alarm."))
+                continue
+            files = [web_copy(run / f["after"], ctx["site"], f"{rel}/{Path(f['after']).stem}.jpg")]
+            compare = [{"label": "Before (as the design renders now)",
+                        "url": web_copy(run / f["before"], ctx["site"], f"{rel}/{Path(f['before']).stem}.jpg")}]
+            result = "the check is clean after it" if f["fixed"] else f"still flagged after it: {'; '.join(f['after_flags'])}"
+            out.append(Item(fid, "train", "pre-production", u["character"], f"From Train: {shot}: outfit drift", files,
+                            compare, context=f"Practice render of {shot}. The outfit check found: {'; '.join(f['flags'])}. "
+                                             f"Tried adding to the negative: {', '.join(f['proposal'])} (same seed); "
+                                             f"{result}.\n\nKeep: add those words to the design. Reject: leave the design "
+                                             "as it is. Fix: say what's really off."))
+    return out
+
+
+ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train]

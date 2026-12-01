@@ -33,7 +33,7 @@ def _trainer(tmp_path, gpu=None, players=0, gate=None):
     async def live():
         return players
     t = Trainer(tmp_path, gpu or FakeGpu(), units_for=lambda mode, focus: [{"id": f"u{i}"} for i in range(3)],
-                do_unit_for=lambda mode: do_unit, live_players=live)
+                do_unit_for=lambda mode, run: do_unit, live_players=live)
     return t, done
 
 
@@ -84,3 +84,15 @@ async def test_it_steps_aside_for_the_owners_render_or_a_live_player(tmp_path):
     await t2.start("game", minutes=30)
     await t2.task
     assert t2.status()["state"] == "yielded" and "player" in t2.status()["why"]
+
+
+async def test_a_mode_that_isnt_built_or_an_empty_focus_is_refused_with_a_reason(tmp_path):
+    def units_for(mode, focus):
+        if mode == "game":
+            raise ValueError("game practice isn't built yet")
+        return []
+    async def live():
+        return 0
+    t = Trainer(tmp_path, FakeGpu(), units_for=units_for, do_unit_for=lambda m, r: None, live_players=live)
+    assert (await t.start("game", 30)) == {"ok": False, "why": "game practice isn't built yet"}
+    assert not (await t.start("pictures", 30, focus="nobody"))["ok"]

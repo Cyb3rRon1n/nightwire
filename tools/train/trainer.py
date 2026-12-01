@@ -12,7 +12,7 @@ from tools.train.run import Run, run_until
 
 class Trainer:
     def __init__(self, root: Path, gpu, *, units_for: Callable[[str, str | None], list[dict]],
-                 do_unit_for: Callable[[str], Callable[[dict], Awaitable[dict]]],
+                 do_unit_for: Callable[[str, Run], Callable[[dict], Awaitable[dict]]],
                  live_players: Callable[[], Awaitable[int]], clock: Callable[[], float] = time.time):
         self.root, self.gpu, self.units_for, self.do_unit_for = root, gpu, units_for, do_unit_for
         self.live_players, self.clock = live_players, clock
@@ -32,8 +32,14 @@ class Trainer:
         ok, why = await self.gpu.idle()
         if not ok:
             return {"ok": False, "why": why}
+        try:
+            units = self.units_for(mode, focus)
+        except ValueError as e:  # e.g. a mode that isn't built yet
+            return {"ok": False, "why": str(e)}
+        if not units:
+            return {"ok": False, "why": "nothing to practise for that focus"}
         name = time.strftime("%Y%m%d-%H%M%S") + f"-{mode}"
-        self.run = Run.new(self.root / name, mode, self.units_for(mode, focus))
+        self.run = Run.new(self.root / name, mode, units)
         self.left = minutes * 60
         self._go()
         return {"ok": True, "run": name}
@@ -77,7 +83,7 @@ class Trainer:
     async def _loop(self) -> None:
         started = self.clock()
         try:
-            ended = await run_until(self.run, started + self.left, self.do_unit_for(self.run.mode), control=self._control,
+            ended = await run_until(self.run, started + self.left, self.do_unit_for(self.run.mode, self.run), control=self._control,
                                     clock=self.clock)
         except asyncio.CancelledError:
             return  # stop() already freed the GPU and set the state
