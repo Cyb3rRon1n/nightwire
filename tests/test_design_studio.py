@@ -371,7 +371,12 @@ async def test_state_render_needs_keep_on_current_bible(studio, monkeypatch, cap
     monkeypatch.setattr("tools.shorts.__main__._images_api", lambda: {"bible--mama-sato--0000000000": {"verdict": "keep"}, bid: {"verdict": "fix"}})
     assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work"), backend=backend) == 1
     assert "bible" in capsys.readouterr().err and backend.workflows == []
-    monkeypatch.setattr("tools.shorts.__main__._images_api", lambda: {bid: {"verdict": "keep"}})
+    stale = {"character--mama-sato--0000000000--0123456789": {"verdict": "keep"}}  # a keep on a card of older bible text
+    monkeypatch.setattr("tools.shorts.__main__._images_api", lambda: stale)
+    assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work"), backend=backend) == 1
+    assert "character card" in capsys.readouterr().err and backend.workflows == []
+    card = f"character--mama-sato--{bid.rsplit('--', 1)[1]}--0123456789"  # one character card approves its bible text too
+    monkeypatch.setattr("tools.shorts.__main__._images_api", lambda: {card: {"verdict": "keep"}})
     assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work"), backend=backend) == 0
     monkeypatch.setattr("tools.shorts.__main__._images_api", lambda: None)
     assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "rest", "--force"), backend=backend) == 0

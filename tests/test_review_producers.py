@@ -227,7 +227,7 @@ def test_sheet_sets_need_all_four_and_id_follows_bytes_and_v1_sheets_skip_states
     (w / "checked").write_text(P.sheet_set_id("mama", "work", w))
     assert P.sheet_sets(c)[0].id != item.id
     assert P.sheets(c) == []  # v1 item skipped for characters with states
-    assert P.bibles in P.ALL and P.sheet_sets in P.ALL
+    assert P.bibles not in P.ALL and P.sheet_sets not in P.ALL and P.characters in P.ALL  # one character card instead
 
 
 def test_experiments_one_item_per_manifest(tmp_path):
@@ -310,19 +310,62 @@ def test_experiments_carry_the_face_match_per_file_only_when_scored(tmp_path):
     (tmp_path / "dd" / "review" / "experiments" / "a" / "likeness.json").write_text(json.dumps({"anime-8.png": score}))
     got = {it.project: it.extra.get("likeness") for it in P.experiments(c)}
     assert got == {"a": [None, score], "b": None}
+    checks = [{"mark": "chrome right arm", "answer": "no"}, {"mark": "short black hair", "answer": "yes"}]
+    (tmp_path / "dd" / "review" / "experiments" / "b" / "features.json").write_text(json.dumps({"anime-7.png": {"checks": checks}}))
+    got = {it.project: it.extra.get("features") for it in P.experiments(c)}
+    assert got == {"a": None, "b": [checks, None]}
 
 
-def test_canon_one_bible_card_per_character_with_canon_and_drafts_show_their_bible(tmp_path):
+def test_canon_only_for_drafts_and_they_show_their_whole_bible(tmp_path):
     d = warded(); d.bio, d.canon = "Runs the izakaya.", ["calls everyone child"]
     new = warded("nova"); new.status, new.bio, new.canon = "draft", "A proposal.", ["hums"]
     c = ctx(tmp_path, {"mama": d, "nova": new, "plain": char("plain")})
-    png(c["design_dir"] / "mama" / "turnaround.png")
-    mama, nova = P.canon(c)
-    assert mama.kind == nova.kind == "bible" and mama.id.startswith("canon--mama--") and len(mama.files) == 1
-    assert "calls everyone child" in mama.context and "Runs the izakaya." in mama.context and "ladle" not in mama.context
-    assert "ladle" in nova.context and nova.files == []  # a proposal shows its whole bible on the one card
-    d.canon = ["calls everyone child", "never sits down"]
-    assert P.canon(c)[0].id != mama.id
-    assert [i.project for i in P.bibles(c)] == ["mama"]  # drafts: the canon card is their only card
+    (nova,) = P.canon(c)  # approved characters are judged on their character card
+    assert nova.kind == "bible" and nova.id.startswith("canon--nova--")
+    assert "ladle" in nova.context and "hums" in nova.context and "A proposal." in nova.context and nova.files == []
+    new.canon = ["hums", "never sits down"]
+    assert P.canon(c)[0].id != nova.id
     assert P.canon in P.ALL
+
+
+def _state(c, slug, state, check=True):
+    w = c["design_dir"] / slug / "wardrobe" / state
+    for s in ("turnaround", "portrait", "expressions", "props", "headangles"):
+        png(w / f"{s}.png")
+    if check:
+        (w / "checked").write_text(P.sheet_set_id(slug, state, w))
+    return w
+
+
+def test_one_character_card_needs_every_portrait_state_checked_and_changes_with_anything(tmp_path):
+    from narrator.designs import WardrobeState
+    d = warded(); d.bio, d.canon = "Runs the izakaya.", ["calls everyone child"]
+    d.wardrobe["signature"] = WardrobeState(text="old look", tags="apron", props=[])
+    c = ctx(tmp_path, {"mama": d, "nova": warded("nova")})
+    c["designs"]["nova"].status = "draft"
+    _state(c, "nova", "work")
+    c["kept"] = {"mama": [png(tmp_path / f"k{i}-full.jpg") for i in range(5)]}
+    work = _state(c, "mama", "work")
+    _state(c, "mama", "signature", check=False)
+    assert P.characters(c) == []  # signature has a portrait but no check yet
+    sig = _state(c, "mama", "signature")
+    png(work / "portrait-grey.png")
+    (item,) = P.characters(c)
+    bh = P.bible_id(d, "mama").rsplit("--", 1)[1]
+    assert item.kind == "character" and item.stage == "designs" and item.id.startswith(f"character--mama--{bh}--")
+    assert item.extra["labels"] == ["Signature", "Work"] and len(item.files) == 2  # signature first
+    labels = [x["label"] for x in item.compare]
+    assert "Work: Head angles" in labels and "Work: portrait before (grey studio look)" in labels
+    assert sum(x.startswith("Kept still") for x in labels) == 3
+    assert "ladle" in item.context and "calls everyone child" in item.context and "Runs the izakaya." in item.context
+    d.canon = ["calls everyone child", "never sits down"]
+    canon_changed = P.characters(c)[0].id
+    assert canon_changed != item.id and canon_changed.startswith(f"character--mama--{bh}--")
+    png(sig / "headangles.png", (9, 9))
+    assert P.characters(c)[0].id != canon_changed  # any sheet change asks again
+    png(sig / "portrait.png", (9, 9))
+    assert P.characters(c) == []  # changed after the check: hidden until checked again
+    d.status = "draft"
+    (sig / "checked").write_text(P.sheet_set_id("mama", "signature", sig))
+    assert P.characters(c) == []
 
