@@ -77,9 +77,20 @@ def _game(run: Run, http: Http, gpu: Gpu, ollama: str) -> GamePractice:
                         play_turn=play_turn, new_session=new_soak_session, coverage_path=ROOT / "coverage.json")
 
 
+def local_temp() -> int | None:
+    """The GPU temperature from this machine's nvidia-smi (the container gets it from the NVIDIA runtime)."""
+    import subprocess
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"], capture_output=True,
+                           text=True, timeout=10)
+        return int(r.stdout.split()[0]) if r.returncode == 0 else None
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
+
+
 def build(comfy: str, ollama: str, game: str, gpu_host: str | None) -> Trainer:
     http = Http()
-    gpu = Gpu(http, comfy, ollama, temp=(lambda: gpu_temp(gpu_host)) if gpu_host else (lambda: None), sleep=asyncio.sleep)
+    gpu = Gpu(http, comfy, ollama, temp=(lambda: gpu_temp(gpu_host)) if gpu_host else local_temp, sleep=asyncio.sleep)
     backend = ComfyUIBackend(base_url=comfy)
     backend.on_submit = gpu.prompts.add
     designs = {p.stem: load_design(p) for p in DESIGNS.glob("*.toml")}
@@ -124,7 +135,7 @@ def main() -> None:
     from tools.train.api import create_app
     trainer = build(os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188"), os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
                     os.environ.get("GAME_URL", "http://127.0.0.1:8000"), os.environ.get("GPU_HOST"))
-    uvicorn.run(create_app(trainer), host="127.0.0.1", port=int(os.environ.get("TRAIN_PORT", "8190")))
+    uvicorn.run(create_app(trainer, ROOT), host="127.0.0.1", port=int(os.environ.get("TRAIN_PORT", "8190")))
 
 
 if __name__ == "__main__":

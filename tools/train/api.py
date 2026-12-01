@@ -1,4 +1,7 @@
-"""/train/api/ for AI Lab: start {mode, minutes, focus}, pause, resume, stop, status. Thin: the Trainer decides."""
+"""/train/api/ for AI Lab: start {mode, minutes, focus}, pause, resume, stop, status, plus the history (pass rate per
+run) and coverage the Train page charts. Thin: the Trainer decides."""
+import json
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -11,8 +14,18 @@ class Start(BaseModel):
     focus: str | None = None
 
 
-def create_app(trainer) -> FastAPI:
+def create_app(trainer, root: Path | None = None) -> FastAPI:
     app = FastAPI()
+
+    @app.get("/train/api/history")
+    async def history() -> list[dict]:
+        f = root / "runs.jsonl" if root else None
+        return [json.loads(x) for x in f.read_text().splitlines()][-50:] if f and f.exists() else []
+
+    @app.get("/train/api/coverage")
+    async def coverage() -> dict:
+        f = root / "coverage.json" if root else None
+        return json.loads(f.read_text()) if f and f.exists() else {}
 
     @app.get("/train/api/status")
     async def status() -> dict:

@@ -3,11 +3,13 @@ obvious fix (the flagged garment as a negative word) on the same seed. The befor
 nothing is written to a design until the owner keeps the card. Checks rank; only extra hands fail a shot outright
 (the 2026-12-01 calibration on 336 verdicts)."""
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
 
-QA_PYTHON = Path.home() / ".cache" / "nightwire-qa" / "bin" / "python"
+# The CPU checkers' Python: the QA venv on a workstation, the container's own python on gpu-box (TRAIN_QA_PYTHON).
+QA_PYTHON = Path(os.environ.get("TRAIN_QA_PYTHON") or Path.home() / ".cache" / "nightwire-qa" / "bin" / "python")
 
 
 def propose(flags: list[str]) -> list[str]:
@@ -53,8 +55,9 @@ async def qa_check(path: Path, character: str, state: str) -> dict:
     """The CPU checks in the QA venv (imgutils lives there, not in the server image): image_gate's hand count and
     tools.outfit_check. Blocking subprocesses, but a check takes seconds next to a render's minute."""
     flags, hands_fail = [], False
+    design_dir = os.environ.get("NIGHTWIRE_DESIGN_DIR", "design-data")
     r = subprocess.run([str(QA_PYTHON), "-m", "tools.outfit_check", str(path), "--character", character, "--state", state,
-                        "--json"], capture_output=True, text=True, timeout=600)
+                        "--design-dir", design_dir, "--json"], capture_output=True, text=True, timeout=600)
     for line in r.stdout.splitlines():
         if line.startswith("{"):
             flags += json.loads(line)["flags"]

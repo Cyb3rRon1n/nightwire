@@ -96,3 +96,18 @@ async def test_a_mode_that_isnt_built_or_an_empty_focus_is_refused_with_a_reason
     t = Trainer(tmp_path, FakeGpu(), units_for=units_for, do_unit_for=lambda m, r: None, live_players=live)
     assert (await t.start("game", 30)) == {"ok": False, "why": "game practice isn't built yet"}
     assert not (await t.start("pictures", 30, focus="nobody"))["ok"]
+
+
+async def test_status_counts_time_down_while_running_and_reports_the_gpu_temperature(tmp_path):
+    gate = asyncio.Event()
+    now = [1000.0]
+    t, _ = _trainer(tmp_path, gate=gate)
+    t.clock = lambda: now[0]
+    t.gpu.temp = lambda: 61
+    await t.start("pictures", minutes=30)
+    await asyncio.sleep(0)
+    now[0] += 600
+    s = t.status()
+    assert s["left_s"] == 1200 and s["gpu_c"] == 61 and s["state"] == "running"
+    gate.set()
+    await t.task

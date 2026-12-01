@@ -1,6 +1,6 @@
 """Turn the owner's verdicts on Train cards into lasting gains (spec 2026-12-01-train-practice-runs, "Getting better").
 
-    python -m tools.train.learn          # after reviewing Train cards; review the diff and commit it
+    python -m tools.train.learn          # after reviewing Train cards; review the diff, commit, push, and pull on gpu-box
 
 - kept outfit finding: its negative words go into the character's design, and the shot becomes a regression check
 - kept game finding: it goes to design-data/train/needs-code.jsonl for a Claude session (skill train-fixes), and its
@@ -77,6 +77,8 @@ def main(argv=None) -> int:
         return 0
     from tools.shorts.__main__ import _images_or_warn
     print(json.dumps(learn(a.design_dir, a.designs_dir, _images_or_warn()), indent=1))
+    from tools.train import sync
+    sync.push(a.design_dir)  # the runner on gpu-box reads the new regressions and suppressions
     return 0
 
 

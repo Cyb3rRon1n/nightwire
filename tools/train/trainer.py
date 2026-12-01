@@ -21,10 +21,16 @@ class Trainer:
         self.task: asyncio.Task | None = None
         self.state, self.why, self.left = "idle", "", 0.0
         self._asked: str | None = None
+        self._started: float | None = None
 
     def status(self) -> dict:
+        temp = getattr(self.gpu, "temp", None)
+        left = self.left
+        if self.state == "running" and self._started is not None:
+            left = max(0.0, self.left - (self.clock() - self._started))
         return {"state": self.state, "why": self.why, "mode": self.run.mode if self.run else None,
-                "left_s": round(self.left), "remaining": len(self.run.units) if self.run else 0,
+                "gpu_c": temp() if callable(temp) else None,
+                "left_s": round(left), "remaining": len(self.run.units) if self.run else 0,
                 "run": self.run.dir.name if self.run else None}
 
     async def start(self, mode: str, minutes: int, focus: str | None = None) -> dict:
@@ -82,13 +88,13 @@ class Trainer:
         return None
 
     async def _loop(self) -> None:
-        started = self.clock()
+        started = self._started = self.clock()
         try:
             ended = await run_until(self.run, started + self.left, self.do_unit_for(self.run.mode, self.run), control=self._control,
                                     clock=self.clock)
         except asyncio.CancelledError:
             return  # stop() already freed the GPU and set the state
-        self.left = max(0.0, self.left - (self.clock() - started))
+        self.left, self._started = max(0.0, self.left - (self.clock() - started)), None
         await self.gpu.free()
         self.state = {"pause": "paused", "yield": "yielded", "stop": "stopped"}.get(ended, "done")
         if self.on_end and self.state in ("done", "stopped"):
