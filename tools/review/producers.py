@@ -541,17 +541,42 @@ def lore(ctx) -> list[Item]:
     return out
 
 
+def train_id(run: str, f: dict) -> str:
+    return "train--" + hashlib.sha1(f"{run}\n{f['unit']['id']}\n{f.get('before', '')}".encode()).hexdigest()[:10]
+
+
+def train_signature(f: dict) -> str:
+    """What makes two findings 'the same problem' across runs: the shot and the proposed words for pictures, the
+    kind and the first problem for games (session turn ids change from run to run)."""
+    if f["kind"] in ("outfit", "hands"):
+        return f"{f['unit']['id']}|{','.join(f.get('proposal') or f['flags'])}"
+    return f"{f['kind']}|{f['flags'][0][:60]}"
+
+
+def train_findings(design_dir: Path) -> list[tuple[str, dict, Path]]:
+    """(card id, finding, run folder) for every Train finding on disk."""
+    out = []
+    for log in sorted((design_dir / "train").glob("*/log.jsonl")):
+        for r in map(json.loads, log.read_text().splitlines()):
+            if r.get("finding"):
+                out.append((train_id(log.parent.name, r["finding"]), r["finding"], log.parent))
+    return out
+
+
 def train(ctx) -> list[Item]:
     """Train findings (tools/train, spec 2026-12-01-train-practice-runs): at most 10 per run, worst first.
     Keep: the proposed negative words go into the character's design (applied by Claude for now). Reject: the run
     remembers it and stops proposing it. Fix: say what's really wrong."""
     out = []
-    for log in sorted((ctx["design_dir"] / "train").glob("*/log.jsonl")):
-        run = log.parent
-        found = [r["finding"] for r in map(json.loads, log.read_text().splitlines()) if r.get("finding")]
-        for f in sorted(found, key=lambda f: -len(f["flags"]))[:10]:
+    suppressed = ctx["design_dir"] / "train" / "suppress.json"
+    skip = set(json.loads(suppressed.read_text())) if suppressed.exists() else set()
+    by_run: dict[Path, list] = {}
+    for fid, f, run in train_findings(ctx["design_dir"]):
+        by_run.setdefault(run, []).append((fid, f))
+    for run, found in by_run.items():
+        found = [(fid, f) for fid, f in found if train_signature(f) not in skip]
+        for fid, f in sorted(found, key=lambda x: -len(x[1]["flags"]))[:10]:
             u = f["unit"]
-            fid = "train--" + hashlib.sha1(f"{run.name}\n{u['id']}\n{f.get('before', '')}".encode()).hexdigest()[:10]
             rel = f"train/{run.name}"
             name = getattr(ctx.get("designs", {}).get(u.get("character")), "name", u.get("character"))
             shot = f"{name}, {u.get('state')}, {u.get('label', '').lower()}"

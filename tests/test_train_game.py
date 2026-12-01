@@ -58,3 +58,16 @@ async def test_a_practice_turn_plays_in_the_runs_own_store_and_a_crash_becomes_a
     assert r2["row"]["action"] == "I look around and take stock."  # the model only repeated itself
     j = await g.do({"id": "s0-judge", "session": 0, "persona": "abuser", "kind": "judge"})
     assert j["judge"] == "not installed" and j["finding"] is None
+
+
+async def test_a_replayed_regression_that_breaks_again_is_a_finding(tmp_path):
+    store = JSONFileSessionStore(tmp_path / "run" / "sessions")
+    async def play(session, client, store_, images, tts, player, action, row):
+        session.log.append(f"rin: {action}")
+        if action == "I steal it.":
+            row["error"] = "KeyError: 'eddies'"
+    g = GamePractice(tmp_path / "run", store=store, client=None, images=None, tts=None, chat=None, play_turn=play,
+                     new_session=_new)
+    r = await g.do({"id": "regression-r0", "kind": "replay", "session": "r0", "persona": "abuser",
+                    "actions": ["I haggle.", "I steal it."], "regression": "train--2"})
+    assert r["finding"]["flags"] == ["regression: the turn crashed: KeyError: 'eddies'"]

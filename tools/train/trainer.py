@@ -13,9 +13,10 @@ from tools.train.run import Run, run_until
 class Trainer:
     def __init__(self, root: Path, gpu, *, units_for: Callable[[str, str | None], list[dict]],
                  do_unit_for: Callable[[str, Run], Callable[[dict], Awaitable[dict]]],
-                 live_players: Callable[[], Awaitable[int]], clock: Callable[[], float] = time.time):
+                 live_players: Callable[[], Awaitable[int]], clock: Callable[[], float] = time.time,
+                 on_end: Callable[[Run, str], None] | None = None):
         self.root, self.gpu, self.units_for, self.do_unit_for = root, gpu, units_for, do_unit_for
-        self.live_players, self.clock = live_players, clock
+        self.live_players, self.clock, self.on_end = live_players, clock, on_end
         self.run: Run | None = None
         self.task: asyncio.Task | None = None
         self.state, self.why, self.left = "idle", "", 0.0
@@ -90,3 +91,5 @@ class Trainer:
         self.left = max(0.0, self.left - (self.clock() - started))
         await self.gpu.free()
         self.state = {"pause": "paused", "yield": "yielded", "stop": "stopped"}.get(ended, "done")
+        if self.on_end and self.state in ("done", "stopped"):
+            self.on_end(self.run, self.state)

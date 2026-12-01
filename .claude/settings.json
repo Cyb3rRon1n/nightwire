@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" 2>/dev/null && out=$(.venv/bin/python -m tools.train.learn --count 2>/dev/null) && [ -n \"$out\" ] && jq -n --arg m \"$out\" '{systemMessage:$m, hookSpecificOutput:{hookEventName:\"SessionStart\", additionalContext:$m}}' 2>/dev/null; true",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

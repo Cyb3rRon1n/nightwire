@@ -95,6 +95,8 @@ class GamePractice:
         session = self._session(unit["session"])
         if unit["kind"] == "judge":
             return await self._judge(unit, session)
+        if unit["kind"] == "replay":
+            return await self._replay(unit, session)
         action = await next_action(self.chat, unit["persona"], last_narration(session.log), tried(session.log),
                                    self.seed * 1000 + unit["session"] * 50 + unit["turn"])
         start, row = len(session.log), {"action": action}
@@ -112,6 +114,22 @@ class GamePractice:
                        "narration": last_narration(session.log)[:400], "area": tags["area"],
                        "actions": tried(session.log)}
         return {"row": row, "tags": tags, "flags": problems, "finding": finding}
+
+    async def _replay(self, unit: dict, session) -> dict:
+        """A kept game finding's moves, played again in a fresh session: any problem now means the fix regressed."""
+        problems = []
+        for action in unit["actions"]:
+            start, row = len(session.log), {"action": action}
+            await self.play_turn(session, self.client, self.store, self.images, self.tts, PLAYER, action, row)
+            problems += turn_problems(row, session.log[start:])
+        self.store.save(session)
+        problems += invariant_breaks(session)
+        finding = None
+        if problems:
+            finding = {"kind": "game", "unit": unit, "flags": ["regression: " + p for p in problems], "action": unit["actions"][-1],
+                       "narration": last_narration(session.log)[:400], "area": PERSONAS[unit["persona"]][0],
+                       "actions": unit["actions"]}
+        return {"flags": problems, "finding": finding}
 
     async def _judge(self, unit: dict, session) -> dict:
         if not self.contradictions:

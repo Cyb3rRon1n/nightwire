@@ -35,7 +35,11 @@ async def practice_unit(unit: dict, *, render, check, prompts, out: Path, seed: 
     if first["hands_fail"]:
         return {"flags": first["flags"], "finding": {"kind": "hands", "unit": unit, "flags": first["flags"],
                                                      "before": before.name}}
-    if not (words := propose(first["flags"])):
+    if unit.get("regression") and first["flags"]:  # a kept fix that stopped working
+        return {"flags": first["flags"], "finding": {"kind": "outfit", "unit": unit, "flags": ["regression: " + f for f in first["flags"]],
+                                                     "proposal": propose(first["flags"]), "after_flags": first["flags"],
+                                                     "fixed": False, "before": before.name, "after": before.name}}
+    if unit.get("heldout") or not (words := propose(first["flags"])):  # held-out shots are measured, never tuned
         return {"flags": first["flags"], "finding": None}
     after = out / f"{stem}-after.png"
     after.write_bytes(await render(pos, ", ".join([neg, *words]), seed))

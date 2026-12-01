@@ -80,3 +80,15 @@ async def test_renders_carry_the_house_style_at_its_weight():
     await make_render(b, "style-house_style.png")("portrait, head and shoulders, x", "neg", 3)
     assert b.wf["63"]["inputs"]["weight"] == 0.4 and b.wf["62"]["inputs"]["image"] == "style-house_style.png"
     assert b.wf["5"]["inputs"]["width"] == 1024
+
+
+async def test_held_out_shots_are_measured_not_tuned_and_a_failed_regression_is_a_finding(tmp_path):
+    async def render(pos, neg, seed):
+        return b"png"
+    async def flagged(path, c, s):
+        return {"hands_fail": False, "flags": ["brown jacket (0.68), sheet has black jacket"]}
+    base = {"character": "d", "state": "signature", "kind": "headangle", "label": "Front"}
+    args = dict(render=render, check=flagged, prompts=lambda u: ("p", "n"), out=tmp_path, seed=1)
+    assert (await practice_unit({**base, "id": "d/s/front", "heldout": True}, **args))["finding"] is None
+    reg = await practice_unit({**base, "id": "regression-d/s/front", "regression": "train--1"}, **args)
+    assert reg["finding"]["flags"][0].startswith("regression: ")

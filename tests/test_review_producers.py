@@ -443,3 +443,13 @@ def test_game_findings_are_text_cards_with_the_moves_that_led_there(tmp_path):
     (item,) = P.train(c)
     assert item.files == [] and "abuser found a crash" in item.title
     assert "1. I haggle.\n2. I steal it." in item.context and "KeyError" in item.context and "Train fixes" in item.context
+
+
+def test_a_rejected_findings_signature_is_not_carded_again(tmp_path):
+    c = ctx(tmp_path)
+    unit = {"id": "s0-t2", "session": 0, "persona": "abuser", "turn": 2, "kind": "turn"}
+    f = {"kind": "game", "unit": unit, "flags": ["tool error: bad json"], "area": "money and items", "actions": []}
+    _train_run(c["design_dir"], "20261202-0300-game", [f])
+    assert len(P.train(c)) == 1
+    (c["design_dir"] / "train" / "suppress.json").write_text(json.dumps([P.train_signature(f)]))
+    assert P.train(c) == []

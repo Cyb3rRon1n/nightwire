@@ -15,7 +15,8 @@ from tools.train.game import GamePractice, game_units, pick_personas
 from tools.train.gpu import Gpu
 from tools.train.pictures import make_render, practice_unit, qa_check, shot_prompts
 from tools.train.run import Run
-from tools.train.shots import practice_shots
+from tools.train.history import record
+from tools.train.shots import practice_shots, with_regressions
 from tools.train.trainer import Trainer
 
 ROOT = Path(os.environ.get("NIGHTWIRE_DESIGN_DIR", "design-data")) / "train"
@@ -84,10 +85,12 @@ def build(comfy: str, ollama: str, game: str, gpu_host: str | None) -> Trainer:
     designs = {p.stem: load_design(p) for p in DESIGNS.glob("*.toml")}
 
     def units_for(mode: str, focus: str | None) -> list[dict]:
+        regs = json.loads((ROOT / "regressions.json").read_text()) if (ROOT / "regressions.json").exists() else []
         if mode == "game":
             cov = ROOT / "coverage.json"
-            return game_units(pick_personas(json.loads(cov.read_text()) if cov.exists() else {}, focus))
-        return practice_shots(designs, _history(), focus)
+            return with_regressions(game_units(pick_personas(json.loads(cov.read_text()) if cov.exists() else {}, focus)),
+                                    regs, "replay")
+        return with_regressions(practice_shots(designs, _history(), focus), regs, "shot")
 
     def do_unit_for(mode: str, run: Run):
         if mode == "game":
@@ -109,7 +112,11 @@ def build(comfy: str, ollama: str, game: str, gpu_host: str | None) -> Trainer:
         except Exception:  # noqa: BLE001 - a game server that's down has nobody playing
             return 0
 
-    return Trainer(ROOT, gpu, units_for=units_for, do_unit_for=do_unit_for, live_players=live_players)
+    def on_end(run: Run, state: str) -> None:
+        models = [NARRATOR_MODEL, PLAYER_MODEL] if run.mode == "game" else ["NoobAI-XL-Vpred-v1.0", "house_style@0.4"]
+        record(ROOT, run.dir, run.mode, models, state)
+
+    return Trainer(ROOT, gpu, units_for=units_for, do_unit_for=do_unit_for, live_players=live_players, on_end=on_end)
 
 
 def main() -> None:
