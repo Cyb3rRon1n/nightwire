@@ -63,6 +63,8 @@ def main(argv=None) -> int:
     except OSError:
         ctx["kept"] = {}
     ctx["sessions_dir"] = Path(os.environ.get("NIGHTWIRE_SESSIONS_DIR") or _pull_sessions(dd / "sessions"))
+    from tools.train import sync  # Train's findings live on gpu-box; best effort, the last copy otherwise
+    sync.pull(dd)
     retired = dd / "review" / "retired.txt"  # one id per line; retire with: build --retire KIND
     ctx["retired"] = set(retired.read_text().split()) if retired.exists() else set()
     items, errors = build_items(producers.ALL, ctx)

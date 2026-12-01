@@ -67,6 +67,10 @@ def create_app(
         else:
             handle_message(session, message, player_id)
 
+    @app.get("/api/live")
+    async def live() -> dict:
+        return {"players": manager.live_players()}
+
     @app.websocket("/ws/{session_id}/{player_id}")
     async def websocket_endpoint(websocket: WebSocket, session_id: str, player_id: str) -> None:
         await websocket.accept()

@@ -223,6 +223,14 @@ async def test_run_workflow_submits_any_graph_and_returns_image_bytes():
     assert out == b"design-png"
 
 
+async def test_run_workflow_tells_train_each_prompt_id_it_submits():
+    backend = ComfyUIBackend(base_url="http://x", client=_FakeComfyClient(image_bytes=b"p"), sleep_fn=_no_sleep)
+    seen = []
+    backend.on_submit = seen.append
+    await backend.run_workflow({"9": {"class_type": "SaveImage", "inputs": {}}})
+    assert len(seen) == 1 and seen[0]
+
+
 @pytest.mark.asyncio
 async def test_an_in_game_image_frees_comfyui_afterwards():
     # Playthrough 2026-11-07: ComfyUI kept its models in VRAM after a scene image, so qwen3:8b reloaded with

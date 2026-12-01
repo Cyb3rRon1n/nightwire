@@ -92,6 +92,7 @@ class ComfyUIBackend:
         self.cfg = cfg if cfg is not None else (4.5 if self.wants_tags else _CFG)
         self.timeout = timeout
         self.poll_interval = poll_interval
+        self.on_submit: Callable[[str], None] | None = None
         self._client = client or httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=30.0)
         host = urlparse(base_url).hostname or ""
         self._gpu_host = None if client is not None or host in ("127.0.0.1", "localhost") or os.environ.get("NIGHTWIRE_GPU_COOL") == "0" else host
@@ -210,6 +211,8 @@ class ComfyUIBackend:
         submit = await self._client.post("/prompt", json={"prompt": workflow})
         submit.raise_for_status()
         prompt_id = submit.json()["prompt_id"]
+        if self.on_submit:  # Train records its own prompt ids, so a stop cancels only those
+            self.on_submit(prompt_id)
 
         deadline = time.monotonic() + self.timeout
         history: dict = {}
