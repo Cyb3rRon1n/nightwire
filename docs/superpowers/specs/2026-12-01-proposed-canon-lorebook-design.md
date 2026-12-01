@@ -24,8 +24,8 @@ Status: designed 2026-12-01. The owner said yes to planning it; build it after t
 
 ## Design
 1. **Character canon in the prompt.** When an NPC card from `select_cards` matches a design (same name or alias), add
-   that design's approved `canon` facts. They go in the existing card text, within the 400-character card cap, with the
-   newest facts first. Draft designs are skipped.
+   that design's approved `canon` facts after the card ("Known: ..."), in the order written, up to 240 characters. Canon
+   only uses budget the cards leave free, so it never pushes a card out. Draft designs are skipped.
 2. **Lore entries.** Add a `[[lore]]` kind to `kuroshio.toml` (name, aliases, text, `source` = owner/play). Lore is
    selected like districts, factions and places in `select_cards`: by mention, inside the existing card budget and
    4-card cap.

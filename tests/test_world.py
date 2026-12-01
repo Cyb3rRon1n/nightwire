@@ -78,11 +78,11 @@ def test_overlong_primer_plus_glossary_fails():
 
 
 from engine.session import Session
-from narrator.world import select_cards
+from narrator.world import card_text, select_cards
 
 
 def _card(world, name):
-    return next(e.card for e in world.districts + world.factions + world.npcs if e.name == name)
+    return card_text(world, next(e for e in world.districts + world.factions + world.npcs if e.name == name))
 
 
 def test_location_district_comes_first_even_if_others_mentioned_more_recently():
@@ -358,3 +358,46 @@ def test_someone_from_earlier_story_gets_a_card_only_while_present():
     assert _card(world, "Mama Sato") in select_cards(world, s, "I call Mama Sato.", 10_000)
     s.present = ["Mama Sato"]
     assert _card(world, "Mama Sato") in select_cards(world, s, "I look around.", 10_000)
+
+
+def _canon_world(canon):
+    from dataclasses import replace
+    world = parse_world(_raw(npc=[{"name": "Mama Sato", "aliases": ["Sato"], "home": "Ikebe Low", "card": "Mama Sato runs an izakaya."}]))
+    return replace(world, canon={"Mama Sato": tuple(canon)})
+
+
+def test_an_approved_designs_canon_rides_on_its_npc_card():
+    world = _canon_world(["Burns one page of her tab book every New Year."])
+
+    cards = select_cards(world, Session(session_id="s"), "I ask Sato about it.", budget_chars=10_000)
+
+    assert cards == ["Mama Sato runs an izakaya. Known: Burns one page of her tab book every New Year."]
+
+
+def test_canon_stops_before_its_cap_and_skips_a_fact_too_long_to_fit():
+    from narrator.world import _MAX_CANON_CHARS
+    long_fact = "x" * _MAX_CANON_CHARS
+    world = _canon_world(["Short fact one", long_fact, "Short fact two"])
+
+    card = select_cards(world, Session(session_id="s"), "Sato", budget_chars=10_000)[0]
+
+    assert card.endswith("Known: Short fact one. Short fact two.")
+    assert long_fact not in card
+
+
+def test_shipped_world_carries_only_approved_design_canon():
+    from narrator.designs import load_designs
+    world = kuroshio()
+    designs = {d.name: d for d in load_designs().values()}
+
+    assert world.canon["Mama Sato"] == tuple(designs["Mama Sato"].canon)
+    assert all(designs[name].status == "approved" for name in world.canon)
+
+
+def test_canon_never_pushes_a_card_out_of_the_budget():
+    world = _canon_world(["Burns one page of her tab book every New Year"])
+    budget = len("Mama Sato runs an izakaya.") + 1
+
+    cards = select_cards(world, Session(session_id="s"), "Sato", budget_chars=budget)
+
+    assert cards == ["Mama Sato runs an izakaya."]

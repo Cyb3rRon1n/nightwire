@@ -5,7 +5,7 @@ import functools
 import re
 import tomllib
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from engine.session import Session
@@ -16,6 +16,8 @@ _KUROSHIO_PATH = Path(__file__).parent / "worlds" / "kuroshio.toml"
 _MAX_CARD_CHARS = 400
 _MAX_SYSTEM_BLOCK_CHARS = 1900
 _MAX_CARDS = 4
+# Approved design canon added to an NPC's card (spec 2026-12-01-proposed-canon-lorebook): one or two facts.
+_MAX_CANON_CHARS = 240
 _SCAN_LINES = 6
 _FIRST = re.compile(r"^.*?[.:](?:\s|$)")
 
@@ -38,6 +40,8 @@ class World:
     npcs: tuple[WorldEntry, ...] = ()
     # Spots inside a district (the precinct, a family house, a workplace), so the world can grow without growing the primer.
     places: tuple[WorldEntry, ...] = ()
+    # NPC name -> the approved design's canon facts (narrator/designs.py), filled in by kuroshio().
+    canon: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def system_block(self) -> str:
         terms = "\n".join(f"{term}: {definition}" for term, definition in self.glossary.items())
@@ -106,9 +110,28 @@ def load_world(path: Path) -> World:
         return parse_world(tomllib.load(f))
 
 
+def _npc_canon(world: World) -> dict[str, tuple[str, ...]]:
+    from narrator.designs import load_designs
+    approved = {_normalize(d.name): d for d in load_designs().values() if d.status == "approved" and d.canon}
+    return {n.name: tuple(d.canon) for n in world.npcs
+            for d in [next((approved[k] for k in map(_normalize, (n.name, *n.aliases)) if k in approved), None)] if d}
+
+
 @functools.cache
 def kuroshio() -> World:
-    return load_world(_KUROSHIO_PATH)
+    world = load_world(_KUROSHIO_PATH)
+    return replace(world, canon=_npc_canon(world))
+
+
+def card_text(world: World, entry: WorldEntry) -> str:
+    """The entry's card plus, for an NPC with an approved design, as many canon facts as fit in _MAX_CANON_CHARS
+    (in the order written; a fact too long to fit is skipped)."""
+    facts: list[str] = []
+    for fact in world.canon.get(entry.name, ()):
+        fact = fact.strip().rstrip(".") + "."  # design canon is written without full stops
+        if len(" ".join(facts + [fact])) <= _MAX_CANON_CHARS:
+            facts.append(fact)
+    return f"{entry.card} Known: {' '.join(facts)}" if facts else entry.card
 
 
 def _mentions(entry: WorldEntry, normalized_text: str) -> bool:
@@ -176,13 +199,22 @@ def select_cards(world: World, session: Session, action_text: str, budget_chars:
             next((n for n in world.npcs if n.home == district.name
                   and not (n.name in venues and venues[n.name] not in loc)), None)
     ordered = [e for e in (place, district, resident) if e] + mentions
-    cards: list[str] = []
+    chosen: list[WorldEntry] = []
     total = 0
     for entry in ordered[:_MAX_CARDS]:
-        total += len(entry.card) + 1
-        if total > budget_chars:
+        if total + len(entry.card) + 1 > budget_chars:
             break
-        cards.append(entry.card)
+        total += len(entry.card) + 1
+        chosen.append(entry)
+    # Canon only uses room the cards leave, so it never pushes a card out.
+    cards = []
+    for entry in chosen:
+        card = card_text(world, entry)
+        if total + len(card) - len(entry.card) <= budget_chars:
+            total += len(card) - len(entry.card)
+        else:
+            card = entry.card
+        cards.append(card)
     return cards
 
 

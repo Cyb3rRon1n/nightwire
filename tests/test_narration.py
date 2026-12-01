@@ -795,7 +795,7 @@ async def test_handle_action_works_with_the_openai_compat_backend(tmp_path):
 
 
 def test_build_messages_puts_scene_and_world_notes_right_before_the_action():
-    from narrator.world import kuroshio, locals_line
+    from narrator.world import card_text, kuroshio, locals_line
     from server.narration import _build_messages
 
     session = _session_with_character()
@@ -804,7 +804,7 @@ def test_build_messages_puts_scene_and_world_notes_right_before_the_action():
     session.active_objectives = ["find the chrome-ya", "pay off the torite"]
     session.log = ["p1: I look around."]
     ikebe = next(d.card for d in kuroshio().districts if d.name == "Ikebe Low")
-    sato = next(n.card for n in kuroshio().npcs if n.name == "Mama Sato")
+    sato = card_text(kuroshio(), next(n for n in kuroshio().npcs if n.name == "Mama Sato"))
 
     content = _build_messages(session, "I order a drink.", num_ctx=8192)[0]["content"]
 
