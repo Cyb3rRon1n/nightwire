@@ -189,16 +189,6 @@ async def _sheets_one(slug: str, args, backend) -> None:
                 wf["5"]["inputs"].update(width=EXPRESSION_SIZE[0], height=EXPRESSION_SIZE[1])
                 panels.append((label, await backend.run_workflow(wf)))
             png = expression_grid(panels)
-        elif sheet in _SINGLES:  # single images (the face model trains on these) plus a strip for review
-            prompts, size = _SINGLES[sheet]
-            (out / sheet).mkdir(exist_ok=True)
-            panels = []
-            for label, pos, neg in prompts(d, state):
-                wf = candidate_workflow(pos, neg, seed)
-                wf["5"]["inputs"].update(width=size[0], height=size[1])
-                panels.append(await backend.run_workflow(wf))
-                (out / sheet / f"{label.lower().replace(' ', '-')}.png").write_bytes(panels[-1])
-            png = join_strip(panels)
         elif sheet == "colorguide":
             source = (slug_dir / "turnaround.png").read_bytes()
             png = colour_guide(source, extract_palette(source), _front_head(source))
