@@ -1,7 +1,18 @@
 # Research: progress clocks (2026-12-01)
 
 Roadmap candidate: "Progress clocks (Blades-style tension meters), worth a real research pass before committing". One
-researcher pass. [V] marks what a source showed; [I] marks inference. **Nothing is built: ask the owner first.**
+researcher pass. [V] marks what a source showed; [I] marks inference.
+
+**Correction, same day:** the game already has pressure clocks (spec `2026-11-24-pressure-clocks-design.md`,
+`narrator/clocks.py`). That's three engine-owned district clocks: they fill from fights, misses, heat and nights, ease
+when leads are done, send portents and show as pips on Status, with no model calls. The roadmap's candidate line was
+stale. This pass confirms that design: code owns the clocks, ticks are gated on dice and events, every fill has an
+authored effect, and each clock is a named pip row.
+
+**What would be new, if wanted (ask the owner first):**
+- per-scene danger or mission clocks (4/6/8)
+- a referee `clock_tick` limited to active clock ids, counted only on a miss or partial roll
+- racing and linked clocks after soak data
 
 ## Sources
 - **Blades in the Dark SRD** ([progress clocks](https://bladesinthedark.com/progress-clocks)) [V]:

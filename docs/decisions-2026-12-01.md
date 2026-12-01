@@ -75,8 +75,11 @@ gives the call and the reason. Where a character note sits on its review card, t
 ## Research done (notes in `docs/superpowers/research/`)
 - Train: simulated players, judges, pause and stop, coverage, and the calibration.
 - Style-transfer colour leak and the outfit-drift check.
-- Progress clocks: recommended as a small code-owned mechanism. Not built; it needs your yes.
+- Progress clocks: pressure clocks already exist (built 2026-11-24). The research confirms their design; per-scene
+  danger and mission clocks would be the next step, if wanted.
 
 ## Corrections
 - "Suggested actions with skill chips" was listed as unbuilt. It already exists (`session.suggestions`, soak turns
   use the chips).
+- "Progress clocks" was offered as new research. Pressure clocks were built on 2026-11-24, and the roadmap's
+  candidate list hadn't been updated.
