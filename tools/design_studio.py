@@ -608,7 +608,8 @@ def cmd_bible_draft(designs, slugs: list[str], args) -> int:
 
 
 def _bible_gate(designs, slugs: list[str]) -> str | None:
-    """Why `sheets --state` may not render yet, else None: each bible's current text needs a keep in the review store."""
+    """Why `sheets --state` may not render yet, else None: each bible's current text needs a keep in the review store,
+    on its bible card or on a character card made from the same text (character--<slug>--<bible hash>--*)."""
     from tools.review.producers import bible_id
     from tools.shorts.__main__ import _images_api
     api = _images_api()
@@ -616,8 +617,9 @@ def _bible_gate(designs, slugs: list[str]) -> str | None:
         return "can't reach the review store, so bible approval can't be checked; nothing was spent (--force skips the check)"
     for slug in slugs:
         bid = bible_id(designs[slug], slug)
-        if api.get(bid, {}).get("verdict") != "keep":
-            return f"{slug}: bible text not approved yet (needs a keep on {bid}); nothing was spent (--force skips the check)"
+        card = f"character--{slug}--{bid.rsplit('--', 1)[1]}--"
+        if not any(v.get("verdict") == "keep" for k, v in api.items() if k == bid or k.startswith(card)):
+            return f"{slug}: bible text not approved yet (needs a keep on {bid} or on its character card {card}*); nothing was spent (--force skips the check)"
     return None
 
 

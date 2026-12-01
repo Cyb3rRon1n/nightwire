@@ -28,7 +28,7 @@ def sheets(ctx) -> list[Item]:
         folder = ctx["design_dir"] / slug
         now = [(s, t) for s, t in SHEETS if (folder / f"{s}.png").exists()]
         if d.kind != "character" or d.status != "approved" or not now or getattr(d, "wardrobe", None):
-            continue  # characters with wardrobe states are reviewed through bibles/sheet_sets instead
+            continue  # characters with wardrobe states are reviewed on their character card instead
         judged = [folder / f"{s}.png" for s in CHARACTER_SHEETS if (folder / f"{s}.png").exists()]
         if not judged:
             continue
@@ -74,25 +74,26 @@ def bibles(ctx) -> list[Item]:
     return out
 
 
+def canon_text(d) -> str:
+    facts = getattr(d, "canon", None) or []
+    return "\n".join([*([f"Bio: {d.bio}"] if getattr(d, "bio", "") else []), *(["Canon:", *[f"- {c}" for c in facts]] if facts else [])])
+
+
 def canon(ctx) -> list[Item]:
-    """Story canon (bio + canon facts) to approve, one card per character; a draft's card also carries its whole bible.
-    Separate id from bible_id so canon edits never re-gate sheet rendering."""
+    """New character proposals (drafts): bio, canon facts and the whole bible on one card. Approved characters are
+    reviewed whole on their character card instead (owner 2026-12-01: one card per character change)."""
     out = []
     for slug, d in sorted(ctx["designs"].items()):
-        facts = getattr(d, "canon", None)
-        if d.kind != "character" or not facts:
+        if d.kind != "character" or d.status != "draft" or not getattr(d, "canon", None):
             continue
-        text = "\n".join([*([f"Bio: {d.bio}"] if getattr(d, "bio", "") else []), "Canon:", *[f"- {c}" for c in facts]])
-        draft = d.status == "draft"
-        if draft:
-            text += f"\n\nHeight: {getattr(d, 'height_cm', 0)} cm\n" + bible_text(d)
+        text = canon_text(d) + f"\n\nHeight: {getattr(d, 'height_cm', 0)} cm\n" + bible_text(d)
         h = hashlib.sha256(text.encode()).hexdigest()[:10]
         folder = ctx["design_dir"] / slug
         files = [web_copy(folder / f"{s}.png", ctx["site"], f"bibles/{slug}/{s}.jpg")
                  for s in ("turnaround", "portrait") if (folder / f"{s}.png").exists()]
-        title = (f"New character proposal: {d.name}. Keep = add to the cast and render candidates; Fix = say what to change"
-                 if draft else f"{d.name}: canon details to approve (story only; pictures are the current sheets)")
-        out.append(Item(f"canon--{slug}--{h}", "bible", "designs", slug, title, files, context=text))
+        out.append(Item(f"canon--{slug}--{h}", "bible", "designs", slug,
+                        f"New character proposal: {d.name}. Keep = add to the cast and render candidates; Fix = say what to change",
+                        files, context=text))
     return out
 
 
@@ -106,16 +107,24 @@ def sheet_set_id(slug: str, state: str, folder: Path) -> str:
     return f"sheet--{slug}--{state}--{h.hexdigest()[:10]}"
 
 
+def checked(slug: str, state: str, folder: Path) -> str | None:
+    """The state's sheet_set_id when its set is complete and Claude's full-size check passed for exactly these files
+    (spec section 1: a `checked` file in the state folder holding that id), else None."""
+    mark = folder / "checked"
+    if not mark.exists() or not all((folder / f"{s}.png").exists() for s in SET_ORDER):
+        return None
+    sid = sheet_set_id(slug, state, folder)
+    return sid if mark.read_text().strip() == sid else None
+
+
 def sheet_sets(ctx) -> list[Item]:
+    """Per-state cards; superseded by `characters` (not in ALL), kept for one-off use."""
     out = []
     for slug, d in sorted(ctx["designs"].items()):
         for state, w in sorted((getattr(d, "wardrobe", None) or {}).items()):
             folder = ctx["design_dir"] / slug / "wardrobe" / state
-            if not all((folder / f"{s}.png").exists() for s in SET_ORDER):
-                continue
-            sid = sheet_set_id(slug, state, folder)
-            mark = folder / "checked"  # Claude's full-size check passed for exactly these files (spec section 1)
-            if not mark.exists() or mark.read_text().strip() != sid:
+            sid = checked(slug, state, folder)
+            if not sid:
                 continue
             names = [*SET_ORDER, "headangles", "views", "colorguide"]
             files = [web_copy(folder / f"{s}.png", ctx["site"], f"sheets/{slug}/{state}/{s}.jpg")
@@ -131,6 +140,61 @@ def sheet_sets(ctx) -> list[Item]:
             context = "\n".join(["Identity:", *[f"- {i}" for i in d.identity], f"State {state}: {w.text}"])
             out.append(Item(sid, "sheet-set", "designs", slug,
                             f"{d.name}: {state} sheet set", files, compare, context=context))
+    return out
+
+
+STATE_SHEETS = (("portrait", "Portrait"), ("turnaround", "Turnaround"), ("expressions", "Expressions"),
+                ("headangles", "Head angles"), ("views", "Body views"), ("props", "Hands and props"), ("colorguide", "Colour guide"))
+
+
+def states(d) -> list[str]:
+    """Wardrobe states, the signature (original) look first."""
+    return sorted(getattr(d, "wardrobe", None) or {}, key=lambda s: (s != "signature", s))
+
+
+def character_id(slug: str, d, folders: dict[str, Path], sids: dict[str, str]) -> str:
+    """bible hash (so a keep approves exactly this bible text, see design_studio._bible_gate) + a hash of every
+    state's sheets and the story text, so any change asks again. sids: each state's sheet_set_id."""
+    h = hashlib.sha256(canon_text(d).encode())
+    for state, folder in folders.items():
+        h.update(sids[state].encode())  # = the bytes of the checked sheets
+        for name in ("headangles", "views", "colorguide"):
+            if (folder / f"{name}.png").exists():
+                h.update(name.encode() + (folder / f"{name}.png").read_bytes())
+    bh = bible_id(d, slug).rsplit("--", 1)[1]
+    return f"character--{slug}--{bh}--{h.hexdigest()[:10]}"
+
+
+def characters(ctx) -> list[Item]:
+    """One card per approved character (owner 2026-12-01): every state's portrait to judge, its sheets and the kept
+    library stills to compare, the bible text and canon to read. Shown once every state with a portrait is checked."""
+    out = []
+    for slug, d in sorted(ctx["designs"].items()):
+        if d.kind != "character" or d.status != "approved":
+            continue
+        wd = ctx["design_dir"] / slug / "wardrobe"
+        folders = {s: wd / s for s in states(d) if (wd / s / "portrait.png").exists()}
+        sids = {s: checked(slug, s, f) for s, f in folders.items()}
+        if not folders or not all(sids.values()):
+            continue
+        site, rel = ctx["site"], f"cast/{slug}"
+        files = [web_copy(f / "portrait.png", site, f"{rel}/{s}/portrait.jpg") for s, f in folders.items()]
+        compare = []
+        for s, f in folders.items():
+            compare += [{"label": f"{s.capitalize()}: {label}", "url": web_copy(f / f"{n}.png", site, f"{rel}/{s}/{n}.jpg")}
+                        for n, label in STATE_SHEETS[1:5] if (f / f"{n}.png").exists()]
+            if (f / "portrait-grey.png").exists():
+                compare.append({"label": f"{s.capitalize()}: portrait before (grey studio look)",
+                                "url": web_copy(f / "portrait-grey.png", site, f"{rel}/{s}/portrait-grey.jpg")})
+        compare += [{"label": f"Kept still: {k.name.removesuffix('-full.jpg')}", "url": web_copy(k, site, f"{rel}/kept/{k.stem}.jpg")}
+                    for k in ctx.get("kept", {}).get(slug, [])[:3]]
+        text = "\n\n".join(t for t in (canon_text(d), bible_text(d)) if t)
+        dec = ctx["design_dir"] / "bibles" / f"{slug}-decisions.md"
+        if dec.exists():
+            text += "\n\nOpen decisions (answer in the Fix note):\n" + dec.read_text()
+        out.append(Item(character_id(slug, d, folders, sids), "character", "designs", slug,
+                        f"{d.name}: the character as it stands. Keep approves the bible text, the canon and every state's sheets",
+                        files, compare, context=text, extra={"labels": [s.capitalize() for s in folders]}))
     return out
 
 
@@ -330,6 +394,9 @@ def _extra(folder: Path, d: dict) -> dict:
     lk = json.loads((folder / "likeness.json").read_text()) if (folder / "likeness.json").exists() else {}
     if any(Path(f).name in lk for f in d["files"]):  # face-match score per take, from tools.image_gate --card (owner 2026-11-30)
         out["likeness"] = [lk.get(Path(f).name) for f in d["files"]]
+    ft = json.loads((folder / "features.json").read_text()) if (folder / "features.json").exists() else {}
+    if any(Path(f).name in ft for f in d["files"]):  # identity marks yes/no per take, from tools.feature_check (hero_card --features)
+        out["features"] = [ft.get(Path(f).name, {}).get("checks") for f in d["files"]]
     if pick in d["files"]:  # the take I think is best (owner 2026-11-29: "include a tag that states what seed you think is best")
         out["pick"] = d["files"].index(pick)
     return {k: v for k, v in out.items() if v or k == "pick"}
@@ -438,4 +505,5 @@ def films(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, bibles, canon, sheet_sets, candidates, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films]
+# bibles and sheet_sets are superseded by characters (one card per character change, owner 2026-12-01)
+ALL = [sheets, characters, canon, candidates, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films]

@@ -74,10 +74,15 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .vfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:8px 12px 12px;border-top:1px solid var(--line);max-height:30vh;overflow:auto}
 .vfoot pre{margin:0} .vfoot .ctl{margin:0;padding:0;align-self:start;max-width:34rem}
 .keys{color:var(--faint);font-size:.75em}
+.card.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.feats{display:flex;flex-wrap:wrap;gap:3px}
+.chip{border:0;border-radius:4px;padding:1px 6px;font:600 .72rem Inter,sans-serif;color:#fff;cursor:pointer} .chip.yes{background:var(--ok)} .chip.no{background:var(--no)} .chip.unclear{background:var(--line);color:var(--fg)}
+.chip.open::after{content:" " attr(data-mark);font-weight:500}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.nav{width:36px;height:52px}.keys{display:none}}
 </style></head><body><main>
-<header><h1>Dailies</h1><a href="/">← Nightwire Studio</a></header>
-<p class="state">Everything waiting on you, in pipeline order. Click any picture or video to open it big: arrows step through it and what it must match, F goes full screen, and you can decide right there.</p>
+<header><h1>Dailies</h1><a href="/">← Nightwire Studio</a><a href="cast/">Cast</a></header>
+<p class="state">Everything waiting on you, in pipeline order. Click any picture or video to open it big: arrows step through it and what it must match, Shift+F goes full screen, and you can decide right there.</p>
+<p class="keys">Keys: K keep · F needs a fix (type the note, Enter saves) · R reject · J or → next card · ← previous card · Enter open big</p>
 <div class="bar"><label>Kind <select id="kind"><option value="">all</option></select></label>
 <label>Project <select id="project"><option value="">all</option></select></label><span id="count"></span><span id="status" role="status"></span></div>
 <div id="app"></div>
@@ -112,6 +117,16 @@ const face = (it, i) => {
   if (l.rank > 1) return {cls: "off", text: `Face ${pct}% · looks more like ${who(l.closest)}`};
   return {cls: l.difference < 0.178 ? "ok" : "weak", text: `Face match ${pct}% · best of ${l.of}`};
 };
+// identity marks checked by a small vision model (tools.feature_check via hero_card --features): ✓ seen, ✗ not seen, ? unclear
+const MARK = {yes: "✓", no: "✗", unclear: "?"};
+const feats = (it, i) => {
+  const fs = it.extra?.features?.[i];
+  if (!fs?.length) return "";
+  return el("div", {className: "feats", title: "Identity marks, checked by a small vision model: ✓ seen, ✗ not seen, ? unclear. A ✗ means look, not fail."},
+    ...fs.map(f => { const a = MARK[f.answer] ? f.answer : "unclear";
+      return el("button", {type: "button", className: `chip ${a}`, title: f.mark, "data-mark": f.mark, textContent: MARK[a],
+                           onclick: e => { e.stopPropagation(); e.currentTarget.classList.toggle("open"); }}); }));
+};
 const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), face(it, i)?.text, it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true})),
                       ...it.compare.map(c => ({url: c.url, label: c.label, own: false}))];
 
@@ -136,7 +151,12 @@ async function send(url, method, body) {
 function controls(it, after) {
   const note = el("input", {type: "text", maxLength: 500, placeholder: it.kind === "pick" ? "Note for a reroll" : "What needs fixing?"});
   const box = el("div", {className: "ctl"});
-  const act = async (fn, msg) => { try { await fn(); say(msg); } catch (e) { say("Not saved: " + e.message); return; } render(); after?.(); };
+  const act = async (fn, msg) => {
+    try { await fn(); say(msg); } catch (e) { say("Not saved: " + e.message); return; }
+    const nxt = nextTodo(it.id, 1); render();
+    if (after) after(); else if (done(it)) select(nxt, true);  // on the list: straight on to the next card waiting
+  };
+  note.onkeydown = e => { if (e.key === "Enter") box.querySelector(".fix,.reroll")?.click(); };
   if (it.kind === "pick") {
     it.extra.n.forEach((n, i) => box.append(el("button", {className: "pick", textContent: `Pick ${i + 1}`, onclick: () => act(async () => {
       picks = await send(`${PICKS}/${it.extra.slug}`, "PUT", {action: "pick", n, round: it.extra.round}); }, "Saved")})));
@@ -182,9 +202,9 @@ function drawView() {
   const btn = (txt, fn, title) => el("button", {className: "plain", textContent: txt, title: title || txt, onclick: fn});
   const bar = el("div", {className: "vbar"},
     el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : `${V.i + 1} of ${fs.length}`}`}, stepTag(it)), el("b", {textContent: it.title})),
-    btn("‹ Card", () => nextCard(-1), "Previous card waiting (K)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
+    btn("‹ Card", () => nextCard(-1), "Previous card waiting (P)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
   if (it.compare.length) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
-  bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (F)"), btn("Close ✕", closeView, "Close (Esc)"));
+  bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
   const stage = el("div", {className: V.side ? "stage side" : "stage"});
   if (V.side) stage.append(...fs.map(big));
   else {
@@ -198,24 +218,61 @@ function drawView() {
   const v = verdicts[it.id];
   const left = el("div", {});
   if (v) left.append(el("p", {className: "answer", textContent: `Your answer: ${v.verdict}${v.note ? " — " + v.note : ""}`}));
+  if (V.i < it.files.length) left.append(feats(it, V.i));
   if (it.context) left.append(el("pre", {textContent: it.context}));
-  left.append(el("p", {className: "keys", textContent: "← → step · S side by side · F full screen · J / K next / previous card · click a picture to zoom · Esc close"}));
+  left.append(el("p", {className: "keys", textContent: "K keep · F needs a fix · R reject · ← → step · J / P next / previous card · S side by side · Shift+F full screen · click a picture to zoom · Esc close"}));
   const foot = el("div", {className: "vfoot"}, left, controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
   view.append(bar, stage, fs.length > 1 ? strip : el("div"), foot);
 }
 function toggleFs() { (document.fullscreenElement ? document.exitFullscreen() : view.requestFullscreen()).catch(() => {}); }
 document.addEventListener("fullscreenchange", () => { if (V.it) drawView(); });
+// K keep, F needs a fix (focus the note; Enter saves), R reject: the same on the list (current card) and in the viewer
+function verdictKey(k, box, e) {
+  if (!box) return false;
+  if (k === "k") box.querySelector(".keep")?.click();
+  else if (k === "r") box.querySelector(".reject")?.click();
+  else if (k === "f") { e.preventDefault(); box.querySelector("input")?.focus(); }  // preventDefault: no "f" typed into the note
+  else return false;
+  return true;
+}
 document.addEventListener("keydown", e => {
-  if (!V.it || e.target.matches("input,textarea")) return;
+  if (e.target.matches?.("input,textarea,select") || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
+  if (!V.it) {  // the list: a current card, moved with J / arrows
+    if (verdictKey(k, cardEl(cur)?.querySelector(".ctl"), e)) return;
+    if (k === "j" || k === "ArrowRight") { e.preventDefault(); select(nextTodo(cur, 1), true); }
+    else if (k === "ArrowLeft") { e.preventDefault(); select(nextTodo(cur, -1), true); }
+    else if (k === "Enter" && cur && e.target === document.body) { const it = items.find(i => i.id === cur); if (it) openView(it); }
+    return;
+  }
+  if (verdictKey(k, view.querySelector(".vfoot .ctl"), e)) return;
   if (k === "Escape" && !document.fullscreenElement) closeView();
   else if (k === "ArrowRight") step(1); else if (k === "ArrowLeft") step(-1);
-  else if (k === "f" || k === "F") toggleFs();
+  else if (k === "F") toggleFs();
   else if ((k === "s" || k === "S") && V.it.compare.length) { V.side = !V.side; drawView(); }
-  else if (k === "j") nextCard(1); else if (k === "k") nextCard(-1);
+  else if (k === "j") nextCard(1); else if (k === "p") nextCard(-1);
   else if (k === " ") { const vid = view.querySelector(".stage video"); if (vid) { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); } }
-  else return;
 });
+
+/* ---------- current card on the list ---------- */
+let cur = null;
+const cardEl = id => id && document.querySelector(`.card[data-id="${id}"]`);
+function nextTodo(id, d) {  // the next card still waiting after id, in page order (wraps); null when nothing waits
+  const k = order.indexOf(id), n = order.length;
+  for (let j = 1; j <= n; j++) {
+    const c = items.find(i => i.id === order[((k < 0 && d < 0 ? 0 : k) + d * j + n * j) % n]);
+    if (c && !done(c)) return c.id;
+  }
+  return null;
+}
+function select(id, scroll) {
+  document.querySelectorAll(".card.cur").forEach(c => c.classList.remove("cur"));
+  cur = id;
+  const c = cardEl(id);
+  if (!c) return say(id ? "" : "Nothing waiting.");
+  c.classList.add("cur");
+  if (scroll) c.scrollIntoView({block: "center", behavior: "smooth"});
+}
 
 /* ---------- cards ---------- */
 function card(it) {
@@ -240,14 +297,17 @@ function card(it) {
     hero.append(el("span", {className: "side", textContent: nameOf(it, 0) || "This one"}));
     c = el("div", {className: "card wide"}, el("div", {className: "vs"}, hero, other));
   } else c = el("div", {className: "card"}, hero);
+  c.setAttribute("data-id", it.id);
+  if (it.id === cur) c.classList.add("cur");
+  c.addEventListener("click", () => select(it.id));
   if (fs.length > 1) {
     const t = el("div", {className: "thumbs"});
     fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j)}, thumb(g.url), (g.own ? g.name : "compare") ? el("i", {textContent: g.own ? g.name : "compare"}) : "")); });
     c.append(t);
   }
-  const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}));
+  const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
   if (v) body.append(el("p", {className: "answer", textContent: `Your answer: ${v.verdict}${v.note ? " — " + v.note : ""}`}));
-  if (it.context) body.append(it.kind === "bible"
+  if (it.context) body.append(["bible", "character"].includes(it.kind)
     ? el("details", {open: true}, el("summary", {textContent: "Bible text (what you are approving)"}), el("pre", {textContent: it.context}))
     : el("p", {className: "ctx", textContent: it.context, title: "Open the card to read it all"}));
   body.append(controls(it));
@@ -282,13 +342,20 @@ function render() {
     if (sec.note) parts.push(el("p", {className: "sec-note", textContent: sec.note}));
     parts.push(grid);
   }
-  const old = shown.filter(done);
+  // lab tests answered more than 14 days ago go to a collapsed Archive at the bottom (nothing is deleted or retired)
+  const archived = i => i.kind === "test" && Date.now() - Date.parse(verdicts[i.id]?.at) > 14 * 864e5;
+  const old = shown.filter(i => done(i) && !archived(i)), arch = shown.filter(i => done(i) && archived(i));
   if (old.length) jump.append(el("a", {href: "#sec-reviewed"}, "Reviewed", el("b", {textContent: old.length})));
+  if (arch.length) jump.append(el("a", {href: "#sec-archive"}, "Archive", el("b", {textContent: arch.length})));
   app.append(jump, ...parts);
   if (!todo.length) app.append(el("p", {className: "state", textContent: "Nothing waiting. Earlier answers are below."}));
   if (old.length) {
     const grid = el("div", {className: "grid"}); old.forEach(i => { order.push(i.id); grid.append(card(i)); });
     app.append(el("details", {id: "sec-reviewed"}, el("summary", {textContent: `Reviewed · ${old.length}`}), grid));
+  }
+  if (arch.length) {
+    const grid = el("div", {className: "grid"}); arch.forEach(i => { order.push(i.id); grid.append(card(i)); });
+    app.append(el("details", {id: "sec-archive"}, el("summary", {textContent: `Archive · ${arch.length} lab tests answered over 14 days ago`}), grid));
   }
 }
 load().catch(e => { document.getElementById("app").textContent = "Couldn't load the inbox: " + e.message; });

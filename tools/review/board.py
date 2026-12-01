@@ -13,7 +13,7 @@ TRACKS = {
 }
 # kind -> (track, stage, what keys the row: the item's project or its own id)
 KINDS = {
-    **{k: ("asset", "design", "project") for k in ("sheet", "bible", "sheet-set", "pick", "plate")},
+    **{k: ("asset", "design", "project") for k in ("sheet", "bible", "sheet-set", "character", "pick", "plate")},
     "scene": ("short", "story", "project"), "wall": ("short", "story", "project"),
     **{k: ("short", "stage", "project") for k in ("plan", "keyframe", "board")},
     "take": ("short", "animate", "project"), "cut": ("short", "deliver", "project"),
