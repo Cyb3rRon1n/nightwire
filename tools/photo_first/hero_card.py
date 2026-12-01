@@ -64,12 +64,13 @@ def _face(path: Path, size: int = 500):
 
 
 def card(name: str, take: str, title: str, notes: str, own: str, other: str, other_label: str,
-         finished: str | None, folder: str | None, force: str | None) -> None:
+         finished: str | None, folder: str | None, force: str | None, rough: str | None = None,
+         before: str | None = None) -> None:
     from PIL import Image, ImageDraw
     s = shot(name)
     who, state = s["who"], s.get("state", "work")
     fin = V12 / name / (finished or f"finished-{take}.png")
-    rough = next((V12 / name).glob(f"anime-{take}-nw_*.png"))
+    rough = V12 / name / rough if rough else next((V12 / name).glob(f"anime-{take}-nw_*.png"))
     r = gate([fin], who, state)[fin.name]
     print(f"{fin.name}: rank {r.get('rank')} of {r.get('of')}, flags {r['flags'] or 'none'}")
     if r.get("rank") != 1 and not force:
@@ -97,6 +98,9 @@ def card(name: str, take: str, title: str, notes: str, own: str, other: str, oth
                      {"label": "Face: approved portrait · rough · finished", "file": "closeup.jpg"},
                      {"label": f"Library: {first}'s own kept still", "file": "own.jpg"},
                      {"label": f"Library: {other_label}", "file": "other.jpg"}]}
+    if before:
+        shutil.copy(before, d / "before.png")
+        m["compare"].insert(0, {"label": "Before (the last round)", "file": "before.png"})
     (d / "manifest.json").write_text(json.dumps(m, indent=1))
     (d / "step").write_text("finished")
     (d / "versus").write_text("own")
@@ -117,8 +121,10 @@ if __name__ == "__main__":
     c.add_argument("--finished", help="finished file name if not finished-TAKE.png (e.g. after a local fix)")
     c.add_argument("--folder", help="card folder name (default hero-SHOT); never reuse one")
     c.add_argument("--force", metavar="REASON")
+    c.add_argument("--rough", help="anime take file name if not the first anime-TAKE-nw_* (e.g. a -house2 take)")
+    c.add_argument("--before", help="an earlier finished still to show first, for a before and after")
     a = p.parse_args()
     if a.cmd == "pick":
         pick(a.shot)
     else:
-        card(a.shot, a.take, a.title, a.notes, a.own, a.other, a.other_label, a.finished, a.folder, a.force)
+        card(a.shot, a.take, a.title, a.notes, a.own, a.other, a.other_label, a.finished, a.folder, a.force, a.rough, a.before)

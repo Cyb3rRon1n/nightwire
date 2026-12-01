@@ -1,7 +1,7 @@
 """Training set for one character's LoRA, built from the approved sheets and kept library stills (owner 2026-11-30: stills
 must stay true to the character and the house style; a LoRA carries both into the anime step and the face pass).
 Per outfit state: portrait, the 6 expression panels, the 3 turnaround views; plus every kept library still
-of the character (not the close-ups: unreviewed and off-model; not the hero stills: their faces are the drift). Captions = trigger word + the design's own tags, so the LoRA answers to the prompts the pipeline already writes.
+of the character and close-up head crops of the portraits and stills (not the close-up shots: unreviewed and off-model; not the hero stills: their faces are the drift). Captions = trigger word + the design's own tags, so the LoRA answers to the prompts the pipeline already writes.
     .venv/bin/python tools/photo_first/lora_data.py WHO [WHO ...]   -> tools/photo_first/out/lora-data/<who>/"""
 import json, sys, urllib.request
 from pathlib import Path
@@ -47,6 +47,18 @@ def figures(im: Image.Image) -> list[Image.Image]:
     return out
 
 
+def heads(im: Image.Image, smallest: int = 384) -> list[Image.Image]:
+    """Close-up head crops big enough to teach the small marks (glasses, stubble, grey temples) at full resolution."""
+    from imgutils.detect import detect_heads
+    out = []
+    for (x0, y0, x1, y1), *_ in detect_heads(im):
+        pad = (x1 - x0) // 3
+        box = (max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad))
+        if min(box[2] - box[0], box[3] - box[1]) >= smallest:
+            out.append(im.crop(box))
+    return out
+
+
 def kept_ids() -> set:
     v = json.load(urllib.request.urlopen("http://192.168.10.41:8080/designs/api/images", timeout=10))
     return {k for k, r in v.items() if r.get("verdict") == "keep"}
@@ -73,6 +85,8 @@ def build(who: str, keep: set):
         if not (base / "portrait.png").exists():
             continue
         save(Image.open(base / "portrait.png"), d.appearance, w.tags, "portrait, upper body, looking at viewer", STYLE)
+        for h in heads(Image.open(base / "portrait.png")):
+            save(h, d.appearance, "close-up, face, portrait, looking at viewer", STYLE)
         ex = Image.open(base / "expressions.png")
         pw, ph = ex.width // 3, ex.height // 2
         for i, e in enumerate(EXPR):
@@ -84,6 +98,8 @@ def build(who: str, keep: set):
         for f in sorted(lib.glob(f"*{who}*-full.jpg")):
             if f.name.replace("-full.jpg", "") in keep and "establishing" not in f.name:
                 save(Image.open(f), d.appearance, "night, cyberpunk, scenery", STYLE)
+                for h in heads(Image.open(f), 256):
+                    save(h, d.appearance, "close-up, face, night, cyberpunk", STYLE)
     print(who, n, "images ->", out)
 
 

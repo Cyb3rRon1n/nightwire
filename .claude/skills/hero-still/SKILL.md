@@ -24,6 +24,9 @@ Add or copy a shot in `tools/photo_first/v11_hero.py`. **Never edit a shot that 
 ## 2. Photo and anime takes
 `.venv/bin/python tools/photo_first/gentle.py tools/photo_first/v12_lora.py SHOT 0 nw_<who>.safetensors 0.8 5 6 7 8`
 (0 = make three photos and keep the best: fewest pose problems, then the biggest face.)
+Prefix `HOUSE=1` for the kept library look (on test, 2026-11-30): the photo is recoloured to the character's own kept
+still, the approved medium-dark words and colour-wash negatives are added, and the kept still guides the style. Takes
+end in `-house2.png`; card them with `--rough` and `--finished`. Without the recolouring, words alone change nothing.
 
 ## 3. Pick the take
 `.venv/bin/python tools/photo_first/hero_card.py pick SHOT` scores every take (CCIP face rank against the 21-person
