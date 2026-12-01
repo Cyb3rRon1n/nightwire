@@ -230,11 +230,13 @@ def kept_portrait_prompt(d: Design, state: str) -> tuple[str, str]:
     """The portrait in the kept library stills' look (owner 2026-12-01): the medium-dark scene words in place of the grey
     studio light. Paired with kept_style_workflow, which takes the look from the character's own kept still."""
     _, pos, neg = expression_prompts(d, state)[0]
-    pos = pos.replace(NEUTRAL_LIGHT, _join(SCENE_MOOD, KEPT_LOOK))
+    # the dark look washes out required marks (Rin's black lips and pink tips, 2026-12-01): weight them up
+    pos = _join(pos.replace(NEUTRAL_LIGHT, _join(SCENE_MOOD, KEPT_LOOK)), *(f"({t}:1.3)" for t in d.required
+                                                                                if t in d.appearance))  # body marks, not outfit
     return pos, _join(neg.replace(NEUTRAL_NEGATIVE, ""), _SCENE_NEGATIVE, "grey background, simple background, white background, text, letters, name tag, chest text")
 
 
-def kept_style_workflow(wf: dict, reference: str, weight: float = 0.7) -> dict:
+def kept_style_workflow(wf: dict, reference: str, weight: float = 0.55) -> dict:
     """Adds the kept still as an IPAdapter style reference (style only: the content stays the prompt's) to both passes."""
     wf["60"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file": "noobIPAMARK1_mark1.safetensors"}}
     wf["61"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "clip-vision_vit-g.safetensors"}}
