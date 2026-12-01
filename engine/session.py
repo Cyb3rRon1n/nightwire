@@ -73,3 +73,5 @@ class Session:
     stretch_start: int | None = 0  # None: a save from before the clock; set on the first tick
     clock_district: str | None = None
     sleepers: list[str] = field(default_factory=list)  # players asleep, waiting for the rest of the party
+    # Proposed canon (narrator/lore.py): things the table named this session, {turn, name, fact, source_line}.
+    proposed_facts: list[dict] = field(default_factory=list)

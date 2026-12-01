@@ -9,7 +9,7 @@ from engine.character import is_tsukumogami
 from engine.chrome import change_humanity
 from engine.debt import SHELL, new_shell, pay_installment, repo_target_name, repossess, unthrottle
 from engine.session import Session
-from narrator import clock, gossip, memory, people, places, promises
+from narrator import clock, gossip, lore, memory, people, places, promises
 from narrator.movement import _MOVE, _norm, destination, known_place, places_in
 from narrator.world import _mentions, _normalize, _where, kuroshio
 from ruleset.cyberware import CHROME
@@ -23,7 +23,7 @@ _PROMISE_MAX = 120
 _PROMISE = re.compile(r"(?:\bi\s+(?:\w+\s+)?|^i\b.*\band\s+)promise(?:d)?\s+(?:(?:you|him|her|them)\s+)?(?:(?:to|that|i'll|i'd|i will|i would|i'm going to)\s+)?([^.!?]*[^.!?\s][^.!?]*)", re.I)
 _NO_PROMISE = re.compile(r"\b(?:no|not|never|can't|cannot|don't|won't)\b", re.I)
 _AGREES = re.compile(r"\b(?:i'll|i will|i'd|i can|deal|okay|ok|yes|sure|agreed?|fine|done)\b", re.I)
-_TEXT_FIELDS = ("moved_to", "new_lead", "objective_done", "promise_made", "told_npc", "new_person", "left_mark")
+_TEXT_FIELDS = ("moved_to", "new_lead", "objective_done", "promise_made", "told_npc", "new_person", "left_mark", "new_fact")
 _TRUST_FIELDS = {"kept_promise_to": 1, "helped_at_a_cost": 1, "broke_promise_to": -1, "lie_discovered_by": 0}
 _SPEECH = re.compile(r"^[^:\n]{1,30}: ")  # "Mama Sato: ..." lines in the narration text
 _SYSTEM = (
@@ -70,6 +70,10 @@ def build_questions(session: Session, player_id: str) -> dict[str, str]:
     questions["left_mark"] = (f"text: a lasting, visible change {name} caused to this place this turn (for example: "
                               "broken window, burned stall, blood on the counter), under 8 words; otherwise empty. "
                               "Moods, sounds and things that pass are not marks.")
+    # Proposed canon (spec 2026-12-01-proposed-canon-lorebook): the table's inventions, kept for the owner to approve.
+    questions["new_fact"] = ("text: a new named place, person, group, item or custom that the player or the narration "
+                             "made up this turn, not a known Kuroshio name, written as \"Name: one short sentence\" "
+                             "(for example: Blue Kettle: a noodle cart under the Ring Line tracks); otherwise empty.")
     if ((p := session.phone.get(player_id)) and p["contacts"]) or session.promises:
         who = "the person's name exactly as written, or empty"
         questions["kept_promise_to"] = f"text: {name} kept a promise this turn to whom? {who}."
@@ -103,7 +107,8 @@ def build_schema(questions: dict[str, str]) -> dict:
             properties[f"{k}_quote"] = {"type": "string"}
             properties[k] = {"type": "string", "enum": _LEVELS}
         elif k in _TEXT_FIELDS or k in _TRUST_FIELDS:
-            properties[k] = {"type": "string", "maxLength": _PROMISE_MAX if k in ("promise_made", "told_npc", "new_person") else _LOCATION_MAX}
+            properties[k] = {"type": "string", "maxLength": lore.FACT_MAX if k == "new_fact" else
+                             _PROMISE_MAX if k in ("promise_made", "told_npc", "new_person") else _LOCATION_MAX}
         else:
             properties[k] = {"type": "boolean"}
     return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
@@ -348,6 +353,9 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
         mark = ""
     if "left_mark" in grounded or mark:
         grounded["left_mark"] = mark
+    fact = lore.ground(session, grounded.get("new_fact", ""), action, narration)
+    if "new_fact" in grounded or fact:
+        grounded["new_fact"] = fact
     # A contact confronting you in dialogue is the evidence, so these use the full narration, speech included.
     scene = _squash(f"{action}\n{narration}")
     for k in _TRUST_FIELDS:
@@ -443,6 +451,8 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
         if (good := gossip.classify(parts[1])) is not None:
             gossip.record(session, parts[1], good)
     places.mark(session, verdict.get("left_mark", ""))
+    if verdict.get("new_fact"):
+        lore.propose(session, verdict["new_fact"])
     good = (verdict.get("human_moment", "none") != "none" or verdict.get("helped_at_a_cost")
             or verdict.get("kept_promise_to"))
     bad = verdict.get("broke_promise_to") or verdict.get("lie_discovered_by")

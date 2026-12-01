@@ -180,10 +180,11 @@ def select_cards(world: World, session: Session, action_text: str, budget_chars:
     # [image: ...]-style lines are UI annotations, not narrative (same filter
     # server/narration.py applies).
     narrative = [line for line in session.log if not line.startswith("[")][-_SCAN_LINES:]
+    from narrator.lore import session_lore  # lore imports this module
     mentions: list[WorldEntry] = []
     for i, text in enumerate((action_text, *reversed(narrative))):
         normalized = _normalize(text)
-        for entry in world.districts + world.places + world.factions + world.npcs + world.lore:
+        for entry in world.districts + world.places + world.factions + world.npcs + world.lore + session_lore(session):
             if i and entry in world.npcs and entry.name not in session.present:
                 continue  # someone from earlier story who isn't here (narrator/cast.py)
             if entry not in (district, place) and entry not in mentions and _mentions(entry, normalized):
