@@ -4,7 +4,8 @@
                        fewest missing required tags, then the closest face. Copy the printed finish command.
     card SHOT TAKE     score the finished still and build its review card. Refused when the face ranks closer to
                        another character (the 2026-11-30 Ide and Rin cards slipped through by eye); --force REASON
-                       overrides and writes the reason on the card.
+                       overrides and writes the reason on the card. --features also asks tools.feature_check
+                       (Ollama on the gpu-box) which identity marks show and puts the answers on the card.
 
 Run from the repo root with .venv/bin/python tools/photo_first/hero_card.py ... Full recipe: .claude/skills/hero-still."""
 import argparse, io, json, shutil, sys, tempfile
@@ -63,9 +64,18 @@ def _face(path: Path, size: int = 500):
     return (im.crop(box) if box else im).resize((size, size), Image.LANCZOS)
 
 
+def features(still: Path, who: str, state: str, model: str = "qwen3-vl:4b") -> dict:
+    """features.json for the review card: feature_check's yes / no / unclear per identity mark, keyed by file name."""
+    from narrator.designs import load_design
+    from tools import feature_check
+    qs = feature_check.marks(load_design(Path("narrator/worlds/designs") / f"{who}.toml"), state)
+    said = lambda a: next((w for w in ("yes", "no") if str(a.get("answer", "")).lower().startswith(w)), "unclear")  # noqa: E731
+    return {still.name: {"checks": [{"mark": q, "answer": said(a)} for q, a in feature_check.ask(still, qs, model).items()]}}
+
+
 def card(name: str, take: str, title: str, notes: str, own: str, other: str, other_label: str,
          finished: str | None, folder: str | None, force: str | None, rough: str | None = None,
-         before: str | None = None) -> None:
+         before: str | None = None, check_features: bool = False) -> None:
     from PIL import Image, ImageDraw
     s = shot(name)
     who, state = s["who"], s.get("state", "work")
@@ -106,6 +116,8 @@ def card(name: str, take: str, title: str, notes: str, own: str, other: str, oth
     (d / "versus").write_text("own")
     (d / "pick").write_text("finished.png")
     (d / "likeness.json").write_text(json.dumps({"finished.png": {k: r[k] for k in ("rank", "of", "closest", "difference")}}, indent=1))
+    if check_features:
+        (d / "features.json").write_text(json.dumps(features(d / "finished.png", who, state), indent=1))
     print("built", d, "- now: .venv/bin/python -m tools.review build, then the printed rsync")
 
 
@@ -123,8 +135,9 @@ if __name__ == "__main__":
     c.add_argument("--force", metavar="REASON")
     c.add_argument("--rough", help="anime take file name if not the first anime-TAKE-nw_* (e.g. a -house2 take)")
     c.add_argument("--before", help="an earlier finished still to show first, for a before and after")
+    c.add_argument("--features", action="store_true", help="check the identity marks on the finished still (tools.feature_check)")
     a = p.parse_args()
     if a.cmd == "pick":
         pick(a.shot)
     else:
-        card(a.shot, a.take, a.title, a.notes, a.own, a.other, a.other_label, a.finished, a.folder, a.force, a.rough, a.before)
+        card(a.shot, a.take, a.title, a.notes, a.own, a.other, a.other_label, a.finished, a.folder, a.force, a.rough, a.before, a.features)
