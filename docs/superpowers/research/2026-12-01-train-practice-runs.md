@@ -74,3 +74,17 @@ Two researcher passes. [V] marks what a source showed (often a snippet only). [I
 - **For Train pictures:** the checks rank candidates. The owner stays the filter, apart from the extra-hands drop.
 - **New checks worth building:** a crop-then-ask outfit and mark comparison against the turnaround, contact and scale from pose keypoints against plate furniture, and a head touching the top edge.
 - **Where the raw data was:** the session scratchpad (qa-calib/). It isn't kept.
+
+## House drawing style and the outfit-drift check (2026-12-01, light researcher pass)
+- **Style transfer:** InstantStyle (arXiv 2404.02733) puts style and colour in the same SDXL block (`up_blocks.0.attentions.1`) [V].
+  - Block targeting can't separate drawing style from colour; only the reference or the prompt can [I].
+  - Our IPAdapter_plus has "style transfer precise" (less style/composition bleed) [V, checked in the container]. Being tested.
+  - Fallbacks:
+    - greyscale reference (in use, weight 0.4)
+    - a part-desaturated or palette-tinted reference
+    - a small style LoRA trained on our own sheets with colours captioned (kohya, v-pred flags, about 1-2 h on 12 GB) [I]
+- **Outfit drift:** there is no published anime clothing-consistency metric [V, absence]. A 2026 garment paper argues for VLM-based checks [V, snippet]. Cheap first version [I]:
+  1. WD14 clothing and colour tags on render vs turnaround, diffed against must-have and must-not-have lists.
+  2. A torso crop (imgutils detection) with dominant-colour clusters in Lab compared with the reference.
+  3. Only flagged images go to a small VLM yes/no.
+  - CLIP crop similarity is likely dominated by pose and identity, so skip it.
