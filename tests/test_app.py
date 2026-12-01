@@ -462,3 +462,13 @@ def test_a_chips_chance_follows_the_current_sheet(tmp_path):
     session.characters["p1"].skills["persuasion"] = session.characters["p1"].skills.get("persuasion", 0) + 2
     assert build_view(session, "p1")["suggestions"][0]["chance"] > before
     assert build_view(session, "p2")["suggestions"] == []
+
+
+def test_live_counts_connected_players_so_train_can_step_aside(tmp_path):
+    client = _client(tmp_path)
+    assert client.get("/api/live").json() == {"players": 0}
+    with client.websocket_connect("/ws/s1/p1") as ws:
+        ws.send_json({"type": "join", "character": {"player_id": "p1", "name": "Rook", "role": "solo", "lifepath": "streetkid"}})
+        ws.receive_json()
+        assert client.get("/api/live").json() == {"players": 1}
+    assert client.get("/api/live").json() == {"players": 0}

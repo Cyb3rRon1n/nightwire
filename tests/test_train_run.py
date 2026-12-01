@@ -35,7 +35,9 @@ async def test_pause_and_stop_are_read_between_units(tmp_path):
     run, asks = _run(tmp_path), iter([None, "pause"])
     async def do(unit):
         return {}
-    assert await run_until(run, deadline=1e12, do_unit=do, control=lambda: next(asks)) == "pause"
+    async def control():
+        return next(asks)
+    assert await run_until(run, deadline=1e12, do_unit=do, control=control) == "pause"
     assert [u["id"] for u in Run.load(tmp_path / "r1").units] == ["u1", "u2"]
 
 

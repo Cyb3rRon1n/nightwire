@@ -28,6 +28,10 @@ class ConnectionManager:
         if not tabs:
             conns.pop(player_id, None)
 
+    def live_players(self) -> int:
+        """Players with at least one open connection, across sessions (Train pauses while anyone plays)."""
+        return sum(len(players) for players in self._connections.values())
+
     async def broadcast(self, session_id: str, session: Session) -> None:
         for player_id, tabs in list(self._connections.get(session_id, {}).items()):
             view = build_view(session, player_id)

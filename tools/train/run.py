@@ -36,12 +36,12 @@ class Run:
 
 
 async def run_until(run: Run, deadline: float, do_unit: Callable[[dict], Awaitable[dict]],
-                    control: Callable[[], str | None] = lambda: None, clock: Callable[[], float] = time.time) -> str:
-    """Runs units until done, the deadline, or a pause/stop from `control`. Returns which of the four ended it."""
+                    control: Callable[[], Awaitable[str | None]] | None = None, clock: Callable[[], float] = time.time) -> str:
+    """Runs units until done, the deadline, or a pause/stop/yield from `control`. Returns what ended it."""
     while run.units:
         if clock() >= deadline:
             return "deadline"
-        if (asked := control()) in ("pause", "stop"):
+        if control and (asked := await control()) in ("pause", "stop", "yield"):
             return asked
         unit = run.units[0]
         result = await do_unit(unit)
