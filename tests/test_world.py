@@ -401,3 +401,16 @@ def test_canon_never_pushes_a_card_out_of_the_budget():
     cards = select_cards(world, Session(session_id="s"), "Sato", budget_chars=budget)
 
     assert cards == ["Mama Sato runs an izakaya."]
+
+
+def test_a_mentioned_lore_entry_gets_its_card():
+    world = parse_world(_raw(lore=[{"name": "Blue Kettle", "aliases": ["the Kettle"], "card": "The Blue Kettle is a noodle cart.", "source": "play"}]))
+
+    cards = select_cards(world, Session(session_id="s"), "I head to the Kettle.", budget_chars=10_000)
+
+    assert cards == ["The Blue Kettle is a noodle cart."]
+
+
+def test_lore_alias_colliding_with_a_faction_alias_fails():
+    with pytest.raises(ValueError, match="duplicates"):
+        parse_world(_raw(lore=[{"name": "Kuze bar", "aliases": ["Kuze"], "card": "A bar."}]))

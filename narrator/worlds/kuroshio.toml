@@ -268,3 +268,6 @@ name = "Hachi"
 aliases = []
 home = "Kuroshio Docks"
 card = "Hachi (she/her) was the Yomi Line's announcer AI before it was sealed, and now wears a cheap rented utsusemi shell, running courier jobs from Kuroshio Docks, two installments behind. Wants: to see the sea from the pier, every day. Secret: she still hears the lost passengers. Voice: learned station-announcement politeness; reasons literally, misreads feelings, announces stops that no longer exist."
+
+# Lore: anything else worth knowing when it is named. source = "owner" or "play" (a player invention the owner kept on
+# a lore-- review card; tools/apply_lore.py appends those here).

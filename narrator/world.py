@@ -42,6 +42,9 @@ class World:
     places: tuple[WorldEntry, ...] = ()
     # NPC name -> the approved design's canon facts (narrator/designs.py), filled in by kuroshio().
     canon: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # [[lore]]: anything else the narrator should know when it is named - player inventions the owner kept
+    # (source = "play", tools/apply_lore.py) or the owner's own notes.
+    lore: tuple[WorldEntry, ...] = ()
 
     def system_block(self) -> str:
         terms = "\n".join(f"{term}: {definition}" for term, definition in self.glossary.items())
@@ -84,6 +87,7 @@ def parse_world(raw: dict) -> World:
         _entries(raw, "faction"),
         _entries(raw, "npc"),
         _entries(raw, "place"),
+        lore=_entries(raw, "lore"),
     )
     block_len = len(world.system_block())
     if block_len > _MAX_SYSTEM_BLOCK_CHARS:
@@ -96,7 +100,7 @@ def parse_world(raw: dict) -> World:
         if place.home not in district_names:
             raise ValueError(f"world place {place.name!r} home {place.home!r} is not a district")
     seen: dict[str, str] = {}
-    for entry in world.districts + world.places + world.factions + world.npcs:
+    for entry in world.districts + world.places + world.factions + world.npcs + world.lore:
         for key in (entry.name, *entry.aliases):
             normalized = _normalize(key)
             if normalized in seen:
@@ -170,7 +174,7 @@ def select_cards(world: World, session: Session, action_text: str, budget_chars:
     """Cards for this turn, in priority order: the current location's place, if any;
     the current location's district;
     then one NPC who lives there (skipped if a local NPC is already mentioned);
-    then districts/factions/NPCs mentioned in the action or recent narrative,
+    then districts/places/factions/NPCs/lore mentioned in the action or recent narrative,
     most recent first. Capped by count and by budget_chars."""
     place, district = _where(world, session.location)
     # [image: ...]-style lines are UI annotations, not narrative (same filter
@@ -179,7 +183,7 @@ def select_cards(world: World, session: Session, action_text: str, budget_chars:
     mentions: list[WorldEntry] = []
     for i, text in enumerate((action_text, *reversed(narrative))):
         normalized = _normalize(text)
-        for entry in world.districts + world.places + world.factions + world.npcs:
+        for entry in world.districts + world.places + world.factions + world.npcs + world.lore:
             if i and entry in world.npcs and entry.name not in session.present:
                 continue  # someone from earlier story who isn't here (narrator/cast.py)
             if entry not in (district, place) and entry not in mentions and _mentions(entry, normalized):
