@@ -14,6 +14,7 @@ def test_build_writes_page_and_items(tmp_path, monkeypatch):
     site = dd / "review" / "_site"
     assert "items.json" in (site / "index.html").read_text()
     assert json.loads((site / "items.json").read_text())["items"] == []
+    assert "<h1>Cast</h1>" in (site / "cast" / "index.html").read_text()
 
 
 def test_build_defaults_to_newest_lab_archive(tmp_path, monkeypatch):

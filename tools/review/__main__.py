@@ -9,6 +9,7 @@ from pathlib import Path
 from narrator.designs import load_designs
 from tools.shorts import SHORTS_DIR
 from tools.review.board import build_board
+from tools.review.cast import build_cast
 from tools.review import migrate, producers
 from tools.review.registry import build_items, write_items
 
@@ -60,6 +61,10 @@ def main(argv=None) -> int:
     write_items(items, site)
     (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
+    try:
+        build_cast(ctx)  # /review/cast/: the cast as it stands now
+    except Exception as e:  # never lose the Dailies build over the cast page
+        errors.append(f"cast page: {e}")
     for e in errors:
         print(f"warning: {e}", file=sys.stderr)
     print(f"{len(items)} item(s); publish with:\nrsync -a {site}/ {REMOTE}")
