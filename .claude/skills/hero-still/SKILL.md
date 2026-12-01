@@ -5,8 +5,21 @@ description: Make, check and card a Nightwire character hero still (photo → Lo
 
 # Hero still recipe
 
-Owner rules this follows: faces true to the approved sheets, no invented details, same house style for everyone,
-one card per shot, gentle GPU. Run everything from the nightwire repo root.
+Owner rules this follows: true to the character's kept library stills (the source of truth since 2026-12-01; the
+sheets were redone to match them), no invented details, same house style for everyone, one card per shot (never
+reuse a card folder name), gentle GPU. Run everything from the nightwire repo root.
+
+## Character rules (2026-12-01)
+- **No tattoos on anyone.** Every design has tattoo words in its negative; never add one back.
+- **A detail that won't render the same way twice is dropped, not fought:** Yuki's and Kenji's mechanical eyes are
+  gone (two plain eyes each). Other changes made to match the kept stills: Rei has tan skin, Saeko's arm is black
+  chrome with a red wrist light, Jun's hair is slicked back into a low ponytail, Old Hara wears a green apron and only
+  the monocle, Daichi's bomber is black. The design files and `design-data/bibles/<who>-decisions.md` hold the rest.
+- **Character LoRAs (`nw_<who>`) were trained on the old sheets** and can bring back the old details: tattoos,
+  mechanical eyes, Saeko's gold arm. Until they are retrained from the new sheets, check every take for them.
+- **Sheets use the house drawing style:** Kaede's head angle in greyscale (`tools/poses/house_style.png`, weight
+  0.4), the glossy Hachi/Kaede linework the owner picked. It's the default for `design_studio sheets --state`. A colour
+  reference leaks its colours, even in "style transfer precise" mode, so keep it greyscale.
 
 ## 0. Before any GPU work
 - `python -m tools.taste` (gallery likes and dislikes; read them).
