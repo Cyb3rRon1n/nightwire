@@ -191,4 +191,12 @@ gives the call and the reason. Where a character note sits on its review card, t
   - Lab tests, How it's made and Blender stages are always dark.
 - **New cast candidates** are in Dailies as pick cards, with my picks: Asuka #1, Ryo #1, Tomo #3 (the only one with
   the burn scar; #4 is the most androgynous). Their sheets render after the LoRA retrain.
+- **GPU paused for the owner** at 15:40. The render chain is frozen with SIGSTOP (pids in the scratch `paused.pids`);
+  resume with SIGCONT.
+- **Colour-bleed research** (`research/2026-12-02-colour-bleed.md`): try a modest weight on the item's own colour
+  tag first, then `fix_area` on that item, before more re-rolls. Hachi's (magenta necktie:1.4) fixed her head angles.
+- **Music research** (`research/2026-12-02-music-ace-step.md`):
+  - ComfyUI on gpu-box already has the ACE-Step 1.5 nodes. The 10 GB turbo all-in-one checkpoint (MIT model,
+    Apache-2.0 repack) is downloading; this is a download, not GPU work.
+  - Dailies can now play audio takes.
 - **Next, owner yes:** music with ACE-Step 1.5 (MIT model card) once the GPU is free after the LoRA retrain.
