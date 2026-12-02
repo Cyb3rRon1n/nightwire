@@ -247,6 +247,75 @@ function statsField(values, touch) {
 
 /* ---------- The form ---------- */
 
+function outfitField(q, values, looks) {
+  const wardrobe = options.wardrobe;
+  const lp = wardrobe.lifepaths[values.lifepath];
+  const slotOf = () => { const piece = (wardrobe.role_pieces || {})[values.role]; return piece ? piece.slot : null; };
+  const box = el("div", {class: "field"});
+  if (values.outfit_pick && !looks.some(l => l.id === values.outfit_pick.look)) delete values.outfit_pick;   // a lifepath change leaves no stale look
+  if (!values.outfit_pick) values.outfit_pick = {look: looks[0].id, role_piece: true, palette: looks[0].palette, swaps: {}};
+  const p = values.outfit_pick;
+  const blocked = () => (p.role_piece ? slotOf() : null);
+  const swapSlots = () => Object.keys(lp.swaps).filter(s => lp.swaps[s].length && s !== blocked());
+  const note = el("p", {class: "dim small", role: "status"});
+  function draw() {
+    for (const s of Object.keys(p.swaps)) if (s === blocked()) { delete p.swaps[s]; note.textContent = "The role piece takes that slot, so the swap was removed."; }
+    const rows = Object.entries(p.swaps);
+    while (rows.length < 2) rows.push(["", ""]);
+    const used = new Set(Object.keys(p.swaps));
+    box.replaceChildren(
+      el("div", {class: "label", text: q.label}),
+      el("div", {class: "choices", role: "radiogroup", "aria-label": "Starter look"}, ...looks.map((l, i) => {
+        const r = el("input", {type: "radio", name: "look", id: `look-${i}`, checked: l.id === p.look});
+        r.addEventListener("change", () => { p.look = l.id; p.palette = l.palette; draw(); });
+        return el("label", {for: r.id}, r, el("span", {text: l.label}));
+      })),
+      el("div", {class: "choices"}, (() => {
+        const c = el("input", {type: "checkbox", id: "role-piece", checked: p.role_piece});
+        c.addEventListener("change", () => { p.role_piece = c.checked; note.textContent = ""; draw(); });
+        return el("label", {for: "role-piece"}, c, el("span", {text: "Role piece"}));
+      })()),
+      el("div", {class: "label", text: "Palette"}),
+      el("div", {class: "choices", role: "radiogroup", "aria-label": "Palette"}, ...wardrobe.palettes.map((pl, i) => {
+        const r = el("input", {type: "radio", name: "palette", id: `palette-${i}`, checked: pl.id === p.palette});
+        r.addEventListener("change", () => { p.palette = pl.id; });
+        return el("label", {for: r.id}, r, el("span", {text: pl.label}));
+      })),
+      el("div", {class: "label", text: "Swaps (up to 2)"}),
+      ...rows.map(([slot, item], n) => {
+        const s = el("select", {id: `swap-slot-${n}`, "aria-label": `Swap ${n + 1} slot`},
+          el("option", {value: "", text: "No swap"}),
+          ...swapSlots().filter(x => x === slot || !used.has(x)).map(x => el("option", {value: x, text: x})));
+        s.value = slot;
+        const it = el("select", {id: `swap-item-${n}`, "aria-label": `Swap ${n + 1} item`, disabled: !slot},
+          ...(lp.swaps[slot] || []).map(i => el("option", {value: i.id, text: i.label})));
+        if (slot) it.value = item;
+        s.addEventListener("change", () => {
+          if (slot) delete p.swaps[slot];
+          if (s.value) p.swaps[s.value] = lp.swaps[s.value][0].id;
+          draw();
+        });
+        it.addEventListener("change", () => { p.swaps[slot] = it.value; });
+        return el("div", {class: "row"}, s, it);
+      }),
+      el("div", {class: "row"}, el("button", {type: "button", text: "Shuffle", onclick: shuffle})),
+      note);
+  }
+  function shuffle() {
+    const pickOf = a => a[Math.floor(Math.random() * a.length)];
+    const look = pickOf(looks);
+    p.look = look.id;
+    p.palette = pickOf(wardrobe.palettes).id;
+    p.swaps = {};
+    for (const s of swapSlots().sort(() => Math.random() - 0.5).slice(0, Math.floor(Math.random() * 3))) p.swaps[s] = pickOf(lp.swaps[s]).id;
+    note.textContent = "";
+    draw();
+  }
+  draw();
+  return box;
+}
+
+
 function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
   const values = {...answers};
   const worldly = kind === "npc" || kind === "ai";
@@ -269,7 +338,12 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
           return el("label", {for: box.id}, box, el("span", {text: c}));
         })));
     }
-    if (q.kind === "outfit") return null;   // the starter-outfit picker comes with the wardrobe step
+    const looks = (((options.wardrobe || {}).lifepaths || {})[values.lifepath] || {looks: []}).looks;
+    if (q.kind === "outfit") {
+      if (looks.length === 0) { delete values.outfit_pick; return null; }   // no tested looks yet: the free-text fields show instead
+      return outfitField(q, values, looks);
+    }
+    if ((q.id === "outfit" || q.id === "colours") && looks.length) { delete values[q.id]; return null; }
     if (q.kind === "stats") {
       // Follow the role until the player changes a number; a saved set that no longer fits the role starts over.
       if (!values.role) {
@@ -297,7 +371,7 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
       input = el("input", {type: "text", id, maxLength: q.max || 120, required: q.required});
     }
     input.value = values[q.id] || "";
-    input.addEventListener("input", () => { values[q.id] = input.value; });
+    input.addEventListener("input", () => { values[q.id] = input.value; if (q.id === "lifepath") delete values.outfit_pick; });
     return el("div", {class: "field"},
       el("label", {for: id, text: q.label + (q.required ? " (required)" : "")}), input,
       q.hint ? el("p", {class: "dim small", text: q.hint, style: "margin:4px 0 0"}) : null);

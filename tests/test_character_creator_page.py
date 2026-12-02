@@ -86,3 +86,12 @@ def test_no_weight_field(page):
 
     assert not any("weight" in (q["id"] + q["label"]).lower() for q in ca.QUESTIONS)
     assert "Weight" not in page and " kg" not in page
+
+
+def test_outfit_step_has_shuffle_and_two_swaps(page):
+    for word in ("outfit", "Shuffle", "Role piece", "up to 2"):
+        assert word in page
+
+
+def test_outfit_falls_back_to_free_text(page):
+    assert "looks.length" in page
