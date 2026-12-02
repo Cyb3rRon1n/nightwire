@@ -163,4 +163,13 @@ gives the call and the reason. Where a character note sits on its review card, t
   - Rin: work close-ups (black hoodie) and off-duty sheets (black sweater).
   - Saeko: off-duty turnaround (two chrome arms).
   - Rei: signature and evening turnarounds (no fur coat).
+- **Checked:** Mei Lan passes (card up). Mitsu, Hachi and Kaede pass except one sheet each:
+  - Mitsu signature close-ups wore the stage collar.
+  - Hachi work close-ups had a blue tie.
+  - Kaede work body views had a black suit.
+  These are re-queued with negatives.
+- **Prompt bug fixed:** weights written inside a wardrobe's tags were flattened (Rei's fur coat weight never took).
+  Each outfit tag is now weighted on its own. Rei's re-roll hadn't run yet, so it gets the fix.
+- **Old Hara, third round:** black shirt, glasses and bodybuilder arms again. Now weighted green scrubs plus stronger
+  negatives; signature redone whole.
 - **Next, owner yes:** music with ACE-Step 1.5 (MIT model card) once the GPU is free after the LoRA retrain.
