@@ -76,6 +76,15 @@ def build_items(producers, ctx: dict) -> tuple[list[Item], list[str]]:
     return items, errors
 
 
+def attach_opinions(items: list[Item], opinions: dict) -> None:
+    """My suggestion per card ({id or id prefix: {"lean": keep|fix|reject, "why": ...}}), shown as a labelled tag that
+    never pre-selects a button (spec 2026-12-02-review-cards). An exact id wins over the longest matching prefix."""
+    for it in items:
+        key = it.id if it.id in opinions else max((k for k in opinions if it.id.startswith(k)), key=len, default=None)
+        if key:
+            it.extra["opinion"] = opinions[key]
+
+
 def write_items(items: list[Item], site: Path) -> Path:
     site.mkdir(parents=True, exist_ok=True)
     path = site / "items.json"

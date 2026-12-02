@@ -196,7 +196,7 @@ def characters(ctx) -> list[Item]:
         if dec.exists():
             text += "\n\nOpen decisions (answer in the Fix note):\n" + dec.read_text()
         out.append(Item(character_id(slug, d, folders, sids), "character", "designs", slug,
-                        f"{d.name}: the character as it stands. Keep approves the bible text, the canon and every state's sheets",
+                        f"{d.name}: bible and sheets",  # Keep approves the bible, the canon and every state's sheets
                         files, compare, context=text, extra={"labels": [s.capitalize() for s in folders]}))
     return out
 

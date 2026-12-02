@@ -39,10 +39,17 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .thumbs .cmp{border-color:var(--line)} .thumbs i{position:absolute;inset:auto 0 0 0;font:600 .55rem Inter;background:#000b;color:#ccc;font-style:normal}
 .body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1}
 .kind{font-size:.7em;color:var(--label);text-transform:uppercase;letter-spacing:.14em}
-.title{margin:0;font-size:1em;font-weight:600}
+.title{margin:0;font-size:1em;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .step{display:inline-block;margin-left:.5em;padding:1px 7px;border-radius:4px;font:700 .68rem Inter;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
 .step.rough{background:#ffb02e;color:#1a1100} .step.finished{background:var(--ok);color:#fff}
-.ctx{margin:0;color:var(--dim);font-size:.84em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ctx{margin:0;color:var(--dim);font-size:.84em;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.more{align-self:flex-start;background:none;border:1px solid var(--line);border-radius:6px;color:var(--label);padding:3px 9px;font-size:.8em;cursor:pointer}
+.more:hover,.more:focus-visible{border-color:var(--label);outline:none}
+/* my suggestion: labelled, coloured, reason behind a click; it never pre-selects a button (spec 2026-12-02-review-cards) */
+.take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
+.take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)}
+.take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
+.why{margin:2px 0 0;font-size:.82em;color:var(--fg);background:#ffffff08;border-left:3px solid var(--line);padding:4px 8px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 button{font:inherit}
 .ctl button,.vbar button{border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;color:#fff}
@@ -51,7 +58,11 @@ button{font:inherit}
 details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:inherit;font-size:.85em;color:var(--dim);margin:.4em 0}
 
 /* viewer */
-#view{position:fixed;inset:0;z-index:9;background:#05060a;display:none;grid-template-rows:auto 1fr auto auto;color:var(--fg)}
+#view{position:fixed;inset:0;z-index:9;background:#05060a;display:none;grid-template-rows:auto minmax(0,1fr) auto auto;color:var(--fg)}
+.mid{min-height:0;display:grid;grid-template-columns:minmax(0,1fr)} .mid.withtext{grid-template-columns:minmax(0,1fr) minmax(300px,32rem)}
+.vtext{min-height:0;overflow:auto;border-left:1px solid var(--line);padding:10px 14px;background:#0b0c13}
+.vtext:focus-visible{outline:2px solid var(--label);outline-offset:-2px} .vtext pre{margin:0;color:var(--fg);font-size:.88em}
+@media (max-width:900px){.mid.withtext{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.vtext{max-height:34vh;border-left:0;border-top:1px solid var(--line)}}
 #view.on{display:grid}
 .vbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .vbar .t{flex:1 1 20rem;min-width:0}
@@ -176,9 +187,9 @@ function controls(it, after) {
 }
 
 /* ---------- viewer ---------- */
-const V = {it: null, i: 0, side: false};
+const V = {it: null, i: 0, side: false, text: true};
 const view = document.getElementById("view");
-function openView(it, i = 0) { V.it = it; V.i = i; V.side = false; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
+function openView(it, i = 0) { V.it = it; V.i = i; V.side = false; V.text = true; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function closeView() { view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
 function step(d) { const n = frames(V.it).length; V.i = (V.i + d + n) % n; drawView(); }
 function nextCard(d) {  // move to the next card still waiting, in page order
@@ -194,6 +205,16 @@ function big(f) {
 }
 // Rough = a first pass to judge pose, story and staging; Finished = fixed, detailed and upscaled (owner 2026-11-29)
 const STEP = {rough: "Rough: judge pose, story and staging", finished: "Finished: fixed, detailed and upscaled"};
+const LEAN = {keep: "keep", fix: "needs a fix", reject: "reject"};
+function take(it) {  // my suggestion and why; the reason opens on click so the owner's own look comes first
+  const o = it.extra?.opinion;
+  if (!o || !LEAN[o.lean]) return "";
+  const why = el("p", {className: "why", hidden: true, textContent: o.why});
+  const b = el("button", {type: "button", className: `take lean-${o.lean}`, "aria-expanded": "false", textContent: `Claude suggests: ${LEAN[o.lean]}`,
+    title: "My suggestion. Click for why; your answer is the only one that counts.",
+    onclick: e => { e.stopPropagation(); why.hidden = !why.hidden; b.setAttribute("aria-expanded", String(!why.hidden)); }});
+  return el("div", {}, b, why);
+}
 const stepTag = it => STEP[it.extra?.step] ? el("span", {className: `step ${it.extra.step}`, textContent: it.extra.step, title: STEP[it.extra.step]}) : "";
 
 function drawView() {
@@ -204,6 +225,7 @@ function drawView() {
     el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : `${V.i + 1} of ${fs.length}`}`}, stepTag(it)), el("b", {textContent: it.title})),
     btn("‹ Card", () => nextCard(-1), "Previous card waiting (P)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
   if (it.compare.length) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
+  if (it.context) bar.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
   bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
   const stage = el("div", {className: V.side ? "stage side" : "stage"});
   if (V.side) stage.append(...fs.map(big));
@@ -218,11 +240,14 @@ function drawView() {
   const v = verdicts[it.id];
   const left = el("div", {});
   if (v) left.append(el("p", {className: "answer", textContent: `Your answer: ${v.verdict}${v.note ? " — " + v.note : ""}`}));
+  left.append(take(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  if (it.context) left.append(el("pre", {textContent: it.context}));
-  left.append(el("p", {className: "keys", textContent: "K keep · F needs a fix · R reject · ← → step · J / P next / previous card · S side by side · Shift+F full screen · click a picture to zoom · Esc close"}));
+  left.append(el("p", {className: "keys", textContent: "K keep · F needs a fix · R reject · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
   const foot = el("div", {className: "vfoot"}, left, controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
-  view.append(bar, stage, fs.length > 1 ? strip : el("div"), foot);
+  const showText = it.context && V.text, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
+  if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
+    el("pre", {textContent: it.context})));
+  view.append(bar, mid, fs.length > 1 ? strip : el("div"), foot);
 }
 function toggleFs() { (document.fullscreenElement ? document.exitFullscreen() : view.requestFullscreen()).catch(() => {}); }
 document.addEventListener("fullscreenchange", () => { if (V.it) drawView(); });
@@ -250,6 +275,7 @@ document.addEventListener("keydown", e => {
   else if (k === "ArrowRight") step(1); else if (k === "ArrowLeft") step(-1);
   else if (k === "F") toggleFs();
   else if ((k === "s" || k === "S") && V.it.compare.length) { V.side = !V.side; drawView(); }
+  else if (k === "t" && V.it.context) { V.text = !V.text; drawView(); }
   else if (k === "j") nextCard(1); else if (k === "p") nextCard(-1);
   else if (k === " ") { const vid = view.querySelector(".stage video"); if (vid) { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); } }
 });
@@ -307,9 +333,13 @@ function card(it) {
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
   if (v) body.append(el("p", {className: "answer", textContent: `Your answer: ${v.verdict}${v.note ? " — " + v.note : ""}`}));
-  if (it.context) body.append(["bible", "character"].includes(it.kind)
-    ? el("details", {open: true}, el("summary", {textContent: "Bible text (what you are approving)"}), el("pre", {textContent: it.context}))
-    : el("p", {className: "ctx", textContent: it.context, title: "Open the card to read it all"}));
+  body.append(take(it));
+  if (it.context) {  // same-size cards: a 4-line preview here, the whole text beside the pictures in the viewer
+    const lines = it.context.split("\n").length, bible = ["bible", "character"].includes(it.kind);
+    body.append(el("p", {className: "ctx", textContent: it.context}));
+    if (lines > 4 || it.context.length > 240) body.append(el("button", {type: "button", className: "more",
+      textContent: `${bible ? "Read the bible" : "Read all"} · ${lines} lines`, title: bible ? "Keep approves the bible text, the canon and every outfit's sheets" : "Open it big with the whole text", onclick: e => { e.stopPropagation(); openView(it, 0); }}));
+  }
   body.append(controls(it));
   c.append(body);
   return c;

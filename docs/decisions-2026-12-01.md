@@ -179,4 +179,11 @@ gives the call and the reason. Where a character note sits on its review card, t
     - Rin's black hoodie and sweater close-ups
     - Saeko's off-duty turnaround (an inset face, two chrome arms)
     - Ayame's signature turnaround (a stray fourth figure)
+- **Review cards** (owner ask; spec `specs/2026-12-02-review-cards-design.md`):
+  - Same-size cards with a 4-line preview; "Read the bible" opens the viewer with the text in a side panel (T
+    toggles it).
+  - Shorter character titles.
+  - "Claude suggests" tags on each card, with the reason behind a click; they never pre-select a button. Kept in
+    `design-data/review/opinions.json`, and written at each check.
+  - Dailies went from 8,040 to 2,306 px tall on desktop.
 - **Next, owner yes:** music with ACE-Step 1.5 (MIT model card) once the GPU is free after the LoRA retrain.

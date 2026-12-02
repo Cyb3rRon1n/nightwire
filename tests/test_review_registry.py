@@ -61,3 +61,13 @@ def test_web_copy_passes_videos_through(tmp_path):
     url = web_copy(src, tmp_path / "site", "experiments/x/clip.jpg")
     assert url == "/review/media/experiments/x/clip.mp4"
     assert (tmp_path / "site/media/experiments/x/clip.mp4").read_bytes() == b"not really a video"
+
+
+def test_an_opinion_attaches_by_exact_id_before_the_longest_prefix():
+    from tools.review.registry import Item, attach_opinions
+    a = Item("character--mei-lan--abc", "character", "designs", "mei-lan", "t", [])
+    b = Item("character--mitsu--abc", "character", "designs", "mitsu", "t", [])
+    c = Item("test--other", "test", "designs", "x", "t", [])
+    attach_opinions([a, b, c], {"character--": {"lean": "fix", "why": "all"}, "character--mei-lan": {"lean": "reject", "why": "p"},
+                                "character--mei-lan--abc": {"lean": "keep", "why": "exact"}})
+    assert a.extra["opinion"]["why"] == "exact" and b.extra["opinion"]["why"] == "all" and "opinion" not in c.extra

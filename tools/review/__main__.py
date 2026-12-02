@@ -11,7 +11,7 @@ from tools.shorts import SHORTS_DIR
 from tools.review.board import build_board
 from tools.review.cast import build_cast
 from tools.review import migrate, producers
-from tools.review.registry import build_items, write_items
+from tools.review.registry import attach_opinions, build_items, write_items
 
 PAGE = Path(__file__).with_name("inbox.html")
 REMOTE = "192.168.10.41:anvil-deploy/stack/dashboard/review/"
@@ -75,6 +75,8 @@ def main(argv=None) -> int:
             f.writelines(i + "\n" for i in gone)
         items = [i for i in items if i.kind not in a.retire]
         print(f"retired {len(gone)} item(s) of kind {', '.join(a.retire)}")
+    opinions = dd / "review" / "opinions.json"  # my suggestion per card: {id or id prefix: {"lean", "why"}}
+    attach_opinions(items, json.loads(opinions.read_text()) if opinions.exists() else {})
     write_items(items, site)
     (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
