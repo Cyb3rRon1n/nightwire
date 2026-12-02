@@ -186,4 +186,9 @@ gives the call and the reason. Where a character note sits on its review card, t
   - "Claude suggests" tags on each card, with the reason behind a click; they never pre-select a button. Kept in
     `design-data/review/opinions.json`, and written at each check.
   - Dailies went from 8,040 to 2,306 px tall on desktop.
+- **Owner yes to the page fixes:**
+  - The Cast page folds each character (40,000 to 2,000 px).
+  - Lab tests, How it's made and Blender stages are always dark.
+- **New cast candidates** are in Dailies as pick cards, with my picks: Asuka #1, Ryo #1, Tomo #3 (the only one with
+  the burn scar; #4 is the most androgynous). Their sheets render after the LoRA retrain.
 - **Next, owner yes:** music with ACE-Step 1.5 (MIT model card) once the GPU is free after the LoRA retrain.
