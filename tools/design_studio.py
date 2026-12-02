@@ -269,7 +269,8 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             png = await backend.run_workflow(sheet_workflow(*state_props_prompt(d, state), seed))
         elif sheet == "portrait" and getattr(args, "look", "grey") == "kept":
             png = await backend.run_workflow(kept_style_workflow(
-                sheet_workflow(*kept_portrait_prompt(d, state), seed, size=EXPRESSION_SIZE), await _kept_reference(slug, backend)))
+                sheet_workflow(*kept_portrait_prompt(d, state), seed, size=EXPRESSION_SIZE),
+                await _portrait_reference(slug, getattr(args, "portrait_ref", None), backend)))
         else:
             pos, neg = sheet_prompt(d, sheet, state=state)
             pose = await _turnaround_pose(d, backend) if sheet == "turnaround" else None
@@ -279,6 +280,14 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
                 png = keep_skeleton_figures(flatten_background(png), figure_spans(_pose_file(d).read_bytes()))
         target.write_bytes(png)
         print(f"{slug}/{state}: {sheet}", flush=True)
+
+
+async def _portrait_reference(slug: str, ref: Path | None, backend) -> str:
+    """--portrait-ref: another cast member's kept-look portrait as the look, for a character whose own kept still is
+    drawn differently (Nagi's is semi-real) or who has none (Goro). Pick one with the same hair colour: it leaks."""
+    if ref:
+        return await backend.upload_image(f"portrait-ref-{ref.name}", ref.read_bytes())
+    return await _kept_reference(slug, backend)
 
 
 async def _kept_reference(slug: str, backend) -> str:
@@ -651,6 +660,7 @@ def _parser() -> argparse.ArgumentParser:
                    help="with --state: an image whose drawing style the sheets follow (IPAdapter style transfer); "
                         "default: the house style, Kaede's head angle in greyscale so no colour leaks")
     s.add_argument("--style-weight", type=float, default=0.4, help="strength of --style-ref; 0 turns it off")
+    s.add_argument("--portrait-ref", type=Path, help="with --look kept: use this portrait's look instead of the kept still")
     s.add_argument("--look", choices=("grey", "kept"), default="grey",
                    help="with --state: kept = the portrait in the kept library stills' look (the other sheets stay grey)")
     sc = sub.add_parser("scene"); sc.add_argument("slug"); sc.add_argument("what", help="place and action tags"); sc.add_argument("--name", required=True, help="file name, e.g. alley")

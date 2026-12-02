@@ -410,3 +410,12 @@ async def test_state_sheets_use_the_house_style_by_default_and_weight_zero_turns
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
                         "--style-weight", "0"), backend=backend)
     assert not any("63" in wf for wf in backend.workflows)
+
+
+async def test_a_portrait_reference_replaces_the_kept_still_for_the_kept_look(studio, tmp_path):
+    designs, data, backend = await _warded_studio(studio)
+    ref = tmp_path / "mei.png"; ref.write_bytes(_png())
+    backend.workflows.clear()
+    assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "portrait",
+                               "--look", "kept", "--portrait-ref", str(ref)), backend=backend) == 0
+    assert backend.workflows[0]["62"]["inputs"]["image"] == "portrait-ref-mei.png"
