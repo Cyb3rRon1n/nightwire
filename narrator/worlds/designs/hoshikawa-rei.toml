@@ -17,12 +17,12 @@ appearance = "1girl, mature female, very long hair, wavy hair, white hair, side-
 
 [wardrobe.signature]
 text = "Backless black evening gown with a plunging neckline and high slit, white fur coat on the shoulders, choker. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "black evening gown, plunging neckline, backless, high slit, long dress, white fur coat, fur coat on shoulders, black choker, black high heels"
+tags = "black evening gown, plunging neckline, backless, high slit, long dress, (white fur coat:1.3), (fur coat on shoulders:1.2), black choker, black high heels"
 props = ["wine glass"]
 
 [wardrobe.evening]
 text = "Black high-neck sleeveless sheath gown with a closed back, gold chain sash at the waist and a side slit worn over opaque black tights, with black ankle-strap heels and a white fur coat over the shoulders."
-tags = "black evening gown, high neck, sleeveless dress, closed back, long dress, side slit, gold chain belt, black tights, ankle strap heels, black high heels, white fur coat, fur coat on shoulders"
+tags = "black evening gown, high neck, sleeveless dress, closed back, long dress, side slit, gold chain belt, black tights, ankle strap heels, black high heels, (white fur coat:1.3), (fur coat on shoulders:1.2)"
 
 [wardrobe.slumming]
 text = "Long white faux-fur coat over a black knee-length knit turtleneck dress, opaque black tights and black ankle boots, as if dressed down to blend into Hanabira-cho."

@@ -33,3 +33,35 @@ findings from the code and data. Nothing here is built yet: ask first.
     style would help the sheet and the offer card.
 11. **A Train mode for scenes:** "practice and make" waits for the hero-still pipeline. Once it exists, Train can make
     finished stills overnight, for the owner to pick from.
+
+## Follow-up research (2026-12-02, one researcher pass)
+[V] = source read; [I] = inference. All local, 12 GB.
+1. **Music is the biggest gap** (no music, ambience or SFX today; text-first games lean on sound).
+   - ACE-Step 1.5 base: MIT on the model card, runs in under 4 GB ([paper](https://arxiv.org/abs/2602.00744),
+     [card](https://huggingface.co/ACE-Step/acestep-v15-base)) [V].
+   - The weights repo's licence files are inconsistent ([discussion](https://huggingface.co/ACE-Step/Ace-Step1.5/discussions/27)) [V].
+   - Plan: 6-8 instrumental loops (menu, calm, tense, chase, per district). It is already the roadmap's "Phase 1 music".
+2. **Ambient beds** (rain, neon hum, train, wind, crowd), per place and weather.
+   - A CC0 library (Freesound CC0) avoids model licence risk [I].
+   - MMAudio's weights are CC-BY-NC ([repo](https://github.com/hkchengrex/MMAudio)) and TangoFlux is non-commercial [V].
+     Both are fine only while Nightwire stays private.
+3. **Mood portraits in conversation:** the six expressions per state already exist, so this is wiring (the referee
+   or narrator gives a mood, and the panel swaps the portrait), not generation [I]. Cheapest high-value item.
+   - No study isolates VN expression sprites; the case is genre convention (VA-11 Hall-A, Disco Elysium) [I].
+4. **Cutouts** (transparent portraits and props):
+   - BiRefNet code is MIT; check the weights card ([repo](https://github.com/ZhengPeng7/BiRefNet)) [V].
+   - RMBG-2.0 is CC BY-NC ([card](https://huggingface.co/briaai/rmbg-2.0)) [V]: skip it.
+5. **In-game scene images on the approved place recipe** (open roadmap item), with weather and late-night variants
+   by low-denoise img2img from the designed places. No new model [I].
+6. **Chrome and item icons:**
+   - LayerDiffuse is Apache-2.0 ([repo](https://github.com/lllyasviel/LayerDiffuse)) [V]; its SDXL VRAM is unchecked.
+   - Fallback: SDXL on flat grey plus a BiRefNet cutout [I].
+7. **UI sounds:** a CC0 pack (click, clock tick, alert). Not worth generating [I].
+8. **Group photo:** after the LoRA retrain; marketing, not gameplay [I].
+
+**Evidence:**
+- Sound raises immersion: [Applied Sciences 2024](https://doaj.org/article/ddde88ba732a4177853dd2f4b4cbd6a6) found
+  character and ambient sounds affect immersion and fun [V, summary].
+- One 2020 study found no effect from dissonant music, so the evidence is mixed [V, summary].
+
+**Skip:** generated vocals, per-expression video, per-line SFX generation.
