@@ -72,7 +72,26 @@ def _game(run: Run, http: Http, gpu: Gpu, ollama: str) -> GamePractice:
         r.raise_for_status()
         return r.json()["message"]["content"]
 
-    return GamePractice(run.dir, store=JSONFileSessionStore(run.dir / "sessions"), client=client,
+    nli: dict = {}
+
+    async def judge(transcript: str) -> list[dict]:
+        """After the session: free VRAM of the narrator and player, then NLI on the CPU and the gemma judge."""
+        from tools.train.judge import JUDGE_MODEL, contradictions, load_nli
+        for m in (NARRATOR_MODEL, PLAYER_MODEL):
+            await http.post_json(f"{ollama}/api/generate", {"model": m, "keep_alive": 0})
+        gpu.models.add(JUDGE_MODEL)
+        if "score" not in nli:
+            nli["score"] = load_nli()
+
+        async def ask(messages: list[dict]) -> str:
+            r = await http.client.post(f"{ollama}/api/chat", json={"model": JUDGE_MODEL, "messages": messages, "stream": False,
+                                                                   "think": False, "format": "json", "options": {"temperature": 0}},
+                                       timeout=300)
+            r.raise_for_status()
+            return r.json()["message"]["content"]
+        return await contradictions(transcript, nli=nli["score"], ask=ask)
+
+    return GamePractice(run.dir, store=JSONFileSessionStore(run.dir / "sessions"), client=client, contradictions=judge,
                         images=FluxWorkerBackend(base_url="http://127.0.0.1:9"), tts=KokoroBackend(base_url="http://127.0.0.1:9"), chat=chat,
                         play_turn=play_turn, new_session=new_soak_session, coverage_path=ROOT / "coverage.json")
 
