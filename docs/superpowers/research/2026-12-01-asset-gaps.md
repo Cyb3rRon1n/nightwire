@@ -22,8 +22,8 @@ findings from the code and data. Nothing here is built yet: ask first.
    garage and capsule tower have only a picture. They have no establishing, alternate or mood keys, and no empty
    plates, so they can't be staged for scene stills or shorts. A design pass would give each plates and a
    furniture/scale reference.
-7. **Two places have no exported art:** "Hoshikawa house" and "Harbor danchi". Designs exist under other names
-   (hoshikawa-penthouse, danchi-block), so they need an alias or an export.
+7. ~~Two places have no exported art~~ Correction, same day: "Hoshikawa house" and "Harbor danchi" already resolve
+   to old-family-house.jpg and danchi-block.jpg through their aliases. The audit matched only on file names.
 8. **Night only:** the owner rejected daytime. Weather and late-night variants (rain, fog, 3 am empty streets) would
    suit the night-only rule and the loops.
 
