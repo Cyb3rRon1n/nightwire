@@ -439,3 +439,31 @@ def test_free_text_outfit_still_works_without_ready_looks():
     assert all(v["looks"] == [] for v in ca.wardrobe_options()["lifepaths"].values())
     d = ca.to_design(ca.clean_answers(good(outfit="trench coat")), "player", 1)
     assert "trench coat" in d.tags
+
+
+@pytest.mark.parametrize("field", ["look", "palette"])
+@pytest.mark.parametrize("wrong", [[], {}, 5, None])
+def test_outfit_pick_wrong_types_are_refused(corpo_catalog, field, wrong):
+    with pytest.raises(ca.BadAnswers, match="outfit"):
+        ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(**{field: wrong})})
+
+
+@pytest.mark.parametrize("wrong", [[], {}, 5, None])
+def test_outfit_pick_wrong_swap_types_are_refused(corpo_catalog, wrong):
+    base = good(lifepath="corpo", role="solo")
+    for swaps in ({"head": wrong}, {wrong: "hat2"} if isinstance(wrong, int) or wrong is None else {"head": "hat2"}, wrong):
+        if swaps in ({"head": "hat2"}, {}):
+            continue   # a valid pick or empty swaps
+        with pytest.raises(ca.BadAnswers, match="outfit"):
+            ca.clean_answers({**base, "outfit_pick": pick(swaps=swaps)})
+
+
+def test_wardrobe_record_keeps_the_worn_role_piece(corpo_catalog, tmp_path, monkeypatch):
+    a = ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(role_piece=True)})
+    rec = ca.wardrobe_record(a)["looks"]["starter"]["slots"]
+    assert rec["outer"] == "vest" and ca.wardrobe_record(a)["owned"] == ["hat", "shirt", "vest"]
+    f = tmp_path / "acc.toml"
+    f.write_text(CORPO_LOOK.replace('slot = "outer"', 'slot = "accessory"'))
+    monkeypatch.setenv("NIGHTWIRE_WARDROBE", str(f))
+    rec = ca.wardrobe_record(a)
+    assert rec["looks"]["starter"]["slots"]["accessory1"] == "vest" and rec["owned"] == ["hat", "shirt", "vest"]

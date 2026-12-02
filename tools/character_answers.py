@@ -180,12 +180,15 @@ def _clean_outfit(value, answers: dict) -> dict:
     def bad(why):
         return BadAnswers(f"outfit pick: {why}")
 
-    if not isinstance(value, dict) or not isinstance(value.get("role_piece"), bool) or not isinstance(value.get("swaps"), dict):
-        raise bad("expected look, role_piece, palette and swaps")
+    swaps = value.get("swaps") if isinstance(value, dict) else None
+    if (not isinstance(swaps, dict) or not isinstance(value.get("role_piece"), bool)
+            or not all(isinstance(value.get(k), str) for k in ("look", "palette"))
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in swaps.items())):
+        raise bad("expected look, role_piece, palette and swaps, as text")
     lifepath, cat = answers.get("lifepath"), load_catalog()
     if lifepath not in LIFEPATHS:
         raise bad("choose a lifepath first")
-    look, palette, swaps = value.get("look"), value.get("palette"), value["swaps"]
+    look, palette = value["look"], value["palette"]
     if look not in {lk.id for lk in ready_looks(cat, lifepath)}:
         raise bad("that look isn't available")
     if palette not in cat.palettes:
@@ -204,8 +207,16 @@ def _clean_outfit(value, answers: dict) -> dict:
 def wardrobe_record(answers: dict) -> dict:
     """The spec's stored shape for the starter look, with the swaps applied."""
     pick = answers["outfit_pick"]
-    slots = {**load_catalog().looks[pick["look"]].slots, **pick["swaps"]}
-    return {"looks": {"starter": {"slots": slots, "palette": pick["palette"]}}, "owned": sorted(set(slots.values())), "worn": "starter"}
+    cat = load_catalog()
+    slots = {**cat.looks[pick["look"]].slots, **pick["swaps"]}
+    piece = cat.role_pieces.get(answers.get("role")) if pick["role_piece"] else None
+    if piece:
+        slot = cat.items[piece].slot
+        if slot == "accessory":
+            slot = next((s for s in ("accessory1", "accessory2") if s not in slots), None)
+        if slot:
+            slots[slot] = piece
+    return {"looks": {"starter": {"slots": slots, "palette": pick["palette"]}}, "owned": sorted({*slots.values(), *([piece] if piece else [])}), "worn": "starter"}
 
 
 def clean_answers(raw) -> dict:
