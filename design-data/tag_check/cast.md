@@ -1,16 +1,15 @@
 # Cast tag check
 
-92 of 332 wardrobe tags are known (1,000+ Danbooru posts).
+Suggestions are known alternatives ranked by post count, not the closest colour.
+
+100 of 332 wardrobe tags are known (1,000+ Danbooru posts).
 
 ## Akira Sendo
 
 | tag | count | verdict | suggestion |
 |---|---|---|---|
-| silver hair (appearance) | 0 | reject | black hair (2293478), brown hair (1267072), pink hair (1110798) |
+| silver hair (appearance) | 0 | reject |  |
 | frown lines (appearance) | 79 | test |  |
-| stern (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | cybernetic spine (appearance) | 0 | reject |  |
 | chrome spine (appearance) | 0 | reject |  |
 | yellow lights (appearance) | 0 | reject |  |
@@ -56,8 +55,6 @@
 |---|---|---|---|
 | slicked back (appearance) | 0 | reject |  |
 | sharp eyes (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | strong jaw (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
 | fitted black suit jacket (wardrobe) | 0 | reject |  |
@@ -73,7 +70,6 @@
 | buttoned jacket (wardrobe) | 0 | reject |  |
 | tailored pants (wardrobe) | 0 | reject |  |
 | pointed heels (wardrobe) | 0 | reject |  |
-| formal (wardrobe) | 0 | reject |  |
 | black satin shirt (wardrobe) | 0 | reject |  |
 | leopard print collar (wardrobe) | 0 | reject |  |
 | buttoned shirt (wardrobe) | 0 | reject |  |
@@ -85,10 +81,8 @@
 |---|---|---|---|
 | middle-aged (appearance) | 0 | reject |  |
 | grey temples (appearance) | 0 | reject |  |
-| stern (appearance) | 0 | reject |  |
 | black police uniform (wardrobe) | 0 | reject |  |
-| tactical vest (wardrobe) | 0 | reject |  |
-| plate carrier (wardrobe) | 0 | reject |  |
+| plate carrier (wardrobe) | 731 | test |  |
 | gold cap badge (wardrobe) | 0 | reject |  |
 | yellow green armband (wardrobe) | 0 | reject |  |
 | orange stripe trousers (wardrobe) | 0 | reject |  |
@@ -96,8 +90,6 @@
 | dark navy jacket (wardrobe) | 0 | reject |  |
 | zip jacket (wardrobe) | 0 | reject |  |
 | dark trousers (wardrobe) | 0 | reject |  |
-| no hat (wardrobe) | 0 | reject |  |
-| rectangular glasses (wardrobe) | 0 | reject |  |
 
 ## Daichi Tanabe
 
@@ -107,8 +99,7 @@
 | metal right forearm (appearance) | 0 | reject |  |
 | human left arm (appearance) | 0 | reject |  |
 | bare left hand (appearance) | 0 | reject |  |
-| tan skin (appearance) | 0 | reject | white skin (30088), blue skin (20192), green skin (13429) |
-| tall (appearance) | 0 | reject |  |
+| tan skin (appearance) | 0 | reject |  |
 | huge (appearance) | 0 | reject |  |
 | thick neck (appearance) | 770 | test |  |
 | black leather bomber jacket (wardrobe) | 0 | reject |  |
@@ -139,7 +130,6 @@
 | mechanical right arm (appearance) | 0 | reject |  |
 | gunmetal mechanical arm (appearance) | 0 | reject |  |
 | yellow accents (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
 | black work jacket (wardrobe) | 0 | reject |  |
 | insulated jacket (wardrobe) | 0 | reject |  |
 | padded high collar (wardrobe) | 0 | reject |  |
@@ -158,14 +148,11 @@
 
 | tag | count | verdict | suggestion |
 |---|---|---|---|
-| ball joints (appearance) | 0 | reject |  |
-| light blue hair (appearance) | 0 | reject |  |
 | porcelain skin (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | black cropped jacket (wardrobe) | 0 | reject |  |
 | magenta trim (wardrobe) | 0 | reject | yellow trim (7340), orange trim (1262) |
 | led trim (wardrobe) | 0 | reject |  |
-| magenta necktie (wardrobe) | 0 | reject | black necktie (112275), red necktie (56695), blue necktie (32614) |
+| magenta necktie (wardrobe) | 0 | reject | red necktie (56695), black necktie (46085), blue necktie (32614) |
 | white crop top (wardrobe) | 0 | reject |  |
 | black pencil skirt (wardrobe) | 0 | reject |  |
 | white collared shirt (wardrobe) | 0 | reject |  |
@@ -183,11 +170,8 @@
 | tag | count | verdict | suggestion |
 |---|---|---|---|
 | side-swept bangs (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
-| tan skin (appearance) | 0 | reject | white skin (30088), blue skin (20192), green skin (13429) |
+| tan skin (appearance) | 0 | reject |  |
 | black evening gown (wardrobe) | 0 | reject |  |
-| backless (wardrobe) | 0 | reject |  |
 | high slit (wardrobe) | 0 | reject |  |
 | white fur coat (wardrobe) | 0 | reject |  |
 | fur coat on shoulders (wardrobe) | 0 | reject |  |
@@ -209,7 +193,6 @@
 | slicked back hair (appearance) | 0 | reject |  |
 | thin mustache (appearance) | 0 | reject |  |
 | small goatee (appearance) | 0 | reject |  |
-| thin (appearance) | 0 | reject |  |
 | short (appearance) | 0 | reject |  |
 | high collar haori (wardrobe) | 0 | reject |  |
 | gold led trim (wardrobe) | 0 | reject |  |
@@ -221,7 +204,6 @@
 | plain haori (wardrobe) | 0 | reject |  |
 | white tabi (wardrobe) | 0 | reject |  |
 | zori (wardrobe) | 0 | reject |  |
-| hands in sleeves (wardrobe) | 0 | reject |  |
 
 ## Jun Arakawa
 
@@ -231,7 +213,6 @@
 | sharp eyes (appearance) | 0 | reject |  |
 | dark tan skin (appearance) | 0 | reject |  |
 | strong jaw (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
 | lean (appearance) | 0 | reject |  |
 | gold earpiece (appearance) | 0 | reject |  |
 | thin gold necklace (appearance) | 0 | reject |  |
@@ -249,7 +230,6 @@
 | tag | count | verdict | suggestion |
 |---|---|---|---|
 | yellow streak (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | athletic (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
 | pink racing suit (wardrobe) | 0 | reject |  |
@@ -257,11 +237,12 @@
 | white panels (wardrobe) | 0 | reject |  |
 | led trim (wardrobe) | 0 | reject |  |
 | racing gloves (wardrobe) | 0 | reject |  |
-| pink leggings (wardrobe) | 483 | test | black leggings (9783) |
+| pink leggings (wardrobe) | 483 | test | black leggings (2791) |
 | zipped jacket (wardrobe) | 0 | reject |  |
 | teal trim (wardrobe) | 0 | reject | yellow trim (7340), orange trim (1262) |
 | yellow epaulettes (wardrobe) | 0 | reject |  |
 | black turtleneck (wardrobe) | 0 | reject |  |
+| platform boots (wardrobe) | 968 | test |  |
 | oversized hoodie (wardrobe) | 0 | reject |  |
 | zip hoodie (wardrobe) | 0 | reject |  |
 | black t-shirt (wardrobe) | 0 | reject |  |
@@ -274,7 +255,6 @@
 | adult male (appearance) | 0 | reject |  |
 | shaved sides (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
 | sleeveless black racing jacket (wardrobe) | 0 | reject |  |
 | electric blue led stripes (wardrobe) | 0 | reject |  |
 | black cargo pants (wardrobe) | 0 | reject |  |
@@ -294,7 +274,6 @@
 |---|---|---|---|
 | cybernetic ear (appearance) | 0 | reject |  |
 | neck implant (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
 | gold obi (wardrobe) | 0 | reject |  |
 | low-cut kimono (wardrobe) | 0 | reject |  |
@@ -306,7 +285,7 @@
 | white inner collar (wardrobe) | 0 | reject |  |
 | ankle length (wardrobe) | 0 | reject |  |
 | black tabi (wardrobe) | 0 | reject |  |
-| indigo kimono (wardrobe) | 0 | reject | white kimono (61205), red kimono (28611), blue kimono (19417) |
+| indigo kimono (wardrobe) | 0 | reject | white kimono (24858), blue kimono (19417), red kimono (14215) |
 | cotton kimono (wardrobe) | 0 | reject |  |
 | narrow obi (wardrobe) | 0 | reject |  |
 
@@ -314,14 +293,10 @@
 
 | tag | count | verdict | suggestion |
 |---|---|---|---|
-| drop earrings (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | black qipao (wardrobe) | 0 | reject |  |
 | gold embroidery (wardrobe) | 255 | test |  |
-| sheer gloves (wardrobe) | 0 | reject |  |
 | black high heels (wardrobe) | 0 | reject |  |
-| china dress (wardrobe) | 0 | reject |  |
 | closed chest (wardrobe) | 0 | reject |  |
 | black tights (wardrobe) | 0 | reject |  |
 | black silk shirt (wardrobe) | 0 | reject |  |
@@ -336,13 +311,10 @@
 | swirl eyes (appearance) | 0 | reject |  |
 | glowing choker (appearance) | 0 | reject |  |
 | neck implant (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | black latex bodysuit (wardrobe) | 0 | reject |  |
 | stage outfit (wardrobe) | 0 | reject |  |
-| midriff cutout (wardrobe) | 0 | reject |  |
 | fishnet stockings (wardrobe) | 0 | reject |  |
 | black thigh boots (wardrobe) | 0 | reject |  |
-| long gloves (wardrobe) | 0 | reject |  |
 | glossy black bodysuit (wardrobe) | 0 | reject |  |
 | high neck (wardrobe) | 0 | reject |  |
 | covered (wardrobe) | 14 | test |  |
@@ -367,8 +339,6 @@
 | tired eyes (appearance) | 0 | reject |  |
 | heavy-lidded eyes (appearance) | 0 | reject |  |
 | calm (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | long dark navy coat (wardrobe) | 0 | reject |  |
 | plain coat (wardrobe) | 0 | reject |  |
 | white shirt collar (wardrobe) | 0 | reject |  |
@@ -388,7 +358,7 @@
 | white eyebrows (appearance) | 0 | reject |  |
 | bushy eyebrows (appearance) | 0 | reject |  |
 | mechanical right eye (appearance) | 0 | reject |  |
-| thin (appearance) | 0 | reject |  |
+| hunched over (appearance) | 745 | test |  |
 | green scrub top (wardrobe) | 0 | reject |  |
 | green scrubs (wardrobe) | 0 | reject |  |
 | grimy green surgical apron (wardrobe) | 0 | reject |  |
@@ -397,6 +367,7 @@
 | mask under chin (wardrobe) | 0 | reject |  |
 | surgical apron (wardrobe) | 0 | reject |  |
 | id badge (wardrobe) | 0 | reject |  |
+| rubber gloves (wardrobe) | 823 | test |  |
 | yellow green gloves (wardrobe) | 0 | reject |  |
 | black trousers (wardrobe) | 0 | reject |  |
 | lime sneakers (wardrobe) | 0 | reject |  |
@@ -448,11 +419,8 @@
 
 | tag | count | verdict | suggestion |
 |---|---|---|---|
-| hair past waist (appearance) | 0 | reject |  |
 | black mechanical right hand (appearance) | 0 | reject |  |
 | red wrist light (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | black leather bodysuit (wardrobe) | 0 | reject |  |
 | tactical harness (wardrobe) | 0 | reject |  |
 | black high heels (wardrobe) | 0 | reject |  |
@@ -471,11 +439,10 @@
 | 40 years old (appearance) | 0 | reject |  |
 | dark grey hair (appearance) | 0 | reject |  |
 | tired eyes (appearance) | 0 | reject |  |
-| mechanical eye (appearance) | 0 | reject |  |
 | glowing yellow eye (appearance) | 0 | reject |  |
-| tall (appearance) | 0 | reject |  |
 | large build (appearance) | 0 | reject |  |
 | long black trench coat (wardrobe) | 0 | reject |  |
+| police badge (wardrobe) | 710 | test |  |
 | dark trousers (wardrobe) | 0 | reject |  |
 | black trench coat (wardrobe) | 0 | reject |  |
 | police coat (wardrobe) | 0 | reject |  |
@@ -498,7 +465,7 @@
 | shaved sides (appearance) | 0 | reject |  |
 | side-swept bangs (appearance) | 0 | reject |  |
 | lean (appearance) | 0 | reject |  |
-| tan skin (appearance) | 0 | reject | white skin (30088), blue skin (20192), green skin (13429) |
+| tan skin (appearance) | 0 | reject |  |
 | grey padded jacket (wardrobe) | 0 | reject |  |
 | zipped (wardrobe) | 0 | reject |  |
 | black cargo pants (wardrobe) | 0 | reject |  |
@@ -515,8 +482,7 @@
 | tired eyes (appearance) | 0 | reject |  |
 | purple ear cables (appearance) | 0 | reject |  |
 | neck port (appearance) | 0 | reject |  |
-| tan skin (appearance) | 0 | reject | white skin (30088), blue skin (20192), green skin (13429) |
-| tall (appearance) | 0 | reject |  |
+| tan skin (appearance) | 0 | reject |  |
 | long black coat (wardrobe) | 0 | reject |  |
 | plain coat (wardrobe) | 0 | reject |  |
 | white shirt collar (wardrobe) | 0 | reject |  |
@@ -529,7 +495,6 @@
 | dark trousers (wardrobe) | 0 | reject |  |
 | black dress shoes (wardrobe) | 0 | reject |  |
 | pale grey shirt (wardrobe) | 0 | reject |  |
-| rolled sleeves (wardrobe) | 0 | reject |  |
 | dark cardigan (wardrobe) | 0 | reject |  |
 
 ## Yuki Shirasagi
@@ -538,7 +503,6 @@
 |---|---|---|---|
 | platinum blonde hair (appearance) | 0 | reject |  |
 | cold expression (appearance) | 0 | reject |  |
-| slender (appearance) | 0 | reject |  |
 | white trench coat (wardrobe) | 0 | reject |  |
 | black armored bodysuit (wardrobe) | 0 | reject |  |
 | high neck bodysuit (wardrobe) | 0 | reject |  |
