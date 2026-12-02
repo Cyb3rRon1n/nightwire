@@ -21,7 +21,7 @@ def test_shipped_kuroshio_world_loads():
     assert "Ring Line" in world.system_block()
     assert "quiet tradition" in world.primer
     assert len(world.factions) == 9
-    assert len(world.npcs) == 12
+    assert len(world.npcs) == 21  # 12 original + 9 cast members kept as NPCs (2026-12-02)
     assert "utsusemi" in world.system_block()
     assert "Kuroshio" in world.primer
 

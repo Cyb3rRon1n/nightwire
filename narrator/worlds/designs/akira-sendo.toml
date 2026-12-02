@@ -1,6 +1,6 @@
 name = "Akira Sendo"
 kind = "character"
-source = "new:Akira Sendo"
+source = "npc:Akira Sendo"
 presentation = "masculine"
 height_cm = 183
 bio = "A freelance blade for hire working out of The Loop. Calm, precise and wired to a cybernetic spine."

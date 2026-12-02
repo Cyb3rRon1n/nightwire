@@ -1,6 +1,6 @@
 name = "Goro Bessho"
 kind = "character"
-source = "new:Goro Bessho"
+source = "npc:Goro Bessho"
 presentation = "masculine"
 height_cm = 190
 bio = "A junkyard veteran and techie who keeps other people's machines alive. Gruff, oil-stained, running on a prosthetic leg and a mechanical arm."

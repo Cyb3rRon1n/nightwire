@@ -24,3 +24,13 @@ def test_kept_proposals_join_the_world_once_and_rejected_ones_do_not(tmp_path):
     w = load_world(world)
     assert any(n.name == "Testa Example" and n.home == "Ikebe Low" and n.aliases == ("Testa",) for n in w.npcs)
     assert append_npcs(world, entries) == []  # already there
+
+
+def test_a_kept_cast_design_becomes_an_npc_design(tmp_path):
+    from tools.apply_npcs import mark_designs_npc
+    (tmp_path / "testa-example.toml").write_text('name = "Testa Example"\nsource = "new:Testa Example"\nkind = "character"\n')
+    (tmp_path / "other.toml").write_text('name = "Other"\nsource = "new:Other"\n')
+    assert mark_designs_npc(tmp_path, ["Testa Example"]) == ["testa-example.toml"]
+    assert 'source = "npc:Testa Example"' in (tmp_path / "testa-example.toml").read_text()
+    assert 'source = "new:Other"' in (tmp_path / "other.toml").read_text()
+    assert mark_designs_npc(tmp_path, ["Testa Example"]) == []

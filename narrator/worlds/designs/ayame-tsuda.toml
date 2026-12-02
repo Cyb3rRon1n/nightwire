@@ -1,6 +1,6 @@
 name = "Ayame Tsuda"
 kind = "character"
-source = "new:Ayame Tsuda"
+source = "npc:Ayame Tsuda"
 presentation = "feminine"
 height_cm = 178
 bio = "A fixer who deals in favours. Sharp suit, sharper eyes, and always a deal on the table."

@@ -1,6 +1,6 @@
 name = "Daichi Tanabe"
 kind = "character"
-source = "new:Daichi Tanabe"
+source = "npc:Daichi Tanabe"
 presentation = "masculine"
 height_cm = 195
 bio = "A gang enforcer from Ikebe Low. Huge and blunt, with a mechanical right arm."

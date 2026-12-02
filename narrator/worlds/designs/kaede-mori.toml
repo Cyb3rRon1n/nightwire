@@ -1,6 +1,6 @@
 name = "Kaede Mori"
 kind = "character"
-source = "new:Kaede Mori"
+source = "npc:Kaede Mori"
 presentation = "feminine"
 height_cm = 166
 bio = "A courier and street racer on the Loop. Fast, cheerful and rarely off her bike."

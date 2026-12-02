@@ -1,6 +1,6 @@
 name = "Shinji Okubo"
 kind = "character"
-source = "new:Shinji Okubo"
+source = "npc:Shinji Okubo"
 presentation = "masculine"
 height_cm = 181
 bio = "A jaded police detective, half-owned by the Hoshikawa. Tired eyes, long coat, one mechanical eye."

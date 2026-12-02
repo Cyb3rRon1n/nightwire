@@ -1,6 +1,6 @@
 name = "Yuki Shirasagi"
 kind = "character"
-source = "new:Yuki Shirasagi"
+source = "npc:Yuki Shirasagi"
 presentation = "feminine"
 height_cm = 167
 bio = "Hoshikawa corporate security chief at Tenjō Heights. Ice-cold, armoured and never off duty."

@@ -1,6 +1,6 @@
 name = "Rin Kageyama"
 kind = "character"
-source = "new:Rin Kageyama"
+source = "npc:Rin Kageyama"
 presentation = "feminine"
 height_cm = 165
 bio = "A netrunner, lean and tired, always wired in. Lives behind a cyberdeck and an oversized hoodie. Left-handed: her mouse sits left of the keyboard."

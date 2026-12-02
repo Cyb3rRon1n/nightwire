@@ -1,6 +1,6 @@
 name = "Mei Lan"
 kind = "character"
-source = "new:Mei Lan"
+source = "npc:Mei Lan"
 presentation = "feminine"
 height_cm = 160
 bio = "A club singer in Hanabira-chō who also brokers information between sets."

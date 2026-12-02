@@ -164,12 +164,12 @@ def test_told_matches_whole_names_once_and_never_a_player():
 
 
 def test_told_him_goes_to_the_one_person_who_answers():
-    # Soak 2026-11-23 turn 11: "I tell him I already paid" was filed under Wataru (named in speech), not Goro.
+    # Soak 2026-11-23 turn 11: "I tell him I already paid" was filed under Wataru (named in speech), not Baku.
     s = _session()
-    s.present, s.people["Goro"] = ["Wataru Ono", "Goro"], {}
+    s.present, s.people["Baku"] = ["Wataru Ono", "Baku"], {}
     _told(s, "Wataru Ono: already paid this week",
-          scene="Goro: You already paid? Then you still owe Wataru Ono.\nThe man leans back.")
-    assert s.npc_memory["Goro"][-1]["text"] == "Rook told them: already paid this week"
+          scene="Baku: You already paid? Then you still owe Wataru Ono.\nThe man leans back.")
+    assert s.npc_memory["Baku"][-1]["text"] == "Rook told them: already paid this week"
     assert "Wataru Ono" not in s.npc_memory
 
 
