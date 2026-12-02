@@ -18,6 +18,7 @@ def test_cast_page_has_index_sections_states_signature_first_and_proposals(tmp_p
     c["kept"] = {"rin": [png(tmp_path / "rin-alley-full.jpg")]}
     html = build_cast(c).read_text()
     assert 'href="#rin"' in html and 'id="rin"' in html and "Rin &lt;K&gt;" in html  # escaped
+    assert '<details class="who" id="rin"><summary><h2>Rin &lt;K&gt;</h2><span class="sum">2 outfits · 1 kept still</span>' in html  # folded
     assert html.index("<h3>Signature</h3>") < html.index("<h3>Work</h3>") and "the old coat" in html
     assert "/review/media/cast/rin/work/headangles.jpg" in html and "Head angles" in html
     assert "/review/media/cast/rin/kept/rin-alley-full.jpg" in html and "rin-alley<" in html

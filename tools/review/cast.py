@@ -23,12 +23,27 @@ p,li{color:var(--dim);font-size:.92em} ul{margin:.3em 0;padding-left:1.2em}
 .index a{display:block;text-decoration:none;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.85em}
 .index a:hover{border-color:var(--accent)} .index img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#000}
 .index span{display:block;padding:4px 6px}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 14px 12px;margin-top:1rem}
+section,details.who{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 14px 12px;margin-top:1rem}
+/* one fold per character (owner 2026-12-02: the page was 40,000 px); the index or the name opens it */
+details.who{padding:0 14px;scroll-margin-top:8px} details.who[open]{padding-bottom:12px}
+details.who>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline;padding:10px 0}
+details.who>summary::-webkit-details-marker{display:none}
+details.who>summary h2{margin:0} details.who>summary h2::before{content:"▸ ";color:var(--faint)} details.who[open]>summary h2::before{content:"▾ "}
+details.who>summary .sum{color:var(--faint);font-size:.85em} details.who>summary:focus-visible{outline:2px solid var(--label);outline-offset:2px}
+.tools{display:flex;gap:8px;margin-top:.8rem} .tools button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:.85em}
+.tools button:hover{border-color:var(--accent)}
 .row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .row a{flex:none;width:140px;text-decoration:none;color:var(--dim);font-size:.75em}
 .row a.big{width:220px} .row img{width:100%;height:150px;object-fit:cover;display:block;border-radius:4px;background:#000}
 .row a.big img{height:290px} .row a:hover img{outline:2px solid var(--accent)}
 .state{color:var(--faint)}"""
+
+
+# The index and #slug links open that character's fold; pictures inside a closed fold aren't loaded until it opens.
+JS = """const show = id => { const d = document.getElementById(id); if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); } };
+document.querySelectorAll(".index a").forEach(a => a.addEventListener("click", e => { e.preventDefault(); history.replaceState(null, "", a.hash); show(a.hash.slice(1)); }));
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.querySelectorAll("details.who").forEach(d => d.open = !!b.dataset.open)));
+if (location.hash) show(decodeURIComponent(location.hash.slice(1)));"""
 
 
 def _thumb(src: Path, site: Path, rel: str, label: str, big=False) -> str:
@@ -53,7 +68,9 @@ def _portrait(folder: Path, d) -> Path | None:
 
 def _section(slug: str, d, ctx) -> str:
     folder, site = ctx["design_dir"] / slug, ctx["site"]
-    parts = [f'<section id="{slug}"><h2>{escape(d.name)}</h2>']
+    kept = ctx.get("kept", {}).get(slug, [])
+    summary = f"{len(states(d))} outfit{'s' if len(states(d)) != 1 else ''}" + (f" · {len(kept)} kept still{'s' if len(kept) != 1 else ''}" if kept else "")
+    parts = [f'<details class="who" id="{slug}"><summary><h2>{escape(d.name)}</h2><span class="sum">{summary}</span></summary>']
     if getattr(d, "bio", ""):
         parts.append(f"<p>{escape(d.bio)}</p>")
     for s in states(d):
@@ -64,12 +81,11 @@ def _section(slug: str, d, ctx) -> str:
         parts.append(f'<div class="row">{"".join(thumbs)}</div>' if thumbs else '<p class="state">No sheets yet.</p>')
     if not states(d) and (p := _portrait(folder, d)):
         parts.append(f'<div class="row">{_thumb(p, site, f"cast/{slug}/portrait", "Portrait", big=True)}</div>')
-    kept = ctx.get("kept", {}).get(slug, [])
     if kept:
         parts.append('<h3>Kept library stills</h3><div class="row">'
                      + "".join(_thumb(k, site, f"cast/{slug}/kept/{k.stem}", k.name.removesuffix("-full.jpg"), big=True) for k in kept)
                      + "</div>")
-    parts += [_items("Canon", getattr(d, "canon", [])), _items("Identity", getattr(d, "identity", [])), "</section>"]
+    parts += [_items("Canon", getattr(d, "canon", [])), _items("Identity", getattr(d, "identity", [])), "</details>"]
     return "".join(parts)
 
 
@@ -82,7 +98,9 @@ def build_cast(ctx) -> Path:
         p = _portrait(ctx["design_dir"] / slug, d)
         img = f'<img src="{web_copy(p, ctx["site"], f"cast/{slug}/index.jpg", 400)}" loading="lazy" alt="">' if p else ""
         index.append(f'<a href="#{slug}">{img}<span>{escape(d.name)}</span></a>')
-    body = [f'<div class="index">{"".join(index)}</div>', *(_section(s, d, ctx) for s, d in cast.items())]
+    body = [f'<div class="index">{"".join(index)}</div>',
+            '<div class="tools"><button type="button" data-open="1">Open all</button><button type="button" data-open="">Close all</button></div>',
+            *(_section(s, d, ctx) for s, d in cast.items())]
     if drafts:
         body.append('<h2 id="proposals">Proposals</h2><p class="state">New characters waiting on a decision in Dailies.</p>'
                     + "".join(f"<section><h3>{escape(d.name)}</h3><p>{escape(getattr(d, 'bio', ''))}</p></section>" for d in drafts.values()))
@@ -90,7 +108,7 @@ def build_cast(ctx) -> Path:
             '<title>Cast</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap">'
             f'<style>{CSS}</style></head><body><main><header><h1>Cast</h1><a href="/">← Nightwire Studio</a><a href="/review/">Dailies</a></header>'
             '<p class="state">Every character as they stand now: one portrait per outfit, the signature look first, then the sheets and the kept library stills they are checked against. Tap any picture for full size.</p>'
-            + "".join(body) + "</main></body></html>")
+            + "".join(body) + f"</main><script>{JS}</script></body></html>")
     out = ctx["site"] / "cast" / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page)

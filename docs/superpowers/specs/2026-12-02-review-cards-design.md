@@ -35,7 +35,8 @@ dimension and have scrolling to read the texts ... a tag or coloured box stating
   - Clicking it shows the reason. It never pre-selects a button.
   - The data lives in `design-data/review/opinions.json`: `{id or id prefix: {"lean", "why"}}`. The build attaches it
     to `extra.opinion`, and an exact id wins over a prefix.
-- **Not done (ask first):**
-  - The Cast page is about 40,000 px tall; each character could fold.
-  - The light-themed pages (Lab tests, How it's made, Blender stages) don't match the dark studio.
-  - The Systems page shows its recent renders below a large empty background.
+- **Built after the owner's yes:**
+  - The Cast page folds each character; the index, a #slug link or "Open all" opens them. It went from about
+    40,000 to 2,000 px.
+  - Lab tests, How it's made and Blender stages are always dark, in the Dailies palette and type (homelab-ops).
+- **Not done:** the Systems page shows its recent renders below a large empty background.
