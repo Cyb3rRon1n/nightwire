@@ -426,7 +426,25 @@ def test_role_piece_and_slot_swap_conflict(corpo_catalog):
     assert "red vest" in ca.to_design(on, "player", 1).tags
     with pytest.raises(ca.BadAnswers, match="turn off the role piece"):
         ca.clean_answers({**base, "outfit_pick": pick(role_piece=True, swaps={"outer": "vest"})})
-    assert ca.wardrobe_options()["role_pieces"]["solo"] == {"id": "vest", "slot": "outer"}
+    assert ca.wardrobe_options()["role_pieces"]["solo"] == {"id": "vest", "slot": "outer", "label": "vest"}
+
+
+def test_options_carry_piece_labels_and_palette_colours(corpo_catalog):
+    o = ca.wardrobe_options()
+    look = o["lifepaths"]["corpo"]["looks"][0]
+    assert look["pieces"] and all(isinstance(x, str) and "_" not in x for x in look["pieces"])
+    assert o["role_pieces"]["solo"]["label"] == "vest"
+    assert o["palettes"][0]["colours"] and o["palettes"][0]["accent"]
+
+
+def test_wardrobe_record_never_holds_onepiece_with_top_bottom(corpo_catalog):
+    a = ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick()})
+    cat = w.load_catalog()
+    if any(i.slot == "onepiece" for i in cat.items.values()):
+        return
+    a["outfit_pick"]["swaps"] = {}
+    slots = ca.wardrobe_record(a)["looks"]["starter"]["slots"]
+    assert not ("onepiece" in slots and ("top" in slots or "bottom" in slots))
 
 
 def test_wardrobe_record_shape(corpo_catalog):

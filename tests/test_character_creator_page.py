@@ -73,7 +73,7 @@ def test_page_keeps_the_shared_rules(page):
 
 def test_stats_step_shows_bonus_and_points_left(page):
     assert '["stats", "Stats"]' in page
-    for text in ("points left", "through play", "growth_max", "Suggested for", "Choose a role on Basics to set your stats.", "player_only"):
+    for text in ("} left", "through play", "growth_max", "Suggested for", "Choose a role on Basics to set your stats.", "player_only"):
         assert text in page
 
 
@@ -95,3 +95,9 @@ def test_outfit_step_has_shuffle_and_two_swaps(page):
 
 def test_outfit_falls_back_to_free_text(page):
     assert "looks.length" in page
+
+
+def test_outfit_step_is_readable_and_stats_pluralise(page):
+    for word in ("Role piece: ", "l.pieces", "pl.colours", "Shoes", "Accessory 1", "max-width:100%", "JSON.parse(JSON.stringify(values.outfit_pick))"):
+        assert word in page
+    assert 'left === 1 ? "point"' in page

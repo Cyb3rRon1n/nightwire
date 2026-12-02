@@ -155,11 +155,12 @@ def wardrobe_options() -> dict:
     cat = load_catalog()
     label = lambda i: i.replace("_", " ")
     return {
-        "lifepaths": {lp: {"looks": [{"id": lk.id, "label": label(lk.id), "palette": lk.palette} for lk in ready_looks(cat, lp)],
+        "lifepaths": {lp: {"looks": [{"id": lk.id, "label": label(lk.id), "palette": lk.palette,
+                                      "onepiece": "onepiece" in lk.slots, "pieces": [label(lk.slots[s]) for s in SLOTS if s in lk.slots and not (s in ("top", "bottom") and "onepiece" in lk.slots)]} for lk in ready_looks(cat, lp)],
                            "swaps": {slot: [{"id": i.id, "label": label(i.id)} for i in swap_choices(cat, lp, slot)] for slot in SLOTS}}
                       for lp in LIFEPATHS},
         "palettes": [{"id": p.id, "label": label(p.id), "colours": p.colours, "accent": p.accent} for p in cat.palettes.values()],
-        "role_pieces": {r: {"id": i, "slot": cat.items[i].slot} for r, i in cat.role_pieces.items()},
+        "role_pieces": {r: {"id": i, "slot": cat.items[i].slot, "label": label(i)} for r, i in cat.role_pieces.items()},
     }
 
 
@@ -216,6 +217,9 @@ def wardrobe_record(answers: dict) -> dict:
             slot = next((s for s in ("accessory1", "accessory2") if s not in slots), None)
         if slot:
             slots[slot] = piece
+    if "onepiece" in slots:   # a one-piece replaces top and bottom, so no slot holds both
+        slots.pop("top", None)
+        slots.pop("bottom", None)
     return {"looks": {"starter": {"slots": slots, "palette": pick["palette"]}}, "owned": sorted({*slots.values(), *([piece] if piece else [])}), "worn": "starter"}
 
 

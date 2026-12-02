@@ -8,6 +8,8 @@
 <style>
 :root{color-scheme:dark;--bg:#07060d;--panel:#14111d;--panel2:#1d1829;--text:#ece7f5;--dim:#aba3bd;--line:#3fd5ff55;--pink:#ff4fa3;--cyan:#3fd5ff;--bad:#ff8a8a;--good:#7be495}
 *{box-sizing:border-box}
+select{max-width:100%}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #fff6;vertical-align:middle;margin-right:3px}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
 a{color:var(--cyan)}
@@ -218,7 +220,7 @@ function statsField(values, touch) {
     const roleName = titled(role() || "your role");
     box.replaceChildren(
       el("p", {class: "dim small", text: `Scores run ${r.min} to ${r.max} now, up to ${r.growth_max} through play.`}),
-      el("p", {class: "label", role: "status", text: `${left} attribute points left, ${sLeft} skill points left`}),
+      el("p", {class: "label", role: "status", text: `${left} attribute ${left === 1 ? "point" : "points"} left, ${sLeft} skill ${sLeft === 1 ? "point" : "points"} left`}),
       el("div", {class: "row"},
         el("button", {type: "button", text: `Suggested for ${roleName}`, onclick: () => change(() => { values.stats = presetStats(role()); })}),
         el("button", {type: "button", text: "Shuffle", onclick: shuffle})),
@@ -247,67 +249,91 @@ function statsField(values, touch) {
 
 /* ---------- The form ---------- */
 
+const SLOT_NAMES = {head: "Head", outer: "Outerwear", top: "Top", bottom: "Bottom", onepiece: "One-piece", legwear: "Legwear", footwear: "Shoes", accessory1: "Accessory 1", accessory2: "Accessory 2"};
+
 function outfitField(q, values, looks) {
   const wardrobe = options.wardrobe;
   const lp = wardrobe.lifepaths[values.lifepath];
-  const slotOf = () => { const piece = (wardrobe.role_pieces || {})[values.role]; return piece ? piece.slot : null; };
+  const piece = (wardrobe.role_pieces || {})[values.role];
   const box = el("div", {class: "field"});
   if (values.outfit_pick && !looks.some(l => l.id === values.outfit_pick.look)) delete values.outfit_pick;   // a lifepath change leaves no stale look
   if (!values.outfit_pick) values.outfit_pick = {look: looks[0].id, role_piece: true, palette: looks[0].palette, swaps: {}};
   const p = values.outfit_pick;
-  const blocked = () => (p.role_piece ? slotOf() : null);
-  const swapSlots = () => Object.keys(lp.swaps).filter(s => lp.swaps[s].length && s !== blocked());
+  if (!wardrobe.palettes.some(x => x.id === p.palette)) p.palette = (looks.find(l => l.id === p.look) || looks[0]).palette;   // a saved pick can go stale
+  for (const [s, item] of Object.entries(p.swaps)) if (!(lp.swaps[s] || []).some(i => i.id === item)) delete p.swaps[s];
+  if (!piece) p.role_piece = false;
   const note = el("p", {class: "dim small", role: "status"});
+  const look = () => looks.find(l => l.id === p.look);
+  const blocked = () => (p.role_piece && piece ? piece.slot : null);
+  const onePiece = () => look().onepiece || "onepiece" in p.swaps;
+  const swapSlots = () => Object.keys(lp.swaps).filter(s => lp.swaps[s].length && s !== blocked() && !(onePiece() && (s === "top" || s === "bottom")));
+  const tidy = () => {
+    for (const s of Object.keys(p.swaps)) {
+      if (s === blocked()) { delete p.swaps[s]; note.textContent = "The role piece takes that slot, so the swap was removed."; }
+      else if (onePiece() && (s === "top" || s === "bottom")) { delete p.swaps[s]; note.textContent = "A one-piece replaces top and bottom, so that swap was removed."; }
+    }
+  };
   function draw() {
-    for (const s of Object.keys(p.swaps)) if (s === blocked()) { delete p.swaps[s]; note.textContent = "The role piece takes that slot, so the swap was removed."; }
+    const had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : "";
+    tidy();
     const rows = Object.entries(p.swaps);
     while (rows.length < 2) rows.push(["", ""]);
     const used = new Set(Object.keys(p.swaps));
     box.replaceChildren(
       el("div", {class: "label", text: q.label}),
-      el("div", {class: "choices", role: "radiogroup", "aria-label": "Starter look"}, ...looks.map((l, i) => {
+      el("div", {role: "radiogroup", "aria-label": "Starter look"}, ...looks.map((l, i) => {
         const r = el("input", {type: "radio", name: "look", id: `look-${i}`, checked: l.id === p.look});
         r.addEventListener("change", () => { p.look = l.id; p.palette = l.palette; draw(); });
-        return el("label", {for: r.id}, r, el("span", {text: l.label}));
+        return el("label", {for: r.id, style: "display:block;margin:6px 0"}, r, el("span", {text: ` ${l.label}`}),
+          el("div", {class: "dim small", text: l.pieces.join(", "), style: "margin-left:24px"}));
       })),
-      el("div", {class: "choices"}, (() => {
+      piece ? el("div", {class: "choices"}, (() => {
         const c = el("input", {type: "checkbox", id: "role-piece", checked: p.role_piece});
         c.addEventListener("change", () => { p.role_piece = c.checked; note.textContent = ""; draw(); });
-        return el("label", {for: "role-piece"}, c, el("span", {text: "Role piece"}));
-      })()),
+        return el("label", {for: "role-piece"}, c, el("span", {text: `Role piece: ${piece.label}`}));
+      })()) : null,
       el("div", {class: "label", text: "Palette"}),
-      el("div", {class: "choices", role: "radiogroup", "aria-label": "Palette"}, ...wardrobe.palettes.map((pl, i) => {
+      el("div", {role: "radiogroup", "aria-label": "Palette"}, ...wardrobe.palettes.map((pl, i) => {
         const r = el("input", {type: "radio", name: "palette", id: `palette-${i}`, checked: pl.id === p.palette});
         r.addEventListener("change", () => { p.palette = pl.id; });
-        return el("label", {for: r.id}, r, el("span", {text: pl.label}));
+        return el("label", {for: r.id, style: "display:block;margin:6px 0"}, r, el("span", {text: ` ${pl.label} `}),
+          ...pl.colours.map(c => el("span", {class: "sw", style: `background:${c}`, "aria-hidden": "true"})),
+          el("span", {class: "dim small", text: `${pl.colours.join(", ")}, accent ${pl.accent}`}));
       })),
       el("div", {class: "label", text: "Swaps (up to 2)"}),
       ...rows.map(([slot, item], n) => {
         const s = el("select", {id: `swap-slot-${n}`, "aria-label": `Swap ${n + 1} slot`},
           el("option", {value: "", text: "No swap"}),
-          ...swapSlots().filter(x => x === slot || !used.has(x)).map(x => el("option", {value: x, text: x})));
+          ...swapSlots().filter(x => x === slot || !used.has(x)).map(x => el("option", {value: x, text: SLOT_NAMES[x] || x})));
         s.value = slot;
-        const it = el("select", {id: `swap-item-${n}`, "aria-label": `Swap ${n + 1} item`, disabled: !slot},
-          ...(lp.swaps[slot] || []).map(i => el("option", {value: i.id, text: i.label})));
-        if (slot) it.value = item;
         s.addEventListener("change", () => {
           if (slot) delete p.swaps[slot];
           if (s.value) p.swaps[s.value] = lp.swaps[s.value][0].id;
           draw();
         });
-        it.addEventListener("change", () => { p.swaps[slot] = it.value; });
+        let it = null;
+        if (slot) {
+          it = el("select", {id: `swap-item-${n}`, "aria-label": `Swap ${n + 1} item`}, ...lp.swaps[slot].map(i => el("option", {value: i.id, text: i.label})));
+          it.value = item;
+          it.addEventListener("change", () => { p.swaps[slot] = it.value; });
+        }
         return el("div", {class: "row"}, s, it);
       }),
-      el("div", {class: "row"}, el("button", {type: "button", text: "Shuffle", onclick: shuffle})),
+      el("div", {class: "row"}, el("button", {type: "button", id: "shuffle", text: "Shuffle", onclick: shuffle})),
       note);
+    const again = had && box.querySelector(`[id="${had}"]`);
+    if (again) again.focus();
   }
   function shuffle() {
     const pickOf = a => a[Math.floor(Math.random() * a.length)];
-    const look = pickOf(looks);
-    p.look = look.id;
+    const l = pickOf(looks);
+    p.look = l.id;
     p.palette = pickOf(wardrobe.palettes).id;
     p.swaps = {};
-    for (const s of swapSlots().sort(() => Math.random() - 0.5).slice(0, Math.floor(Math.random() * 3))) p.swaps[s] = pickOf(lp.swaps[s]).id;
+    for (const s of swapSlots().sort(() => Math.random() - 0.5).slice(0, Math.floor(Math.random() * 3))) {
+      p.swaps[s] = pickOf(lp.swaps[s]).id;
+      tidy();
+    }
     note.textContent = "";
     draw();
   }
@@ -315,9 +341,9 @@ function outfitField(q, values, looks) {
   return box;
 }
 
-
 function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
   const values = {...answers};
+  if (values.outfit_pick) values.outfit_pick = JSON.parse(JSON.stringify(values.outfit_pick));   // editing must not change the saved object
   const worldly = kind === "npc" || kind === "ai";
   const questions = options.questions.filter(q => (!q.world_only || worldly) && (!q.player_only || kind === "player"));
   let statsTouched = Boolean(values.stats);
