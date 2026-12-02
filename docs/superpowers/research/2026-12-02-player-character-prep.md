@@ -159,3 +159,55 @@ Three researcher passes (two rounds each), plus measurements on our own box. [V]
   - RED's full 10-style list wasn't confirmed from a reliable source.
 - **D&D 5e** backgrounds each grant one clothing tier (common, traveler's, fine or costume) [V: SRD prices; fan
   background lists]. That suggests mapping each role and lifepath to a starting tier and style [I].
+
+## Photo to character (owner asked 2026-12-02: "can user if want to upload portrait or image of their face to be stylized")
+- **Methods, licence first:**
+  - InfiniteYou is out: its weights are CC BY-NC 4.0 and it pulls InsightFace AntelopeV2 [V].
+  - FLUX Kontext dev, InstantCharacter and DreamO are out: they're on FLUX.1-dev, which is non-commercial, and
+    InstantCharacter needs about 24-45 GB [V].
+  - OmniGen2 is Apache-2.0 but about 17 GB and not our style [V].
+  - USO, EasyRef and Arc2Face are unchecked or likely ArcFace-based, so they're excluded [I].
+- **What we have, checked on the box [V]:**
+  - Qwen-Image-Edit-2511 (`license:apache-2.0`, Q4_K_M GGUF installed).
+  - qwen3-vl:4b in Ollama (Qwen3-VL is Apache-2.0).
+  - NoobAI ControlNets: depth, lineart_anime (`license:other`), tile, openpose, union promax.
+  - noobIPAMARK1 gave no visible change in the hero face pass (2026-11-30).
+  - The community "Transform into anime" LoRA for 2511 is gated (401), so it isn't usable.
+- **Mainstream recipe:** photo img2img with depth ControlNet. One community report says depth beats lineart and
+  softedge for restyling [V, anecdote, civitai 2244001]. That matches our photo-first recipe, which repaints at 0.70
+  with depth 0.7.
+- **Likeness:**
+  - Recognition falls as stylization rises [V: "The impact of stylization on face recognition"].
+  - Identity metrics for stylized faces don't match people's judgement [V: StyleID, arXiv 2604.21689], so there's no
+    automatic likeness score.
+  - What carries "it's me" in anime is mostly hair (colour, length, style), glasses, facial hair, skin tone, face shape
+    and marks [I].
+- **Checking attributes:** run WD14 on each output and compare hair, eyes, glasses and facial hair with the confirmed
+  answers. That catches wrong eye colour, which was Qwen's failure on our box [I].
+- **Bias:**
+  - VLMs carry skin-tone bias [V: GRAS, arXiv 2410.13146].
+  - Lensa users reported lightened skin, and one said it can be "very damaging to the self-esteem of Black women and
+    girls" [V: AFP via Yahoo].
+  - FaceApp apologised for its 2017 "hot" filter [V: TechCrunch].
+  - So skin tone is a swatch the player picks, and the photo never overrides it [I].
+- **Sexualisation:** the MIT Technology Review reporter got 16 topless and 14 "extremely skimpy" avatars out of 100
+  from clothed selfies in Lensa [V: Business Insider, PetaPixel]. Our `from_photo` rule (always clothed, safe rating)
+  is right.
+- **Products:**
+  - Meta Avatars offers "Create from selfie" or "Create manually", then customising; the selfie data is deleted after
+    the final pick, fully within 14 days [V: Meta help and AutoGen notice].
+  - Zepeto and Bitmoji start from a selfie, then let you edit face parts, hair and skin tone [V, secondary].
+  - AgileAvatar's study found selfie-made avatars "close to" manual ones on identity, with manual creation "laborious"
+    [V: arXiv 2211.07818].
+  - Ready Player Me shut down on 31 Jan 2026 after Netflix bought it [V: TechCrunch], so don't build on a third-party
+    avatar API.
+- **Law (research, not legal advice):**
+  - GDPR Recital 51: a photo is biometric data only when processed by technical means for unique identification [V].
+    Stylization is ordinary personal data: consent, minimisation, a retention limit, erasure [I].
+  - Illinois BIPA excludes "photographs or information derived from photographs", but courts are split, and Lensa was
+    sued [V].
+  - Texas CUBI §503.001(a) covers a "record of hand or face geometry" with no photo exclusion, and requires
+    destruction within a year [V].
+  - So never compute or store a face embedding or face geometry [I].
+  - TAKE IT DOWN Act duties started 19 May 2026: a notice-and-removal path with 48-hour removal of non-consensual
+    intimate images [V: FTC]. The clothed-only rule and a report and delete path cover it [I].
