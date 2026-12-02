@@ -145,3 +145,22 @@ gives the call and the reason. Where a character note sits on its review card, t
 - **To do after the retrain:**
   - hero stills for Goro (he has no kept stills, so his kept look and signature outfit wait for a kept still)
   - world entries and game portraits for Asuka, Ryo and Tomo, after their sheets
+
+## 2026-12-02
+- **Owner verdicts:** kept every card except Goro's off-duty portrait ("kinda looking realistic"). It was redone,
+  styled from his own work portrait. Goro's game entry was kept in chat, so it's recorded in the verdict store.
+- **Nine cast NPCs are in the world** (`apply_npcs`). Their designs moved from `new:` to `npc:`, so the game uses
+  them. They go live at the server redeploy.
+- **Stage portraits** (owner: the VN stage and narrator moods). Spec: `specs/2026-12-02-stage-portraits-design.md`.
+  - **Before the redeploy:** run `python -m tools.export_character_art` once the last sheets pass. It only exports
+    characters whose sheets are checked.
+  - **In the soak:** watch how often the narrator sets a mood.
+- **Re-rolls queued after the checks:**
+  - Ayame: all three turnarounds (mixed jackets, a checked shirt, patterned sleeves).
+  - Mama Sato: work and off-duty turnarounds (a fourth figure again, seed 1002) and her signature views (a halo
+    ring).
+  - Shinji: off-duty views (a yellow tie).
+  - Rin: work close-ups (black hoodie) and off-duty sheets (black sweater).
+  - Saeko: off-duty turnaround (two chrome arms).
+  - Rei: signature and evening turnarounds (no fur coat).
+- **Next, owner yes:** music with ACE-Step 1.5 (MIT model card) once the GPU is free after the LoRA retrain.
