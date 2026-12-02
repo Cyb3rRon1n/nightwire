@@ -5,20 +5,17 @@ from engine.session import Session
 from engine.turns import advance_turn, end_combat, join, roll_initiative
 from narrator.ratings import dismiss_checkin, rate
 from ruleset.attributes import Attribute
+from ruleset.chargen import (
+    ATTRIBUTE_BASE_SCORE,
+    ATTRIBUTE_MILESTONE_MAX,
+    finalize_attributes,
+    finalize_skills,
+    skill_rank_cap,
+)
 from ruleset.cyberware import CHROME
 from ruleset.lifepaths import LIFEPATHS
 from ruleset.roles import ROLES
-from ruleset.skills import SKILLS, STARTING_SKILL_POINTS, skill_cap
-
-ATTRIBUTE_BASE_SCORE = 10
-ATTRIBUTE_BUDGET = 12
-ATTRIBUTE_MIN = 6
-ATTRIBUTE_MAX = 14
-# Post-creation (milestone) growth may push one step past the chargen
-# ceiling - otherwise an attribute point-bought to 14 is dead currency a
-# milestone point can never be spent on. See the attribute point-buy
-# design spec's "Post-creation growth" section.
-ATTRIBUTE_MILESTONE_MAX = 16
+from ruleset.skills import SKILLS
 
 # A join payload only gets to set identity, role/lifepath, and the two
 # allocations the validators below finalize. Everything else on
@@ -33,78 +30,20 @@ _JOIN_CHARACTER_FIELDS = frozenset(
 _PRESENTATIONS = frozenset({"feminine", "masculine", "androgynous"})
 
 
-def _starting_attributes(role: str) -> dict[str, int]:
-    starting = {attr.value: ATTRIBUTE_BASE_SCORE for attr in Attribute}
-    if role in ROLES:
-        starting[ROLES[role].primary_attribute.value] = ATTRIBUTE_BASE_SCORE + 1
-    return starting
-
-
 def _validate_and_finalize_attributes(character_data: dict) -> None:
-    attributes = character_data.get("attributes") or {}
-    if not isinstance(attributes, dict):
-        raise ValueError(f"attributes must be a dict, got {type(attributes).__name__}")
-    starting = _starting_attributes(character_data.get("role"))
-
-    finalized = dict(starting)
-    spent = 0
-    for name, score in attributes.items():
-        if name not in starting:
-            raise ValueError(f"unknown attribute: {name!r}")
-        if not isinstance(score, int) or isinstance(score, bool):
-            raise ValueError(f"attribute {name!r} score {score!r} must be an int")
-        if score < ATTRIBUTE_MIN or score > ATTRIBUTE_MAX:
-            raise ValueError(
-                f"attribute {name!r} score {score} must be between {ATTRIBUTE_MIN} and {ATTRIBUTE_MAX}"
-            )
-        finalized[name] = score
-        spent += score - starting[name]
-
-    if spent > ATTRIBUTE_BUDGET:
-        raise ValueError(f"attribute points spent ({spent}) exceed the budget ({ATTRIBUTE_BUDGET})")
-
-    character_data["attributes"] = finalized
+    character_data["attributes"] = finalize_attributes(
+        character_data.get("role"), character_data.get("attributes") or {}
+    )
 
 
 def _skill_rank_cap(skill_name: str, attributes: dict[str, int]) -> int:
-    governing = SKILLS[skill_name].governing_attribute.value
-    return skill_cap(attributes.get(governing, 10))
+    return skill_rank_cap(skill_name, attributes)
 
 
 def _validate_and_finalize_skills(character_data: dict) -> None:
-    skills = character_data.get("skills") or {}
-    if not isinstance(skills, dict):
-        raise ValueError(f"skills must be a dict, got {type(skills).__name__}")
-    attributes = character_data.get("attributes") or {}
-    # Type-check every rank before summing - sum() itself throws an
-    # unhandled TypeError on a string/list rank, which would bypass this
-    # function's ValueError-at-the-boundary convention entirely.
-    for skill_name, rank in skills.items():
-        if skill_name not in SKILLS:
-            raise ValueError(f"unknown skill: {skill_name!r}")
-        # bool is a subclass of int (isinstance(True, int) is True) - excluded
-        # explicitly so True/False can't slip through as 1/0.
-        if not isinstance(rank, int) or isinstance(rank, bool):
-            raise ValueError(f"skill {skill_name!r} rank {rank!r} must be an int")
-    spent = sum(skills.values())
-    if spent > STARTING_SKILL_POINTS:
-        raise ValueError(
-            f"skill points spent ({spent}) exceed the starting budget ({STARTING_SKILL_POINTS})"
-        )
-    for skill_name, rank in skills.items():
-        if rank < 0:
-            raise ValueError(f"skill {skill_name!r} rank {rank} cannot be negative")
-        cap = _skill_rank_cap(skill_name, attributes)
-        if rank > cap:
-            raise ValueError(f"skill {skill_name!r} rank {rank} exceeds cap {cap}")
-    # Never trust the client to report its own leftover budget - the server
-    # is the one place total spent is actually verified, so it's also the
-    # only place that gets to decide what's left over.
-    character_data["unspent_skill_points"] = STARTING_SKILL_POINTS - spent
-    # Drop dead 0-rank entries (e.g. a pre-join +/- that nets back to 0) so
-    # they don't persist forever - CharacterSheetOverlay's "None trained."
-    # fallback checks len(character.skills) == 0 and would never see it again.
-    character_data["skills"] = {name: rank for name, rank in skills.items() if rank > 0}
+    character_data["skills"], character_data["unspent_skill_points"] = finalize_skills(
+        character_data.get("skills") or {}, character_data.get("attributes") or {}
+    )
 
 
 def handle_message(session: Session, message: dict, player_id: str) -> None:
