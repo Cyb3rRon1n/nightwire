@@ -78,3 +78,11 @@ def test_a_pick_opinion_stars_that_take():
     a = Item("pick--ryo--r1", "pick", "designs", "ryo", "t", ["a", "b"])
     attach_opinions([a], {"pick--ryo--r1": {"lean": "pick", "pick": 2, "why": "w"}})
     assert a.extra["pick"] == 1
+
+
+def test_web_copy_keeps_an_audio_file_as_it_is(tmp_path):
+    from tools.review.registry import web_copy
+    src = tmp_path / "menu.ogg"
+    src.write_bytes(b"OggS fake")
+    assert web_copy(src, tmp_path / "site", "music/menu.jpg") == "/review/media/music/menu.ogg"
+    assert (tmp_path / "site" / "media" / "music" / "menu.ogg").read_bytes() == b"OggS fake"

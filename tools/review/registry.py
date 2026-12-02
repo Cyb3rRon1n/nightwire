@@ -38,12 +38,12 @@ class Item:
 
 def web_copy(src: Path, site: Path, rel: str, max_side: int = 2048) -> str:
     """A JPEG no longer than max_side under site/media/rel; returns its URL. Skips work when the copy is newer.
-    An .mp4 is copied as it is (rel's extension becomes .mp4), so test cards can show videos."""
+    A video or audio file is copied as it is (rel takes its extension), so cards can show videos and play music."""
     import shutil
     from PIL import Image
     out = site / "media" / rel
-    if src.suffix.lower() == ".mp4":
-        out, rel = out.with_suffix(".mp4"), str(Path(rel).with_suffix(".mp4"))
+    if (ext := src.suffix.lower()) in (".mp4", ".ogg", ".opus", ".mp3", ".wav", ".flac"):
+        out, rel = out.with_suffix(ext), str(Path(rel).with_suffix(ext))
         if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
             out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, out)

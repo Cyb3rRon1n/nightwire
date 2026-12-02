@@ -30,6 +30,9 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .hero img,.hero video{width:100%;height:100%;object-fit:contain;display:block}
 .hero .score{position:absolute;right:8px;bottom:8px;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px} .score.ok{background:var(--ok)} .score.weak{background:var(--fix)} .score.off{background:var(--no)}
 .hero .badge{position:absolute;left:8px;top:8px;background:#000b;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px;letter-spacing:.04em}
+.hero.aud{cursor:default;display:grid;place-items:center;background:linear-gradient(135deg,#1b1030,#0a1a2a)} .hero.aud .note{font-size:64px;color:var(--label);opacity:.45}
+.hero.aud audio{position:absolute;left:8px;bottom:8px;width:calc(100% - 16px)} .stage audio{width:min(640px,92%)}
+.anote{display:grid;place-items:center;width:100%;height:100%;color:var(--label);font-size:22px;background:#1b1030}
 .hero .play{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:#000a;border:2px solid #fffc;display:grid;place-items:center;color:#fff;font-size:22px;pointer-events:none}
 .hero:hover .play{border-color:var(--accent)}
 .thumbs{display:flex;gap:4px;padding:4px;background:#0006;overflow-x:auto}
@@ -110,8 +113,8 @@ const el = (t, a = {}, ...kids) => {
   for (const [k, v] of Object.entries(a)) k.includes("-") ? e.setAttribute(k, v) : (e[k] = v);
   e.append(...kids); return e;
 };
-const isVid = u => /\.(mp4|webm)$/i.test(u);
-const thumb = u => isVid(u) ? el("video", {src: u + "#t=0.5", muted: true, preload: "metadata", playsInline: true}) : el("img", {src: u, loading: "lazy", alt: ""});
+const isVid = u => /\.(mp4|webm)$/i.test(u), isAud = u => /\.(ogg|opus|mp3|wav|flac|m4a)$/i.test(u);  // music takes play in place
+const thumb = u => isAud(u) ? el("span", {className: "anote", textContent: "♪"}) : isVid(u) ? el("video", {src: u + "#t=0.5", muted: true, preload: "metadata", playsInline: true}) : el("img", {src: u, loading: "lazy", alt: ""});
 const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extra.slug].action !== "pick" || picks[it.extra.slug].round === it.extra.round) : !!verdicts[it.id];
 const say = msg => { document.getElementById("status").textContent = msg; };
 // each take carries its name (Seed 7, Finished...) so "seed 7" in a note can be found on the card
@@ -198,7 +201,8 @@ function nextCard(d) {  // move to the next card still waiting, in page order
   closeView();
 }
 function big(f) {
-  const m = isVid(f.url)
+  const m = isAud(f.url) ? el("audio", {src: f.url, controls: true, autoplay: true})
+    : isVid(f.url)
     ? el("video", {src: f.url, controls: true, autoplay: true, muted: true, loop: true, playsInline: true})
     : el("img", {src: f.url, alt: f.label, onclick: e => e.target.closest(".stage").classList.toggle("zoom")});
   return el("figure", {}, m, el("figcaption", {textContent: f.label}));
@@ -303,9 +307,11 @@ function select(id, scroll) {
 /* ---------- cards ---------- */
 function card(it) {
   const v = verdicts[it.id], fs = frames(it), first = it.files[0];
-  const hero = el("button", {className: "hero", type: "button", "aria-label": `Open ${it.title}`, onclick: () => openView(it, 0)});
+  const audio = first && isAud(first);  // a player can't sit inside a button: an audio card's hero is a plain box
+  const hero = audio ? el("div", {className: "hero aud"}) : el("button", {className: "hero", type: "button", "aria-label": `Open ${it.title}`, onclick: () => openView(it, 0)});
   if (first) {
-    if (isVid(first)) {
+    if (audio) hero.append(el("span", {className: "note", textContent: "♪"}), el("audio", {src: first, controls: true, preload: "none"}));
+    else if (isVid(first)) {
       const vid = el("video", {src: first, muted: true, loop: true, playsInline: true, preload: "metadata"});
       hero.onmouseenter = () => vid.play().catch(() => {}); hero.onmouseleave = () => vid.pause();
       hero.append(vid, el("span", {className: "play", textContent: "▶"}));
