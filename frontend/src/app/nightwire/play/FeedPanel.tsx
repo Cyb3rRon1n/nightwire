@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { CharacterSheet, ClientMessage, RedactedCharacter, RollResult, StateView, Suggestion } from "@/lib/nightwire/protocol";
 import { portraitFor } from "@/lib/nightwire/portrait";
 import { mediaUrl, serverUrl } from "@/lib/nightwire/media";
-import { AUDIO_LINE, IMAGE_LINE, ROLL_LINE, ROLL_PENDING_LINE, classifyLine, groupStarts, isPlayerFacing, pickBackdrop, sceneImages, speakerKey } from "@/lib/nightwire/feed";
+import { AUDIO_LINE, IMAGE_LINE, ROLL_LINE, ROLL_PENDING_LINE, classifyLine, groupStarts, isPlayerFacing, pickBackdrop, sceneImages, speakerKey, stageSpeaker } from "@/lib/nightwire/feed";
 import { chipTag, chipTitle } from "@/lib/nightwire/chips";
-import { npcColour, npcPortrait } from "@/lib/nightwire/npcColour";
+import { npcColour, npcFace, npcPortrait } from "@/lib/nightwire/npcColour";
 import { PendingRollCard, RollResultCard } from "../RollCard";
 import { ChromeOfferCard } from "../ChromeOfferCard";
 import { RateTurn } from "./RateTurn";
@@ -55,6 +55,20 @@ function SpeakerAvatar({ name, character, colour }: { name: string; character?: 
     <span className="flex size-10 shrink-0 items-center justify-center text-xs font-semibold" style={{ ...frame, color: colour, background: "#0b0d11" }}>
       {initials}
     </span>
+  );
+}
+
+// Visual-novel stage (2026-12-02): the NPC who spoke last this turn, larger than the line icon, with the face for the
+// mood the narrator gave their line. Falls back to the line icon until a character's mood crops are exported.
+function StagePortrait({ name, mood, compact }: { name: string; mood: string; compact: boolean }) {
+  const face = npcFace(name, mood);
+  const [broken, setBroken] = useState<string[]>([]);
+  const src = [face, npcPortrait(name)].find((p) => p && !broken.includes(p));
+  if (!src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img key={src} src={serverUrl(src)} alt="" aria-hidden="true" onError={() => setBroken((b) => [...b, src])}
+      className={compact ? "nw-stage nw-stage-compact" : "nw-stage"} style={{ borderColor: npcColour(name) }} />
   );
 }
 
@@ -192,6 +206,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   const pick = pickBackdrop(images, view.location_art ?? null, arrival.images);
   const art = pick && (pick.kind === "place" ? serverUrl(pick.path) : mediaUrl(pick.path));
   const backdrop = sceneArt && art && !compact;
+  const onStage = (backdrop || (compact && sceneArt && art)) ? stageSpeaker(view.log, view, playerId) : null;
   let imageIndex = -1;
 
   function handleSendAction(event: React.FormEvent) {
@@ -228,7 +243,8 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
         // eslint-disable-next-line @next/next/no-img-element
         <img src={art} alt="" className="w-full shrink-0 object-cover" style={{ height: 150, borderBottom: "1.5px solid var(--nw-frame-cool)" }} />
       )}
-      <div className={backdrop ? "nw-scene-title" : "nw-scene-title nw-scene-title-plain"}>
+      {onStage && <StagePortrait name={onStage.name} mood={onStage.mood} compact={compact} />}
+      <div className={(backdrop ? "nw-scene-title" : "nw-scene-title nw-scene-title-plain") + (onStage && backdrop ? " nw-scene-title-staged" : "")}>
         <h1>{view.location ?? "Kuroshio"}</h1>
         <p className="nw-session-id">SES {view.session_id}{view.scene_mood ? ` · ${view.scene_mood.toUpperCase()}` : ""}</p>
       </div>

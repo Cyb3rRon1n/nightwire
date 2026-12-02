@@ -44,6 +44,7 @@ def build_system_prompt() -> str:
         "your own descriptive prose; use the exact same name every time a given character "
         "speaks (don't vary casing or spelling turn to turn). Set gender only the first "
         "time a new speaker appears - male or female, whichever fits the character. "
+        "Give each character's line a mood (neutral, smile, angry, surprised, sad or smirk): the face they make saying it. "
         "Never give a player character a speaker segment or put words in their mouth: players speak "
         "for themselves (their names are in the Crew line). "
         "A player decides only what their own character does: if they say what someone else does or "

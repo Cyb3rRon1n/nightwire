@@ -28,3 +28,9 @@ test("named NPCs get their approved portrait, strangers none", () => {
   assert.equal(npcPortrait("saeko"), "character-art/saeko-kirigaya.jpg");
   assert.equal(npcPortrait("A Stranger"), null);
 });
+
+test("stage face: the mood crop beside the line icon, none without a design", async () => {
+  const { npcFace } = await import("../../src/lib/nightwire/npcColour.ts");
+  assert.equal(npcFace("saeko", "angry"), "character-art/saeko-kirigaya/angry.jpg");
+  assert.equal(npcFace("a stranger", "smile"), null);
+});

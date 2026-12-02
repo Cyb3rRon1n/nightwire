@@ -71,7 +71,12 @@
 .nw-scene-title-plain { height: auto; min-height: 0; padding-top: 16px; border-bottom: 1px solid #1d2128; margin-bottom: 14px; }
 .nw-scene-title h1 { font: 700 28px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .14em; color: #fff; text-shadow: 0 0 8px #000, 0 0 2px #000; text-transform: uppercase; line-height: 1.1; }
 .nw-session-id { font: 13px ui-monospace, monospace; letter-spacing: .12em; color: #ff8a80; text-shadow: 0 0 4px #000, 0 0 2px #000; }
-@media (prefers-reduced-motion: reduce) { .nw-scene-bg { transition: none; } }
+/* Stage portrait (2026-12-02): the NPC who spoke last this turn, on the scene band, with the face for their line's mood */
+.nw-stage { position: absolute; top: 12px; right: 24px; height: clamp(96px, calc(34% - 24px), 266px); aspect-ratio: 1; object-fit: cover; border: 1.5px solid; background: #0b0d11; pointer-events: none; animation: nw-stage-in 300ms ease; }
+.nw-stage-compact { top: 8px; right: 12px; height: 134px; }
+.nw-scene-title-staged { padding-right: calc(clamp(96px, 34vh, 266px) + 40px); }
+@keyframes nw-stage-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nw-scene-bg { transition: none; } .nw-stage { animation: none; } }
 
 /* Phones and narrow windows: one column with a tab bar */
 .nw-tabs { flex-shrink: 0; height: 60px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #1d2128; background: #0b0d11; }

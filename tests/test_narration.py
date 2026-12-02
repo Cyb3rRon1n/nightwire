@@ -1372,6 +1372,22 @@ async def test_segment_spoken_as_the_player_character_is_dropped(tmp_path):
     assert "[voice filtered: Rook]" in session.log
 
 
+async def test_a_speaker_mood_is_logged_after_their_line_and_the_narrator_gets_none(tmp_path):
+    # Stage portraits (2026-12-02): the play screen shows the speaker's face for the mood the narrator gave the line.
+    session = _session_with_character()
+    client = _scripted_client([{"narration": [
+        {"speaker": "narrator", "text": "The pot boils over.", "mood": "angry"},
+        {"speaker": "Mama Sato", "text": "Eat first, child.", "mood": "smile"},
+        {"speaker": "Goro", "text": "Hm."},
+    ], "tool_call": {"tool": None}}])
+    await _call(session, client, "p1", {"text": "I sit down."}, tmp_path, tts_backend=FakeTTSBackend())
+    i = session.log.index("Mama Sato: Eat first, child.")
+    assert session.log[i + 1] == "[mood: smile]"
+    assert session.log.count("[mood: smile]") == 1 and not any(l.startswith("[mood: angry") for l in session.log)
+    j = session.log.index("Goro: Hm.")
+    assert not session.log[j + 1].startswith("[mood:")
+
+
 async def test_refused_roll_redoes_the_turn_once_with_the_engine_fact(tmp_path):
     session = _session_with_character()
     session.characters["p1"].lifepath = "tsukumogami"

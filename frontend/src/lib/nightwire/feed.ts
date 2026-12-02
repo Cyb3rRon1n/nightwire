@@ -52,6 +52,25 @@ export function classifyLine(line: string, view: StateView, playerId: string): L
   return { kind: "narration", text: line };
 }
 
+// The faces the cast sheets draw (tools/export_character_art.py MOODS); the narrator tags each NPC line with one.
+export const MOODS = ["neutral", "smile", "angry", "surprised", "sad", "smirk"] as const;
+export type Mood = (typeof MOODS)[number];
+const MOOD_LINE = /^\[mood: (\w+)\]$/;
+
+// Who stands on the stage (stage portraits, 2026-12-02): the last NPC to speak since the player's own latest action,
+// with the mood the server logged right after their line ("[mood: smile]"); neutral when it gave none.
+export function stageSpeaker(log: string[], view: StateView, playerId: string): { name: string; mood: Mood } | null {
+  for (let i = log.length - 1; i >= 0; i--) {
+    const entry = classifyLine(log[i], view, playerId);
+    if (entry.kind === "own") return null;
+    if (entry.kind === "speaking" && entry.character === null) {
+      const tag = log[i + 1]?.match(MOOD_LINE)?.[1];
+      return { name: entry.name, mood: (MOODS as readonly string[]).includes(tag ?? "") ? (tag as Mood) : "neutral" };
+    }
+  }
+  return null;
+}
+
 // Grouping key for messenger labels: speech from one speaker in a row shows
 // the name and avatar once. Everything else breaks no group and starts none.
 export function speakerKey(entry: LogEntry): string | null {

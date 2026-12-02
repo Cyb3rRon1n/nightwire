@@ -38,6 +38,12 @@ export function npcPortrait(name: string): string | null {
   return full && NPC_SLUGS[full] ? `character-art/${NPC_SLUGS[full]}.jpg` : null;
 }
 
+// The stage portrait for one of the six moods (tools/export_character_art.py), or null for someone without a design.
+export function npcFace(name: string, mood: string): string | null {
+  const full = designName(name);
+  return full && NPC_SLUGS[full] ? `character-art/${NPC_SLUGS[full]}/${mood}.jpg` : null;
+}
+
 export function npcColour(name: string): string {
   const full = designName(name);
   const vivid = (full ? NPC_PALETTES[full] : undefined)?.filter((c) => chroma(c) >= 0.25).sort((a, b) => chroma(b) - chroma(a))[0];

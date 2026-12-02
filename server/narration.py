@@ -661,6 +661,8 @@ async def _log_narration(session, response, store, tts_backend, player_id) -> st
                 add_contact(session, player_id, segment.speaker.strip())
         texts.append(line)  # with the speaker, so the referee can tell narration from what NPCs say
         session.log.append(line)
+        if segment.speaker != "narrator" and segment.mood:  # the stage portrait's face; readers skip bracket lines
+            session.log.append(f"[mood: {segment.mood}]")
         log_index = len(session.log)
         voice = assign_voice(session, segment.speaker, segment.gender, tts_backend.voices)
         try:

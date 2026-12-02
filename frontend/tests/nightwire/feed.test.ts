@@ -66,3 +66,13 @@ test("place art shows on arrival until a new scene image comes in", () => {
   assert.deepEqual(pickBackdrop(["a.png"], null, 1), { kind: "scene", path: "a.png" });
   assert.equal(pickBackdrop([], null, 0), null);
 });
+
+test("stage speaker: this turn's last NPC line and its mood, none once the player acts again", async () => {
+  const { stageSpeaker } = await import("../../src/lib/nightwire/feed.ts");
+  const log = ["p1: > I sit.", "Mama Sato: Eat first.", "[mood: smile]", "[audio: a.wav]", "Steam rises.", "Goro: Hm.", "[audio: b.wav]"];
+  assert.deepEqual(stageSpeaker(log, view, "p1"), { name: "Goro", mood: "neutral" });
+  assert.deepEqual(stageSpeaker(log.slice(0, 5), view, "p1"), { name: "Mama Sato", mood: "smile" });
+  assert.equal(stageSpeaker([...log, "p1: > I leave."], view, "p1"), null);
+  assert.equal(stageSpeaker(["p1: > I wait.", "p2: Move."], view, "p1"), null); // a teammate is not an NPC
+  assert.deepEqual(stageSpeaker(["Goro: Hm.", "[mood: grinning]"], view, "p1"), { name: "Goro", mood: "neutral" });
+});

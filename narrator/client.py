@@ -81,6 +81,11 @@ class NarrationSegment(BaseModel):
         "appears in the session, omit on later lines from the same speaker.",
     )
     text: str
+    # Stage portraits (2026-12-02): which of the cast sheets' six faces the play screen shows for this line.
+    mood: Literal["neutral", "smile", "angry", "surprised", "sad", "smirk"] | None = Field(
+        default=None,
+        description="For a character's line: the face they make saying it. Leave unset for the narrator.",
+    )
 
 
 class NarratorResponse(BaseModel):
