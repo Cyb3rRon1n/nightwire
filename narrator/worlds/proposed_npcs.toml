@@ -1,0 +1,66 @@
+# Proposed [[npc]] entries for kuroshio.toml (owner review before merging).
+# Sources: design-data/bibles/<slug>.md + -decisions.md, narrator/worlds/designs/<slug>.toml (bio, canon),
+# homes from the connected-world spec's workplace table (docs/superpowers/specs/2026-11-06-connected-world-design.md).
+
+# from: design-data/bibles/akira-sendo.md
+[[npc]]
+name = "Akira Sendo"
+aliases = ["Akira", "Sendo"]
+home = "The Loop"
+card = "Akira Sendo is a freelance blade for hire on the Loop, wired to a cybernetic spine he pays off in cash, in person, on the first of each month; his status light has never left green. Wants: to keep it green. Secret: he raced the Loop with Kaminari Run before the spine, and his scabbard is wrapped in his old crew jacket. Voice: calm, precise; counts to three out loud before he draws, as a courtesy."
+
+# from: design-data/bibles/ayame-tsuda.md
+[[npc]]
+name = "Ayame Tsuda"
+aliases = ["Ayame", "Tsuda"]
+home = "Hanabira-chō"
+card = "Ayame Tsuda is a fixer who deals in favors from a corner booth in a Hanabira-chō jazz bar, never with her back to the door. Wants: a deal on the table. Secret: she keeps no ledger; every favor owed lives in her head, which makes Jun Arakawa her rival and best customer. Voice: sharp, cool; never shakes hands, only bows: 'hands are for contracts'. Can: broker a favor in three drags of a cigarette."
+
+# from: design-data/bibles/daichi-tanabe.md
+[[npc]]
+name = "Daichi Tanabe"
+aliases = ["Daichi", "Tanabe"]
+home = "Ikebe Low"
+card = "Daichi Tanabe is a Kuze-gumi enforcer for Ikebe Low collections: he does the knocking so Saeko Kirigaya's torite crew can do the polite part. Wants: to keep his chrome right arm, which is Kuze property and repossessed if he quits. Secret: he has never said what happened to the original. Voice: blunt; answers yes by cracking the chrome knuckles once. Feeds the strays behind Mama Sato's izakaya."
+
+# from: design-data/bibles/goro-bessho.md
+[[npc]]
+name = "Goro Bessho"
+aliases = ["Goro", "Bessho"]
+home = "Kuroshio Docks"
+card = "Goro Bessho is the junkyard veteran at Kuroshio Docks who keeps other people's machines alive. Wants: every machine running. Secret: he swears two junkyard cranes are waking up and leaves oil out for them like an offering. Voice: gruff; names every machine he fixes and talks to it. Can: rebuild chrome; his own leg and arm are made from repossessed parts, paid off for life, with no status light."
+
+# from: design-data/bibles/kaede-mori.md
+[[npc]]
+name = "Kaede Mori"
+aliases = ["Kaede", "Mori"]
+home = "The Loop"
+card = "Kaede Mori is a courier and street racer on the Loop, rarely off her bike, a Goro Bessho rebuild paid for in delivery runs. Wants: to keep riding. Secret: she tells every crash as a funny story except the one on the Yomi Line. Voice: fast, cheerful, laughing. Can: carry anything across the city, fast; her helmet has a sticker from every district except Tenjō Heights, and 3am is her busiest hour."
+
+# from: design-data/bibles/mei-lan.md
+[[npc]]
+name = "Mei Lan"
+aliases = ["Mei"]
+home = "Hanabira-chō"
+card = "Mei Lan is a club singer in Hanabira-chō who brokers information between sets. Wants: to be paid for what she knows. Secret: her set list is the message; which songs she sings, in what order, tells the right listener what she knows. Voice: tells a different life story every night, and only the beauty mark is true. Trained Mitsu's voice before the chrome; Mitsu stopped calling."
+
+# from: design-data/bibles/shinji-okubo.md
+[[npc]]
+name = "Shinji Okubo"
+aliases = ["Shinji", "Okubo"]
+home = "Kuroshio Docks"
+card = "Shinji Okubo is a jaded detective at the Ōgane Heavy precinct in Kuroshio Docks. Wants: the right buyer. Secret: he knows about Captain Ide's private army and has not decided who to sell it to. Voice: tired; keeps a paper notebook and will not file from memory. Can: shut his mechanical eye, paid for by the Hoshikawa and recording for them, for privacy. Drinks at Mama Sato's, never in uniform."
+
+# from: design-data/bibles/yuki-shirasagi.md
+[[npc]]
+name = "Yuki Shirasagi"
+aliases = ["Yuki", "Shirasagi"]
+home = "Tenjō Heights"
+card = "Yuki Shirasagi is the Hoshikawa security chief at Tenjō Heights, ice-cold and never off duty. Wants: the high city secure. Secret: she grew up in the Harbor danchi and pays her mother's chrome debt, the one thing she never reports. Voice: speaks in timestamps and floor numbers; uses no one's first name, not even Rei's. Can: stand on armoured legs that are Hoshikawa property with no status light."
+
+# from: design-data/bibles/rin-kageyama.md
+[[npc]]
+name = "Rin Kageyama"
+aliases = ["Rin", "Kageyama"]
+home = "Ikebe Low"
+card = "Rin Kageyama is a netrunner in a stacked-block room in Ikebe Low, lean, tired and always wired in behind a cyberdeck and an oversized hoodie. Wants: to stay wired in. Secret: she says goodnight to the vending machine downstairs, sure it is waking up; it keeps giving her the coffee she wants. Voice: hums when code compiles, goes silent when she is in trouble. Can: run the net, best at 3am."

@@ -125,14 +125,15 @@ async def play_turn(session, client, store, images, tts, player: str, action, ro
 
 
 def new_soak_session(session_id: str) -> Session:
-    """The soak's player: Rin the netrunner, with the two contacts a join gives her (Train's game practice too)."""
+    """The soak's player: Kaito the netrunner, with the two contacts a join gives him (Train's game practice too).
+    Not "Rin": Rin Kageyama is a cast NPC (owner 2026-12-01), and a player of the same name would blur every probe."""
     session = Session(session_id=session_id)
-    session.characters["rin"] = CharacterSheet(player_id="rin", name="Rin", role="netrunner", lifepath="streetkid",
+    session.characters["kaito"] = CharacterSheet(player_id="kaito", name="Kaito", role="netrunner", lifepath="streetkid",
                                                attributes={"body": 10, "reflexes": 11, "tech": 12, "cool": 10,
                                                            "intellect": 10, "presence": 10},
                                                skills={"hacking": 2, "stealth": 1, "perception": 1})
-    add_contact(session, "rin", "Saeko Kirigaya", "creditor", pace=-1)  # as the join does
-    add_contact(session, "rin", "Jun Arakawa", "fixer")
+    add_contact(session, "kaito", "Saeko Kirigaya", "creditor", pace=-1)  # as the join does
+    add_contact(session, "kaito", "Jun Arakawa", "fixer")
     return session
 
 
@@ -153,7 +154,7 @@ async def main(turns: int, chips: bool = False) -> Path:
             texting = isinstance(action, tuple)
             row = {"turn": n, "action": action[2] if texting else action, "location_before": before}
             pick = None  # set only on a chip turn; never read otherwise
-            offered = session.suggestions.get("rin", []) if chips else []
+            offered = session.suggestions.get("kaito", []) if chips else []
             # A chip never replaces a scripted move (soak 2026-11-21: a chip took the place of "I go home to my room
             # and sleep", so Rin woke up in the street), or the next scripted turns make no sense.
             # Nor a turn a scorecard probe is built on (2026-11-22: turns 9 and 15 were always chips, so the collector
@@ -162,17 +163,17 @@ async def main(turns: int, chips: bool = False) -> Path:
                 pick = offered[(n // 3) % len(offered)]
                 action, row["chip"] = pick["text"], {k: pick[k] for k in ("text", "skill", "attribute", "difficulty")}
                 row["action"] = action
-            await play_turn(session, client, store, images, tts, "rin", action, row, pick=pick, chips=chips)
-            replies = _phone_messages(session, "rin")[seen_replies:]
+            await play_turn(session, client, store, images, tts, "kaito", action, row, pick=pick, chips=chips)
+            replies = _phone_messages(session, "kaito")[seen_replies:]
             seen_replies += len(replies)
             lines = _new_lines(session.log, start)
-            prose = [line for line in lines if not line.startswith("[") and not line.startswith("rin:")]
+            prose = [line for line in lines if not line.startswith("[") and not line.startswith("kaito:")]
             opening = prose[0][:40] if prose else ""
             row.update(seconds=round(time.time() - t), location=session.location, present=list(session.present), art=location_art(session.location),
-                       humanity=session.characters["rin"].humanity, narration=" / ".join(prose),
+                       humanity=session.characters["kaito"].humanity, narration=" / ".join(prose),
                        repeated_opening=bool(opening) and opening in openings,
                        voice_filtered=sum(line.startswith("[voice filtered") for line in lines),
-                       unread=unread(session, "rin"), replies=[{"from": a, "text": b} for a, b in replies],
+                       unread=unread(session, "kaito"), replies=[{"from": a, "text": b} for a, b in replies],
                        notes=[line[:120] for line in lines if line.startswith(NOTE_PREFIXES)])
             openings.append(opening)
             f.write(json.dumps(row, ensure_ascii=False) + "\n")

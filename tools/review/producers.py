@@ -609,4 +609,38 @@ def train(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train]
+PROPOSED_NPCS = Path("narrator/worlds/proposed_npcs.toml")
+
+
+def npc_id(name: str, card: str) -> str:
+    return "npc--" + hashlib.sha1(f"{name}\n{card}".encode()).hexdigest()[:10]
+
+
+def npc_proposals(ctx) -> list[Item]:
+    """Cast members proposed as world NPCs (asset audit 2026-12-01: designed and drawn, but the narrator never met
+    them). Keep: tools/apply_npcs.py adds the entry to kuroshio.toml so they turn up in play. Reject: they stay studio
+    only. Fix: say what to change. Entries already in the world are not carded again."""
+    import tomllib
+    from narrator.world import _normalize, kuroshio
+    path = Path(ctx.get("proposed_npcs") or PROPOSED_NPCS)
+    if not path.exists():
+        return []
+    known = {_normalize(n.name) for n in kuroshio().npcs}
+    out = []
+    for e in tomllib.loads(path.read_text()).get("npc", []):
+        if _normalize(e["name"]) in known:
+            continue
+        slug = _normalize(e["name"]).replace(" ", "-")
+        portraits = sorted((ctx["design_dir"] / slug / "wardrobe").glob("*/portrait.png"))
+        if not portraits:  # only cast members drawn in this design folder
+            continue
+        files = [web_copy(portraits[0], ctx["site"], f"npc/{slug}.jpg")]
+        aka = f" (also: {', '.join(e.get('aliases', []))})" if e.get("aliases") else ""
+        out.append(Item(npc_id(e["name"], e["card"]), "lore", "pre-production", "world", f"New in the game: {e['name']}",
+                        files, context=f"{e['card']}\n\nLives in: {e.get('home', '?')}{aka}.\n\nKeep: the narrator can "
+                                       "bring them into play from now on. Reject: they stay in the studio only. Fix: say "
+                                       "what to change in the note."))
+    return out
+
+
+ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals]

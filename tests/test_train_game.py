@@ -9,7 +9,7 @@ from tools.train.game import (GamePractice, add_coverage, game_units, invariant_
 
 def _new(sid):
     s = Session(session_id=sid)
-    s.characters["rin"] = CharacterSheet(player_id="rin", name="Rin", role="netrunner", lifepath="streetkid")
+    s.characters["kaito"] = CharacterSheet(player_id="kaito", name="Kaito", role="netrunner", lifepath="streetkid")
     return s
 
 
@@ -26,8 +26,8 @@ def test_each_session_is_turns_then_a_judge():
 
 def test_impossible_state_is_a_problem():
     s = _new("x")
-    s.characters["rin"].health = 130
-    assert invariant_breaks(s) == ["Rin's health is 130 of 100"]
+    s.characters["kaito"].health = 130
+    assert invariant_breaks(s) == ["Kaito's health is 130 of 100"]
 
 
 def test_a_judges_invented_quote_is_dropped():
@@ -46,7 +46,7 @@ async def test_a_practice_turn_plays_in_the_runs_own_store_and_a_crash_becomes_a
     async def chat(messages, seed):
         return "I steal the noodles."
     async def play(session, client, store_, images, tts, player, action, row):
-        session.log += [f"rin: {action}", "Mama Sato slaps your hand away."]
+        session.log += [f"kaito: {action}", "Mama Sato slaps your hand away."]
         row["error"] = "KeyError: 'eddies'"
     g = GamePractice(tmp_path / "run", store=store, client=None, images=None, tts=None, chat=chat, play_turn=play,
                      new_session=_new, coverage_path=tmp_path / "coverage.json")
@@ -63,7 +63,7 @@ async def test_a_practice_turn_plays_in_the_runs_own_store_and_a_crash_becomes_a
 async def test_a_replayed_regression_that_breaks_again_is_a_finding(tmp_path):
     store = JSONFileSessionStore(tmp_path / "run" / "sessions")
     async def play(session, client, store_, images, tts, player, action, row):
-        session.log.append(f"rin: {action}")
+        session.log.append(f"kaito: {action}")
         if action == "I steal it.":
             row["error"] = "KeyError: 'eddies'"
     g = GamePractice(tmp_path / "run", store=store, client=None, images=None, tts=None, chat=None, play_turn=play,

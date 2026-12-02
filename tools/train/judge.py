@@ -14,7 +14,7 @@ JUDGE_MODEL = "gemma4:12b"
 FLAG_AT = 0.8
 MAX_PAIRS, MAX_ASKED = 300, 10
 _NOT_NAMES = {"The", "You", "Your", "She", "He", "It", "His", "Her", "They", "A", "An", "I", "In", "On", "At", "But",
-              "And", "Then", "When", "This", "That", "There", "Not", "No", "Yes", "Rin"}
+              "And", "Then", "When", "This", "That", "There", "Not", "No", "Yes", "Kaito"}
 
 
 def narration(log: list[str]) -> list[str]:

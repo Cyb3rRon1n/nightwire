@@ -7,7 +7,7 @@ from pathlib import Path
 
 from tools.train.player import PERSONAS, next_action
 
-PLAYER = "rin"
+PLAYER = "kaito"
 TURNS_PER_SESSION = 10
 
 
@@ -79,7 +79,7 @@ def verified_contradictions(pairs: list[dict], transcript: str) -> list[dict]:
 
 class GamePractice:
     """do(unit) for a game run. `play_turn`, `chat` and `contradictions` are injected; `new_session` makes the
-    practice player's session (the soak's Rin set-up by default)."""
+    practice player's session (the soak's Kaito set-up by default)."""
 
     def __init__(self, run_dir: Path, *, store, client, images, tts, chat, play_turn, new_session,
                  contradictions=None, coverage_path: Path | None = None, seed: int = 1):

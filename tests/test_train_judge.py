@@ -2,8 +2,8 @@ import json
 
 from tools.train.judge import candidate_pairs, contradictions, names, narration
 
-LOG = ["rin: I ask about the Blue Kettle.", "[referee: ok]", "Mama Sato says the Blue Kettle closed years ago.",
-       "The rain keeps falling.", "rin: I go there.", "The Blue Kettle is open, steam rising from the pot."]
+LOG = ["kaito: I ask about the Blue Kettle.", "[referee: ok]", "Mama Sato says the Blue Kettle closed years ago.",
+       "The rain keeps falling.", "kaito: I go there.", "The Blue Kettle is open, steam rising from the pot."]
 
 
 def test_only_narration_lines_that_share_a_name_are_paired():
