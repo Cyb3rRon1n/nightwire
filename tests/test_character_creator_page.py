@@ -69,3 +69,20 @@ def test_page_keeps_the_shared_rules(page):
         assert rule in page
     assert "confirm(" not in page and "alert(" not in page   # confirmations happen on the page
     assert "suggest" in page and "/create/owner/" in page and "/create/c/" in page
+
+
+def test_stats_step_shows_bonus_and_points_left(page):
+    assert '["stats", "Stats"]' in page
+    for text in ("points left", "up to 16 through play", "Suggested for", "player_only"):
+        assert text in page
+
+
+def test_height_is_a_range_input(page):
+    assert 'type: "range"' in page and "cm" in page
+
+
+def test_no_weight_field(page):
+    from tools import character_answers as ca
+
+    assert not any("weight" in (q["id"] + q["label"]).lower() for q in ca.QUESTIONS)
+    assert "Weight" not in page and " kg" not in page

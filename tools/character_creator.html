@@ -66,7 +66,7 @@ ul.people li{padding:8px 0;border-bottom:1px solid #ffffff14}
 "use strict";
 const API = "/create/api";
 const DELETE_WORDING = "Delete this character? This removes it and its images from the creator for good. Copies may remain in the image generator until they're cleaned up.";
-const STEPS = [["basics", "Basics"], ["look", "Look"], ["nightwire", "Nightwire details"], ["final", "Final touches"]];
+const STEPS = [["basics", "Basics"], ["look", "Look"], ["stats", "Stats"], ["nightwire", "Nightwire details"], ["final", "Final touches"]];
 const app = document.getElementById("app");
 const titleEl = document.getElementById("title");
 
@@ -135,12 +135,123 @@ function answerList(answers) {
   return list;
 }
 
+/* ---------- Stats: the game's point-buy rules, mirrored for live feedback (the server checks them again) ---------- */
+
+const cap = score => Math.min(5, Math.floor((score - 10) / 2) + 3);
+const bonusOf = score => Math.floor((score - 10) / 2);
+const signed = n => (n >= 0 ? "+" : "") + n;
+const titled = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function startScores(role) {
+  const r = options.rules;
+  const scores = Object.fromEntries(r.attributes.map(a => [a, r.base]));
+  if (r.primary[role]) scores[r.primary[role]] = r.base + 1;
+  return scores;
+}
+
+function presetStats(role) {
+  const preset = options.rules.presets[role];
+  return preset ? {attributes: {...preset.attributes}, skills: {...preset.skills}} : {attributes: startScores(role), skills: {}};
+}
+
+function statsFit(stats, role) {
+  const r = options.rules;
+  if (!stats || !stats.attributes || !stats.skills) return false;
+  const start = startScores(role);
+  let spent = 0;
+  for (const a of r.attributes) {
+    const score = stats.attributes[a];
+    if (!Number.isInteger(score) || score < r.min || score > r.max) return false;
+    spent += score - start[a];
+  }
+  if (spent > r.budget) return false;
+  let ranks = 0;
+  for (const s of r.skills) {
+    const rank = stats.skills[s.id] || 0;
+    if (rank < 0 || rank > cap(stats.attributes[s.attribute])) return false;
+    ranks += rank;
+  }
+  return ranks <= r.skill_budget;
+}
+
+function statsField(values, touch) {
+  const r = options.rules;
+  const box = el("div", {class: "field"});
+  const role = () => values.role || "";
+  const stats = () => values.stats;
+
+  function change(fn) { fn(); touch(); draw(); }
+  function pointsLeft() {
+    const start = startScores(role());
+    return r.budget - r.attributes.reduce((n, a) => n + stats().attributes[a] - start[a], 0);
+  }
+  function skillsLeft() { return r.skill_budget - Object.values(stats().skills).reduce((n, v) => n + v, 0); }
+  function step(a, d) {
+    change(() => {
+      stats().attributes[a] += d;
+      for (const s of r.skills) if (s.attribute === a && (stats().skills[s.id] || 0) > cap(stats().attributes[a])) stats().skills[s.id] = cap(stats().attributes[a]);
+    });
+  }
+  function shuffle() {
+    change(() => {
+      const next = {attributes: startScores(role()), skills: {}};
+      const pick = list => list[Math.floor(Math.random() * list.length)];
+      for (let left = r.budget; left > 0;) {
+        const open = r.attributes.filter(a => next.attributes[a] < r.max);
+        if (!open.length) break;
+        next.attributes[pick(open)]++; left--;
+      }
+      for (let left = r.skill_budget; left > 0;) {
+        const open = r.skills.filter(s => (next.skills[s.id] || 0) < cap(next.attributes[s.attribute]));
+        if (!open.length) break;
+        const s = pick(open);
+        next.skills[s.id] = (next.skills[s.id] || 0) + 1; left--;
+      }
+      values.stats = next;
+    });
+  }
+  const spin = (label, disabled, onclick) => el("button", {type: "button", text: label, disabled, onclick, "aria-label": label === "+" ? "More" : "Less"});
+
+  function draw() {
+    const left = pointsLeft();
+    const sLeft = skillsLeft();
+    const roleName = titled(role() || "your role");
+    box.replaceChildren(
+      el("p", {class: "dim small", text: `Scores run ${r.min} to ${r.max} now, up to 16 through play. Pick a role on the Basics step for a better start.`}),
+      el("p", {class: "label", role: "status", text: `${left} attribute points left, ${sLeft} skill points left`}),
+      el("div", {class: "row"},
+        el("button", {type: "button", text: `Suggested for ${roleName}`, onclick: () => change(() => { values.stats = presetStats(role()); })}),
+        el("button", {type: "button", text: "Shuffle", onclick: shuffle})),
+      ...r.attributes.map(a => {
+        const score = stats().attributes[a];
+        const driven = r.skills.filter(s => s.attribute === a);
+        return el("div", {class: "stat"},
+          el("div", {class: "row"},
+            spin("-", score <= r.min, () => step(a, -1)),
+            el("strong", {text: `${titled(a)} ${score} \u2192 ${signed(bonusOf(score))}`}),
+            spin("+", score >= r.max || left <= 0, () => step(a, 1))),
+          el("p", {class: "dim small", style: "margin:2px 0", text: driven.map(s => s.name).join(", ")}),
+          ...driven.map(s => {
+            const rank = stats().skills[s.id] || 0;
+            const max = cap(score);
+            return el("div", {class: "row", style: "margin:0 0 0 16px"},
+              spin("-", rank <= 0, () => change(() => { stats().skills[s.id] = rank - 1; })),
+              el("span", {text: `${s.name} ${rank} (max ${max})`}),
+              spin("+", rank >= max || sLeft <= 0, () => change(() => { stats().skills[s.id] = rank + 1; })));
+          }));
+      }));
+  }
+  draw();
+  return box;
+}
+
 /* ---------- The form ---------- */
 
 function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
   const values = {...answers};
   const worldly = kind === "npc" || kind === "ai";
-  const questions = options.questions.filter(q => !q.world_only || worldly);
+  const questions = options.questions.filter(q => (!q.world_only || worldly) && (!q.player_only || kind === "player"));
+  let statsTouched = Boolean(values.stats);
   let step = 0;
 
   function field(q) {
@@ -157,6 +268,21 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
           });
           return el("label", {for: box.id}, box, el("span", {text: c}));
         })));
+    }
+    if (q.kind === "outfit") return null;   // the starter-outfit picker comes with the wardrobe step
+    if (q.kind === "stats") {
+      // Follow the role until the player changes a number; a saved set that no longer fits the role starts over.
+      if (!statsTouched || !statsFit(values.stats, values.role || "")) values.stats = presetStats(values.role || "");
+      return el("div", {class: "field"}, el("div", {class: "label", text: q.label}), statsField(values, () => { statsTouched = true; }));
+    }
+    if (q.kind === "number") {
+      const fallback = values.presentation === "masculine" ? 178 : 170;
+      const shown = el("span", {class: "label", text: ""});
+      const show = v => { shown.textContent = `${q.label.replace(/ in cm$/, "")}: ${v} cm`; };
+      show(values[q.id] || fallback);
+      const range = el("input", {type: "range", id, min: q.min, max: q.max, step: 1, value: values[q.id] || fallback});
+      range.addEventListener("input", () => { values[q.id] = Number(range.value); show(range.value); });
+      return el("div", {class: "field"}, el("label", {for: id}, shown), range);
     }
     let input;
     if (q.kind === "choice") {
@@ -194,6 +320,7 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
       if (gaps.length) return say(message, `Please fill in: ${gaps.map(q => q.label.toLowerCase()).join(", ")}.`, true);
       say(message, "");
       if (step < STEPS.length - 1) { step++; return draw(); }
+      if (!values.height_cm) values.height_cm = values.presentation === "masculine" ? 178 : 170;
       next.disabled = true;
       say(message, "One moment...");
       try {
