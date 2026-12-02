@@ -208,3 +208,17 @@ gives the call and the reason. Where a character note sits on its review card, t
     Ogg Vorbis, M4A).
   - Review: one Dailies card per take, playing the loop twice so the seam can be heard.
   - In-game playback (Web Audio, crossfade on mood change) is a UI change, so it waits for the owner's yes.
+- **Player characters ready for testing** (spec `specs/2026-12-02-player-character-prep-design.md`, research
+  `research/2026-12-02-player-character-prep.md`):
+  - **Owner choices:**
+    - Clothing is starter looks by background and role, with light tweaks and a shuffle of tested pieces only.
+    - Players can start from a photo of their face.
+    - Player pictures are checked automatically and the owner watches a feed.
+    - The player shows as a corner card with mood faces.
+  - **Found:**
+    - The creator is built but not deployed (`/create/` shows the dashboard).
+    - Only 31% of the cast's clothing tags are known Danbooru tags.
+    - A one-pass picture takes about 11 s on the 4070.
+    - NoobAI's licence is non-commercial.
+    - Texas CUBI has no photo exclusion, so no face geometry is ever stored.
+  - Waiting for the owner to approve the spec.
