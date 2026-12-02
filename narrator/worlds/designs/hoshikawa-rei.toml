@@ -22,7 +22,7 @@ props = ["wine glass"]
 
 [wardrobe.evening]
 text = "Black high-neck sleeveless sheath gown with a closed back, gold chain sash at the waist and a side slit worn over opaque black tights, with black ankle-strap heels and a white fur coat over the shoulders."
-tags = "black evening gown, high neck, sleeveless dress, closed back, long dress, side slit, gold chain belt, black tights, ankle strap heels, black high heels, (white fur coat:1.3), (fur coat on shoulders:1.2)"
+tags = "black evening gown, (high neck:1.3), sleeveless dress, closed back, long dress, side slit, gold chain belt, black tights, ankle strap heels, black high heels, (white fur coat:1.3), (fur coat on shoulders:1.2)"
 
 [wardrobe.slumming]
 text = "Long white faux-fur coat over a black knee-length knit turtleneck dress, opaque black tights and black ankle boots, as if dressed down to blend into Hanabira-cho."

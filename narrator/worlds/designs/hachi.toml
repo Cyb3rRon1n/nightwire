@@ -7,7 +7,7 @@ canon = ["Says 'please mind the gap' whenever someone leaves the room, and annou
 tags = "android, robot joints, light blue hair, blank eyes, mature female, slender, narrow waist, large breasts, long legs, toned, beautiful face, porcelain skin, midriff, black thighhighs, led trim, black cropped jacket, magenta trim, magenta necktie, black pencil skirt"
 required = ["short hair", "light blue hair", "bob cut", "blank eyes", "robot joints", "blue eyes", "black cropped jacket"]
 held = []
-negative = "blue necktie, cyan necktie, black necktie, blue jacket, blue sleeves, white jacket, white sleeves, wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, pink jacket, magenta jacket, pink skirt, magenta skirt, green trim, neon green, beret, hat, tattoo, tattoos, body markings"
+negative = "(blue necktie:1.3), (cyan necktie:1.3), aqua necktie, black necktie, blue jacket, blue sleeves, white jacket, white sleeves, wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, pink jacket, magenta jacket, pink skirt, magenta skirt, green trim, neon green, beret, hat, tattoo, tattoos, body markings"
 status = "approved"
 seed = 1266373671
 palette = ["#252830", "#0a090c", "#fcf6ef", "#5e636b", "#a42171", "#9df2f5"]
@@ -21,7 +21,7 @@ tags = "black cropped jacket, magenta trim, led trim, magenta necktie, white cro
 
 [wardrobe.work]
 text = "Black cropped jacket with magenta trim over a full-length white collared shirt and magenta necktie, black pencil skirt over opaque black tights, and black leg-armour boots with magenta soles."
-tags = "black cropped jacket, magenta trim, white collared shirt, magenta necktie, black pencil skirt, black tights, opaque tights, black boots, magenta soles, high collar jacket"
+tags = "black cropped jacket, magenta trim, white collared shirt, (magenta necktie:1.4), black pencil skirt, black tights, opaque tights, black boots, magenta soles, high collar jacket"
 props = ["delivery parcel"]
 
 [wardrobe.offduty]
