@@ -141,7 +141,9 @@ def _covered_negative(d: Design, state: str | None) -> str:
 
 def _outfit(d: Design, state: str | None) -> str:
     if state:
-        return _join(_appearance(d), weight(_state_tags(d, state), 1.2))
+        # Per tag, so a tag the bible weights itself ("(white fur coat:1.3)") keeps its weight; one group flattened it.
+        tags = (t.strip() for t in _state_tags(d, state).split(","))
+        return _join(_appearance(d), ", ".join(t if t.startswith("(") else weight(t, 1.2) for t in tags if t))
     return ", ".join(t for t in (x.strip() for x in d.tags.split(",")) if t not in d.required)
 
 

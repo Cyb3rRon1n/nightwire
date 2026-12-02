@@ -427,9 +427,17 @@ def _warded():
 def test_state_turnaround_swaps_outfit_keeps_identity():
     from narrator.design_sheets import sheet_prompt
     pos, _ = sheet_prompt(_warded(), "turnaround", state="work")
-    assert "(white blouse, pencil skirt:1.2)" in pos and "scar over left eye, silver ring" in pos and "short hair, (black hair:1.25), (yellow eyes:1.25)" in pos
+    assert "(white blouse:1.2), (pencil skirt:1.2)" in pos and "scar over left eye, silver ring" in pos and "short hair, (black hair:1.25), (yellow eyes:1.25)" in pos
     assert "black bomber jacket" not in pos and "mechanical left arm" not in pos and "white hoodie" not in pos
     assert "techwear" not in pos and pos.count("cyberpunk") == 0
+
+
+def test_a_tag_the_bible_weights_keeps_its_weight_in_the_outfit():
+    from narrator.design_sheets import sheet_prompt
+    d = _warded()
+    d.wardrobe["work"].tags = "white blouse, (fur coat:1.3)"
+    pos, _ = sheet_prompt(d, "turnaround", state="work")
+    assert "(white blouse:1.2), (fur coat:1.3)" in pos and "fur coat 1.3" not in pos
 
 
 def test_state_portrait_and_expressions_use_neutral_light():
@@ -490,7 +498,7 @@ def _covered():
 def test_state_sheets_get_covered_outfit_negative_and_state_weight():
     d = _covered()
     pos, neg = ds.sheet_prompt(d, "turnaround", state="work")
-    assert "(buttoned jacket, black shirt:1.2)" in pos
+    assert "(buttoned jacket:1.2), (black shirt:1.2)" in pos
     for n in (neg, ds.portrait_prompt(d, "work")[1], ds.expression_prompts(d, state="work")[1][2], ds.state_props_prompt(d, "work")[1]):
         assert "(cleavage:1.4)" in n and "(open jacket:1.3)" in n and "(midriff:1.3)" in n
     assert "cleavage" not in ds.sheet_prompt(d, "turnaround")[1]
