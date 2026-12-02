@@ -121,3 +121,27 @@ gives the call and the reason. Where a character note sits on its review card, t
 6. **Retrain the character LoRAs** from the new sheets (they still carry tattoos and mechanical eyes). Time one run on
    the 4070; that time decides Train's LoRA mode.
 7. **Free the GPU** (about 0.5 GB used) and give the owner the final decisions list (this file).
+
+## Later on 2026-12-01
+- **Cast world entries:** nine cast members are proposed as world NPCs (`narrator/worlds/proposed_npcs.toml`):
+  Akira, Ayame, Daichi, Goro, Kaede, Mei Lan, Shinji, Yuki and Rin. They are on "New in the game" review cards. After
+  the owner's verdicts:
+  1. `python -m tools.apply_npcs`
+  2. commit
+  3. the game server redeploy (after the soak)
+
+  Wants and Secret lines were worded from bios and canon where the bibles had none. Ayame works at the jazz-bar booth
+  (canon over the older spec); Kaede and Goro got their homes from their bios.
+- **The soak player is now Kaito** (was Rin), so Rin Kageyama can be an NPC. The first soak after this is a new
+  baseline for player-name-sensitive lines.
+- **House-style re-rolls queued** for everyone not yet redone, except Hachi and Kaede (the reference style). Their
+  missing work and off-duty head angles and body views are queued too. Captain Ide's portraits use Kenji's look, Goro's
+  use Akira's.
+- **Old Hara:** a black shirt under the apron was caught by the outfit check. Black shirt is now in the negative, and
+  signature and work are queued again.
+- **LoRA retraining** for all 21 approved characters is chained after the last render. The old LoRAs move to
+  `loras/old-2026-12-01/`. A 1200-step run takes about 15 minutes on the 4070 (log of 2026-11-30). Train's idle
+  check doesn't see LoRA training yet, so don't start a Train run while `cast.log` shows the retrain running.
+- **To do after the retrain:**
+  - hero stills for Goro (he has no kept stills, so his kept look and signature outfit wait for a kept still)
+  - world entries and game portraits for Asuka, Ryo and Tomo, after their sheets
