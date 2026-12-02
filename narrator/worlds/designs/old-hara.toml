@@ -7,7 +7,7 @@ canon = ["Plays scratched enka vinyl during surgery; the record ends when the op
 tags = "bald, white eyebrows, bushy eyebrows, bags under eyes, old man, wrinkled skin, thin, hunched over, gritty, mask pull, green scrubs, grimy surgical apron, led trim, rubber gloves, mechanical right eye, monocle"
 required = ["bald", "white eyebrows", "bushy eyebrows", "wrinkled skin", "mask pull", "mechanical right eye", "monocle", "black eyes"]
 held = []
-negative = "white apron, glasses, eyeglasses, round glasses, respirator, gas mask, two mechanical eyes, two monocles, tattoo, tattoos, body markings"
+negative = "black shirt, black turtleneck, black high collar, white apron, glasses, eyeglasses, round glasses, respirator, gas mask, two mechanical eyes, two monocles, tattoo, tattoos, body markings"
 status = "approved"
 seed = 1024394434
 palette = ["#384c40", "#232a28", "#2c3d33", "#0b0f0f", "#c7d0c4", "#62695d"]
@@ -17,11 +17,11 @@ appearance = "1boy, old man, bald, white eyebrows, bushy eyebrows, bags under ey
 
 [wardrobe.signature]
 text = "Green scrubs under a grimy green surgical apron with LED trim, rubber gloves, mask pulled down. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "green scrubs, grimy green surgical apron, led trim, yellow rubber gloves, mask pull, mask under chin"
+tags = "green scrub top, green scrubs, grimy green surgical apron, led trim, yellow rubber gloves, mask pull, mask under chin"
 
 [wardrobe.work]
 text = "Short-sleeved dark green surgical scrubs under a dark green apron with an id badge, yellow-green rubber gloves, black trousers and lime-and-white sneakers, black face mask worn pulled down under the chin."
-tags = "green scrubs, short sleeves, green apron, surgical apron, id badge, rubber gloves, yellow green gloves, black trousers, lime sneakers, mask pull, mask under chin, black face mask"
+tags = "green scrub top, green scrubs, short sleeves, green apron, surgical apron, id badge, rubber gloves, yellow green gloves, black trousers, lime sneakers, mask pull, mask under chin, black face mask"
 props = ["id badge"]
 
 [wardrobe.offduty]
