@@ -1,6 +1,6 @@
 """Counts how often each prompt tag appears on Danbooru (NoobAI's training tags), CPU only.
 
-    python -m tools.tag_check cast [--fetch] [--out PATH]
+    python -m tools.tag_check cast|catalog [--fetch] [--out PATH]
 
 Counts come from the WD14 tagger's selected_tags.csv (offline) plus design-data/tag_check/counts.json,
 a cache filled by --fetch. The Danbooru lookup sends tag names only. Standard library only.
@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "design-data" / "tag_check" / "counts.json"
 CAST_REPORT = ROOT / "design-data" / "tag_check" / "cast.md"
+CATALOG_REPORT = ROOT / "design-data" / "tag_check" / "catalog.md"
 DESIGNS = ROOT / "narrator" / "worlds" / "designs"
 CSV_GLOB = str(Path.home() / ".cache/huggingface/hub/models--SmilingWolf--wd-swinv2-tagger-v3/snapshots/*/selected_tags.csv")
 OK_MIN = 1000
@@ -158,19 +159,42 @@ def cast_report(counts: dict[str, int], aliases: dict[str, str] | None = None) -
     return "\n".join(lines)
 
 
+def catalog_report(counts: dict[str, int], aliases: dict[str, str] | None = None) -> str:
+    from narrator.wardrobe import catalog_tags, load_catalog
+    aliases = aliases or {}
+    tags = catalog_tags(load_catalog())
+    verdicts = {t: verdict(t, counts) for t in tags}
+    tally = {v: sum(x == v for x in verdicts.values()) for v in ("ok", "test", "reject", "unknown")}
+    lines = ["# Wardrobe catalog tag check", "", "Suggestions are known alternatives ranked by post count, not the closest colour.", "",
+             f"{len(tags)} tags: " + ", ".join(f"{n} {v}" for v, n in tally.items()) + ".", ""]
+    rows = []
+    for t, v in verdicts.items():
+        if v != "ok":
+            sug = f"alias of {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
+            rows.append(f"| {t} | {counts.get(t, '?')} | {v} | {sug} |")
+    return "\n".join(lines + (["| tag | count | verdict | suggestion |", "|---|---|---|---|", *rows, ""] if rows else []))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tag_check")
     ap.add_argument("mode", choices=["cast", "catalog", "creator"])
     ap.add_argument("--fetch", action="store_true", help="look up unknown tags on Danbooru (tag names only)")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
-    if args.mode != "cast":
-        print(f"{args.mode}: not yet wired")
+    if args.mode == "creator":
+        print("creator: not yet wired")
         return 1
-    if args.fetch:
-        fetch_missing([t for a, w in cast_tags().values() for t in a + w], CACHE, load_counts(None, CACHE))
-    report = cast_report(load_counts(None, CACHE), load_aliases(CACHE))
-    out = args.out or CAST_REPORT
+    if args.mode == "catalog":
+        from narrator.wardrobe import catalog_tags, load_catalog
+        if args.fetch:
+            fetch_missing(catalog_tags(load_catalog()), CACHE, load_counts(None, CACHE))
+        report = catalog_report(load_counts(None, CACHE), load_aliases(CACHE))
+        out = args.out or CATALOG_REPORT
+    else:
+        if args.fetch:
+            fetch_missing([t for a, w in cast_tags().values() for t in a + w], CACHE, load_counts(None, CACHE))
+        report = cast_report(load_counts(None, CACHE), load_aliases(CACHE))
+        out = args.out or CAST_REPORT
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report)
     print(report.splitlines()[4])

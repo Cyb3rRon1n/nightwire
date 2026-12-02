@@ -1,0 +1,449 @@
+# The starter wardrobe for the player creator (narrator/wardrobe.py). Danbooru-spelled tags; {colour} is filled from a
+# palette. Every item stays "untested" until the owner's render verdicts set it to "pass" (card = the review card id).
+# House rules: adults, nothing revealing, no tattoos. danbooru_count comes from `python -m tools.tag_check catalog`.
+
+[palettes.boardroom]
+colours = ["black", "grey"]
+accent = "white"
+[palettes.nightshift]
+colours = ["black", "blue"]
+accent = "red"
+[palettes.hotline]
+colours = ["pink", "purple"]
+accent = "yellow"
+[palettes.acid]
+colours = ["green", "black"]
+accent = "orange"
+[palettes.roadworn]
+colours = ["brown", "black"]
+accent = "orange"
+[palettes.dustbowl]
+colours = ["brown", "green", "grey"]
+accent = "yellow"
+[palettes.station]
+colours = ["blue", "white"]
+accent = "yellow"
+[palettes.vendor]
+colours = ["red", "white"]
+accent = "blue"
+
+[role_pieces]
+solo = "tac_vest"
+netrunner = "headset"
+techie = "tool_belt"
+fixer = "sharp_coat"
+
+[wear.torn]
+tags = "torn clothes"
+[wear.wet]
+tags = "wet clothes"
+[wear.blood]
+tags = "blood on clothes"
+[wear.dirty]
+tags = "dirty clothes"
+[wear.burnt]
+tags = "burnt clothes"
+test = "untested"
+
+# --- head
+[items.peaked_cap]
+slot = "head"
+danbooru_count = 39247
+test = "untested"
+tags = "peaked cap"
+styles = ["corpo", "tsukumogami"]
+[items.beanie]
+slot = "head"
+danbooru_count = 17837
+test = "untested"
+tags = "beanie"
+styles = ["streetkid", "nomad"]
+[items.cap]
+slot = "head"
+danbooru_count = 40470
+test = "untested"
+tags = "baseball cap"
+styles = ["streetkid", "nomad", "tsukumogami"]
+[items.hard_hat]
+slot = "head"
+danbooru_count = 1103
+test = "untested"
+tags = "hard hat"
+styles = ["nomad", "tsukumogami"]
+[items.headphones]
+slot = "head"
+danbooru_count = 10355
+test = "untested"
+tags = "headphones around neck"
+styles = ["streetkid", "corpo"]
+
+# --- outer
+[items.blazer]
+slot = "outer"
+danbooru_count = 5785
+test = "untested"
+tags = "{colour} jacket, suit jacket"
+styles = ["corpo"]
+[items.sharp_coat]
+slot = "outer"
+danbooru_count = 1569
+test = "untested"
+tags = "{colour} coat, long coat"
+styles = ["corpo", "streetkid"]
+[items.leather_jacket]
+slot = "outer"
+danbooru_count = 5001
+test = "untested"
+tags = "{colour} jacket, leather jacket"
+styles = ["streetkid", "nomad"]
+[items.bomber]
+slot = "outer"
+danbooru_count = 5927
+test = "untested"
+tags = "{colour} jacket, open jacket"
+styles = ["streetkid", "nomad", "tsukumogami"]
+[items.hoodie_jacket]
+slot = "outer"
+danbooru_count = 45542
+test = "untested"
+tags = "hooded jacket"
+styles = ["streetkid", "nomad"]
+[items.cardigan]
+slot = "outer"
+danbooru_count = 64143
+test = "untested"
+tags = "cardigan"
+styles = ["corpo", "tsukumogami"]
+[items.work_vest]
+slot = "outer"
+danbooru_count = 1222
+test = "untested"
+tags = "{colour} vest"
+styles = ["nomad", "tsukumogami"]
+
+# --- top
+[items.dress_shirt]
+slot = "top"
+danbooru_count = 9944
+test = "untested"
+tags = "{colour} shirt, collared shirt"
+styles = ["corpo", "tsukumogami"]
+[items.sweater]
+slot = "top"
+danbooru_count = 1362
+test = "untested"
+tags = "{colour} sweater"
+styles = ["corpo", "streetkid", "nomad"]
+[items.hoodie]
+slot = "top"
+danbooru_count = 1462
+test = "untested"
+tags = "{colour} hoodie"
+styles = ["streetkid", "nomad"]
+[items.tee]
+slot = "top"
+danbooru_count = 9944
+test = "untested"
+tags = "{colour} shirt, short sleeves"
+styles = ["streetkid", "nomad", "tsukumogami"]
+[items.turtleneck]
+slot = "top"
+danbooru_count = 90071
+test = "untested"
+tags = "turtleneck"
+styles = ["corpo", "streetkid"]
+
+# --- bottom
+[items.trousers]
+slot = "bottom"
+danbooru_count = 1625
+test = "untested"
+tags = "{colour} pants"
+styles = ["corpo", "streetkid", "nomad", "tsukumogami"]
+[items.long_skirt]
+slot = "bottom"
+danbooru_count = 8834
+test = "untested"
+tags = "{colour} skirt, long skirt"
+styles = ["corpo", "streetkid", "tsukumogami"]
+[items.jeans]
+slot = "bottom"
+danbooru_count = 24130
+test = "untested"
+tags = "denim, jeans"
+styles = ["streetkid", "nomad"]
+[items.cargo]
+slot = "bottom"
+danbooru_count = 1625
+test = "untested"
+tags = "{colour} pants, baggy pants, pouch"
+styles = ["nomad", "tsukumogami"]
+
+# --- onepiece
+[items.business_suit]
+slot = "onepiece"
+danbooru_count = 5231
+test = "untested"
+tags = "black suit, business suit"
+styles = ["corpo"]
+[items.jumpsuit]
+slot = "onepiece"
+danbooru_count = 7080
+test = "untested"
+tags = "jumpsuit"
+styles = ["nomad", "tsukumogami"]
+[items.overalls]
+slot = "bottom"
+danbooru_count = 15168
+test = "untested"
+tags = "overalls"
+styles = ["nomad", "tsukumogami"]
+[items.long_dress]
+slot = "onepiece"
+danbooru_count = 5807
+test = "untested"
+tags = "{colour} dress, long dress"
+styles = ["corpo", "streetkid"]
+
+# --- legwear
+[items.pantyhose]
+slot = "legwear"
+danbooru_count = 141072
+test = "untested"
+tags = "black pantyhose"
+styles = ["corpo", "streetkid", "tsukumogami"]
+[items.leggings]
+slot = "legwear"
+danbooru_count = 2791
+test = "untested"
+tags = "black leggings"
+styles = ["streetkid", "nomad"]
+[items.socks]
+slot = "legwear"
+danbooru_count = 309931
+test = "untested"
+tags = "socks"
+styles = ["streetkid", "nomad", "tsukumogami"]
+
+# --- footwear
+[items.boots]
+slot = "footwear"
+danbooru_count = 3008
+test = "untested"
+tags = "{colour} boots"
+styles = ["streetkid", "nomad", "tsukumogami"]
+[items.combat_boots]
+slot = "footwear"
+danbooru_count = 1454
+test = "untested"
+tags = "combat boots"
+styles = ["nomad", "streetkid"]
+[items.loafers]
+slot = "footwear"
+danbooru_count = 3916
+test = "untested"
+tags = "{colour} footwear, loafers"
+styles = ["corpo", "tsukumogami"]
+[items.ankle_boots]
+slot = "footwear"
+danbooru_count = 3916
+test = "untested"
+tags = "{colour} footwear, ankle boots"
+styles = ["corpo", "streetkid"]
+[items.sneakers]
+slot = "footwear"
+danbooru_count = 3916
+test = "untested"
+tags = "{colour} footwear, sneakers"
+styles = ["streetkid", "tsukumogami"]
+[items.platforms]
+slot = "footwear"
+danbooru_count = 10065
+test = "untested"
+tags = "platform footwear"
+styles = ["streetkid"]
+
+# --- accessory
+[items.necktie]
+slot = "accessory"
+danbooru_count = 2257
+test = "untested"
+tags = "{colour} necktie"
+styles = ["corpo", "tsukumogami"]
+[items.scarf]
+slot = "accessory"
+danbooru_count = 2230
+test = "untested"
+tags = "{colour} scarf"
+styles = ["streetkid", "nomad"]
+[items.gloves]
+slot = "accessory"
+danbooru_count = 3515
+test = "untested"
+tags = "{colour} gloves"
+styles = ["corpo", "nomad", "tsukumogami"]
+[items.fingerless]
+slot = "accessory"
+danbooru_count = 215557
+test = "untested"
+tags = "fingerless gloves"
+styles = ["streetkid", "nomad"]
+[items.sunglasses]
+slot = "accessory"
+danbooru_count = 72805
+test = "untested"
+tags = "sunglasses"
+styles = ["corpo", "streetkid", "nomad"]
+[items.earrings]
+slot = "accessory"
+danbooru_count = 434737
+test = "untested"
+tags = "earrings"
+styles = ["corpo", "streetkid"]
+[items.choker]
+slot = "accessory"
+danbooru_count = 320504
+test = "untested"
+tags = "choker"
+styles = ["streetkid"]
+[items.watch]
+slot = "accessory"
+danbooru_count = 15808
+test = "untested"
+tags = "wristwatch"
+styles = ["corpo", "nomad", "tsukumogami"]
+[items.armband]
+slot = "accessory"
+danbooru_count = 45527
+test = "untested"
+tags = "armband"
+styles = ["streetkid", "tsukumogami"]
+[items.name_tag]
+slot = "accessory"
+danbooru_count = 16763
+test = "untested"
+tags = "name tag"
+styles = ["tsukumogami", "corpo"]
+[items.backpack]
+slot = "accessory"
+danbooru_count = 63312
+test = "untested"
+tags = "backpack"
+styles = ["streetkid", "nomad"]
+[items.goggles]
+slot = "accessory"
+danbooru_count = 28051
+test = "untested"
+tags = "goggles on head"
+styles = ["nomad", "streetkid"]
+[items.belt]
+slot = "accessory"
+danbooru_count = 1010
+test = "untested"
+tags = "{colour} belt"
+styles = ["corpo", "streetkid", "nomad", "tsukumogami"]
+[items.tac_vest]
+slot = "accessory"
+danbooru_count = 1222
+test = "untested"
+tags = "{colour} vest, tactical vest"
+styles = ["corpo", "streetkid", "nomad", "tsukumogami"]
+[items.headset]
+slot = "accessory"
+danbooru_count = 30302
+test = "untested"
+tags = "headset"
+styles = ["corpo", "streetkid", "nomad", "tsukumogami"]
+[items.tool_belt]
+slot = "accessory"
+danbooru_count = 2088
+test = "untested"
+tags = "utility belt"
+styles = ["corpo", "streetkid", "nomad", "tsukumogami"]
+
+# --- starter looks
+[looks.corpo_suit]
+lifepath = "corpo"
+palette = "boardroom"
+[looks.corpo_suit.slots]
+onepiece = "business_suit"
+footwear = "loafers"
+accessory1 = "necktie"
+accessory2 = "watch"
+[looks.corpo_coat]
+lifepath = "corpo"
+palette = "nightshift"
+[looks.corpo_coat.slots]
+outer = "blazer"
+top = "dress_shirt"
+bottom = "trousers"
+footwear = "ankle_boots"
+accessory1 = "gloves"
+accessory2 = "sunglasses"
+
+[looks.street_neon]
+lifepath = "streetkid"
+palette = "hotline"
+[looks.street_neon.slots]
+outer = "leather_jacket"
+top = "hoodie"
+bottom = "jeans"
+footwear = "platforms"
+accessory1 = "choker"
+accessory2 = "fingerless"
+[looks.street_acid]
+lifepath = "streetkid"
+palette = "acid"
+[looks.street_acid.slots]
+head = "cap"
+outer = "bomber"
+top = "tee"
+bottom = "trousers"
+footwear = "sneakers"
+accessory1 = "backpack"
+accessory2 = "armband"
+
+[looks.nomad_leathers]
+lifepath = "nomad"
+palette = "roadworn"
+[looks.nomad_leathers.slots]
+outer = "leather_jacket"
+top = "tee"
+bottom = "jeans"
+footwear = "combat_boots"
+accessory1 = "gloves"
+accessory2 = "goggles"
+[looks.nomad_workwear]
+lifepath = "nomad"
+palette = "dustbowl"
+[looks.nomad_workwear.slots]
+head = "cap"
+outer = "work_vest"
+top = "sweater"
+bottom = "cargo"
+footwear = "boots"
+accessory1 = "belt"
+accessory2 = "scarf"
+
+[looks.station_attendant]
+lifepath = "tsukumogami"
+palette = "station"
+[looks.station_attendant.slots]
+head = "peaked_cap"
+outer = "cardigan"
+top = "dress_shirt"
+bottom = "trousers"
+footwear = "loafers"
+accessory1 = "necktie"
+accessory2 = "name_tag"
+[looks.vending_machine]
+lifepath = "tsukumogami"
+palette = "vendor"
+[looks.vending_machine.slots]
+head = "cap"
+top = "tee"
+bottom = "overalls"
+legwear = "socks"
+footwear = "sneakers"
+accessory1 = "gloves"
+accessory2 = "name_tag"
