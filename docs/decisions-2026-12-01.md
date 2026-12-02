@@ -93,3 +93,31 @@ gives the call and the reason. Where a character note sits on its review card, t
   Kept art, in-progress boards and the cast cards stay.
 - **New cast:** Asuka Mibu, Ryo Hanazawa and Tomo Kashiwagi (kept proposals) are queued after the cast refresh. Four
   candidate looks each go to the Character gallery for the owner's pick, then sheet sets in the house style.
+
+## After the cast refresh: the checklist (in order)
+1. **Finish the render queue.**
+   - It's in `design-data/../scratchpad/fixes2.txt` (session scratch); watch `cast.log` for "fixes2 finished".
+   - Check each character against its kept stills plus `tools.outfit_check`, then mark checked and publish.
+   - Still to pass:
+     - Old Hara, Rei, Saeko, Rin
+     - Daichi's close-ups
+     - Mama Sato's turnarounds (seed 1002)
+     - Tadamori's work views
+     - Jun's off-duty head angles
+2. **New cast:** the candidates for Asuka, Ryo and Tomo render automatically afterwards and the gallery is
+   published.
+   - The owner picks at `/designs/`.
+   - Then `design_studio approve`, and `sheets --state all --force` in the house style.
+3. **Live soak on gpu-box:** `OLLAMA_HOST=http://192.168.10.41:11434 NIGHTWIRE_THINK=off python -m tools.soak_test`.
+   - Compare with the last run in `design-data/soak/`.
+   - Check the lore probes (`invented_place_proposed`, `invented_place_recalled`, `kettle_recalled`).
+4. **Only then, deploy the game server:** `cd ~/nightwire && docker compose up -d --build server` on gpu-box. The
+   checkout is already current. This brings live canon and lore, plus `GET /api/live`, which lets Train see players.
+5. **First Train runs:**
+   - A 15-minute Pictures run and a 15-minute Game run, each paused, resumed and stopped once.
+   - Check the GPU frees to about 0.5 GB, and that the cards arrive (the review build pulls them).
+   - Measure seconds per game turn and how varied the player model is.
+   - The NLI model downloads on its first judge (about 1.7 GB, MIT).
+6. **Retrain the character LoRAs** from the new sheets (they still carry tattoos and mechanical eyes). Time one run on
+   the 4070; that time decides Train's LoRA mode.
+7. **Free the GPU** (about 0.5 GB used) and give the owner the final decisions list (this file).
