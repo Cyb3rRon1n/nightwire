@@ -8,7 +8,7 @@ canon = ["Says goodnight to the vending machine downstairs; she is fairly sure i
 tags = "short hair, undercut, black hair, shaved side, sharp eyes, mature female, lean, wiry, small breasts, long legs, pale skin, beautiful face, netrunner, oversized hoodie, fingerless gloves, cyberdeck, smirk, black cargo pants, white sneakers"
 required = ["grey eyes", "black lips", "black hair", "mostly black hair", "pink hair tips", "swept bangs", "shaved side", "undercut", "ear piercing", "white hoodie"]
 held = ["cyberdeck"]
-negative = "pink hair, wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, cute, kawaii, big eyes, child, visor, goggles, glowing eyes, mask, headset, tattoo, head tattoo, hair pattern, shaved pattern, geometric pattern, circuit pattern, colored shaved side, multicolored shaved side, hairclip, purple pants, pink hoodie, hair bun, double bun, black hoodie, black sweater, black jacket"
+negative = "inset, turtleneck sweater, pink hair, wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, cute, kawaii, big eyes, child, visor, goggles, glowing eyes, mask, headset, tattoo, head tattoo, hair pattern, shaved pattern, geometric pattern, circuit pattern, colored shaved side, multicolored shaved side, hairclip, purple pants, pink hoodie, hair bun, double bun, black hoodie, black sweater, black jacket"
 status = "approved"
 seed = 2593853592
 palette = ["#e3e8e6", "#cad0cf", "#242829", "#a0adb2", "#f5fdfc", "#3d4244"]
@@ -23,9 +23,9 @@ props = ["cyberdeck"]
 
 [wardrobe.work]
 text = "Oversized white hoodie with black shoulder straps and a yellow buckle band over a black high-neck underlayer, black fingerless gloves, black leggings with knee pads and chunky white sneakers."
-tags = "oversized white hoodie, black straps, yellow buckle, black turtleneck, fingerless gloves, black leggings, knee pads, white chunky sneakers, cargo pocket"
+tags = "(oversized white hoodie:1.4), black straps, yellow buckle, black turtleneck, fingerless gloves, black leggings, knee pads, white chunky sneakers, cargo pocket"
 props = ["cyberdeck"]
 
 [wardrobe.offduty]
 text = "Oversized dark grey knit sweater with sleeves over the hands, loose black cargo joggers and white sneakers."
-tags = "oversized sweater, dark grey sweater, sweater sleeves over hands, black cargo pants, jogger pants, white sneakers"
+tags = "oversized sweater, (grey sweater:1.3), crew neck, sweater sleeves over hands, black cargo pants, jogger pants, white sneakers"

@@ -172,4 +172,11 @@ gives the call and the reason. Where a character note sits on its review card, t
   Each outfit tag is now weighted on its own. Rei's re-roll hadn't run yet, so it gets the fix.
 - **Old Hara, third round:** black shirt, glasses and bodybuilder arms again. Now weighted green scrubs plus stronger
   negatives; signature redone whole.
+- **Second batch checked:**
+  - Cards up: Mama Sato, Shinji, Daichi, Jun and Tadamori.
+  - Rei's fur coat now shows. Her evening body views drew a low neckline, so they're re-queued.
+  - Re-queued with stronger tags:
+    - Rin's black hoodie and sweater close-ups
+    - Saeko's off-duty turnaround (an inset face, two chrome arms)
+    - Ayame's signature turnaround (a stray fourth figure)
 - **Next, owner yes:** music with ACE-Step 1.5 (MIT model card) once the GPU is free after the LoRA retrain.
