@@ -222,3 +222,14 @@ gives the call and the reason. Where a character note sits on its review card, t
     - NoobAI's licence is non-commercial.
     - Texas CUBI has no photo exclusion, so no face geometry is ever stored.
   - Waiting for the owner to approve the spec.
+
+## 2026-12-02: stats and body step; the player character design is approved
+- **The owner said yes** to stat sliders with a balance, plus height and body choices in the creator. The owner also
+  approved the whole player character design.
+- **Stats:** the game already had the balance (12 points, 6-14 at creation, milestone growth to 16), so the creator
+  reuses those rules. Each stat shows its dice bonus, and there's a preset for each role.
+- **Height and build are free choices**, not part of the balance.
+  - Height in cm becomes `height_cm`, which already sizes sheet scene poses and the line-up. Later it will scale
+    multi-character scenes.
+  - Build is a set of named steps. There's no weight number.
+- **Next:** the step-by-step build plan.

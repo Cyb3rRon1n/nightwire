@@ -199,10 +199,42 @@ Photo likeness, compared:
 - **The tag check on the cast:** fix the clothing words the model doesn't know, after the owner sees the report.
 - **Wardrobe and wear on the sheet overlay** (Ctrl+K), so players see what they own.
 
+### 9. Stats and body (creator step; owner yes 2026-12-02)
+- **Stats use the game's own rules.** The engine already has the balance:
+  - Six stats start at 10, and the role's main stat starts at 11.
+  - 12 points to spend, with each stat between 6 and 14. Lowering a stat refunds its points.
+  - Milestone points come one at a time in play, up to 16.
+  - 8 skill points, with each skill capped by its stat.
+  - Move the `ATTRIBUTE_*` constants from `server/dispatch.py` into `ruleset/attributes.py`. The creator (standard
+    library only) and the server then share one copy, and the server still re-checks on join.
+- **Screen:**
+  - One row per stat, with − and + steps (or a slider that snaps to whole points). Nothing is taken from other stats
+    silently.
+  - A points-left bar. + is disabled at 14 or when no points are left.
+  - Each row shows the dice bonus as well as the number (`(score − 10) // 2`) and the skills it drives, for example
+    "Body 13 → +1 to Melee and Athletics". Otherwise a point that doesn't change the bonus feels wasted.
+  - A "Suggested for <role>" preset, and Shuffle within the budget.
+  - The line "14 now, up to 16 through play".
+  - Skills follow the same pattern on the same step.
+- **The record** gains `attributes` and `skills`. Joining with the creator link uses them, and the role is locked, so
+  the main-stat bonus always matches.
+- **Body is chosen freely and isn't part of the balance**, so looks never cost power:
+  - **Height:** a whole-cm slider from 145 to 205. It's exported as the design's `height_cm` (the validator allows
+    100-250), which already drives each sheet's scene pose (`design_sheets.height_pose`) and the cast line-up. The
+    owner wants it to keep paying off later:
+    - In multi-character scenes and group shots (the family photo), everyone is drawn to scale from the same number.
+      Per the scale rule, that means measuring a ruler in the plate, never guessing.
+    - The narrator also gets the height for description.
+  - **Build:** named steps (slim, average, athletic, muscular, heavy).
+    - Each maps to Danbooru tags that go through `tag_check` and the test sweep like a wardrobe item.
+    - It replaces the free-text "Build and height" answer.
+  - **No weight number:** the model can't draw it, and build covers it.
+  - **No body-part sliders,** which keeps the creator's revealing-content check meaningful.
+
 ## Build order
 1. `tag_check.py` and its cast report. Measure swap times. (CPU, or a few seconds of GPU.)
 2. Catalog data, starter looks, the test sweep and cards. (GPU, after the LoRA retrain and music, in gentle batches.)
-3. The creator outfit step and deploying the creator at `/create/`.
+3. The creator outfit step, the stats and body step, and deploying the creator at `/create/`.
 4. 19c join, player stage moods, the catalog starter portrait for players without a creator character.
 5. The render queue and swap rule, outfit and wear changes, and the mirror.
 6. The photo trial, then the photo start, once the owner has done the Tailscale rule and chosen the trial winner.
@@ -245,3 +277,5 @@ Photo likeness, compared:
   - Its mood comes from engine events: smile on a success, sad on a failure, angry on damage, surprised on a critical,
     and neutral otherwise.
   - The NPC stage is unchanged, and the narrator schema doesn't change.
+- **Stats and body step:** yes. Height should also help character sheets and later multi-character scenes (§9).
+- **The whole design:** approved ("yes yes yes", 2026-12-02).
