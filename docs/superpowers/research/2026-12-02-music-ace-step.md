@@ -19,7 +19,7 @@ Owner yes ("yes yes") to music with ACE-Step 1.5 once the GPU is free. One resea
 - **Speed.** Vendor figures are under 10 s per song on a 3090 [V]. There's no 4070 figure, so it needs timing.
 - **On gpu-box.**
   - ComfyUI 0.45.2 already has `TextEncodeAceStepAudio1.5` and `EmptyAceStep1.5LatentAudio` [V].
-  - The all-in-one `ace_step_1.5_turbo_aio.safetensors` (10.0 GB) is downloading to `models/checkpoints/` [V].
+  - The all-in-one `ace_step_1.5_turbo_aio.safetensors` (10,025,478,736 bytes) is in `models/checkpoints/` [V].
   - Template: Template Library → Audio → "ACE-Step 1.5 Music Generation AIO" [V]
     (https://docs.comfy.org/tutorials/audio/ace-step/ace-step-v1-5).
 
@@ -53,3 +53,37 @@ Owner yes ("yes yes") to music with ACE-Step 1.5 once the GPU is free. One resea
 - **Timing:** time it on the 4070.
 - **Review:** the owner hears them on one Dailies card per track (audio support needed there: an `<audio>` player per
   take).
+
+## Second pass (2026-12-02, GPU paused; one researcher pass plus checks on the box)
+- **The template on gpu-box** (`audio_ace_step_1_5_checkpoint.json`, read from the container) [V]:
+  - CheckpointLoaderSimple (turbo AIO) → ModelSamplingAuraFlow shift 3 → KSampler euler/simple, 8 steps, CFG 1,
+    denoise 1. The negative is ConditioningZeroOut, so negative prompts do nothing on turbo.
+  - TextEncodeAceStepAudio1.5 takes tags, lyrics, seed, bpm, duration, timesignature, keyscale, generate_audio_codes
+    (the LM planner, on by default), cfg_scale 2.0, temperature 0.85 and top_p 0.9.
+  - The template's caption is a prose paragraph. Tempo and key go in their own fields, not the caption
+    (https://huggingface.co/aTrapDeer/ace-step15-endpoint/blob/main/docs/Tutorial.md) [V].
+  - If 8 steps sound noisy, try 10-12 (https://comfy.org/hub/workflows/ace-step-1-5xl-turbo-text-to-music-9851c174a194/) [V].
+- **The planner on instrumentals:** no source tested it. A/B it on the same seed and caption [I].
+- **Vocals leaking:** the base model may sing unless told not to [V] (https://huggingface.co/TTS-AGI/acestep-vocals-lora).
+  - Keep `[Instrumental]` in the lyrics. Add "no vocals" to the caption and avoid words like "anthem" or "choir" [I].
+- **Loops:**
+  - PyMusicLooper is MIT (https://github.com/arkrow/PyMusicLooper); 3.8.0 is on PyPI [V].
+  - `pymusiclooper -i export-points --path x.wav` prints loop points [V].
+  - Use those points as Web Audio `loopStart`/`loopEnd` instead of cutting and re-encoding the file [I].
+- **Browser playback:**
+  - `<audio loop>` is not sample-accurate (https://bugzilla.mozilla.org/show_bug.cgi?id=654787) [V].
+  - MP3 and AAC carry encoder padding, and browsers trim it differently
+    (https://web.dev/articles/mse-seamless-playback, https://github.com/WebAudio/web-audio-api/discussions/2505) [V].
+  - So: decode with `decodeAudioData` and loop an `AudioBufferSourceNode` [V/I].
+  - Vorbis plays on iOS from 17.4 (Safari 17.4 release notes) [V]. Opus is full on iOS from 18.4 (https://caniuse.com/opus) [V].
+  - Ship WebM-Opus, then Ogg Vorbis, then M4A as the fallback, and test on a real iPhone [I].
+- **Mood changes:**
+  - Horizontal re-sequencing (swap loops) versus vertical layers (synced stems); Sackboy mixed both
+    (https://www.gamedeveloper.com/game-platforms/hybrid-horizontal-vertical-structure-for-game-music-composers-from-spyder-to-sackboy-gdc-2021-) [V].
+  - Separately generated ACE-Step stems won't line up, so v1 is one loop per mood with an equal-power crossfade [I].
+  - The crossfade is 2-4 s by default, 1-2 s into tension and 4-6 s into ambient; no source gives durations [I].
+  - Plain Web Audio (two gain nodes) is enough. Howler.js is MIT but adds no loop-point or state features [V/I].
+- **Loudness:** -16 LUFS integrated and -1.5 dBTP on the file [V: ITU-R BS.2434; Defold forum, https://forum.defold.com/t/optimization-of-sounds-in-web-games/81860], with the music bus about 4 dB under SFX in the game [I].
+  - The ffmpeg `loudnorm` two-pass options (I, TP, LRA, measured_I/TP/LRA/thresh, offset, linear) were checked on the
+    local ffmpeg [V].
+  - ffmpeg and its encoders are on the workstation (libopus, libvorbis, libfdk_aac); gpu-box has no ffmpeg [V].

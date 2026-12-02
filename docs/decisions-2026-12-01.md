@@ -200,3 +200,11 @@ gives the call and the reason. Where a character note sits on its review card, t
     Apache-2.0 repack) is downloading; this is a download, not GPU work.
   - Dailies can now play audio takes.
 - **Next, owner yes:** music with ACE-Step 1.5 (MIT model card) once the GPU is free after the LoRA retrain.
+- **Music plan** (`plans/2026-12-02-music-first-run.md`, second research pass in the music doc):
+  - Done while the GPU was paused; nothing has run yet. The download finished (10,025,478,736 bytes).
+  - Settings come from the template on gpu-box: turbo, 8 steps, euler, shift 3.
+  - Three moods (menu, calm district, tense), 3 seeds each, plus one take with the planner off, for 10 renders.
+  - Mastering: loop points from PyMusicLooper (MIT) and a seam check. Then -16 LUFS and three formats (WebM-Opus,
+    Ogg Vorbis, M4A).
+  - Review: one Dailies card per take, playing the loop twice so the seam can be heard.
+  - In-game playback (Web Audio, crossfade on mood change) is a UI change, so it waits for the owner's yes.
