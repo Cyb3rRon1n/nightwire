@@ -73,7 +73,7 @@ def test_page_keeps_the_shared_rules(page):
 
 def test_stats_step_shows_bonus_and_points_left(page):
     assert '["stats", "Stats"]' in page
-    for text in ("points left", "up to 16 through play", "Suggested for", "player_only"):
+    for text in ("points left", "through play", "growth_max", "Suggested for", "Choose a role on Basics to set your stats.", "player_only"):
         assert text in page
 
 

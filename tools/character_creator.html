@@ -210,14 +210,14 @@ function statsField(values, touch) {
       values.stats = next;
     });
   }
-  const spin = (label, disabled, onclick) => el("button", {type: "button", text: label, disabled, onclick, "aria-label": label === "+" ? "More" : "Less"});
+  const spin = (label, disabled, onclick, what) => el("button", {type: "button", text: label, disabled, onclick, "aria-label": `${label === "+" ? "More" : "Less"} ${what}`});
 
   function draw() {
     const left = pointsLeft();
     const sLeft = skillsLeft();
     const roleName = titled(role() || "your role");
     box.replaceChildren(
-      el("p", {class: "dim small", text: `Scores run ${r.min} to ${r.max} now, up to 16 through play. Pick a role on the Basics step for a better start.`}),
+      el("p", {class: "dim small", text: `Scores run ${r.min} to ${r.max} now, up to ${r.growth_max} through play.`}),
       el("p", {class: "label", role: "status", text: `${left} attribute points left, ${sLeft} skill points left`}),
       el("div", {class: "row"},
         el("button", {type: "button", text: `Suggested for ${roleName}`, onclick: () => change(() => { values.stats = presetStats(role()); })}),
@@ -227,17 +227,17 @@ function statsField(values, touch) {
         const driven = r.skills.filter(s => s.attribute === a);
         return el("div", {class: "stat"},
           el("div", {class: "row"},
-            spin("-", score <= r.min, () => step(a, -1)),
+            spin("-", score <= r.min, () => step(a, -1), titled(a)),
             el("strong", {text: `${titled(a)} ${score} \u2192 ${signed(bonusOf(score))}`}),
-            spin("+", score >= r.max || left <= 0, () => step(a, 1))),
+            spin("+", score >= r.max || left <= 0, () => step(a, 1), titled(a))),
           el("p", {class: "dim small", style: "margin:2px 0", text: driven.map(s => s.name).join(", ")}),
           ...driven.map(s => {
             const rank = stats().skills[s.id] || 0;
             const max = cap(score);
             return el("div", {class: "row", style: "margin:0 0 0 16px"},
-              spin("-", rank <= 0, () => change(() => { stats().skills[s.id] = rank - 1; })),
+              spin("-", rank <= 0, () => change(() => { stats().skills[s.id] = rank - 1; }), s.name),
               el("span", {text: `${s.name} ${rank} (max ${max})`}),
-              spin("+", rank >= max || sLeft <= 0, () => change(() => { stats().skills[s.id] = rank + 1; })));
+              spin("+", rank >= max || sLeft <= 0, () => change(() => { stats().skills[s.id] = rank + 1; }), s.name));
           }));
       }));
   }
@@ -272,7 +272,11 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
     if (q.kind === "outfit") return null;   // the starter-outfit picker comes with the wardrobe step
     if (q.kind === "stats") {
       // Follow the role until the player changes a number; a saved set that no longer fits the role starts over.
-      if (!statsTouched || !statsFit(values.stats, values.role || "")) values.stats = presetStats(values.role || "");
+      if (!values.role) {
+        delete values.stats;   // the server refuses stats without a role
+        return el("div", {class: "field"}, el("div", {class: "label", text: q.label}), el("p", {class: "dim", text: "Choose a role on Basics to set your stats."}));
+      }
+      if (!statsTouched || !statsFit(values.stats, values.role)) values.stats = presetStats(values.role);
       return el("div", {class: "field"}, el("div", {class: "label", text: q.label}), statsField(values, () => { statsTouched = true; }));
     }
     if (q.kind === "number") {
