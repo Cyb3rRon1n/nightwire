@@ -91,3 +91,10 @@ def test_zero_from_cache_does_not_override_csv(tmp_path):
 
 def test_no_suggestions_for_body_colours():
     assert tc.suggest("silver hair", {"red hair": 9000, "pink hair": 9000}) == []
+
+
+def test_aliased_tags_are_listed_even_when_ok(monkeypatch):
+    monkeypatch.setattr(tc, "creator_tags", lambda: ["old name", "plain"])
+    counts = {"old name": 5000, "plain": 5000}
+    report = tc.creator_report(counts, {"old name": "new name"})
+    assert "| old name | 5000 | ok | use new name |" in report and "plain" not in report.split("tag | count")[1]

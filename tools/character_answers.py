@@ -160,7 +160,7 @@ def wardrobe_options() -> dict:
                            "swaps": {slot: [{"id": i.id, "label": label(i.id)} for i in swap_choices(cat, lp, slot)] for slot in SLOTS}}
                       for lp in LIFEPATHS},
         "palettes": [{"id": p.id, "label": label(p.id), "colours": p.colours, "accent": p.accent} for p in cat.palettes.values()],
-        "role_pieces": {r: {"id": i, "slot": cat.items[i].slot, "label": label(i)} for r, i in cat.role_pieces.items()},
+        "role_pieces": {r: {"id": i, "slot": cat.items[i].slot, "label": label(i), "ready": cat.items[i].test == "pass"} for r, i in cat.role_pieces.items()},
     }
 
 
@@ -200,8 +200,12 @@ def _clean_outfit(value, answers: dict) -> dict:
         if slot not in SLOTS or item not in {i.id for i in swap_choices(cat, lifepath, slot)}:
             raise bad(f"{item} can't go in {slot}")
     piece = cat.role_pieces.get(answers.get("role"))
+    if value["role_piece"] and piece and cat.items[piece].test != "pass":
+        raise bad("that role piece isn't available yet")
     if value["role_piece"] and piece and cat.items[piece].slot in swaps:
         raise bad("turn off the role piece to swap that slot")
+    if ("top" in swaps or "bottom" in swaps) and ("onepiece" in swaps or "onepiece" in cat.looks[look].slots):
+        raise bad("a one-piece replaces top and bottom")
     return {"look": look, "role_piece": value["role_piece"], "palette": palette, "swaps": dict(swaps)}
 
 
@@ -211,16 +215,10 @@ def wardrobe_record(answers: dict) -> dict:
     cat = load_catalog()
     slots = {**cat.looks[pick["look"]].slots, **pick["swaps"]}
     piece = cat.role_pieces.get(answers.get("role")) if pick["role_piece"] else None
-    if piece:
-        slot = cat.items[piece].slot
-        if slot == "accessory":
-            slot = next((s for s in ("accessory1", "accessory2") if s not in slots), None)
-        if slot:
-            slots[slot] = piece
     if "onepiece" in slots:   # a one-piece replaces top and bottom, so no slot holds both
         slots.pop("top", None)
         slots.pop("bottom", None)
-    return {"looks": {"starter": {"slots": slots, "palette": pick["palette"]}}, "owned": sorted({*slots.values(), *([piece] if piece else [])}), "worn": "starter"}
+    return {"looks": {"starter": {"slots": slots, "palette": pick["palette"], "role_piece": piece}}, "owned": sorted({*slots.values(), *([piece] if piece else [])}), "worn": "starter"}
 
 
 def clean_answers(raw) -> dict:

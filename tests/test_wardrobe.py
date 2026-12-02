@@ -66,7 +66,6 @@ def test_shipped_catalog_loads_and_is_sized():
     assert set(cat.role_pieces) == set(ROLES)
     for p in cat.palettes.values():
         assert 2 <= len(p.colours) <= 3 and all(c in w.COLOURS for c in [*p.colours, p.accent])
-    assert all(i.test == "untested" for i in cat.items.values())
 
 
 @pytest.mark.parametrize("extra, name", [
@@ -104,6 +103,7 @@ def test_only_pass_items_are_offered(tmp_path):
 def test_tags_pass_the_creator_screening():
     for tag in w.catalog_tags(w.load_catalog()):
         assert ca.clean_text(tag, "catalog") == tag
+        ca._check_revealing(tag, "catalog")
 
 
 def test_env_override(tmp_path, monkeypatch):
@@ -111,3 +111,13 @@ def test_env_override(tmp_path, monkeypatch):
     f.write_text(TINY)
     monkeypatch.setenv("NIGHTWIRE_WARDROBE", str(f))
     assert set(w.load_catalog().items) == {"hat", "shirt", "pants", "suit", "vest", "scarf"}
+
+
+def test_bad_tag_checks_every_part_of_a_list():
+    assert w._bad_tag("torn clothes, tattered clothes") and w._bad_tag("cap, lingerie")
+    assert not w._bad_tag("torn clothes, black cap")
+
+
+def test_looks_need_only_their_own_items(tmp_path):
+    cat = tiny(tmp_path)   # the solo piece (vest) passes but no other role has a piece: the look is still ready
+    assert [lk.id for lk in w.ready_looks(cat, "corpo")] == ["a"]

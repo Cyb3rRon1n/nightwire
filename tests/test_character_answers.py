@@ -426,7 +426,7 @@ def test_role_piece_and_slot_swap_conflict(corpo_catalog):
     assert "red vest" in ca.to_design(on, "player", 1).tags
     with pytest.raises(ca.BadAnswers, match="turn off the role piece"):
         ca.clean_answers({**base, "outfit_pick": pick(role_piece=True, swaps={"outer": "vest"})})
-    assert ca.wardrobe_options()["role_pieces"]["solo"] == {"id": "vest", "slot": "outer", "label": "vest"}
+    assert ca.wardrobe_options()["role_pieces"]["solo"] == {"id": "vest", "slot": "outer", "label": "vest", "ready": True}
 
 
 def test_options_carry_piece_labels_and_palette_colours(corpo_catalog):
@@ -437,23 +437,44 @@ def test_options_carry_piece_labels_and_palette_colours(corpo_catalog):
     assert o["palettes"][0]["colours"] and o["palettes"][0]["accent"]
 
 
-def test_wardrobe_record_never_holds_onepiece_with_top_bottom(corpo_catalog):
-    a = ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick()})
-    cat = w.load_catalog()
-    if any(i.slot == "onepiece" for i in cat.items.values()):
-        return
-    a["outfit_pick"]["swaps"] = {}
+ONEPIECE_EXTRA = """
+[items.suit]
+slot = "onepiece"
+tags = "black suit"
+styles = ["corpo"]
+test = "pass"
+[looks.c]
+lifepath = "corpo"
+palette = "p"
+[looks.c.slots]
+onepiece = "suit"
+top = "shirt"
+"""
+
+
+def test_wardrobe_record_never_holds_onepiece_with_top_bottom(tmp_path, monkeypatch):
+    f = tmp_path / "w.toml"
+    f.write_text(CORPO_LOOK + ONEPIECE_EXTRA)
+    monkeypatch.setenv("NIGHTWIRE_WARDROBE", str(f))
+    a = ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(look="c")})
     slots = ca.wardrobe_record(a)["looks"]["starter"]["slots"]
-    assert not ("onepiece" in slots and ("top" in slots or "bottom" in slots))
+    assert slots == {"onepiece": "suit"}
+    with pytest.raises(ca.BadAnswers, match="one-piece"):
+        ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(look="c", swaps={"top": "shirt"})})
+    with pytest.raises(ca.BadAnswers, match="one-piece"):   # a onepiece swap onto a top/bottom look, with a top swap
+        ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(swaps={"onepiece": "suit", "top": "shirt"})})
 
 
 def test_wardrobe_record_shape(corpo_catalog):
     a = ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(swaps={"head": "hat2"})})
-    assert ca.wardrobe_record(a) == {"looks": {"starter": {"slots": {"head": "hat2", "top": "shirt"}, "palette": "p"}},
+    assert ca.wardrobe_record(a) == {"looks": {"starter": {"slots": {"head": "hat2", "top": "shirt"}, "palette": "p", "role_piece": None}},
                                      "owned": ["hat2", "shirt"], "worn": "starter"}
 
 
-def test_free_text_outfit_still_works_without_ready_looks():
+def test_free_text_outfit_still_works_without_ready_looks(tmp_path, monkeypatch):
+    f = tmp_path / "w.toml"
+    f.write_text(CORPO_LOOK.replace('test = "pass"', 'test = "untested"'))
+    monkeypatch.setenv("NIGHTWIRE_WARDROBE", str(f))
     assert all(v["looks"] == [] for v in ca.wardrobe_options()["lifepaths"].values())
     d = ca.to_design(ca.clean_answers(good(outfit="trench coat")), "player", 1)
     assert "trench coat" in d.tags
@@ -478,10 +499,36 @@ def test_outfit_pick_wrong_swap_types_are_refused(corpo_catalog, wrong):
 
 def test_wardrobe_record_keeps_the_worn_role_piece(corpo_catalog, tmp_path, monkeypatch):
     a = ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(role_piece=True)})
-    rec = ca.wardrobe_record(a)["looks"]["starter"]["slots"]
-    assert rec["outer"] == "vest" and ca.wardrobe_record(a)["owned"] == ["hat", "shirt", "vest"]
-    f = tmp_path / "acc.toml"
-    f.write_text(CORPO_LOOK.replace('slot = "outer"', 'slot = "accessory"'))
-    monkeypatch.setenv("NIGHTWIRE_WARDROBE", str(f))
     rec = ca.wardrobe_record(a)
-    assert rec["looks"]["starter"]["slots"]["accessory1"] == "vest" and rec["owned"] == ["hat", "shirt", "vest"]
+    assert rec["looks"]["starter"]["role_piece"] == "vest" and "outer" not in rec["looks"]["starter"]["slots"]
+    assert rec["owned"] == ["hat", "shirt", "vest"]
+
+
+ROLE_PIECE_EXTRA = """
+[items.deck]
+slot = "accessory"
+tags = "{colour} headset"
+styles = ["corpo"]
+test = "pass"
+[items.relic]
+slot = "accessory"
+tags = "{colour} visor"
+styles = ["corpo"]
+"""
+
+
+def test_accessory_role_piece_survives_full_accessory_slots(tmp_path, monkeypatch):
+    f = tmp_path / "w.toml"
+    f.write_text((CORPO_LOOK + ROLE_PIECE_EXTRA).replace('solo = "vest"', 'solo = "vest"\nnetrunner = "deck"\ntechie = "relic"')
+                 .replace('top = "shirt"\n[looks.b]', 'top = "shirt"\naccessory1 = "tie"\naccessory2 = "tie"\n[looks.b]'))
+    monkeypatch.setenv("NIGHTWIRE_WARDROBE", str(f))
+    a = ca.clean_answers({**good(lifepath="corpo", role="netrunner"), "outfit_pick": pick(role_piece=True)})
+    rec = ca.wardrobe_record(a)
+    assert rec["looks"]["starter"]["role_piece"] == "deck" and "deck" in rec["owned"]
+    assert rec["looks"]["starter"]["slots"]["accessory1"] == rec["looks"]["starter"]["slots"]["accessory2"] == "tie"
+    # per-role readiness: the techie piece is untested, so the option says so and the server refuses it
+    pieces = ca.wardrobe_options()["role_pieces"]
+    assert pieces["netrunner"]["ready"] is True and pieces["techie"]["ready"] is False
+    with pytest.raises(ca.BadAnswers, match="isn't available yet"):
+        ca.clean_answers({**good(lifepath="corpo", role="techie"), "outfit_pick": pick(role_piece=True)})
+    assert ca.clean_answers({**good(lifepath="corpo", role="techie"), "outfit_pick": pick()})

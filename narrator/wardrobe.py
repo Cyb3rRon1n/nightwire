@@ -62,8 +62,11 @@ class Catalog:
 
 
 def _bad_tag(tag: str) -> bool:
-    plain = re.sub(r"[^a-z0-9]+", " ", tag.lower().replace("{colour}", "")).strip()
-    return bool(_BLOCKED.search(plain)) or plain in _BANNED_WEAR
+    for part in tag.lower().replace("{colour}", "").split(","):
+        plain = re.sub(r"[^a-z0-9]+", " ", part).strip()
+        if _BLOCKED.search(plain) or plain in _BANNED_WEAR:
+            return True
+    return False
 
 
 def load_catalog(path: Path | None = None) -> Catalog:
@@ -146,9 +149,7 @@ def _ready(cat: Catalog, ids) -> bool:
 
 
 def ready_looks(cat: Catalog, lifepath: str) -> list[Look]:
-    """Looks whose items and every role piece are tested and passed."""
-    if not _ready(cat, cat.role_pieces.values()):
-        return []
+    """Looks whose own items are all tested and passed (role pieces are judged per role)."""
     return [lk for lk in cat.looks.values() if lk.lifepath == lifepath and _ready(cat, lk.slots.values())]
 
 

@@ -101,3 +101,20 @@ def test_outfit_step_is_readable_and_stats_pluralise(page):
     for word in ("Role piece: ", "l.pieces", "pl.colours", "Shoes", "Accessory 1", "max-width:100%", "JSON.parse(JSON.stringify(values.outfit_pick))"):
         assert word in page
     assert 'left === 1 ? "point"' in page
+
+
+def test_form_steps_skip_empty_steps(page):
+    assert "const steps = STEPS.filter(([id]) => questions.some(q => q.step === id))" in page
+    assert "STEPS.length" not in page and "STEPS[" not in page
+
+
+def test_answer_list_shows_numbers_and_objects(page):
+    assert "function answerText(" in page and "`${value} cm`" in page and 'q.kind === "stats"' in page
+
+
+def test_options_failure_shows_an_error(page):
+    assert "Couldn't reach the server" in page and "if (!response.ok) throw" in page
+
+
+def test_role_piece_only_offered_when_ready(page):
+    assert "found.ready" in page

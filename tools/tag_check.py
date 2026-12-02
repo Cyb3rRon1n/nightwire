@@ -152,8 +152,8 @@ def cast_report(counts: dict[str, int], aliases: dict[str, str] | None = None) -
         for kind, tags in (("appearance", appearance), ("wardrobe", wear)):
             for t in tags:
                 v = verdict(t, counts)
-                if v != "ok":
-                    sug = f"alias of {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
+                if v != "ok" or t in aliases:
+                    sug = f"use {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
                     rows.append(f"| {t} ({kind}) | {counts.get(t, '?')} | {v} | {sug} |")
         if rows:
             lines += [f"## {name}", "", "| tag | count | verdict | suggestion |", "|---|---|---|---|", *rows, ""]
@@ -170,8 +170,8 @@ def catalog_report(counts: dict[str, int], aliases: dict[str, str] | None = None
              f"{len(tags)} tags: " + ", ".join(f"{n} {v}" for v, n in tally.items()) + ".", ""]
     rows = []
     for t, v in verdicts.items():
-        if v != "ok":
-            sug = f"alias of {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
+        if v != "ok" or t in aliases:
+            sug = f"use {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
             rows.append(f"| {t} | {counts.get(t, '?')} | {v} | {sug} |")
     return "\n".join(lines + (["| tag | count | verdict | suggestion |", "|---|---|---|---|", *rows, ""] if rows else []))
 
@@ -192,8 +192,8 @@ def creator_report(counts: dict[str, int], aliases: dict[str, str] | None = None
              f"{len(tags)} tags: " + ", ".join(f"{n} {v}" for v, n in tally.items()) + ".", ""]
     rows = []
     for t, v in verdicts.items():
-        if v != "ok":
-            sug = f"alias of {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
+        if v != "ok" or t in aliases:
+            sug = f"use {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
             rows.append(f"| {t} | {counts.get(t, '?')} | {v} | {sug} |")
     return "\n".join(lines + (["| tag | count | verdict | suggestion |", "|---|---|---|---|", *rows, ""] if rows else []))
 

@@ -10,6 +10,8 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 |---|---|---|---|
 | silver hair (appearance) | 0 | reject |  |
 | frown lines (appearance) | 79 | test |  |
+| stern (appearance) | 23551 | ok | use serious |
+| slender (appearance) | 5522 | ok | use skinny |
 | cybernetic spine (appearance) | 0 | reject |  |
 | chrome spine (appearance) | 0 | reject |  |
 | yellow lights (appearance) | 0 | reject |  |
@@ -55,6 +57,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 |---|---|---|---|
 | slicked back (appearance) | 0 | reject |  |
 | sharp eyes (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | strong jaw (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
 | fitted black suit jacket (wardrobe) | 0 | reject |  |
@@ -81,7 +84,9 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 |---|---|---|---|
 | middle-aged (appearance) | 0 | reject |  |
 | grey temples (appearance) | 0 | reject |  |
+| stern (appearance) | 23551 | ok | use serious |
 | black police uniform (wardrobe) | 0 | reject |  |
+| tactical vest (wardrobe) | 3096 | ok | use load-bearing vest |
 | plate carrier (wardrobe) | 731 | test |  |
 | gold cap badge (wardrobe) | 0 | reject |  |
 | yellow green armband (wardrobe) | 0 | reject |  |
@@ -90,6 +95,8 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | dark navy jacket (wardrobe) | 0 | reject |  |
 | zip jacket (wardrobe) | 0 | reject |  |
 | dark trousers (wardrobe) | 0 | reject |  |
+| no hat (wardrobe) | 51417 | ok | use missing headwear |
+| rectangular glasses (wardrobe) | 3910 | ok | use rectangular eyewear |
 
 ## Daichi Tanabe
 
@@ -148,7 +155,9 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 
 | tag | count | verdict | suggestion |
 |---|---|---|---|
+| ball joints (appearance) | 7018 | ok | use doll joints |
 | porcelain skin (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | black cropped jacket (wardrobe) | 0 | reject |  |
 | magenta trim (wardrobe) | 0 | reject | yellow trim (7340), orange trim (1262) |
 | led trim (wardrobe) | 0 | reject |  |
@@ -170,8 +179,10 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | tag | count | verdict | suggestion |
 |---|---|---|---|
 | side-swept bangs (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | tan skin (appearance) | 0 | reject |  |
 | black evening gown (wardrobe) | 0 | reject |  |
+| backless (wardrobe) | 21128 | ok | use backless outfit |
 | high slit (wardrobe) | 0 | reject |  |
 | white fur coat (wardrobe) | 0 | reject |  |
 | fur coat on shoulders (wardrobe) | 0 | reject |  |
@@ -193,6 +204,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | slicked back hair (appearance) | 0 | reject |  |
 | thin mustache (appearance) | 0 | reject |  |
 | small goatee (appearance) | 0 | reject |  |
+| thin (appearance) | 5522 | ok | use skinny |
 | short (appearance) | 0 | reject |  |
 | high collar haori (wardrobe) | 0 | reject |  |
 | gold led trim (wardrobe) | 0 | reject |  |
@@ -204,6 +216,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | plain haori (wardrobe) | 0 | reject |  |
 | white tabi (wardrobe) | 0 | reject |  |
 | zori (wardrobe) | 0 | reject |  |
+| hands in sleeves (wardrobe) | 3335 | ok | use hands in opposite sleeves |
 
 ## Jun Arakawa
 
@@ -230,6 +243,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | tag | count | verdict | suggestion |
 |---|---|---|---|
 | yellow streak (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | athletic (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
 | pink racing suit (wardrobe) | 0 | reject |  |
@@ -237,7 +251,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | white panels (wardrobe) | 0 | reject |  |
 | led trim (wardrobe) | 0 | reject |  |
 | racing gloves (wardrobe) | 0 | reject |  |
-| pink leggings (wardrobe) | 483 | test | black leggings (2791) |
+| pink leggings (wardrobe) | 483 | test | white leggings (3335), black leggings (2791) |
 | zipped jacket (wardrobe) | 0 | reject |  |
 | teal trim (wardrobe) | 0 | reject | yellow trim (7340), orange trim (1262) |
 | yellow epaulettes (wardrobe) | 0 | reject |  |
@@ -274,6 +288,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 |---|---|---|---|
 | cybernetic ear (appearance) | 0 | reject |  |
 | neck implant (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | light skin (appearance) | 0 | reject |  |
 | gold obi (wardrobe) | 0 | reject |  |
 | low-cut kimono (wardrobe) | 0 | reject |  |
@@ -294,8 +309,10 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | tag | count | verdict | suggestion |
 |---|---|---|---|
 | light skin (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | black qipao (wardrobe) | 0 | reject |  |
 | gold embroidery (wardrobe) | 255 | test |  |
+| sheer gloves (wardrobe) | 1070 | ok | use see-through gloves |
 | black high heels (wardrobe) | 0 | reject |  |
 | closed chest (wardrobe) | 0 | reject |  |
 | black tights (wardrobe) | 0 | reject |  |
@@ -311,10 +328,13 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | swirl eyes (appearance) | 0 | reject |  |
 | glowing choker (appearance) | 0 | reject |  |
 | neck implant (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | black latex bodysuit (wardrobe) | 0 | reject |  |
 | stage outfit (wardrobe) | 0 | reject |  |
+| midriff cutout (wardrobe) | 2324 | ok | use stomach cutout |
 | fishnet stockings (wardrobe) | 0 | reject |  |
 | black thigh boots (wardrobe) | 0 | reject |  |
+| long gloves (wardrobe) | 265300 | ok | use elbow gloves |
 | glossy black bodysuit (wardrobe) | 0 | reject |  |
 | high neck (wardrobe) | 0 | reject |  |
 | covered (wardrobe) | 14 | test |  |
@@ -339,6 +359,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | tired eyes (appearance) | 0 | reject |  |
 | heavy-lidded eyes (appearance) | 0 | reject |  |
 | calm (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | long dark navy coat (wardrobe) | 0 | reject |  |
 | plain coat (wardrobe) | 0 | reject |  |
 | white shirt collar (wardrobe) | 0 | reject |  |
@@ -358,6 +379,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | white eyebrows (appearance) | 0 | reject |  |
 | bushy eyebrows (appearance) | 0 | reject |  |
 | mechanical right eye (appearance) | 0 | reject |  |
+| thin (appearance) | 5522 | ok | use skinny |
 | hunched over (appearance) | 745 | test |  |
 | green scrub top (wardrobe) | 0 | reject |  |
 | green scrubs (wardrobe) | 0 | reject |  |
@@ -419,8 +441,10 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 
 | tag | count | verdict | suggestion |
 |---|---|---|---|
+| hair past waist (appearance) | 783428 | ok | use very long hair |
 | black mechanical right hand (appearance) | 0 | reject |  |
 | red wrist light (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | black leather bodysuit (wardrobe) | 0 | reject |  |
 | tactical harness (wardrobe) | 0 | reject |  |
 | black high heels (wardrobe) | 0 | reject |  |
@@ -495,6 +519,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | dark trousers (wardrobe) | 0 | reject |  |
 | black dress shoes (wardrobe) | 0 | reject |  |
 | pale grey shirt (wardrobe) | 0 | reject |  |
+| rolled sleeves (wardrobe) | 32731 | ok | use sleeves rolled up |
 | dark cardigan (wardrobe) | 0 | reject |  |
 
 ## Yuki Shirasagi
@@ -503,6 +528,7 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 |---|---|---|---|
 | platinum blonde hair (appearance) | 0 | reject |  |
 | cold expression (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
 | white trench coat (wardrobe) | 0 | reject |  |
 | black armored bodysuit (wardrobe) | 0 | reject |  |
 | high neck bodysuit (wardrobe) | 0 | reject |  |

@@ -128,11 +128,19 @@ function say(node, text, isError) {
   node.className = "msg" + (isError ? " err" : "");
 }
 
+function answerText(q, value) {
+  if (q.id === "height_cm") return `${value} cm`;
+  if (q.kind === "stats") return Object.entries(value.attributes || {}).map(([a, n]) => `${titled(a)} ${n}`).join(", ");
+  if (q.kind === "outfit") return [value.look, value.palette, ...Object.entries(value.swaps || {}).map(([slot, item]) => `${slot}: ${item}`), ...(value.role_piece ? ["role piece"] : [])].join(", ").replace(/_/g, " ");
+  return Array.isArray(value) ? value.join(", ") : String(value);
+}
+
 function answerList(answers) {
   const list = el("dl");
   for (const q of options.questions) {
     const value = answers[q.id];
-    if (value && value.length) list.append(el("dt", {text: q.label}), el("dd", {text: Array.isArray(value) ? value.join(", ") : value}));
+    if (value === undefined || value === null || value === "" || (value.length === 0)) continue;
+    list.append(el("dt", {text: q.label}), el("dd", {text: answerText(q, value)}));
   }
   return list;
 }
@@ -254,10 +262,11 @@ const SLOT_NAMES = {head: "Head", outer: "Outerwear", top: "Top", bottom: "Botto
 function outfitField(q, values, looks) {
   const wardrobe = options.wardrobe;
   const lp = wardrobe.lifepaths[values.lifepath];
-  const piece = (wardrobe.role_pieces || {})[values.role];
+  const found = (wardrobe.role_pieces || {})[values.role];
+  const piece = found && found.ready ? found : null;   // only a tested role piece is offered
   const box = el("div", {class: "field"});
   if (values.outfit_pick && !looks.some(l => l.id === values.outfit_pick.look)) delete values.outfit_pick;   // a lifepath change leaves no stale look
-  if (!values.outfit_pick) values.outfit_pick = {look: looks[0].id, role_piece: true, palette: looks[0].palette, swaps: {}};
+  if (!values.outfit_pick) values.outfit_pick = {look: looks[0].id, role_piece: Boolean(piece), palette: looks[0].palette, swaps: {}};
   const p = values.outfit_pick;
   if (!wardrobe.palettes.some(x => x.id === p.palette)) p.palette = (looks.find(l => l.id === p.look) || looks[0]).palette;   // a saved pick can go stale
   for (const [s, item] of Object.entries(p.swaps)) if (!(lp.swaps[s] || []).some(i => i.id === item)) delete p.swaps[s];
@@ -344,8 +353,10 @@ function outfitField(q, values, looks) {
 function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
   const values = {...answers};
   if (values.outfit_pick) values.outfit_pick = JSON.parse(JSON.stringify(values.outfit_pick));   // editing must not change the saved object
+  if (values.stats) values.stats = JSON.parse(JSON.stringify(values.stats));
   const worldly = kind === "npc" || kind === "ai";
   const questions = options.questions.filter(q => (!q.world_only || worldly) && (!q.player_only || kind === "player"));
+  const steps = STEPS.filter(([id]) => questions.some(q => q.step === id));   // a form with no stats question has no Stats step
   let statsTouched = Boolean(values.stats);
   let step = 0;
 
@@ -406,13 +417,13 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
   const message = el("p", {class: "msg", role: "alert"});
 
   function draw() {
-    const [stepId, stepName] = STEPS[step];
+    const [stepId, stepName] = steps[step];
     const missing = () => questions.filter(q => q.step === stepId && q.required && !values[q.id]);
-    const next = el("button", {type: "submit", class: "go", text: step === STEPS.length - 1 ? submitLabel : "Next"});
+    const next = el("button", {type: "submit", class: "go", text: step === steps.length - 1 ? submitLabel : "Next"});
     const back = step ? el("button", {type: "button", text: "Back", onclick: () => { step--; draw(); }}) : null;
     const form = el("form", {class: "panel narrow", noValidate: true},
-      el("ol", {class: "steps", "aria-label": `Step ${step + 1} of ${STEPS.length}`},
-        ...STEPS.map(([, name], i) => el("li", {text: name, class: i < step ? "done" : "", ...(i === step ? {"aria-current": "step"} : {})}))),
+      el("ol", {class: "steps", "aria-label": `Step ${step + 1} of ${steps.length}`},
+        ...steps.map(([, name], i) => el("li", {text: name, class: i < step ? "done" : "", ...(i === step ? {"aria-current": "step"} : {})}))),
       el("h2", {text: stepName, style: "margin-top:0"}),
       step === 0 ? el("p", {class: "dim small", text: "Only name and presentation are required. For describing, short phrases separated by commas work best."}) : null,
       ...questions.filter(q => q.step === stepId).map(field),
@@ -423,7 +434,7 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel}) {
       const gaps = missing();
       if (gaps.length) return say(message, `Please fill in: ${gaps.map(q => q.label.toLowerCase()).join(", ")}.`, true);
       say(message, "");
-      if (step < STEPS.length - 1) { step++; return draw(); }
+      if (step < steps.length - 1) { step++; return draw(); }
       if (!values.height_cm) values.height_cm = values.presentation === "masculine" ? 178 : 170;
       next.disabled = true;
       say(message, "One moment...");
