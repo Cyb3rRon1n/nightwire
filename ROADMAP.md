@@ -310,6 +310,34 @@ Each phase gets its own brainstorming pass (questions → approaches → design 
         becomes a `lore--` review card. `python -m tools.apply_lore` writes the kept ones into the world bible.
       - Soak turns 5 and 25 invent the Blue Kettle and come back to it (probes `invented_place_proposed` and
         `invented_place_recalled`).
+    - **Train: timed practice runs** (2026-12-01, spec `2026-12-01-train-practice-runs-design.md`, plan of the same
+      date, research in `docs/superpowers/research/2026-12-01-train-practice-runs.md`; owner approved; built and
+      deployed the same day):
+      - **Where:** AI Lab Make → Train (`/train/`). Pictures or Game for 15/30/60 minutes. It runs as the `trainer`
+        service on gpu-box (`Dockerfile.train`, code is `~/nightwire` mounted read-only, data in
+        `~/nightwire-train-data`). There are no paid tokens: it uses local Ollama, ComfyUI and CPU checkers.
+      - **Pictures:** house-style test shots per character and outfit, least tested first. Each shot is checked with
+        `tools.outfit_check` (WD14 clothing tags against the turnaround) and the extra-hands gate. A flag proposes a
+        negative word and re-renders on the same seed, as a before/after card.
+      - **Game:** seven simulated-player personas (qwen3:4b) play short sessions through the real turn pipeline
+        (`tools/soak_test.play_turn`) in the run's own session store, never the real sessions folder. Each turn gets
+        code checks and coverage tags.
+      - **Safety:**
+        - A GPU lock: idle ComfyUI and Ollama, and a 74→62 °C guard.
+        - Pause frees the GPU; Stop cancels only Train's own prompt ids.
+        - It steps aside for the owner's renders and live players (`GET /api/live`) and resumes after 5 quiet minutes.
+        - A failing unit costs one unit, and a restart offers Resume.
+      - **Learning:** `python -m tools.train.learn` turns verdicts into design negatives, the needs-code queue (skill
+        `train-fixes`, plus a SessionStart notice), replay/shot regressions and suppressions. There are held-out
+        shots, and the pass rate is kept per run. `python -m tools.train.sync` moves turnarounds and findings between
+        gpu-box and the review build.
+      - **Calibration:** on 336 owner verdicts, every CPU image check sits near chance (AUC 0.47-0.67), so the checks
+        only rank. The owner is the filter.
+      - **Open:**
+        - First live runs, after the cast refresh.
+        - The contradiction judge (MiniCheck on the CPU, then gemma4:12b).
+        - `/api/live` reaches the deployed server with the post-soak redeploy.
+        - "Practice and make" (finished stills) and a LoRA mode wait for the hero-still pipeline and a 4070 timing.
 
 ### Studio track (candidates, surfaced 2026-10-28)
 Owner interest: if players like the world and story, grow toward an animation-studio-style pipeline. Candidate phases, roughly in order: **19c designs in play** (player design at creation, scenes and portraits reuse saved designs); **19d stronger identity** (per-character LoRA for principals, IPAdapter if it fits 8 GB, two named characters per scene via regional prompting); **props and the chrome catalog** (prop and vehicle sheets); **more character sheets** (pose and action, mouth and lip-sync, hands, height line-up, costume variants); **colour script and FX sheets** (overclock, Yomi static, glitch, bloom); **stage view** (visual-novel-style presentation: location art plus the speaking NPC with a matching expression, over free-text play); **district map** (clickable Kuroshio map from the location designs); **storyboard and animatic export** from session logs.
