@@ -28,6 +28,19 @@ ssh 192.168.10.41 'cd anvil-deploy/stack && docker compose restart image-studio'
 
 New approved designs need only the rsync. Jobs are in `image-studio/state/jobs.json`; images are in ComfyUI's `output/image_studio/`.
 
+### The character creator (players)
+Live at `http://192.168.10.41:8080/create/` (deployed 2026-12-02). It is the `character-creator` compose service on
+port 8768, behind nginx `/create/` and `/create/api/` with `access_log off` (the paths hold private links). Its config
+is in `homelab-ops/gpubox`. Photo upload is off until the owner limits player Tailscale accounts to `:8080`.
+Characters are stored in `character-creator/state/`, which is never put in git. To deploy:
+```bash
+rsync -a --delete --exclude __pycache__ --include 'tools/' --include 'tools/*.py' --include 'tools/*.html' --include 'narrator/' --include 'narrator/**' --include 'ruleset/' --include 'ruleset/*.py' --include 'engine/' --include 'engine/__init__.py' --include 'engine/character.py' --exclude '*' ./ 192.168.10.41:anvil-deploy/stack/character-creator/app/
+scp tools/character_creator.html 192.168.10.41:anvil-deploy/stack/dashboard/create/index.html
+ssh 192.168.10.41 'cd anvil-deploy/stack && docker compose restart character-creator'
+```
+The outfit step stays as free text until clothing items pass their test cards (Plan 2). Mark an item `test = "pass"` in
+`narrator/worlds/wardrobe.toml` and redeploy.
+
 ## Option A: the ComfyUI web UI (people)
 
 1. Open ComfyUI and go to **Workflows** (left bar). Pick a `Nightwire - …` preset:
