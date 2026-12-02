@@ -71,3 +71,10 @@ def test_an_opinion_attaches_by_exact_id_before_the_longest_prefix():
     attach_opinions([a, b, c], {"character--": {"lean": "fix", "why": "all"}, "character--mei-lan": {"lean": "reject", "why": "p"},
                                 "character--mei-lan--abc": {"lean": "keep", "why": "exact"}})
     assert a.extra["opinion"]["why"] == "exact" and b.extra["opinion"]["why"] == "all" and "opinion" not in c.extra
+
+
+def test_a_pick_opinion_stars_that_take():
+    from tools.review.registry import Item, attach_opinions
+    a = Item("pick--ryo--r1", "pick", "designs", "ryo", "t", ["a", "b"])
+    attach_opinions([a], {"pick--ryo--r1": {"lean": "pick", "pick": 2, "why": "w"}})
+    assert a.extra["pick"] == 1

@@ -83,6 +83,8 @@ def attach_opinions(items: list[Item], opinions: dict) -> None:
         key = it.id if it.id in opinions else max((k for k in opinions if it.id.startswith(k)), key=len, default=None)
         if key:
             it.extra["opinion"] = opinions[key]
+            if opinions[key].get("lean") == "pick":  # a pick card also stars that take ("★ Take 2 · my pick")
+                it.extra.setdefault("pick", opinions[key]["pick"] - 1)
 
 
 def write_items(items: list[Item], site: Path) -> Path:

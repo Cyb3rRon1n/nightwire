@@ -47,7 +47,7 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .more:hover,.more:focus-visible{border-color:var(--label);outline:none}
 /* my suggestion: labelled, coloured, reason behind a click; it never pre-selects a button (spec 2026-12-02-review-cards) */
 .take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
-.take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)}
+.take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)} .take.lean-pick{color:var(--label);border-color:var(--label)}
 .take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
 .why{margin:2px 0 0;font-size:.82em;color:var(--fg);background:#ffffff08;border-left:3px solid var(--line);padding:4px 8px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
@@ -205,12 +205,12 @@ function big(f) {
 }
 // Rough = a first pass to judge pose, story and staging; Finished = fixed, detailed and upscaled (owner 2026-11-29)
 const STEP = {rough: "Rough: judge pose, story and staging", finished: "Finished: fixed, detailed and upscaled"};
-const LEAN = {keep: "keep", fix: "needs a fix", reject: "reject"};
+const LEAN = {keep: "keep", fix: "needs a fix", reject: "reject", pick: "pick"};
 function take(it) {  // my suggestion and why; the reason opens on click so the owner's own look comes first
   const o = it.extra?.opinion;
   if (!o || !LEAN[o.lean]) return "";
   const why = el("p", {className: "why", hidden: true, textContent: o.why});
-  const b = el("button", {type: "button", className: `take lean-${o.lean}`, "aria-expanded": "false", textContent: `Claude suggests: ${LEAN[o.lean]}`,
+  const b = el("button", {type: "button", className: `take lean-${o.lean}`, "aria-expanded": "false", textContent: o.lean === "pick" ? `Claude picks: #${o.pick}` : `Claude suggests: ${LEAN[o.lean]}`,
     title: "My suggestion. Click for why; your answer is the only one that counts.",
     onclick: e => { e.stopPropagation(); why.hidden = !why.hidden; b.setAttribute("aria-expanded", String(!why.hidden)); }});
   return el("div", {}, b, why);
