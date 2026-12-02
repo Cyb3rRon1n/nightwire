@@ -367,3 +367,9 @@ def test_service_starts_on_the_standard_library_alone_with_the_worker_running(tm
         proc.terminate()
         logged = proc.communicate(timeout=5)[1]
     assert "character creator worker" in logged and "Traceback" not in logged and cid not in logged
+
+
+def test_options_carry_rules_and_wardrobe():
+    from tools.character_creator import options
+    o = options()
+    assert o["rules"]["budget"] == 12 and "wardrobe" in o

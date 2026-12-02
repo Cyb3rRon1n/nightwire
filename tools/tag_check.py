@@ -1,6 +1,6 @@
 """Counts how often each prompt tag appears on Danbooru (NoobAI's training tags), CPU only.
 
-    python -m tools.tag_check cast|catalog [--fetch] [--out PATH]
+    python -m tools.tag_check cast|catalog|creator [--fetch] [--out PATH]
 
 Counts come from the WD14 tagger's selected_tags.csv (offline) plus design-data/tag_check/counts.json,
 a cache filled by --fetch. The Danbooru lookup sends tag names only. Standard library only.
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "design-data" / "tag_check" / "counts.json"
 CAST_REPORT = ROOT / "design-data" / "tag_check" / "cast.md"
 CATALOG_REPORT = ROOT / "design-data" / "tag_check" / "catalog.md"
+CREATOR_REPORT = ROOT / "design-data" / "tag_check" / "creator.md"
 DESIGNS = ROOT / "narrator" / "worlds" / "designs"
 CSV_GLOB = str(Path.home() / ".cache/huggingface/hub/models--SmilingWolf--wd-swinv2-tagger-v3/snapshots/*/selected_tags.csv")
 OK_MIN = 1000
@@ -175,6 +176,28 @@ def catalog_report(counts: dict[str, int], aliases: dict[str, str] | None = None
     return "\n".join(lines + (["| tag | count | verdict | suggestion |", "|---|---|---|---|", *rows, ""] if rows else []))
 
 
+def creator_tags() -> list[str]:
+    """The fixed tags the creator's choices produce: builds (and the feminine muscular extra), ages, lifepaths."""
+    from tools.character_answers import _AGES, _LIFEPATH_TAGS, BUILD_TAGS
+    values = [*BUILD_TAGS.values(), "muscular female", *_AGES.values(), *_LIFEPATH_TAGS.values()]
+    return list(dict.fromkeys(normalise(t) for v in values for t in v.split(",") if normalise(t)))
+
+
+def creator_report(counts: dict[str, int], aliases: dict[str, str] | None = None) -> str:
+    aliases = aliases or {}
+    tags = creator_tags()
+    verdicts = {t: verdict(t, counts) for t in tags}
+    tally = {v: sum(x == v for x in verdicts.values()) for v in ("ok", "test", "reject", "unknown")}
+    lines = ["# Creator tag check", "", "Suggestions are known alternatives ranked by post count, not the closest colour.", "",
+             f"{len(tags)} tags: " + ", ".join(f"{n} {v}" for v, n in tally.items()) + ".", ""]
+    rows = []
+    for t, v in verdicts.items():
+        if v != "ok":
+            sug = f"alias of {aliases[t]}" if t in aliases else ", ".join(f"{s} ({n})" for s, n in suggest(t, counts))
+            rows.append(f"| {t} | {counts.get(t, '?')} | {v} | {sug} |")
+    return "\n".join(lines + (["| tag | count | verdict | suggestion |", "|---|---|---|---|", *rows, ""] if rows else []))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tag_check")
     ap.add_argument("mode", choices=["cast", "catalog", "creator"])
@@ -182,9 +205,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
     if args.mode == "creator":
-        print("creator: not yet wired")
-        return 1
-    if args.mode == "catalog":
+        if args.fetch:
+            fetch_missing(creator_tags(), CACHE, load_counts(None, CACHE))
+        report = creator_report(load_counts(None, CACHE), load_aliases(CACHE))
+        out = args.out or CREATOR_REPORT
+    elif args.mode == "catalog":
         from narrator.wardrobe import catalog_tags, load_catalog
         if args.fetch:
             fetch_missing(catalog_tags(load_catalog()), CACHE, load_counts(None, CACHE))

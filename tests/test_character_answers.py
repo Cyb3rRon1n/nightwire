@@ -52,7 +52,7 @@ def test_blank_marks_and_chrome_add_nothing():
 
 def test_questions_cover_every_step_and_the_games_own_lists():
     assert [q["id"] for q in ca.QUESTIONS if q["required"]] == ["name", "presentation"]
-    assert {q["step"] for q in ca.QUESTIONS} == {"basics", "look", "nightwire", "final"}
+    assert {q["step"] for q in ca.QUESTIONS} == {"basics", "look", "stats", "nightwire", "final"}
     assert question("role")["choices"] == list(ROLES) and question("lifepath")["choices"] == list(LIFEPATHS)
     assert {"world_role", "home"} == {q["id"] for q in ca.QUESTIONS if q.get("world_only")}
     assert all(lifepath in ca._LIFEPATH_TAGS for lifepath in LIFEPATHS)
@@ -159,10 +159,10 @@ def test_role_personality_and_world_fields_stay_out_of_the_prompt():
 
 
 def test_every_answer_meant_for_the_picture_reaches_the_prompt():
-    d = ca.to_design(ca.clean_answers(good(skin="dark skin", build="tall", face_extras="red lipstick", outfit="leather jacket",
+    d = ca.to_design(ca.clean_answers(good(skin="dark skin", build="athletic", face_extras="red lipstick", outfit="leather jacket",
                                            colours="black and teal", extra="glowing visor")), "player", 1)
     positive = sheet_prompt(d, "turnaround")[0]
-    for word in ("dark skin", "tall", "red lipstick", "leather jacket", "black and teal", "glowing visor"):
+    for word in ("dark skin", "toned", "red lipstick", "leather jacket", "black and teal", "glowing visor"):
         assert word in positive
 
 
@@ -278,7 +278,7 @@ def test_fifty_plus_is_never_sexualised():
     assert "cleavage" not in ca.to_design(ca.clean_answers(good(age="40s")), "player", 1).negative
 
 
-@pytest.mark.parametrize("field", ["outfit", "extra", "build", "signature"])
+@pytest.mark.parametrize("field", ["outfit", "extra", "signature"])
 @pytest.mark.parametrize("word", ["lingerie", "cleavage", "bikini", "revealing dress", "large breasts", "sexy"])
 def test_fifty_plus_cant_ask_for_revealing_tags(field, word):
     with pytest.raises(ca.BadAnswers, match="50"):
@@ -297,3 +297,145 @@ def test_fifty_plus_notes_are_held_to_the_same_rule():
 def test_adult_negatives_are_applied():
     negative = sheet_prompt(ca.to_design(ca.clean_answers(good()), "player", 1), "turnaround")[1]
     assert "loli" in negative and "nude" in negative and "young" in negative
+
+
+# ---- stats, height, build, outfit pick (player character prep, task 4) ----
+from narrator import wardrobe as w  # noqa: E402
+from ruleset.chargen import PRESETS  # noqa: E402
+
+CORPO_LOOK = """
+[palettes.p]
+colours = ["black", "grey"]
+accent = "red"
+[role_pieces]
+solo = "vest"
+[items.hat]
+slot = "head"
+tags = "{colour} cap"
+styles = ["corpo"]
+test = "pass"
+[items.shirt]
+slot = "top"
+tags = "{colour} shirt"
+styles = ["corpo"]
+test = "pass"
+[items.vest]
+slot = "outer"
+tags = "{colour} vest"
+styles = ["corpo"]
+test = "pass"
+[items.scarf]
+slot = "accessory"
+tags = "{colour} scarf"
+styles = ["corpo"]
+[items.tie]
+slot = "accessory"
+tags = "{colour} tie"
+styles = ["corpo"]
+test = "pass"
+[items.hat2]
+slot = "head"
+tags = "{colour} beret"
+styles = ["corpo"]
+test = "pass"
+[looks.a]
+lifepath = "corpo"
+palette = "p"
+[looks.a.slots]
+head = "hat"
+top = "shirt"
+[looks.b]
+lifepath = "nomad"
+palette = "p"
+[looks.b.slots]
+head = "hat"
+"""
+
+
+@pytest.fixture
+def corpo_catalog(tmp_path, monkeypatch):
+    f = tmp_path / "w.toml"
+    f.write_text(CORPO_LOOK)
+    monkeypatch.setenv("NIGHTWIRE_WARDROBE", str(f))
+
+
+def test_height_is_a_bounded_whole_number():
+    assert ca.clean_answers(good(height_cm=172))["height_cm"] == 172
+    for bad in (144, 206, "172", 172.5, True):
+        with pytest.raises(ca.BadAnswers, match="height"):
+            ca.clean_answers(good(height_cm=bad))
+    d = ca.to_design(ca.clean_answers(good(height_cm=172)), "player", 1)
+    assert d.height_cm == 172
+    validate(d)
+
+
+def test_build_is_a_choice_mapped_to_tags():
+    d = ca.to_design(ca.clean_answers(good(build="muscular", presentation="feminine")), "player", 1)
+    assert "muscular" in d.tags and "muscular female" in d.tags
+    assert "muscular female" not in ca.to_design(ca.clean_answers(good(build="muscular", presentation="masculine")), "player", 1).tags
+    with pytest.raises(ca.BadAnswers, match="build"):
+        ca.clean_answers(good(build="tall and lanky"))
+
+
+def test_build_is_fine_for_50_plus():
+    for b in ca.BUILDS:
+        assert ca.clean_answers(good(age="50+", build=b))["build"] == b
+
+
+def test_stats_use_the_game_rules():
+    p = PRESETS["solo"]
+    got = ca.clean_answers(good(role="solo", stats={"attributes": p["attributes"], "skills": p["skills"]}))["stats"]
+    assert got == {"attributes": p["attributes"], "skills": p["skills"]}
+    with pytest.raises(ca.BadAnswers, match="exceed the budget"):
+        ca.clean_answers(good(role="solo", stats={"attributes": {"body": 14, "reflexes": 14, "cool": 14, "intellect": 14}, "skills": {}}))
+
+
+def test_stats_rechecked_on_role_change():
+    s = {"attributes": {"tech": 14, "intellect": 14, "cool": 14, "body": 11}, "skills": {}}
+    assert ca.clean_answers(good(role="netrunner", stats=s))["stats"]["attributes"]["tech"] == 14
+    with pytest.raises(ca.BadAnswers, match="budget"):
+        ca.clean_answers(good(role="fixer", stats=s))
+
+
+def test_stats_need_a_role():
+    with pytest.raises(ca.BadAnswers, match="role"):
+        ca.clean_answers(good(stats={"attributes": {}, "skills": {}}))
+
+
+def pick(**k):
+    return {"look": "a", "role_piece": False, "palette": "p", "swaps": {}, **k}
+
+
+def test_outfit_pick_only_from_ready_looks(corpo_catalog):
+    base = good(lifepath="corpo", role="solo")
+    assert [x["id"] for x in ca.wardrobe_options()["lifepaths"]["corpo"]["looks"]] == ["a"]
+    ok = ca.clean_answers({**base, "outfit_pick": pick(swaps={"head": "hat2"})})
+    cat = w.load_catalog()
+    assert w.look_tags(cat, "a", "p", None, {"head": "hat2"}) in ca.to_design(ok, "player", 1).tags
+    for bad in (pick(swaps={"accessory1": "scarf"}), pick(look="b"), pick(palette="zzz"),
+                pick(swaps={"head": "hat2", "accessory1": "tie", "accessory2": "tie"}), pick(role_piece="yes")):
+        with pytest.raises(ca.BadAnswers, match="outfit"):
+            ca.clean_answers({**base, "outfit_pick": bad})
+    with pytest.raises(ca.BadAnswers, match="outfit"):
+        ca.clean_answers({**good(role="solo"), "outfit_pick": pick()})   # no lifepath
+
+
+def test_role_piece_and_slot_swap_conflict(corpo_catalog):
+    base = good(lifepath="corpo", role="solo")
+    on = ca.clean_answers({**base, "outfit_pick": pick(role_piece=True)})
+    assert "red vest" in ca.to_design(on, "player", 1).tags
+    with pytest.raises(ca.BadAnswers, match="turn off the role piece"):
+        ca.clean_answers({**base, "outfit_pick": pick(role_piece=True, swaps={"outer": "vest"})})
+    assert ca.wardrobe_options()["role_pieces"]["solo"] == {"id": "vest", "slot": "outer"}
+
+
+def test_wardrobe_record_shape(corpo_catalog):
+    a = ca.clean_answers({**good(lifepath="corpo", role="solo"), "outfit_pick": pick(swaps={"head": "hat2"})})
+    assert ca.wardrobe_record(a) == {"looks": {"starter": {"slots": {"head": "hat2", "top": "shirt"}, "palette": "p"}},
+                                     "owned": ["hat2", "shirt"], "worn": "starter"}
+
+
+def test_free_text_outfit_still_works_without_ready_looks():
+    assert all(v["looks"] == [] for v in ca.wardrobe_options()["lifepaths"].values())
+    d = ca.to_design(ca.clean_answers(good(outfit="trench coat")), "player", 1)
+    assert "trench coat" in d.tags

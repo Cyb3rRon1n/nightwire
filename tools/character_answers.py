@@ -8,6 +8,8 @@ import unicodedata
 from narrator.design_sheets import CHARACTER_QUALITY
 from narrator.designs import Design
 from narrator.image_prompt import QUALITY
+from narrator.wardrobe import SLOTS, load_catalog, look_tags, ready_looks, swap_choices
+from ruleset.chargen import finalize_attributes, finalize_skills
 from ruleset.lifepaths import LIFEPATHS
 from ruleset.roles import ROLES
 from tools.image_studio import BadRequest, refused_terms
@@ -16,6 +18,9 @@ _PRESENTATIONS = ["feminine", "masculine", "androgynous"]
 # "young" and "old" are both in the negatives every character gets, so neither can be an age tag.
 _AGES = {"20s": "adult in their twenties", "30s": "adult in their thirties", "40s": "middle-aged", "50+": "older adult"}
 _LIFEPATH_TAGS = {"corpo": "corporate attire", "streetkid": "street fashion", "nomad": "nomad gear", "tsukumogami": "android"}
+BUILDS = ["slim", "average", "athletic", "muscular", "heavy"]
+BUILD_TAGS = {"slim": "skinny", "average": "", "athletic": "toned", "muscular": "muscular", "heavy": "plump"}
+HEIGHT_MIN, HEIGHT_MAX = 145, 205
 _NOTE_MAX = 200
 # Everything a player can put in a negative prompt: free text there could negate clothes or the adult tags.
 NEVER_CHOICES = ["glasses", "facial hair", "tattoos", "scars", "piercings", "chrome", "makeup", "jewellery", "hats", "hoods", "masks"]
@@ -37,8 +42,11 @@ QUESTIONS: list[dict] = [
     _q("hair", "Hair colour and style", "look"),
     _q("eyes", "Eye colour", "look"),
     _q("skin", "Skin tone", "look"),
-    _q("build", "Build and height", "look"),
+    _q("height_cm", "Height in cm", "look", kind="number", min=HEIGHT_MIN, max=HEIGHT_MAX),
+    _q("build", "Build", "look", kind="choice", choices=BUILDS),
     _q("face_extras", "Facial hair or makeup", "look"),
+    _q("stats", "Attributes and skills", "stats", kind="stats", player_only=True),
+    _q("outfit_pick", "Starter outfit", "nightwire", kind="outfit"),
     _q("outfit", "Outfit style", "nightwire"),
     _q("colours", "Main colours", "nightwire"),
     _q("marks", "Scars and piercings, with placement", "nightwire", hint="Optional. Leave blank for none."),
@@ -76,7 +84,7 @@ CREATOR_NEGATIVE = ("questionable, nudity, topless, bottomless, unclothed, see-t
 _OLDER_NEGATIVE = "sensitive, cleavage, revealing clothes, lingerie, swimsuit, suggestive, seductive"
 # These two never reach a prompt, so other alphabets are fine there.
 _ANY_ALPHABET = {"name", "backstory"}
-_PROMPT_FIELDS = ("hair", "eyes", "skin", "build", "face_extras", "outfit", "colours", "marks", "chrome", "signature", "extra")
+_PROMPT_FIELDS = ("hair", "eyes", "skin", "face_extras", "outfit", "colours", "marks", "chrome", "signature", "extra")
 
 
 class BadAnswers(BadRequest):
@@ -142,7 +150,65 @@ def rated(positive: str, answers: dict) -> str:
     return positive.replace(CHARACTER_QUALITY, QUALITY) if answers.get("age") == "50+" else positive
 
 
-def clean_answers(raw) -> dict[str, str | list[str]]:
+def wardrobe_options() -> dict:
+    """What the outfit step offers, ids and labels only. Loads the catalog each call; looks are only the tested ones."""
+    cat = load_catalog()
+    label = lambda i: i.replace("_", " ")
+    return {
+        "lifepaths": {lp: {"looks": [{"id": lk.id, "label": label(lk.id), "palette": lk.palette} for lk in ready_looks(cat, lp)],
+                           "swaps": {slot: [{"id": i.id, "label": label(i.id)} for i in swap_choices(cat, lp, slot)] for slot in SLOTS}}
+                      for lp in LIFEPATHS},
+        "palettes": [{"id": p.id, "label": label(p.id), "colours": p.colours, "accent": p.accent} for p in cat.palettes.values()],
+        "role_pieces": {r: {"id": i, "slot": cat.items[i].slot} for r, i in cat.role_pieces.items()},
+    }
+
+
+def _clean_stats(value, role) -> dict:
+    if not role:
+        raise BadAnswers("choose a role before setting stats")
+    if not isinstance(value, dict):
+        raise BadAnswers("stats must be an object")
+    try:
+        attributes = finalize_attributes(role, value.get("attributes", {}))
+        skills, _ = finalize_skills(value.get("skills", {}), attributes)
+    except ValueError as e:
+        raise BadAnswers(str(e)) from None
+    return {"attributes": attributes, "skills": skills}
+
+
+def _clean_outfit(value, answers: dict) -> dict:
+    def bad(why):
+        return BadAnswers(f"outfit pick: {why}")
+
+    if not isinstance(value, dict) or not isinstance(value.get("role_piece"), bool) or not isinstance(value.get("swaps"), dict):
+        raise bad("expected look, role_piece, palette and swaps")
+    lifepath, cat = answers.get("lifepath"), load_catalog()
+    if lifepath not in LIFEPATHS:
+        raise bad("choose a lifepath first")
+    look, palette, swaps = value.get("look"), value.get("palette"), value["swaps"]
+    if look not in {lk.id for lk in ready_looks(cat, lifepath)}:
+        raise bad("that look isn't available")
+    if palette not in cat.palettes:
+        raise bad("unknown palette")
+    if len(swaps) > 2:
+        raise bad("at most 2 swaps")
+    for slot, item in swaps.items():
+        if slot not in SLOTS or item not in {i.id for i in swap_choices(cat, lifepath, slot)}:
+            raise bad(f"{item} can't go in {slot}")
+    piece = cat.role_pieces.get(answers.get("role"))
+    if value["role_piece"] and piece and cat.items[piece].slot in swaps:
+        raise bad("turn off the role piece to swap that slot")
+    return {"look": look, "role_piece": value["role_piece"], "palette": palette, "swaps": dict(swaps)}
+
+
+def wardrobe_record(answers: dict) -> dict:
+    """The spec's stored shape for the starter look, with the swaps applied."""
+    pick = answers["outfit_pick"]
+    slots = {**load_catalog().looks[pick["look"]].slots, **pick["swaps"]}
+    return {"looks": {"starter": {"slots": slots, "palette": pick["palette"]}}, "owned": sorted(set(slots.values())), "worn": "starter"}
+
+
+def clean_answers(raw) -> dict:
     if not isinstance(raw, dict):
         raise BadAnswers("expected an object")
     answers = {}
@@ -161,6 +227,16 @@ def clean_answers(raw) -> dict[str, str | list[str]]:
             if not isinstance(value, list) or any(v not in q["choices"] for v in value):
                 raise BadAnswers(f"{q['label'].lower()} must be chosen from: {', '.join(q['choices'])}")
             answers[q["id"]] = [c for c in q["choices"] if c in value]
+    for q in QUESTIONS:
+        value = raw.get(q["id"])
+        if q["kind"] == "number" and value not in (None, ""):
+            if not isinstance(value, int) or isinstance(value, bool) or not q["min"] <= value <= q["max"]:
+                raise BadAnswers(f"{q['label'].lower()} must be a whole number from {q['min']} to {q['max']}")
+            answers[q["id"]] = value
+        if q["kind"] == "stats" and value not in (None, ""):
+            answers[q["id"]] = _clean_stats(value, answers.get("role"))
+        if q["kind"] == "outfit" and value not in (None, ""):
+            answers[q["id"]] = _clean_outfit(value, answers)
     for q in QUESTIONS:
         if q["required"] and not answers.get(q["id"]):
             raise BadAnswers(f"{q['label'].lower()} is required")
@@ -183,7 +259,11 @@ def to_design(answers: dict, kind: str, seed: int, close_up: bool = False) -> De
         return answers.get(qid, "")
 
     never = answers.get("never")
-    tags = dict.fromkeys(_split("mature, adult", _AGES.get(a("age"), ""), a("skin"), a("build"), a("outfit"), a("colours"),
+    build = BUILD_TAGS.get(a("build"), "") + (", muscular female" if a("build") == "muscular" and a("presentation") == "feminine" else "")
+    pick = answers.get("outfit_pick")
+    outfit = (look_tags(load_catalog(), pick["look"], pick["palette"], answers.get("role") if pick["role_piece"] else None, pick["swaps"])
+              if pick else ", ".join(filter(None, (a("outfit"), a("colours")))))
+    tags = dict.fromkeys(_split("mature, adult", _AGES.get(a("age"), ""), a("skin"), build, outfit,
                                 _LIFEPATH_TAGS.get(a("lifepath"), ""), "" if close_up else a("signature"), a("extra")))
     return Design(
         name=answers["name"], kind="character", source=f"creator:{kind}", tags=", ".join(tags),
@@ -191,5 +271,5 @@ def to_design(answers: dict, kind: str, seed: int, close_up: bool = False) -> De
         negative=", ".join((CREATOR_NEGATIVE, *([_OLDER_NEGATIVE] if a("age") == "50+" else []),
                             *(c for c in NEVER_CHOICES if isinstance(never, list) and c in never))),
         required=_split(a("hair"), a("eyes"), a("face_extras"), a("marks"), a("chrome")),
-        seed=seed, notes=[f"personality: {a('personality')}"] if a("personality") else [],
+        seed=seed, height_cm=answers.get("height_cm", 0), notes=[f"personality: {a('personality')}"] if a("personality") else [],
     )

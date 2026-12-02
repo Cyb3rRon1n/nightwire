@@ -34,7 +34,8 @@ from narrator.design_sheets import (
     sheet_prompt, sheet_workflow,
 )
 from narrator.designs import save_design, validate
-from tools.character_answers import QUESTIONS, clean_answers, clean_note, rated, to_design
+from ruleset.chargen import page_rules
+from tools.character_answers import QUESTIONS, clean_answers, clean_note, rated, to_design, wardrobe_options
 from tools.design_picks import write_json_atomic
 from tools.image_studio import MAX_SEED, BadRequest, Busy, Comfy
 
@@ -642,7 +643,7 @@ OWNER_ACTIONS = {
 
 def options() -> dict:
     return {"questions": QUESTIONS, "strengths": list(DENOISE), "sheets": list(SHEETS), "expressions": [e[0] for e in EXPRESSIONS],
-            "candidates": CANDIDATES_PER_ROUND}
+            "candidates": CANDIDATES_PER_ROUND, "rules": page_rules(), "wardrobe": wardrobe_options()}
 
 
 def make_server(host: str, port: int, creator: Creator, owner: str) -> ThreadingHTTPServer:
