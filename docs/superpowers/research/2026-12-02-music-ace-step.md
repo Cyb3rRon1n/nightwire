@@ -87,3 +87,16 @@ Owner yes ("yes yes") to music with ACE-Step 1.5 once the GPU is free. One resea
   - The ffmpeg `loudnorm` two-pass options (I, TP, LRA, measured_I/TP/LRA/thresh, offset, linear) were checked on the
     local ffmpeg [V].
   - ffmpeg and its encoders are on the workstation (libopus, libvorbis, libfdk_aac); gpu-box has no ffmpeg [V].
+
+## Third pass: synthwave prompting (2026-12-02, after the owner's synthwave reference)
+- **Captions:** name genre, mood, instruments and timbre; conflicting styles degrade output; about 512 characters max;
+  BPM and key in their own fields [V] (https://huggingface.co/aTrapDeer/ace-step15-endpoint/blob/main/docs/Tutorial.md).
+  Synthwave vocabulary such as "retro 80s analog synths, gated reverb drums" [V]
+  (https://huggingface.co/ryanontheinside/synthwave-acestep1.5-v1, a synthwave LoRA; not downloaded, licence unchecked).
+- **Avoid:** "song", "singer", "chorus", "radio", "anthem", "vocal chops" (vocal risk) [I]; `[Intro]`, `[Outro - fade
+  out]`, `[Fade Out]` tags (fades break loops) [V tags exist / I effect]. Lyrics = plain `[Instrumental]`; the official
+  instrumental flag forces no vocals [V] (https://github.com/ACE-Step/ACE-Step-1.5).
+- **Turbo:** CFG is not used (KSampler CFG 1 is right); `cfg_scale` in the node is the planner's; shift 3 can sound
+  dry [V]. BPM is an anchor (120 may land 118-122): measure it after [V].
+- **Loops:** no community workflow exists; Comfy's Repaint is "coming soon" [V]. Use a middle section that is a whole
+  number of bars, cut on a downbeat at a zero crossing, crossfade [I].

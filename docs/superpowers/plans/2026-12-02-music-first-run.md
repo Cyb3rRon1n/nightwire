@@ -33,11 +33,15 @@ vocals. All three moods stay in that family. Captions describe the style only, n
 
 | Mood | Caption (tempo and key go in their own fields) | BPM | Key | Length |
 |---|---|---|---|---|
-| menu | chill synthwave, retro 80s analog synths, warm pads, arpeggiated bassline, gated reverb drums, nostalgic, neon city night drive, instrumental, no vocals | 95 | A minor | 90 s |
-| calm district | chillwave, mellow synthwave, soft analog pads, slow arpeggios, light lo-fi drums, tape warmth, rain on neon streets, relaxed, instrumental, no vocals | 82 | D minor | 90 s |
-| tense | dark synthwave, pulsing analog bass, driving arpeggios, tight drum machine, suspense, night chase, instrumental, no vocals | 118 | E minor | 60 s |
-- There are 3 seeds per mood. The menu mood is also run once with the planner off on the same seed, as an A/B, which
-  makes 10 renders in total.
+| menu | Instrumental chillwave synthwave track, warm analog pads, soft arpeggiated bass, gated reverb drums, gentle lead synth, nostalgic neon mood, steady groove, no vocals, no fade | 95 | A minor | 60 s |
+| calm district | Instrumental ambient chillwave, lush slow analog pads, mellow plucked arpeggio, light soft drum machine, dreamy retro warmth, rain on neon streets, constant gentle energy, no vocals, no build, no fade | 82 | D minor | 60 s |
+| tense | Instrumental darksynth, driving arpeggiated bass, gritty analog synth stabs, tight gated reverb snare, dark brooding pads, relentless pulse, no vocals, no breakdown, no fade | 118 | E minor | 60 s |
+- Lyrics are plain `[Instrumental]`, with no Intro or Outro tags (third research pass). Planner on, temperature 0.7
+  (steadier than 0.85), cfg_scale 2.0, top_p 0.9.
+- There are 3 seeds per mood. The menu mood also gets one A/B on the same seed with shift 5 instead of 3 (shift 3 can
+  sound dry), which makes 10 renders in total.
+- The loop is cut from the middle, a whole number of bars long (16 bars at 95 BPM is about 40.4 s); measure the real
+  BPM first.
 - The first render is timed on the 4070. If one take takes over 2 minutes, drop to 2 seeds.
 
 ## Step 4: `tools/music/master.py` (CPU, workstation)
