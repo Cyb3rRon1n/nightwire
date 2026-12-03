@@ -3,8 +3,8 @@
     ~/.cache/nightwire-music/bin/python tools/music/master.py design-data/music/raw/*.flac
 
 Per take: two-pass loudnorm to -16 LUFS (44.1 kHz WAV), PyMusicLooper loop points, seam check (equal-power crossfade
-if it fails), then WebM-Opus, Ogg Vorbis and M4A plus <take>.json {loop_start, loop_end, sample_rate, lufs, seam} and a
-preview (the loop body twice, seam in the middle) under design-data/music/master/<take>/.
+if it fails), then WebM-Opus, Ogg Vorbis and M4A plus <take>.json {loop_start, loop_end, sample_rate, lufs, seam} and an
+MP3 preview for the review card (the loop body twice, seam in the middle) under design-data/music/master/<take>/.
 Runs in its own venv (PyMusicLooper 3.8.0, MIT) so librosa stays out of the main one.
 """
 import json
@@ -87,8 +87,8 @@ def master(src: Path) -> dict:
     for args, name in ((["-c:a", "libopus", "-b:a", "128k"], f"{take}.webm"), (["-c:a", "libvorbis", "-q:a", "5"], f"{take}.ogg"),
                        (["-c:a", "aac", "-b:a", "160k"], f"{take}.m4a")):
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(out / f"{take}.wav"), *args, str(out / name)], check=True)
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(out / "preview.wav"), "-c:a", "aac", "-b:a", "160k",
-                    str(out / "preview.m4a")], check=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(out / "preview.wav"), "-c:a", "libmp3lame", "-q:a", "2",
+                    str(out / "preview.mp3")], check=True)
     for tmp in (wav, out / f"{take}.wav", out / "preview.wav"):
         tmp.unlink()
     info = {"loop_start": start, "loop_end": end, "sample_rate": sr, "lufs": lufs, "loop_seconds": round((end - start) / sr, 2),

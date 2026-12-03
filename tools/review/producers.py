@@ -654,4 +654,24 @@ def npc_proposals(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals]
+def music(ctx) -> list[Item]:
+    """Music takes (plan 2026-12-02-music-first-run.md): one card per mastered take. The preview is the loop body
+    played twice, so the seam sits in the middle; a gap or click there is the thing to listen for."""
+    out = []
+    for info_path in sorted((ctx["design_dir"] / "music" / "master").glob("*/*.json")):
+        take, folder = info_path.stem, info_path.parent
+        info = json.loads(info_path.read_text())
+        raw = ctx["design_dir"] / "music" / "raw" / f"{take}.json"
+        s = json.loads(raw.read_text()) if raw.exists() else {}
+        cid = "music--" + take + "--" + hashlib.sha1(info_path.read_bytes()).hexdigest()[:10]
+        seam = info["seam"]
+        text = (f"{s.get('caption', '')}\n\n{s.get('bpm')} BPM, {s.get('key')}, seed {s.get('seed')}, shift {s.get('shift')}, "
+                f"planner {'on' if s.get('plan') else 'off'}, rendered in {s.get('seconds_taken')} s.\n"
+                f"Loop {info['loop_seconds']} s at {info['lufs']} LUFS. Seam: {seam['db']} dB step, jump {seam['jump']} vs "
+                f"slope {seam['local']} ({'clean' if seam['ok'] else 'NOT clean'}{', crossfaded' if info['crossfaded'] else ''}).")
+        out.append(Item(cid, "music", "pre-production", "music", f"Music: {s.get('mood', take)} ({take})",
+                        [web_copy(folder / "preview.mp3", ctx["site"], f"music/{take}/preview.mp3")], context=text))
+    return out
+
+
+ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals, music]

@@ -453,3 +453,20 @@ def test_a_rejected_findings_signature_is_not_carded_again(tmp_path):
     assert len(P.train(c)) == 1
     (c["design_dir"] / "train" / "suppress.json").write_text(json.dumps([P.train_signature(f)]))
     assert P.train(c) == []
+
+
+def test_music_take_is_one_audio_card_whose_id_changes_with_a_remaster(tmp_path):
+    from tools.review.producers import music
+    c = ctx(tmp_path)
+    raw, master = c["design_dir"] / "music" / "raw", c["design_dir"] / "music" / "master" / "menu-s11"
+    raw.mkdir(parents=True); master.mkdir(parents=True)
+    (raw / "menu-s11.json").write_text(json.dumps({"mood": "menu", "caption": "chillwave", "bpm": 95, "key": "A minor",
+                                                  "seed": 11, "shift": 3.0, "plan": True, "seconds_taken": 41.0}))
+    (master / "preview.mp3").write_bytes(b"mp3")
+    info = {"loop_start": 100, "loop_end": 900, "sample_rate": 44100, "lufs": -16.0, "loop_seconds": 18.1,
+            "seam": {"db": 0.3, "jump": 0.01, "local": 0.02, "ok": True}, "crossfaded": False}
+    (master / "menu-s11.json").write_text(json.dumps(info))
+    [item] = music(c)
+    assert item.kind == "music" and item.files[0].endswith(".mp3") and "chillwave" in item.context and "41" in item.context
+    (master / "menu-s11.json").write_text(json.dumps({**info, "loop_end": 950}))
+    assert music(c)[0].id != item.id
