@@ -243,3 +243,12 @@ gives the call and the reason. Where a character note sits on its review card, t
 - **Crash-safe saves:** sessions are written to a temp file and swapped in. A damaged save, or a message that isn't a
   JSON object, now sends an error instead of dropping the connection. The damaged file is left alone.
 - **CI now runs the frontend tests** (26 tests).
+
+## References and turnarounds (2026-12-02, owner: "go ahead")
+- **Outfit references now use the kept house-style sheets.** Scene renders, the height line-up and the pose library
+  read the checked signature turnaround (else work), not the 2026-11-03 originals. A set edited after its check falls
+  back until it is checked again.
+- **Six small turnaround fixes are queued for after the retrain** (area fixes only): Hachi's work jacket (white to
+  black), Tadamori's topknot, Yuki's cream hair, a smudge on Rin's off-duty sheet, Daichi's trouser colour and Ayame's
+  hair colour.
+- **Music:** the moods follow the owner's synthwave reference (chill retro synthwave, no vocals).
