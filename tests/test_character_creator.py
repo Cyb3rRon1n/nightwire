@@ -1158,6 +1158,23 @@ def test_colour_guide_is_built_from_the_turnaround(creator, comfy):
     assert len(comfy.submitted) == before   # rebuilt on the spot, nothing sent to ComfyUI
 
 
+def test_colour_guide_is_built_when_head_detection_cannot_load(creator, comfy, monkeypatch):
+    # the deployed container has Pillow only: the optional close-up's imports (httpx, imgutils) must not stall the batch
+    import io
+    import sys
+    from PIL import Image
+    monkeypatch.setitem(sys.modules, "tools.design_studio", None)   # makes the import raise ImportError
+    buf = io.BytesIO()
+    Image.new("RGB", (192, 96), (40, 120, 200)).save(buf, "PNG")
+    comfy.image = lambda ref: buf.getvalue()
+    cid = with_round(creator, comfy)
+    creator.pick(cid, 1, 1)
+    creator.lock(cid)
+    render(creator, comfy)
+    sheets = creator.get(cid)["sheets"]
+    assert sheets["colorguide"] == "colorguide.png" and sheets["turnaround"]
+
+
 def test_colour_guide_redo_waits_for_a_turnaround(creator, comfy):
     cid = with_round(creator, comfy)
     creator.pick(cid, 1, 1)

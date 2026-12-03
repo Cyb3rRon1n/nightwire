@@ -397,9 +397,9 @@ class Creator:
         turnaround = self._file(record["id"], "turnaround.png")
         if not turnaround.exists():
             return False
-        from tools.design_studio import _front_head
         source = turnaround.read_bytes()
         try:
+            from tools.design_studio import _front_head   # pulls httpx and imgutils, which the deployed container lacks
             head = _front_head(source)
         except Exception:   # head detection is optional: the guide is still made, without the close-up
             head = None
