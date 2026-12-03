@@ -2,6 +2,8 @@
 must stay true to the character and the house style; a LoRA carries both into the anime step and the face pass).
 Per outfit state: portrait, the 6 expression panels, the 3 turnaround views; plus every kept library still
 of the character and close-up head crops of the portraits and stills (not the close-up shots: unreviewed and off-model; not the hero stills: their faces are the drift). Captions = trigger word + the design's own tags, so the LoRA answers to the prompts the pipeline already writes.
+Panels the owner boxed or rejected on a review card (spec 2026-12-03-review-per-picture-marks) are left out, so a bad
+panel never teaches the LoRA its mistake; each skip is printed with the owner's note.
     .venv/bin/python tools/photo_first/lora_data.py WHO [WHO ...]   -> tools/photo_first/out/lora-data/<who>/"""
 import json, sys, urllib.request
 from pathlib import Path
@@ -24,7 +26,28 @@ def trigger(who: str) -> str:
     return "nw_" + who.split("-")[0]
 
 
+def hit(boxes: list[tuple], crop: tuple) -> str | None:
+    """The note of the first owner box (x0, y0, x1, y1, note) that overlaps crop (x0, y0, x1, y1), else None."""
+    for x0, y0, x1, y1, note in boxes:
+        if x0 < crop[2] and crop[0] < x1 and y0 < crop[3] and crop[1] < y1:
+            return note or "marked"
+    return None
+
+
+def strip_slots(widths: list[int], height: int) -> list[tuple]:
+    """Where each single sits in its review strip (design_studio join_strip: side by side, in order)."""
+    out, x = [], 0
+    for w in widths:
+        out.append((x, 0, x + w, height))
+        x += w
+    return out
+
+
 def figures(im: Image.Image) -> list[Image.Image]:
+    return [im.crop(b) for b in figure_boxes(im)]
+
+
+def figure_boxes(im: Image.Image) -> list[tuple]:
     """The turnaround's figures, left to right, split where a column is plain background."""
     a = np.asarray(im.convert("RGB")).astype(int)
     bg = np.median(a[:20, :20].reshape(-1, 3), axis=0)
@@ -43,7 +66,7 @@ def figures(im: Image.Image) -> list[Image.Image]:
         rows = np.where(busy[:, x0:x1].any(axis=1))[0]
         y0, y1 = rows[0], rows[-1]
         pad = 40
-        out.append(im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad))))
+        out.append((max(0, x0 - pad), max(0, int(y0) - pad), min(im.width, x1 + pad), min(im.height, int(y1) + pad)))
     return out
 
 
@@ -59,18 +82,36 @@ def heads(im: Image.Image, smallest: int = 384) -> list[Image.Image]:
     return out
 
 
-def kept_ids() -> set:
-    v = json.load(urllib.request.urlopen("http://192.168.10.41:8080/designs/api/images", timeout=10))
+def store() -> dict:
+    return json.load(urllib.request.urlopen("http://192.168.10.41:8080/designs/api/images", timeout=10))
+
+
+def kept_ids(v: dict) -> set:
     return {k for k, r in v.items() if r.get("verdict") == "keep"}
 
 
-def build(who: str, keep: set):
+def owner_boxes(v: dict) -> dict:
+    """{resolved source path: [(x0, y0, x1, y1, note)]} from the owner's per-picture fixes and rejects."""
+    from tools.review.marks import boxes_by_source, fix_marks
+    src = DESIGN / "review" / "_site" / "sources.json"
+    if not src.exists():
+        print("warning: no review sources.json (run python -m tools.review build): boxed panels are not left out")
+        return {}
+    return {p.resolve(): b for p, b in boxes_by_source(fix_marks(v, json.loads(src.read_text()))).items()}
+
+
+def build(who: str, keep: set, boxes: dict | None = None):
     d = load_designs()[who]
     out = OUT / who
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("*"):
         f.unlink()
     t, n = trigger(who), 0
+    boxes = boxes or {}
+    marked = lambda f: boxes.get(Path(f).resolve(), [])  # noqa: E731
+
+    def skip(f, what, note):
+        print(f"skipped {f} {what}: {note}")
 
     def save(im: Image.Image, *tags: str):
         nonlocal n
@@ -84,25 +125,45 @@ def build(who: str, keep: set):
         base = DESIGN / who / "wardrobe" / state
         if not (base / "portrait.png").exists():
             continue
-        save(Image.open(base / "portrait.png"), d.appearance, w.tags, "portrait, upper body, looking at viewer", STYLE)
-        for h in heads(Image.open(base / "portrait.png")):
-            save(h, d.appearance, "close-up, face, portrait, looking at viewer", STYLE)
+        pim = Image.open(base / "portrait.png")
+        if note := hit(marked(base / "portrait.png"), (0, 0, *pim.size)):
+            skip(base / "portrait.png", "portrait", note)
+        else:
+            save(pim, d.appearance, w.tags, "portrait, upper body, looking at viewer", STYLE)
+            for h in heads(pim):
+                save(h, d.appearance, "close-up, face, portrait, looking at viewer", STYLE)
         ex = Image.open(base / "expressions.png")
         pw, ph = ex.width // 3, ex.height // 2
         for i, e in enumerate(EXPR):
             x, y = (i % 3) * pw, (i // 3) * ph
-            save(ex.crop((x, y + ph // 14, x + pw, y + ph)), d.appearance, e, "close-up, face, grey background", STYLE)
+            crop = (x, y + ph // 14, x + pw, y + ph)
+            if note := hit(marked(base / "expressions.png"), crop):
+                skip(base / "expressions.png", f"panel {i + 1} ({e})", note)
+                continue
+            save(ex.crop(crop), d.appearance, e, "close-up, face, grey background", STYLE)
         from narrator.design_sheets import BODY_VIEWS, HEAD_ANGLES
         for sub, angles, frame in (("headangles", HEAD_ANGLES, "portrait, head and shoulders, grey background"),
                                    ("views", BODY_VIEWS, "full body, standing, grey background")):
-            for label, angle in angles:
-                if (f := base / sub / f"{label.lower().replace(' ', '-')}.png").exists():
-                    save(Image.open(f), d.appearance, w.tags if sub == "views" else "", frame, angle, STYLE)
-        for view, fig in zip(VIEWS, figures(Image.open(base / "turnaround.png"))):
-            save(fig, d.appearance, w.tags, "full body, standing", view, "grey background, simple background", STYLE)
+            have = [(label, angle, Image.open(f)) for label, angle in angles
+                    if (f := base / sub / f"{label.lower().replace(' ', '-')}.png").exists()]
+            slots = strip_slots([im.width for *_, im in have], max((im.height for *_, im in have), default=0))
+            for (label, angle, im), slot in zip(have, slots):
+                if note := hit(marked(base / f"{sub}.png"), slot):
+                    skip(base / f"{sub}.png", label, note)
+                    continue
+                save(im, d.appearance, w.tags if sub == "views" else "", frame, angle, STYLE)
+        tim = Image.open(base / "turnaround.png")
+        for view, box in zip(VIEWS, figure_boxes(tim)):
+            if note := hit(marked(base / "turnaround.png"), box):
+                skip(base / "turnaround.png", view, note)
+                continue
+            save(tim.crop(box), d.appearance, w.tags, "full body, standing", view, "grey background, simple background", STYLE)
     for lib in LIBRARY:
         for f in sorted(lib.glob(f"*{who}*-full.jpg")):
             if f.name.replace("-full.jpg", "") in keep and "establishing" not in f.name:
+                if note := hit(marked(f), (0, 0, 10 ** 6, 10 ** 6)):
+                    skip(f, "kept still", note)
+                    continue
                 save(Image.open(f), d.appearance, "night, cyberpunk, scenery", STYLE)
                 for h in heads(Image.open(f), 256):
                     save(h, d.appearance, "close-up, face, night, cyberpunk", STYLE)
@@ -110,6 +171,7 @@ def build(who: str, keep: set):
 
 
 if __name__ == "__main__":
-    k = kept_ids()
+    v = store()
+    k, b = kept_ids(v), owner_boxes(v)
     for w in sys.argv[1:]:
-        build(w, k)
+        build(w, k, b)

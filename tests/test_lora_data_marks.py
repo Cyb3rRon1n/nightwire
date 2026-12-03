@@ -1,0 +1,20 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "photo_first"))
+import lora_data  # noqa: E402
+
+
+def test_hit_overlap_and_miss():
+    boxes = [(100, 100, 200, 200, "chest too big")]
+    assert lora_data.hit(boxes, (150, 150, 400, 400)) == "chest too big"
+    assert lora_data.hit(boxes, (200, 0, 300, 100)) is None  # touching edges is not an overlap
+    assert lora_data.hit([], (0, 0, 10, 10)) is None
+
+
+def test_strip_offsets():
+    # headangles.png = the five 1024-wide singles side by side, in HEAD_ANGLES order (design_studio join_strip)
+    slots = lora_data.strip_slots([1024] * 5, 1024)
+    box = [(1100, 300, 1500, 600, "smile too wide")]
+    assert [lora_data.hit(box, s) for s in slots] == [None, "smile too wide", None, None, None]
+    assert lora_data.strip_slots([832, 832], 1216) == [(0, 0, 832, 1216), (832, 0, 1664, 1216)]
