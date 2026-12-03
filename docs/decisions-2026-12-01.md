@@ -271,3 +271,9 @@ gives the call and the reason. Where a character note sits on its review card, t
 - **Music tools built (plan steps 1-5):** ComfyUI returns audio outputs, `tools/music/generate.py` renders ACE-Step
   takes, `tools/music/master.py` makes gapless loops (-16 LUFS, PyMusicLooper 3.8.0, MIT, in its own venv), and each
   mastered take gets one review card with a seam-in-the-middle preview. The ten test renders run after the sheet redraws.
+- **New cast after three rounds (2026-12-03, later):** the second wording pass plus two seeds per failing sheet gave
+  usable turnarounds (Asuka's chrome forearms, Tomo's grey quilted jacket) but not stable faces: Asuka's skin and Ryo's
+  hair shade change between sheets, and Tomo's keys keep drawing blades or cars. Cards are up with "fix" leans; prompt
+  changes have stopped helping, so the next step is the owner's call (a LoRA per new character, as for the old cast).
+- **Music first run done:** 10 takes, about 7 s of GPU each. 8 of 10 loops join cleanly at -16 LUFS; menu-s12 (7.5 dB
+  jump) and calm-district-s13 (just over 1 dB, beat reads faster than asked) do not. One card per take.
