@@ -8,13 +8,13 @@ canon = ["Drives an unmarked grey van with every light that can be switched off 
 tags = "1other, androgynous, short hair, ash grey hair, shaved sides, side-swept fringe, green eyes, slit pupils, night vision eyes, lean, grey work jacket, high collar, black cargo pants, black boots, van keys, neon night, cyberpunk"
 required = ["ash grey hair", "green eyes", "slit pupils"]
 held = ["van keys"]
-negative = "child, chubby, smile, bright colours, status light, glowing wrist, daylight, tattoo, tattoos, body markings, scar, burn scar, facial scar, young, teenager, petite, bob cut, car, vehicle"
+negative = "child, chubby, smile, bright colours, status light, glowing wrist, daylight, tattoo, tattoos, body markings, scar, burn scar, facial scar, young, teenager, petite, chibi, big head, short legs, shota, loli, bob cut, car, vehicle"
 status = "approved"
 seed = 222971027
 palette = []
 notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-02 round 1: 4 candidates", "2026-12-02 owner: no scar in images (small one-sided marks never stay consistent); the wrist scar stays in canon only", "2026-12-02 approved r1 #4 (seed 222971027)", "2026-12-03 sheet check: work turnaround drew a black jacket and a bob, faces young; van keys drew a van"]
 identity = ["short ash-grey hair, shaved at the sides, a side-swept fringe over one eye", "green night-vision chrome eyes with thin slit pupils, steady flat look", "lean, wiry androgynous adult, mid-thirties, tan skin"]
-appearance = "1other, androgynous, adult, mature, short hair, ash grey hair, undercut, shaved sides, side-swept bangs, green eyes, slit pupils, lean, tan skin"
+appearance = "1other, androgynous, (adult:1.3), mature, tall, (long legs:1.2), short hair, ash grey hair, undercut, shaved sides, side-swept bangs, green eyes, slit pupils, lean, tan skin"
 
 [wardrobe.work]
 text = "Dark grey padded driver's jacket with the reflective tape picked off, high collar zipped to the chin, black cargo pants and black work boots, fingerless black gloves."

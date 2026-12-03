@@ -291,3 +291,23 @@ gives the call and the reason. Where a character note sits on its review card, t
 - **Player spot fixes before lock-in (owner yes, 2026-12-03):** the same boxes in the character creator, up to 3 per
   portrait, notes through the content filter. Added to the player-character spec as build step 8; built after the
   review change, as its own plan.
+- **Review viewer opens side by side; one Done button (owner, 2026-12-03):** a card opens with every picture side by
+  side and the whole-card buttons; clicking a picture answers it on its own. A half-answered card, or a thumbnail
+  click, opens one at a time. "Keep the rest" and "Save card" became one **Done with this card** (Shift+K: unanswered
+  pictures count as Keep). A fix with no words stops Done and the first Esc/J on that picture, since it can't be saved.
+  Bug fixed: pressing Needs a fix after typing the note wiped the note (why Ryo's card "would not lock in").
+- **First per-picture fixes, new cast (owner review, 2026-12-03):** Ryo's two turnarounds (drawn larger than his other
+  sheets), Tomo's offduty turnaround (looked like a child), Asuka's offduty turnaround and body views (arms should
+  match her work body views). Cause: the turnaround skeleton and multiple-views tags outweigh unweighted body words;
+  Asuka's sleeveless hoodie shows the whole hazard-striped arm the identity asks for. Bible edits (body words only,
+  canon untouched): Asuka's forearms now sleek silver chrome with a thin hazard stripe at the wrist, slim arms, bulky
+  arms in the negative; Ryo `(slim:1.3)`, narrow shoulders, long legs, broad shoulders/big head negative; Tomo
+  `(adult:1.3)`, tall, long legs, chibi/big head/short legs negative. Redrawn with `--force` (the cards were "fix",
+  which is the go-ahead); old sheets kept in each `archive-20261203/` as `*-before-redo`. Asuka's turnaround took
+  two more tries: "pry tools" in her arm look drew giant blades (the body views were clean on the same words), so the
+  arm look now says "chrome mechanical forearms ... human hands" (the pry tools stay in her canon) and the negative
+  weights blade, sword and holding weapon. Ryo work stays a little wide: the puffy bomber, not his build.
+- **Automatic size check across sheets: not built (2026-12-03).** Prototyped on 63 outfit sets: heads-tall
+  (turnaround vs body views) and chest width per head both put the flagged Ryo and Tomo sheets inside the approved
+  range (Ryo offduty 0.95 vs approved 0.79-1.32; chest/head 2.09-2.16, the narrow end of the men). What the owner saw
+  is visual weight, not a ratio. A vision-model judge stays a research idea (ask before building).
