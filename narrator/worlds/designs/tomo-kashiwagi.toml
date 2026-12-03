@@ -18,8 +18,8 @@ appearance = "1other, androgynous, adult, mature, short hair, ash grey hair, und
 
 [wardrobe.work]
 text = "Dark grey padded driver's jacket with the reflective tape picked off, high collar zipped to the chin, black cargo pants and black work boots, fingerless black gloves."
-tags = "grey padded jacket, high collar, zipped, black cargo pants, black boots, fingerless gloves"
-props = ["car key fob on a keyring"]
+tags = "dark grey padded jacket, grey jacket, high collar, zipped, black cargo pants, black boots, fingerless gloves"
+props = ["keyring with metal keys"]
 
 [wardrobe.offduty]
 text = "Faded black hooded sweatshirt with the hood down, grey track pants and black slip-on shoes."

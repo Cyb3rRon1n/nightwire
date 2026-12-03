@@ -19,7 +19,7 @@ appearance = "1boy, mature male, adult, bleached blonde hair, mullet, dark roots
 [wardrobe.work]
 text = "Open holographic iridescent bomber jacket over a black tank top, thin gold chain, black skinny jeans and scuffed white sneakers."
 tags = "holographic jacket, iridescent bomber jacket, open jacket, black tank top, gold chain, black skinny jeans, white sneakers"
-props = ["holographic data chips"]
+props = ["small black memory cards"]
 
 [wardrobe.offduty]
 text = "Oversized black t-shirt with a faded idol print, loose grey shorts and black sandals."
