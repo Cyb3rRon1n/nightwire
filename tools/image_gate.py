@@ -93,7 +93,7 @@ def main(argv=None) -> int:
         for p in sorted(args.designs_dir.glob("*.toml")):
             # every outfit's sheet, not only the default one: off-duty Ide (no cap) ranked 5th against his own
             # on-duty sheet and lost to Wataru (2026-11-30); a character scores by their closest outfit
-            sheets = [args.design_dir / p.stem / "expressions.png", *sorted((args.design_dir / p.stem / "wardrobe").glob("*/expressions.png"))]
+            sheets = sorted((args.design_dir / p.stem / "wardrobe").glob("*/expressions.png")) or [args.design_dir / p.stem / "expressions.png"]
             if load_design(p).kind == "character" and any(s.exists() for s in sheets):
                 panels[p.stem] = [[ccip_extract_feature(c) for c in panels_of(s)] for s in sheets if s.exists()]
     report, crops = {}, []

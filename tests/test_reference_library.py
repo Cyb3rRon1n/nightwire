@@ -60,3 +60,15 @@ def test_kept_turnaround_prefers_the_checked_signature_set(tmp_path):
     assert kept_turnaround(tmp_path, "a") == sig / "turnaround.png"
     (sig / "turnaround.png").write_bytes(b"changed since the check")
     assert kept_turnaround(tmp_path, "a") == work / "turnaround.png"
+
+
+def test_kept_sheet_serves_every_sheet_from_the_checked_outfit(tmp_path):
+    from tools.review.producers import SET_ORDER, kept_sheet, sheet_set_id
+    assert kept_sheet(tmp_path, "a", "expressions") == tmp_path / "a" / "expressions.png"  # no outfits: the original
+    work = tmp_path / "a" / "wardrobe" / "work"
+    work.mkdir(parents=True)
+    for s in SET_ORDER:
+        (work / f"{s}.png").write_bytes(f"work-{s}".encode())
+    (work / "checked").write_text(sheet_set_id("a", "work", work))
+    assert kept_sheet(tmp_path, "a", "expressions") == work / "expressions.png"
+    assert kept_sheet(tmp_path, "a", "portrait") == work / "portrait.png"

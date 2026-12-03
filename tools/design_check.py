@@ -110,9 +110,10 @@ def check_scenes(args) -> int:
     from imgutils.tagging import get_wd14_tags
     from PIL import Image
 
+    from tools.review.producers import kept_sheet
     panels = {}
     for p in sorted(args.designs_dir.glob("*.toml")):
-        d, sheet = load_design(p), args.design_dir / p.stem / "expressions.png"
+        d, sheet = load_design(p), kept_sheet(args.design_dir, p.stem, "expressions")
         if d.kind == "character" and sheet.exists():
             panels[p.stem] = [ccip_extract_feature(c) for c in panels_of(sheet)]
     report = {}
@@ -208,9 +209,10 @@ def main(argv=None) -> int:
     from imgutils.tagging import get_wd14_tags
     from narrator.design_sheets import expressions_for
 
+    from tools.review.producers import kept_sheet
     report, features = {}, {}
     for p in sorted(args.designs_dir.glob("*.toml")):
-        d, sheet = load_design(p), args.design_dir / p.stem / "expressions.png"
+        d, sheet = load_design(p), kept_sheet(args.design_dir, p.stem, "expressions")
         if d.kind != "character" or not sheet.exists() or (args.slugs and p.stem not in args.slugs):
             continue
         crops = panels_of(sheet)

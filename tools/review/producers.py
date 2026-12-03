@@ -117,15 +117,20 @@ def checked(slug: str, state: str, folder: Path) -> str | None:
     return sid if mark.read_text().strip() == sid else None
 
 
-def kept_turnaround(design_dir: Path, slug: str) -> Path:
-    """The newest clean outfit reference: the checked signature turnaround, else work, else another checked state's, else the
-    original 2026-11-03 sheet (owner 2026-12-02: replace references with the updated, cleaner ones)."""
+def kept_sheet(design_dir: Path, slug: str, name: str = "turnaround") -> Path:
+    """The newest clean outfit reference: the checked signature set's sheet, else work's, else another checked state's,
+    else the original 2026-11-03 sheet (owner 2026-12-02: replace references with the updated, cleaner ones; the
+    originals were archived 2026-12-03, so that last path only exists for a design with no outfits)."""
     root = design_dir / slug / "wardrobe"
     states = sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
     for state in sorted(states, key=lambda s: (s != "signature", s != "work")):
         if checked(slug, state, root / state):
-            return root / state / "turnaround.png"
-    return design_dir / slug / "turnaround.png"
+            return root / state / f"{name}.png"
+    return design_dir / slug / f"{name}.png"
+
+
+def kept_turnaround(design_dir: Path, slug: str) -> Path:
+    return kept_sheet(design_dir, slug, "turnaround")
 
 
 def sheet_sets(ctx) -> list[Item]:
@@ -328,8 +333,8 @@ def keyframes(ctx) -> list[Item]:
                         continue
                     folder = ctx["design_dir"] / short.cast[cid]
                     turn = folder / "shorts" / "turnaround.png"
-                    for label, f in ((f"{cid} turnaround", turn if turn.exists() else folder / "turnaround.png"),
-                                     (f"{cid} portrait", folder / "portrait.png")):
+                    for label, f in ((f"{cid} turnaround", turn if turn.exists() else kept_sheet(ctx["design_dir"], short.cast[cid])),
+                                     (f"{cid} portrait", kept_sheet(ctx["design_dir"], short.cast[cid], "portrait"))):
                         if f.exists():
                             compare.append({"label": label, "url": web_copy(f, ctx["site"], f"{rel}/{cid}-{f.stem}.jpg")})
                 if shot.plate in catalogue:

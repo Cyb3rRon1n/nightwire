@@ -148,9 +148,11 @@ def build_prompt(short: Short, shot: Shot, designs: dict, has_still: bool = Fals
 
 
 def _sheet(design: Path, name: str) -> Path:
-    """A design's shorts/ copy of a sheet (e.g. an outfit the video filter accepts) wins over the approved original."""
+    """A design's shorts/ copy of a sheet (e.g. an outfit the video filter accepts) wins over the newest checked outfit
+    sheet (the 2026-11-03 originals were archived 2026-12-03)."""
+    from tools.review.producers import kept_sheet
     alt = design / "shorts" / name
-    return alt if alt.exists() else design / name
+    return alt if alt.exists() else kept_sheet(design.parent, design.name, Path(name).stem)
 
 
 SET = ("turnaround", "portrait", "expressions", "props")
