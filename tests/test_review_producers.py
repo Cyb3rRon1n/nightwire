@@ -470,3 +470,39 @@ def test_music_take_is_one_audio_card_whose_id_changes_with_a_remaster(tmp_path)
     assert item.kind == "music" and item.files[0].endswith(".mp3") and "chillwave" in item.context and "41" in item.context
     (master / "menu-s11.json").write_text(json.dumps({**info, "loop_end": 950}))
     assert music(c)[0].id != item.id
+
+
+def test_redrawn_sheet_shows_before_and_the_note_while_its_fix_is_the_latest_answer(tmp_path):
+    """Spec 2026-12-03-review-redo-loop, goal 1."""
+    d = warded()
+    c = ctx(tmp_path, {"mama": d})
+    work = _state(c, "mama", "work")
+    url = "/review/media/cast/mama/work/turnaround.jpg"
+    png(work / "before" / "turnaround.png", (9, 9))
+    c["images"] = {"character--mama--old--1": {"verdict": "fix", "at": "2026-12-01T00:00:00+00:00",
+                   "parts": {url: {"verdict": "fix", "note": "too big", "marks": []}}}}
+    (item,) = P.characters(c)
+    labels = [x["label"] for x in item.compare]
+    i = labels.index("Work: Turnaround (redrawn for: too big)")
+    assert labels[i + 1] == "Work: Turnaround before"
+    c["images"]["character--mama--new--2"] = {"verdict": "keep", "at": "2026-12-04T09:00:00+00:00",
+                                               "parts": {url: {"verdict": "keep", "note": "", "marks": []}}}
+    c["images"][P.bible_id(d, "mama")] = {"verdict": "fix"}  # keep the card showing
+    labels = [x["label"] for x in P.characters(c)[0].compare]
+    assert "Work: Turnaround" in labels and not any("before" in l and "Turnaround" in l for l in labels)
+
+
+def test_pictures_kept_before_and_unchanged_since_come_pre_answered(tmp_path):
+    import os
+    d = warded()
+    c = ctx(tmp_path, {"mama": d})
+    work = _state(c, "mama", "work")
+    base = "/review/media/cast/mama/work/"
+    c["images"] = {"character--mama--old--1": {"verdict": "fix", "at": "2999-01-01T00:00:00+00:00", "parts": {
+        base + "portrait.jpg": {"verdict": "keep", "note": "", "marks": []},
+        base + "expressions.jpg": {"verdict": "keep", "note": "", "marks": []},
+        base + "turnaround.jpg": {"verdict": "fix", "note": "too big", "marks": []}}}}
+    later = 32503680000 + 86400  # 3000-01-02: expressions redrawn after the answer
+    os.utime(work / "expressions.png", (later, later))
+    (item,) = P.characters(c)
+    assert item.extra["carried"] == {base + "portrait.jpg": "keep"}  # expressions changed since; the fix is not carried

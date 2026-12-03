@@ -84,3 +84,27 @@ def report(ms: list[Mark]) -> str:
         elif m.box_note:
             lines.append(f"    [{m.box_note}]")
     return "\n".join(lines).strip() or "no fixes marked"
+
+
+def fix_list(store: dict, sources: dict, titles: dict) -> list[dict]:
+    """Every per-picture fix or reject on a saved card, newest first, for the studio home's Fixes panel (spec
+    2026-12-03-review-redo-loop). The page compares `changed` (the source file's time) and newer answers with `at`."""
+    out = []
+    for card, rec in store.items():
+        if not rec.get("verdict"):
+            continue
+        for url, p in (rec.get("parts") or {}).items():
+            if p.get("verdict") not in ("fix", "reject"):
+                continue
+            src = Path(sources[url]) if url in sources else None
+            changed = dt.datetime.fromtimestamp(src.stat().st_mtime, dt.timezone.utc).isoformat(timespec="seconds") \
+                if src and src.exists() else None
+            words = "; ".join(w for w in [p.get("note", ""), *(m.get("note", "") for m in p.get("marks", []))] if w)
+            out.append({"card": card, "title": titles.get(card) or card.split("--")[1].replace("-", " ").title(), "url": url,
+                        "label": _label(url), "verdict": p["verdict"], "note": words, "at": rec.get("at"), "changed": changed})
+    return sorted(out, key=lambda f: f["at"] or "", reverse=True)
+
+
+def _label(url: str) -> str:
+    *_, folder, name = url.split("/")
+    return f"{folder.replace('-', ' ').capitalize()}: {Path(name).stem.replace('-', ' ').capitalize()}"

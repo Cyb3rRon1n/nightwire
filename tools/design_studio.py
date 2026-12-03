@@ -23,6 +23,7 @@ import json
 import os
 import random
 import re
+import shutil
 import sys
 import urllib.request
 import zipfile
@@ -278,6 +279,9 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             png = await backend.run_workflow(styled(sheet_workflow(pos, neg, seed, size=size, pose=pose)))
             if sheet == "turnaround":
                 png = keep_skeleton_figures(flatten_background(png), figure_spans(_pose_file(d).read_bytes()))
+        if target.exists():  # the review card shows it beside the redraw (spec 2026-12-03-review-redo-loop)
+            (out / "before").mkdir(exist_ok=True)
+            shutil.copy2(target, out / "before" / target.name)
         target.write_bytes(png)
         print(f"{slug}/{state}: {sheet}", flush=True)
 

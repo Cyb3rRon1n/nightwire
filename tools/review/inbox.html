@@ -94,6 +94,10 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .chip.open::after{content:" " attr(data-mark);font-weight:500}
 /* an answer per picture, and boxes on the problem spot (spec 2026-12-03-review-per-picture-marks) */
 .stage figure{position:relative}
+.sg{position:absolute;pointer-events:none} .sg .sbox{position:absolute;border:2px dashed #7cc4ff;box-sizing:border-box}
+.sg .sbox span{position:absolute;left:-2px;bottom:100%;display:flex;gap:4px;align-items:center;pointer-events:auto;background:#0b1622e6;color:#cfe8ff;font:600 .75rem Inter,sans-serif;padding:2px 4px;border-radius:3px;white-space:nowrap}
+.sg .sbox i{font-style:normal} .sg .sbox button{font:700 .72rem Inter,sans-serif;padding:1px 6px;border-radius:3px;border:0;cursor:pointer}
+.stage figcaption .sgn{color:#7cc4ff}
 .mk{position:absolute;cursor:crosshair;touch-action:none;outline:1px dashed var(--fix)}
 .mk .box{position:absolute;border:2px solid var(--fix);background:#d9a03a22;box-sizing:border-box;cursor:pointer}
 .mk .box b{position:absolute;left:-2px;top:-1.4em;background:var(--fix);color:#000;font:700 .75rem Inter,sans-serif;padding:0 5px;border-radius:3px}
@@ -207,7 +211,9 @@ function controls(it, after) {
 // Each picture (own files and compare sheets) is keyed by its URL. Every change saves a draft {parts}; the card counts
 // as done only after "Done with this card" ({parts, save: true}), when the server works out keep, fix or reject.
 const P = {}, MARKS = {keep: "✓", fix: "!", reject: "✗"};
-const partsOf = it => P[it.id] ??= structuredClone(verdicts[it.id]?.parts || {});
+// A redrawn card arrives with the pictures kept last time already answered (spec 2026-12-03-review-redo-loop)
+const seeded = it => Object.fromEntries(Object.keys(it.extra?.carried || {}).map(u => [u, {verdict: "keep", note: "", marks: []}]));
+const partsOf = it => P[it.id] ??= structuredClone(verdicts[it.id]?.parts || (verdicts[it.id] ? {} : seeded(it)));
 const words = p => p.verdict !== "fix" || !!p.note?.trim() || p.marks.some(m => m.note?.trim());
 function tally(it) {
   const ps = partsOf(it), fs = frames(it), c = {keep: 0, fix: 0, reject: 0};
@@ -307,13 +313,38 @@ function markLayer(fig, p, it) {
   const ro = new ResizeObserver(place); ro.observe(img); ro.observe(fig);
 }
 
+// My suggested boxes (opinions.json "boxes"; spec 2026-12-03-review-redo-loop): dashed until you Use or hide them
+const HIDDEN = (() => { try { return new Set(JSON.parse(localStorage.getItem("nw-hidden-boxes") || "[]")); } catch { return new Set(); } })();
+const boxKey = (it, b) => `${it.id}|${b.url}|${b.x},${b.y}`;
+const suggested = (it, url) => (it.extra?.opinion?.boxes || []).filter(b => b.url === url && !HIDDEN.has(boxKey(it, b))
+  && !(partsOf(it)[url]?.marks || []).some(m => m.x === b.x && m.y === b.y));
+function suggestLayer(fig, it, url) {
+  const img = fig.querySelector("img"), layer = el("div", {className: "sg"});
+  const place = () => Object.assign(layer.style, {left: img.offsetLeft + "px", top: img.offsetTop + "px", width: img.offsetWidth + "px", height: img.offsetHeight + "px"});
+  const pct = v => (v * 100).toFixed(3) + "%";
+  for (const b of suggested(it, url)) {
+    const use = () => { const ps = partsOf(it), q = ps[url]?.verdict === "fix" ? ps[url] : {note: "", marks: []};
+      ps[url] = {verdict: "fix", note: q.note, marks: [...q.marks, {x: b.x, y: b.y, w: b.w, h: b.h, note: b.note || ""}]}; saveParts(it); drawView(); };
+    const hide = () => { HIDDEN.add(boxKey(it, b)); try { localStorage.setItem("nw-hidden-boxes", JSON.stringify([...HIDDEN])); } catch {} drawView(); };
+    layer.append(el("div", {className: "sbox", style: `left:${pct(b.x)};top:${pct(b.y)};width:${pct(b.w)};height:${pct(b.h)}`},
+      el("span", {}, el("i", {textContent: `Claude: ${b.note || "check this"}`}),
+        el("button", {type: "button", textContent: "Use", title: "Mark this picture Needs a fix with this box and note", onclick: use}),
+        el("button", {type: "button", textContent: "✕", title: "Not a problem: hide my box", onclick: hide}))));
+  }
+  fig.append(layer);
+  if (img.complete) place(); else img.addEventListener("load", place, {once: true});
+  const ro = new ResizeObserver(place); ro.observe(img); ro.observe(fig);
+}
+
 /* ---------- viewer ---------- */
 const V = {it: null, i: 0, side: false, text: true};
 const view = document.getElementById("view");
 // Side by side first (owner 2026-12-03); a clicked picture, or a half-answered card, opens one at a time
 const canSide = it => frames(it).length > 1;
 const drafting = it => !verdicts[it.id]?.verdict && Object.keys(partsOf(it)).length > 0;
-function openView(it, i = 0, one = false) { V.it = it; V.i = i; V.side = !one && canSide(it) && !drafting(it); V.text = true; V.warned = false; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
+function openView(it, i = 0, one = false) { V.it = it; V.i = i;
+  if (!one && !i && drafting(it)) V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url]));  // first one still to answer
+  V.side = !one && canSide(it) && !drafting(it); V.text = true; V.warned = false; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function leaving() { const j = V.it && !V.warned ? unsaid(V.it) : -1; if (j < 0) return false; V.warned = true; askWords(V.it, j); return true; }
 function closeView() { if (leaving()) return; view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
 function step(d) { const n = frames(V.it).length; V.i = (V.i + d + n) % n; drawView(); }
@@ -329,6 +360,8 @@ function big(f, j) {
     ? el("video", {src: f.url, controls: true, autoplay: true, muted: true, loop: true, playsInline: true})
     : el("img", {src: f.url, alt: f.label, onclick: e => V.side ? one(j) : e.target.closest(".stage").classList.toggle("zoom")});
   const pa = V.it && partsOf(V.it)[f.url], cap = el("figcaption", {textContent: f.label});
+  const n = V.it ? suggested(V.it, f.url).length : 0;
+  if (V.side && n) cap.append(el("small", {className: "sgn", textContent: ` · Claude marked ${n} spot${n > 1 ? "s" : ""}`}));
   if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
   const fig = el("figure", {}, m, cap);
   if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
@@ -366,6 +399,7 @@ function drawView() {
     stage.append(big(f));
     const pa = partsOf(it)[f.url];
     if (pa?.verdict === "fix" && !isVid(f.url) && !isAud(f.url)) markLayer(stage.querySelector("figure"), pa, it);
+    if (suggested(it, f.url).length && !isVid(f.url) && !isAud(f.url)) suggestLayer(stage.querySelector("figure"), it, f.url);
     if (fs.length > 1) stage.append(el("button", {className: "nav prev", textContent: "‹", "aria-label": "Previous", onclick: () => step(-1)}),
                                     el("button", {className: "nav next", textContent: "›", "aria-label": "Next", onclick: () => step(1)}));
   }
@@ -477,6 +511,8 @@ function card(it) {
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
   if (v) body.append(answerLine(it, v));
+  else if (Object.keys(it.extra?.carried || {}).length) body.append(el("p", {className: "answer",
+    textContent: `Redrawn: ${it.compare.filter(c => c.label.includes("(redrawn for:")).length || fs.length - Object.keys(it.extra.carried).length} to check (${Object.keys(it.extra.carried).length} you kept last time are already answered)`}));
   body.append(take(it));
   if (it.context) {  // same-size cards: a 4-line preview here, the whole text beside the pictures in the viewer
     const lines = it.context.split("\n").length, bible = ["bible", "character"].includes(it.kind);

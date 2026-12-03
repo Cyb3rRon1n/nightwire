@@ -419,3 +419,14 @@ async def test_a_portrait_reference_replaces_the_kept_still_for_the_kept_look(st
     assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "portrait",
                                "--look", "kept", "--portrait-ref", str(ref)), backend=backend) == 0
     assert backend.workflows[0]["62"]["inputs"]["image"] == "portrait-ref-mei.png"
+
+
+async def test_redo_keeps_the_sheet_it_replaces_in_before(studio):
+    """Spec 2026-12-03-review-redo-loop: the review card shows the old sheet beside the redraw."""
+    designs, data, backend = await _warded_studio(studio)
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force", "--only", "turnaround"), backend=backend)
+    out = data / "mama-sato" / "wardrobe" / "work"
+    old = (out / "turnaround.png").read_bytes()
+    assert not (out / "before").exists()  # a first render replaces nothing
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "turnaround"), backend=backend)
+    assert (out / "before" / "turnaround.png").read_bytes() == old

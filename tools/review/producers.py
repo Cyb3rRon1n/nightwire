@@ -1,6 +1,7 @@
 """One function per kind of reviewable work. Each returns Items; registry.build_items collects them.
 URLs point at pages already published on the AI Lab box (/designs, /world, /shorts) or at copies made with web_copy."""
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -197,11 +198,24 @@ def characters(ctx) -> list[Item]:
         if v.get(bible_id(d, slug), {}).get("verdict") == "keep" and all(v.get(i, {}).get("verdict") == "keep" for i in sids.values()):
             continue  # nothing new since the owner's last keeps (bible text and every state's sheet set): don't ask again
         site, rel = ctx["site"], f"cast/{slug}"
-        files = [web_copy(f / "portrait.png", site, f"{rel}/{s}/portrait.jpg") for s, f in folders.items()]
+        src = {}  # picture url -> its file, to carry keeps over (spec 2026-12-03-review-redo-loop)
+        files = []
+        for s, f in folders.items():
+            files.append(web_copy(f / "portrait.png", site, f"{rel}/{s}/portrait.jpg"))
+            src[files[-1]] = f / "portrait.png"
         compare = []
         for s, f in folders.items():
-            compare += [{"label": f"{s.capitalize()}: {label}", "url": web_copy(f / f"{n}.png", site, f"{rel}/{s}/{n}.jpg")}
-                        for n, label in STATE_SHEETS[1:5] if (f / f"{n}.png").exists()]
+            for n, label in STATE_SHEETS[1:5]:
+                if not (f / f"{n}.png").exists():
+                    continue
+                url = web_copy(f / f"{n}.png", site, f"{rel}/{s}/{n}.jpg")
+                src[url] = f / f"{n}.png"
+                last, before = last_part(v, url), f / "before" / f"{n}.png"
+                if before.exists() and last and last[1]["verdict"] in ("fix", "reject") and _changed_since(src[url], last[0]):
+                    compare += [{"label": f"{s.capitalize()}: {label} (redrawn for: {_part_words(last[1])})", "url": url},
+                                {"label": f"{s.capitalize()}: {label} before", "url": web_copy(before, site, f"{rel}/{s}/before-{n}.jpg")}]
+                else:
+                    compare.append({"label": f"{s.capitalize()}: {label}", "url": url})
             if (f / "portrait-grey.png").exists():
                 compare.append({"label": f"{s.capitalize()}: portrait before (grey studio look)",
                                 "url": web_copy(f / "portrait-grey.png", site, f"{rel}/{s}/portrait-grey.jpg")})
@@ -213,7 +227,35 @@ def characters(ctx) -> list[Item]:
             text += "\n\nOpen decisions (answer in the Fix note):\n" + dec.read_text()
         out.append(Item(character_id(slug, d, folders, sids), "character", "designs", slug,
                         f"{d.name}: bible and sheets",  # Keep approves the bible, the canon and every state's sheets
-                        files, compare, context=text, extra={"labels": [s.capitalize() for s in folders]}))
+                        files, compare, context=text, extra={"labels": [s.capitalize() for s in folders], "carried": _carried(v, src)}))
+    return out
+
+
+def last_part(images: dict, url: str) -> tuple[str, dict] | None:
+    """(answered at, part) of the newest saved answer on this picture, on any card."""
+    best = None
+    for rec in images.values():
+        p = (rec.get("parts") or {}).get(url)
+        if p and rec.get("verdict") and (best is None or (rec.get("at") or "") > best[0]):
+            best = (rec.get("at") or "", p)
+    return best
+
+
+def _changed_since(path: Path, at: str) -> bool:
+    return not at or path.stat().st_mtime > dt.datetime.fromisoformat(at).timestamp()
+
+
+def _part_words(p: dict) -> str:
+    return "; ".join(w for w in [p.get("note", ""), *(m.get("note", "") for m in p.get("marks", []))] if w) or "see the boxes"
+
+
+def _carried(images: dict, src: dict) -> dict:
+    """Pictures last answered Keep whose file hasn't changed since: the new card comes with them already answered."""
+    out = {}
+    for url, path in src.items():
+        last = last_part(images, url)
+        if last and last[1]["verdict"] == "keep" and not _changed_since(path, last[0]):
+            out[url] = "keep"
     return out
 
 

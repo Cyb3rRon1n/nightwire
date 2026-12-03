@@ -75,3 +75,24 @@ def test_a_box_on_a_sheet_redrawn_since_is_dropped(tmp_path):
     earlier = 1796270400 - 86400  # 2026-12-02: drawn before the answer
     os.utime(src, (earlier, earlier))
     assert len(marks.fix_marks(store, {"/review/media/a.jpg": str(src)})) == 1
+
+
+def test_fix_list_for_the_home_tracker(tmp_path):
+    """Spec 2026-12-03-review-redo-loop, goal 4: every per-picture fix on a saved card, newest first, with what the
+    page needs to tell waiting / redrawn / done apart (the answer's time and the file's time)."""
+    import os
+    a, b = _png(tmp_path / "a.png"), _png(tmp_path / "b.png")
+    os.utime(b, (2e9, 2e9))
+    url_a, url_b = "/review/media/cast/ryo-hanazawa/offduty/turnaround.jpg", "/review/media/cast/ryo-hanazawa/work/views.jpg"
+    store = {"character--ryo-hanazawa--x--1": {"verdict": "fix", "at": "2026-12-03T22:51:21+00:00", "parts": {
+                 url_a: {"verdict": "fix", "note": "too big", "marks": []},
+                 url_b: {"verdict": "reject", "note": "", "marks": [{"x": 0, "y": 0, "w": .5, "h": .5, "note": "arms"}]},
+                 "/review/media/cast/ryo-hanazawa/offduty/portrait.jpg": {"verdict": "keep", "note": "", "marks": []}}},
+             "character--draft--y--2": {"verdict": None, "parts": {url_a: {"verdict": "fix", "note": "x", "marks": []}}}}
+    out = marks.fix_list(store, {url_a: str(a), url_b: str(b)}, {"character--ryo-hanazawa--x--1": "Ryo Hanazawa: bible and sheets"})
+    assert [f["url"] for f in out] == [url_a, url_b]  # drafts and keeps left out
+    assert out[0] == {"card": "character--ryo-hanazawa--x--1", "title": "Ryo Hanazawa: bible and sheets", "url": url_a,
+                      "label": "Offduty: Turnaround", "verdict": "fix", "note": "too big",
+                      "at": "2026-12-03T22:51:21+00:00", "changed": out[0]["changed"]}
+    assert out[1]["note"] == "arms" and out[1]["label"] == "Work: Views" and out[1]["changed"].startswith("2033-")
+    assert marks.fix_list(store, {}, {})[0]["title"] == "Ryo Hanazawa" and marks.fix_list(store, {}, {})[0]["changed"] is None

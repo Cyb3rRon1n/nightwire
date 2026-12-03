@@ -11,6 +11,7 @@ from tools.shorts import SHORTS_DIR
 from tools.review.board import build_board
 from tools.review.cast import build_cast
 from tools.review import migrate, producers
+from tools.review import marks
 from tools.review.registry import attach_opinions, build_items, write_items, write_sources
 
 PAGE = Path(__file__).with_name("inbox.html")
@@ -54,7 +55,6 @@ def main(argv=None) -> int:
         return migrate.run()
     dd = design_dir()
     if a.cmd == "marks":
-        from tools.review import marks
         src = dd / "review" / "_site" / "sources.json"
         store = {k: v for k, v in _fetch_images().items() if not a.card or k.startswith(a.card)}
         print(marks.report(marks.fix_marks(store, json.loads(src.read_text()) if src.exists() else {})))
@@ -86,7 +86,9 @@ def main(argv=None) -> int:
     opinions = dd / "review" / "opinions.json"  # my suggestion per card: {id or id prefix: {"lean", "why"}}
     attach_opinions(items, json.loads(opinions.read_text()) if opinions.exists() else {})
     write_items(items, site)
-    write_sources(site)
+    sources = json.loads(write_sources(site).read_text())
+    (site / "fixes.json").write_text(json.dumps(  # the studio home's Fixes panel (spec 2026-12-03-review-redo-loop)
+        marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items}), indent=1))
     (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
     try:
