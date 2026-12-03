@@ -257,3 +257,17 @@ gives the call and the reason. Where a character note sits on its review card, t
   Fixed in code (6a1a196) and in the container (Pillow 13.0.0, homelab-ops acd235d); the test character's turnaround,
   6 expressions and colour guide then landed, with no console errors. The colour guide has no head close-up there.
   The other miss was a deliberate 400 from the refused-word test, which the check counted wrongly.
+
+## Turnaround fixes, new cast, music tools (2026-12-03)
+- **Small fixes on flat grey sheets: plain colour passes work, AI redraws don't.** Ayame's hair, Daichi's trousers and
+  the smudge on Rin's off-duty sheet were fixed with CPU colour passes; the line art is untouched and the sets are
+  checked again (cards up). The AI area fix (`tools/fix_area.py` at 0.6 and 0.85) left smears and ghost shapes on
+  Tadamori's hair, Hachi's jacket, Old Hara's masks and Rei's neckline, so none of those were applied. Waiting on the
+  owner: redraw those sheets, or leave them.
+- **New cast (Asuka, Ryo, Tomo) first sheets failed the check.** Asuka had no mechanical arms, light skin and a bare
+  midriff; Ryo's off-duty build came out heavy; Tomo's work jacket came out black and the faces young. The prop names
+  were drawn literally (pry bar as blobs, overlay chips as crisp bags, van keys as a van). The design text is fixed
+  (a0c851c) and the failing sheets are being redrawn; the first set is kept in `before-20261203/`.
+- **Music tools built (plan steps 1-5):** ComfyUI returns audio outputs, `tools/music/generate.py` renders ACE-Step
+  takes, `tools/music/master.py` makes gapless loops (-16 LUFS, PyMusicLooper 3.8.0, MIT, in its own venv), and each
+  mastered take gets one review card with a seam-in-the-middle preview. The ten test renders run after the sheet redraws.
