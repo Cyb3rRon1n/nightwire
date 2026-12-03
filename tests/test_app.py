@@ -472,3 +472,26 @@ def test_live_counts_connected_players_so_train_can_step_aside(tmp_path):
         ws.receive_json()
         assert client.get("/api/live").json() == {"players": 1}
     assert client.get("/api/live").json() == {"players": 0}
+
+
+def test_non_object_messages_send_an_error_without_closing_the_connection(tmp_path):
+    client = _client(tmp_path)
+    with client.websocket_connect("/ws/s1/p1") as ws:
+        for bad in ([], "x", 5, {"type": "join", "character": "x"}):
+            ws.send_json(bad)
+            assert ws.receive_json()["type"] == "error"
+        ws.send_json({
+            "type": "join",
+            "character": {"player_id": "p1", "name": "Rook", "role": "solo", "lifepath": "streetkid"},
+        })
+        assert ws.receive_json()["characters"]["p1"]["name"] == "Rook"
+
+
+def test_a_corrupt_session_file_sends_an_error_and_keeps_the_file(tmp_path):
+    (tmp_path / "s1.json").write_text('{"session_id": "s1", "charac')
+    client = _client(tmp_path)
+    with client.websocket_connect("/ws/s1/p1") as ws:
+        error = ws.receive_json()
+        assert error["type"] == "error"
+        assert "could not be loaded" in error["message"]
+    assert (tmp_path / "s1.json").read_text() == '{"session_id": "s1", "charac'

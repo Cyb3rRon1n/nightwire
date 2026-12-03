@@ -354,3 +354,18 @@ def test_presentation_round_trips_and_defaults(tmp_path):
     del data["characters"]["p1"]["presentation"]
     (tmp_path / "s1.json").write_text(json.dumps(data))
     assert store.load("s1").characters["p1"].presentation is None
+
+
+def test_save_never_leaves_a_half_written_file(tmp_path, monkeypatch):
+    store = JSONFileSessionStore(tmp_path)
+    store.save(Session(session_id="s1"))
+    before = (tmp_path / "s1.json").read_text()
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", boom)
+    with pytest.raises(OSError):
+        store.save(Session(session_id="s1", location="somewhere new"))
+    assert (tmp_path / "s1.json").read_text() == before
+    assert [p.name for p in tmp_path.iterdir()] == ["s1.json"]

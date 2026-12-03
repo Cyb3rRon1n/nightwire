@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -32,7 +34,16 @@ class JSONFileSessionStore:
         return self.directory / f"{session_id}.json"
 
     def save(self, session: Session) -> None:
-        self._path_for(session.session_id).write_text(json.dumps(asdict(session), indent=2))
+        # Write a temp file, then swap it in: a crash mid-write leaves the old save, never half a file.
+        path = self._path_for(session.session_id)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.stem}.", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w") as f:
+                f.write(json.dumps(asdict(session), indent=2))
+            os.replace(tmp, path)
+        except BaseException:
+            os.unlink(tmp)
+            raise
 
     def load(self, session_id: str) -> Session | None:
         path = self._path_for(session_id)

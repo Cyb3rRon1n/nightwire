@@ -75,7 +75,13 @@ def create_app(
     async def websocket_endpoint(websocket: WebSocket, session_id: str, player_id: str) -> None:
         await websocket.accept()
         if session_id not in sessions:
-            sessions[session_id] = store.load(session_id) or Session(session_id=session_id)
+            try:
+                loaded = store.load(session_id)
+            except Exception as e:  # a bad id or a damaged save: say so and leave the file alone
+                await websocket.send_json({"type": "error", "message": f"session {session_id!r} could not be loaded: {e}"})
+                await websocket.close()
+                return
+            sessions[session_id] = loaded or Session(session_id=session_id)
         session = sessions[session_id]
         manager.connect(session_id, player_id, websocket)
         if player_id in session.characters:
@@ -95,8 +101,12 @@ def create_app(
                         break
                     continue
 
+                if not isinstance(message, dict):
+                    await websocket.send_json({"type": "error", "message": "invalid message: expected a JSON object"})
+                    continue
                 if message.get("type") == "join":
-                    character_id = (message.get("character") or {}).get("player_id")
+                    character = message.get("character")
+                    character_id = character.get("player_id") if isinstance(character, dict) else None
                     if character_id != player_id:
                         await websocket.send_json({
                             "type": "error",
