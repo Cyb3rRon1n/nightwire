@@ -231,6 +231,17 @@ Photo likeness, compared:
   - **No weight number:** the model can't draw it, and build covers it.
   - **No body-part sliders,** which keeps the creator's revealing-content check meaningful.
 
+### 10. Spot fixes before lock-in (owner yes 2026-12-03)
+- **Before a player locks their portrait,** they can drag a box over one spot and say what's wrong ("shorter hair",
+  "no earrings"). Only that area is redrawn, with the area fix (`tools/fix_area.py`, the same repaint the review
+  page's boxes feed, spec 2026-12-03-review-per-picture-marks). Everything else they liked stays.
+- **Reuse the review page's box drawing.** Boxes are stored as fractions of the picture, one box and one note per
+  request, and the result is shown before and after. The player keeps the new one or goes back.
+- **Limits:** at most 3 spot fixes per portrait. They queue behind live game renders under the gentle-GPU rules.
+- **Notes pass the creator's content filter** before they reach a prompt, like every other player text.
+- **This changes a screen players see.** It is designed and approved here, but built only after the review-page
+  change ships, as its own plan.
+
 ## Build order
 1. `tag_check.py` and its cast report. Measure swap times. (CPU, or a few seconds of GPU.)
 2. Catalog data, starter looks, the test sweep and cards. (GPU, after the LoRA retrain and music, in gentle batches.)
@@ -239,6 +250,7 @@ Photo likeness, compared:
 5. The render queue and swap rule, outfit and wear changes, and the mirror.
 6. The photo trial, then the photo start, once the owner has done the Tailscale rule and chosen the trial winner.
 7. Share card.
+8. Spot fixes before lock-in (section 10).
 
 ## Left to the builder
 - File layout, the exact catalog size (aim for about 40 slot items and 8 starter looks), test seeds, the item shuffle
