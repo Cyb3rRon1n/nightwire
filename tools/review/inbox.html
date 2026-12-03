@@ -274,9 +274,26 @@ function pictureRow(it) {
   }
   row.append(el("span", {className: "counts", textContent: tally(it)}),
              el("button", {className: "keep rest", textContent: "Done with this card", title: "Pictures you didn't answer count as Keep; saves the card and moves on (Shift+K)", onclick: () => finishCard(it)}));
-  if (verdicts[it.id]) row.append(el("button", {className: "undo", textContent: "Undo", onclick: async () => {
-    try { verdicts = await send(`${API}/${it.id}`, "DELETE"); delete P[it.id]; say("Undone"); } catch (e) { say("Not saved: " + e.message); }
-    render(); drawView(); }}));
+  if (verdicts[it.id]) row.append(undoBtn(it));
+  return row;
+}
+const undoBtn = it => el("button", {className: "undo", textContent: "Undo", onclick: async () => {
+  try { verdicts = await send(`${API}/${it.id}`, "DELETE"); delete P[it.id]; say("Undone"); } catch (e) { say("Not saved: " + e.message); }
+  render(); drawView(); }});
+const perPicCard = it => frames(it).length > 1 && (it.choices || [1]).length && it.kind !== "pick";
+// Side by side on a card answered per picture: the whole-card buttons go through the per-picture answers, so a saved
+// card's fixes and boxes survive and the Fixes tracker sees the keep (review 2026-12-03)
+function sideRow(it) {
+  const toOne = () => { V.side = false; V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url])); V.focusNote = true; drawView();
+                        say("Press Needs a fix on the picture that's wrong (click it in the strip), and say what."); };
+  const rejectAll = () => { frames(it).forEach(f => { partsOf(it)[f.url] = {verdict: "reject", note: "", marks: []}; }); finishCard(it); };
+  const row = el("div", {className: "ctl prow"}, el("span", {className: "lbl", textContent: "Whole card:"}),
+    el("button", {className: "keep rest", textContent: Object.keys(partsOf(it)).length ? "Done with this card" : "Keep all",
+                  title: "Every picture not answered yet = keep, then save (K)", onclick: () => finishCard(it)}),
+    el("button", {className: "fix", "data-pic": "1", textContent: "Needs a fix…", title: "Go to one picture and say what's wrong (F)", onclick: toOne}),
+    el("button", {className: "reject", textContent: "Reject all", title: "Every picture rejected (R)", onclick: rejectAll}),
+    el("span", {className: "counts", textContent: tally(it)}));
+  if (verdicts[it.id]) row.append(undoBtn(it));
   return row;
 }
 function refresh(it, f) {  // counts and this picture's strip badge, without rebuilding anything under the pointer
@@ -413,9 +430,9 @@ function drawView() {
   if (v) left.append(answerLine(it, v));
   left.append(take(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: K keep · F needs a fix · R reject · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "This picture: K keep · F needs a fix (drag boxes on it) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
-  const perPic = !V.side && fs.length > 1 && (it.choices || [1]).length && it.kind !== "pick";
-  const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
+  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: K keep all (Done if some are answered) · F needs a fix (go to the picture) · R reject all · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "This picture: K keep · F needs a fix (drag boxes on it) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
+  const perPic = !V.side && perPicCard(it);
+  const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
   const showText = it.context && V.text, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
   if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
     el("pre", {textContent: it.context})));

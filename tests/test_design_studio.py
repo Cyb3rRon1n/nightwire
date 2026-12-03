@@ -430,3 +430,14 @@ async def test_redo_keeps_the_sheet_it_replaces_in_before(studio):
     assert not (out / "before").exists()  # a first render replaces nothing
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "turnaround"), backend=backend)
     assert (out / "before" / "turnaround.png").read_bytes() == old
+
+
+async def test_before_copy_is_dated_now_so_the_review_page_refreshes_it(studio):
+    """Review 2026-12-03: copy2 kept the old date, so web_copy (newer-source rule) kept showing the first 'before'."""
+    import os
+    designs, data, backend = await _warded_studio(studio)
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force", "--only", "turnaround"), backend=backend)
+    out = data / "mama-sato" / "wardrobe" / "work"
+    os.utime(out / "turnaround.png", (1e9, 1e9))  # an old sheet
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "turnaround"), backend=backend)
+    assert (out / "before" / "turnaround.png").stat().st_mtime > 1e9 + 1

@@ -281,7 +281,7 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
                 png = keep_skeleton_figures(flatten_background(png), figure_spans(_pose_file(d).read_bytes()))
         if target.exists():  # the review card shows it beside the redraw (spec 2026-12-03-review-redo-loop)
             (out / "before").mkdir(exist_ok=True)
-            shutil.copy2(target, out / "before" / target.name)
+            shutil.copy(target, out / "before" / target.name)  # dated now: the page copy must refresh
         target.write_bytes(png)
         print(f"{slug}/{state}: {sheet}", flush=True)
 
