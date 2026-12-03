@@ -286,3 +286,18 @@ async def test_cool_down_skips_when_cool_or_unreadable():
         be._gpu_temp = lambda host, t=t: t
         await be._cool_down()
     assert slept == []
+
+
+@pytest.mark.asyncio
+async def test_run_workflow_returns_audio_output_bytes():
+    # SaveAudio / SaveAudioAdvanced (ACE-Step music) put their file under "audio", not "images"
+    client = _FakeComfyClient(
+        prompt_id="snd",
+        history={"snd": {"outputs": {"12": {"audio": [{"filename": "menu_00001_.flac", "subfolder": "music", "type": "output"}]}}}},
+        image_bytes=b"flac-bytes",
+    )
+    backend = ComfyUIBackend(client=client, sleep_fn=_no_sleep)
+
+    assert await backend.run_workflow({"12": {"class_type": "SaveAudioAdvanced", "inputs": {}}}) == b"flac-bytes"
+    view_calls = [c for c in client.calls if c[0] == "get" and c[1] == "/view"]
+    assert view_calls[0][2] == {"filename": "menu_00001_.flac", "subfolder": "music", "type": "output"}

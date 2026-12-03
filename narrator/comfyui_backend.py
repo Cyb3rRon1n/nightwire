@@ -206,7 +206,7 @@ class ComfyUIBackend:
         return r.json()["name"]
 
     async def run_workflow(self, workflow: dict) -> bytes:
-        """Submit any ComfyUI workflow, wait for it, return the first output image's bytes."""
+        """Submit any ComfyUI workflow, wait for it, return the first output image's (or audio file's) bytes."""
         await self._cool_down()
         submit = await self._client.post("/prompt", json={"prompt": workflow})
         submit.raise_for_status()
@@ -228,11 +228,11 @@ class ComfyUIBackend:
 
         outputs = history[prompt_id]["outputs"]
         image_info = next(
-            (image for node_output in outputs.values() for image in node_output.get("images", [])),
+            (f for node_output in outputs.values() for f in node_output.get("images", []) + node_output.get("audio", [])),
             None,
         )
         if image_info is None:
-            raise RuntimeError(f"ComfyUI returned no images for prompt {prompt_id}")
+            raise RuntimeError(f"ComfyUI returned no images or audio for prompt {prompt_id}")
 
         view = await self._client.get(
             "/view",
