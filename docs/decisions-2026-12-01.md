@@ -252,3 +252,8 @@ gives the call and the reason. Where a character note sits on its review card, t
   black), Tadamori's topknot, Yuki's cream hair, a smudge on Rin's off-duty sheet, Daichi's trouser colour and Ayame's
   hair colour.
 - **Music:** the moods follow the owner's synthwave reference (chill retro synthwave, no vocals).
+- **Character creator live check (2026-12-03):** 14 of 16 checks passed at phone width on the first run. The miss: the
+  sheets never landed, because the container had no Pillow and the optional head close-up's import crashed the batch.
+  Fixed in code (6a1a196) and in the container (Pillow 13.0.0, homelab-ops acd235d); the test character's turnaround,
+  6 expressions and colour guide then landed, with no console errors. The colour guide has no head close-up there.
+  The other miss was a deliberate 400 from the refused-word test, which the check counted wrongly.

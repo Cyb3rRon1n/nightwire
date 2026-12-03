@@ -32,7 +32,9 @@ New approved designs need only the rsync. Jobs are in `image-studio/state/jobs.j
 Live at `http://192.168.10.41:8080/create/` (deployed 2026-12-02). It is the `character-creator` compose service on
 port 8768, behind nginx `/create/` and `/create/api/` with `access_log off` (the paths hold private links). Its config
 is in `homelab-ops/gpubox`. Photo upload is off until the owner limits player Tailscale accounts to `:8080`.
-Characters are stored in `character-creator/state/`, which is never put in git. To deploy:
+Characters are stored in `character-creator/state/`, which is never put in git. The container is
+`python:3.12-alpine` plus Pillow (`character-creator/image/Dockerfile`, for the colour guide); the head close-up's
+imgutils isn't installed, so its guides have no close-up. Anything else the creator imports must be stdlib. To deploy:
 ```bash
 rsync -a --delete --exclude __pycache__ --include 'tools/' --include 'tools/*.py' --include 'tools/*.html' --include 'narrator/' --include 'narrator/**' --include 'ruleset/' --include 'ruleset/*.py' --include 'engine/' --include 'engine/__init__.py' --include 'engine/character.py' --exclude '*' ./ 192.168.10.41:anvil-deploy/stack/character-creator/app/
 scp tools/character_creator.html 192.168.10.41:anvil-deploy/stack/dashboard/create/index.html
