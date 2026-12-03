@@ -28,11 +28,14 @@ Each loop is about -16 LUFS, comes as WebM-Opus, Ogg Vorbis and M4A, and has its
 - Run it through `tools/photo_first/gentle.py`, after `python -m tools.taste` (house rule, even though it's audio).
 
 ## Step 3: the moods (first drafts; the owner tunes them)
+The owner's reference (2026-12-02) is a "synthwave radio, beats to chill/game to" stream: relaxed retro synthwave, no
+vocals. All three moods stay in that family. Captions describe the style only, never the stream, channel or any artist.
+
 | Mood | Caption (tempo and key go in their own fields) | BPM | Key | Length |
 |---|---|---|---|---|
-| menu | dark synthwave, analog bass arpeggio, warm pads, gated drums, neon city at night, moody, no vocals | 92 | A minor | 90 s |
-| calm district | lo-fi ambient electronic, soft rhodes, vinyl crackle, slow pads, rain on neon streets, calm, no vocals | 76 | D minor | 90 s |
-| tense | tense cinematic underscore, low synth pulse, ticking percussion, string tremolo, suspense, no vocals | 120 | E minor | 60 s |
+| menu | chill synthwave, retro 80s analog synths, warm pads, arpeggiated bassline, gated reverb drums, nostalgic, neon city night drive, instrumental, no vocals | 95 | A minor | 90 s |
+| calm district | chillwave, mellow synthwave, soft analog pads, slow arpeggios, light lo-fi drums, tape warmth, rain on neon streets, relaxed, instrumental, no vocals | 82 | D minor | 90 s |
+| tense | dark synthwave, pulsing analog bass, driving arpeggios, tight drum machine, suspense, night chase, instrumental, no vocals | 118 | E minor | 60 s |
 - There are 3 seeds per mood. The menu mood is also run once with the planner off on the same seed, as an A/B, which
   makes 10 renders in total.
 - The first render is timed on the 4070. If one take takes over 2 minutes, drop to 2 seeds.
