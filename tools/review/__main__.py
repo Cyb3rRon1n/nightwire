@@ -1,4 +1,4 @@
-"""python -m tools.review build [--world-ids PATH] | migrate"""
+"""python -m tools.review build [--world-ids PATH] | migrate | marks [--card ID]"""
 
 import json
 import argparse
@@ -11,7 +11,7 @@ from tools.shorts import SHORTS_DIR
 from tools.review.board import build_board
 from tools.review.cast import build_cast
 from tools.review import migrate, producers
-from tools.review.registry import attach_opinions, build_items, write_items
+from tools.review.registry import attach_opinions, build_items, write_items, write_sources
 
 PAGE = Path(__file__).with_name("inbox.html")
 REMOTE = "192.168.10.41:anvil-deploy/stack/dashboard/review/"
@@ -47,10 +47,18 @@ def main(argv=None) -> int:
     b.add_argument("--world-ids", type=Path, help="world-page/ids.json (default: the lab archive's, when present)")
     b.add_argument("--retire", nargs="+", default=[], metavar="KIND", help="set aside every current item of these kinds (superseded)")
     sub.add_parser("migrate")
+    m = sub.add_parser("marks", help="the owner's per-picture fixes, with boxes in source pixels for fix_area --shape")
+    m.add_argument("--card", help="just this card id (or id prefix)")
     a = ap.parse_args(argv)
     if a.cmd == "migrate":
         return migrate.run()
     dd = design_dir()
+    if a.cmd == "marks":
+        from tools.review import marks
+        src = dd / "review" / "_site" / "sources.json"
+        store = {k: v for k, v in _fetch_images().items() if not a.card or k.startswith(a.card)}
+        print(marks.report(marks.fix_marks(store, json.loads(src.read_text()) if src.exists() else {})))
+        return 0
     site = dd / "review" / "_site"
     archives = sorted(dd.glob("lab-archive/*/world-page/ids.json"))  # dated names: last is newest
     world_ids = a.world_ids or (archives[-1] if archives else None)
@@ -78,6 +86,7 @@ def main(argv=None) -> int:
     opinions = dd / "review" / "opinions.json"  # my suggestion per card: {id or id prefix: {"lean", "why"}}
     attach_opinions(items, json.loads(opinions.read_text()) if opinions.exists() else {})
     write_items(items, site)
+    write_sources(site)
     (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
     try:

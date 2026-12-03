@@ -1,0 +1,68 @@
+"""The owner's per-picture fixes (spec 2026-12-03-review-per-picture-marks) as boxes in source pixels: what
+`tools/fix_area.py --shape` repaints and what `lora_data.py` leaves out. A fix or reject with no box marks the whole picture.
+
+    python -m tools.review marks [--card ID]
+"""
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image
+
+
+@dataclass
+class Mark:
+    card: str
+    url: str
+    source: Path | None             # the PNG the page copy came from; None when sources.json doesn't know the URL
+    verdict: str                    # fix | reject
+    note: str                       # the picture's own note
+    box: tuple[int, int, int, int] | None  # x0, y0, x1, y1 in source pixels; None without a source
+    box_note: str = ""
+
+
+def fix_marks(store: dict, sources: dict) -> list[Mark]:
+    out = []
+    for card, rec in sorted(store.items()):
+        if not rec.get("verdict"):  # a draft: the owner is still answering
+            continue
+        for url, p in (rec.get("parts") or {}).items():
+            if p.get("verdict") not in ("fix", "reject"):
+                continue
+            src = Path(sources[url]) if url in sources else None
+            size = Image.open(src).size if src and src.exists() else None
+            boxes = p.get("marks") or [{"x": 0, "y": 0, "w": 1, "h": 1, "note": ""}]
+            for b in boxes:
+                px = None
+                if size:
+                    w, h = size
+                    px = (round(b["x"] * w), round(b["y"] * h), round((b["x"] + b["w"]) * w), round((b["y"] + b["h"]) * h))
+                out.append(Mark(card, url, src, p["verdict"], p.get("note", ""), px, b.get("note", "")))
+    return out
+
+
+def boxes_by_source(ms: list[Mark]) -> dict[Path, list[tuple]]:
+    """{source PNG: [(x0, y0, x1, y1, note), ...]} for every mark that found its file."""
+    out: dict[Path, list[tuple]] = {}
+    for m in ms:
+        if m.source and m.box:
+            out.setdefault(m.source, []).append((*m.box, m.box_note or m.note))
+    return out
+
+
+def shape(box: tuple) -> str:
+    x0, y0, x1, y1 = box[:4]
+    return f"{x0},{y0} {x1},{y0} {x1},{y1} {x0},{y1}"
+
+
+def report(ms: list[Mark]) -> str:
+    lines, last = [], None
+    for m in ms:
+        if (m.card, m.url) != last:
+            last = (m.card, m.url)
+            lines += ["", f"{m.card}", f"  {m.source or m.url + '  (source unknown: card built before sources.json)'}",
+                      f"  {m.verdict}" + (f": {m.note}" if m.note else "")]
+        if m.box:
+            lines.append(f"    [{m.box_note or '-'}] --shape {shape(m.box)}")
+        elif m.box_note:
+            lines.append(f"    [{m.box_note}]")
+    return "\n".join(lines).strip() or "no fixes marked"

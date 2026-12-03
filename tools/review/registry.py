@@ -10,6 +10,7 @@ from pathlib import Path
 
 STAGES = ("designs", "pre-production", "production", "finished")
 _ID = re.compile(r"[a-z0-9][a-z0-9-]{0,99}")  # same rule as the verdict store (tools/design_picks.py _IMAGE_ID)
+SOURCES: dict[str, str] = {}  # page URL -> the file it was copied from, so a box on a picture finds its PNG (sources.json)
 
 
 def valid_id(s: str) -> bool:
@@ -47,12 +48,14 @@ def web_copy(src: Path, site: Path, rel: str, max_side: int = 2048) -> str:
         if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
             out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, out)
+        SOURCES[f"/review/media/{rel}"] = str(src)
         return f"/review/media/{rel}"
     if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
         out.parent.mkdir(parents=True, exist_ok=True)
         im = Image.open(src).convert("RGB")
         im.thumbnail((max_side, max_side))
         im.save(out, "JPEG", quality=88)
+    SOURCES[f"/review/media/{rel}"] = str(src)
     return f"/review/media/{rel}"
 
 
@@ -92,4 +95,14 @@ def write_items(items: list[Item], site: Path) -> Path:
     path = site / "items.json"
     rows = [{**asdict(i), "choices": list(i.choices)} for i in items]
     path.write_text(json.dumps({"built": dt.datetime.now().isoformat(timespec="seconds"), "items": rows}, indent=1))
+    return path
+
+
+def write_sources(site: Path) -> Path:
+    """sources.json: every picture this build put on the page -> its source file, merged over earlier builds so a card
+    still waiting from before keeps its map."""
+    path = site / "sources.json"
+    old = json.loads(path.read_text()) if path.exists() else {}
+    site.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({**old, **SOURCES}, indent=0, sort_keys=True))
     return path
