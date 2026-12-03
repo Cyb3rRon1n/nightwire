@@ -221,3 +221,68 @@ def test_likes_are_saved_apart_from_verdicts(api):
     assert status == 200 and saved["wall-ikebe"]["like"] is False
     assert not data.with_name("images.json").exists()
     assert call(f"{taste}/wall-ikebe", "DELETE") == (200, {})
+
+
+# --- per-picture answers (spec 2026-12-03-review-per-picture-marks) ---
+PIC = "/review/media/cast/asuka-mibu/work/expressions.jpg"
+
+
+def test_card_verdict_from_parts():
+    k, f, r = {"verdict": "keep"}, {"verdict": "fix"}, {"verdict": "reject"}
+    assert dp.card_verdict({"a": k, "b": k}) == ("keep", "")
+    assert dp.card_verdict({"a": r, "b": r}) == ("reject", "")
+    assert dp.card_verdict({"a": k, "b": f, "c": r}) == ("fix", "2 of 3 pictures need a fix")
+
+
+def _images(api):
+    return api[0].replace("/picks", "/images")
+
+
+def test_parts_draft_and_save(api):
+    images = _images(api)
+    part = {"verdict": "fix", "marks": [{"x": .1, "y": .1, "w": .2, "h": .2, "note": "chest too big"}]}
+    status, saved = call(f"{images}/character--asuka", "PUT", {"parts": {PIC: part}})
+    rec = saved["character--asuka"]
+    assert status == 200 and rec["verdict"] is None and rec["parts"][PIC]["marks"][0]["note"] == "chest too big"
+    assert rec["parts"][PIC]["note"] == ""
+    status, saved = call(f"{images}/character--asuka", "PUT", {"parts": {PIC: part}, "save": True})
+    rec = saved["character--asuka"]
+    assert (rec["verdict"], rec["note"]) == ("fix", "1 of 1 pictures need a fix")
+
+
+def _mark(**kw):
+    return {"x": .1, "y": .1, "w": .2, "h": .2, "note": "x", **kw}
+
+
+@pytest.mark.parametrize("parts", [
+    {PIC: {"verdict": "fix", "marks": [_mark(x=.9, w=.2)]}},                  # past the right edge
+    {PIC: {"verdict": "fix", "marks": [_mark(y=-.1)]}},                       # above the top
+    {PIC: {"verdict": "fix", "marks": [_mark()] * 21}},                       # too many boxes
+    {f"/p/{i}.jpg": {"verdict": "keep"} for i in range(65)},                  # too many pictures
+    {PIC: {"verdict": "original"}},                                           # not a picture answer
+    {PIC: {"verdict": "fix", "marks": [_mark(note=" ")]}},                    # a fix with no words
+    {PIC: {"verdict": "fix", "marks": [_mark(note="x" * 201)]}},              # box note too long
+    {PIC: {"verdict": "fix", "marks": [_mark(w=0)]}},                         # empty box
+    {"": {"verdict": "keep"}},                                                # no picture
+    [PIC],                                                                    # not an object
+])
+def test_parts_are_validated(api, parts):
+    images = _images(api)
+    assert call(f"{images}/character--asuka", "PUT", {"parts": parts})[0] == 400
+    assert call(images) == (200, {})
+
+
+def test_a_big_parts_body_saves(api):
+    images = _images(api)
+    parts = {f"/review/media/cast/x/{i}.jpg": {"verdict": "fix", "marks": [_mark(note="n" * 100)] * 5} for i in range(18)}
+    body = {"parts": parts, "save": True}
+    assert len(json.dumps(body)) > 4096
+    status, saved = call(f"{images}/character--big", "PUT", body)
+    assert status == 200 and saved["character--big"]["verdict"] == "fix"
+
+
+def test_whole_card_answer_replaces_a_draft(api):
+    images = _images(api)
+    call(f"{images}/character--asuka", "PUT", {"parts": {PIC: {"verdict": "keep"}}})
+    status, saved = call(f"{images}/character--asuka", "PUT", {"verdict": "keep"})
+    assert status == 200 and saved["character--asuka"]["verdict"] == "keep" and "parts" not in saved["character--asuka"]

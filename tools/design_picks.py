@@ -47,7 +47,8 @@ IMAGES = "/designs/api/images"
 TASTE = "/designs/api/taste"
 RENDERS = "/designs/api/renders"
 BATCH = "/designs/api/batch"
-MAX_BODY = 4096
+MAX_BODY = 65536  # a card with 18 pictures and their boxes
+MAX_PARTS, MAX_MARKS, MAX_MARK_NOTE = 64, 20, 200
 MAX_NOTE = 500
 RENDER_LIMIT = 12
 HISTORY_SCAN = 120
@@ -103,12 +104,62 @@ def validate_review(slug: str, body, designs_dir: Path) -> dict:
     raise BadPick(f"a fix needs a note of up to {MAX_NOTE} characters")
 
 
+def card_verdict(parts: dict) -> tuple[str, str]:
+    """A saved card's answer from its pictures', so every reader of `verdict` keeps working: all keep -> keep,
+    all reject -> reject, any mix -> fix with a counted note."""
+    answers = [p["verdict"] for p in parts.values()]
+    if all(a == "keep" for a in answers):
+        return "keep", ""
+    if all(a == "reject" for a in answers):
+        return "reject", ""
+    n = sum(a != "keep" for a in answers)
+    return "fix", f"{n} of {len(answers)} pictures need a fix"
+
+
+def _parts(parts) -> dict:
+    """{picture url: {verdict, note, marks: [{x, y, w, h, note}]}}; boxes are fractions of the picture."""
+    if not isinstance(parts, dict) or not parts or len(parts) > MAX_PARTS:
+        raise BadPick(f"parts: 1 to {MAX_PARTS} pictures")
+    out = {}
+    for url, p in parts.items():
+        if not isinstance(url, str) or not 0 < len(url) <= 300 or not isinstance(p, dict):
+            raise BadPick("bad picture")
+        verdict, note, marks = p.get("verdict"), p.get("note", ""), p.get("marks", [])
+        if verdict not in ("keep", "fix", "reject"):
+            raise BadPick("a picture is keep, fix or reject")
+        if not isinstance(note, str) or len(note) > MAX_NOTE:
+            raise BadPick(f"a note can be up to {MAX_NOTE} characters")
+        if not isinstance(marks, list) or len(marks) > MAX_MARKS:
+            raise BadPick(f"up to {MAX_MARKS} boxes a picture")
+        boxes = []
+        for m in marks:
+            if not isinstance(m, dict):
+                raise BadPick("bad box")
+            x, y, w, h, mn = (m.get(k) for k in ("x", "y", "w", "h", "note"))
+            if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (x, y, w, h)) \
+                    or x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > 1 + 1e-6 or y + h > 1 + 1e-6:
+                raise BadPick("a box must sit inside the picture")
+            if not isinstance(mn, str) or len(mn) > MAX_MARK_NOTE:
+                raise BadPick(f"a box note can be up to {MAX_MARK_NOTE} characters")
+            boxes.append({"x": x, "y": y, "w": w, "h": h, "note": mn.strip()})
+        if verdict == "fix" and not note.strip() and not any(b["note"] for b in boxes):
+            raise BadPick("say what to fix: a note or a box with words")
+        out[url] = {"verdict": verdict, "note": note.strip(), "marks": boxes}
+    return out
+
+
 def validate_image(image: str, body, designs_dir: Path) -> dict:
     """The owner's verdict and note on one image in a gallery, or just a note. A new render gets a new id, so it asks again."""
     if not _IMAGE_ID.fullmatch(image):
         raise BadPick("bad image id")
     if not isinstance(body, dict):
         raise BadPick("expected an object")
+    if "parts" in body:  # an answer per picture (spec 2026-12-03-review-per-picture-marks)
+        parts = _parts(body["parts"])
+        if body.get("save") is True:
+            verdict, note = card_verdict(parts)
+            return {"verdict": verdict, "note": note, "parts": parts}
+        return {"verdict": None, "note": "", "parts": parts}  # a draft: kept, but the card is not done
     verdict, note = body.get("verdict"), body.get("note", "")
     if not isinstance(note, str) or len(note) > MAX_NOTE:
         raise BadPick(f"a note can be up to {MAX_NOTE} characters")
