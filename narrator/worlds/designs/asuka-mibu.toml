@@ -9,10 +9,10 @@ tags = "1girl, mature female, very tall, athletic, toned, dark skin, black hair,
 required = ["dark skin", "cornrows", "amber eyes", "mechanical arms"]
 held = []
 negative = "child, chubby, plump, short, smile, gigantic breasts, daylight, tattoo, tattoos, body markings"
-status = "draft"
-seed = 0
+status = "approved"
+seed = 642350580
 palette = []
-notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
+notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-02 round 1: 4 candidates", "2026-12-02 approved r1 #1 (seed 642350580)"]
 identity = ["black hair in tight cornrows ending in a long braided ponytail", "amber eyes, stern quiet look", "both forearms chrome hydraulic pry tools with black and yellow hazard-striped plates from elbow to knuckles", "very tall athletic woman, broad shoulders, narrow waist, long legs, dark skin"]
 appearance = "1girl, mature female, adult, very tall, athletic, toned, broad shoulders, narrow waist, long legs, dark skin, black hair, cornrows, braided ponytail, amber eyes"
 

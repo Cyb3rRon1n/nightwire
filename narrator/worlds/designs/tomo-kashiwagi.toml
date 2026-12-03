@@ -5,16 +5,16 @@ presentation = "androgynous"
 height_cm = 170
 bio = "A Night Movers driver who gets debtors out of the city before dawn. Quiet, quick, and never asks for names."
 canon = ["Drives an unmarked grey van with every light that can be switched off switched off; crews call Tomo 'Lights-Off'", "Cut out their own status light years ago; the burn scar on the left wrist is the only payment record left", "Charges by distance, belongings and how hard you are hunted, up front; then plays the same lo-fi tape for the whole drive", "Moved Mama Sato's nephew out of Ikebe Low; Mama Sato inherited his debt and still feeds Tomo for free", "Hook: a client is willing to pay triple to be moved, and the guarantor left behind is Saeko Kirigaya"]
-tags = "1other, androgynous, short hair, ash grey hair, shaved sides, side-swept fringe, green eyes, slit pupils, night vision eyes, lean, burn scar, wrist scar, grey work jacket, high collar, black cargo pants, black boots, van keys, neon night, cyberpunk"
-required = ["ash grey hair", "green eyes", "slit pupils", "burn scar"]
+tags = "1other, androgynous, short hair, ash grey hair, shaved sides, side-swept fringe, green eyes, slit pupils, night vision eyes, lean, grey work jacket, high collar, black cargo pants, black boots, van keys, neon night, cyberpunk"
+required = ["ash grey hair", "green eyes", "slit pupils"]
 held = ["van keys"]
-negative = "child, chubby, smile, bright colours, status light, glowing wrist, daylight, tattoo, tattoos, body markings"
-status = "draft"
-seed = 0
+negative = "child, chubby, smile, bright colours, status light, glowing wrist, daylight, tattoo, tattoos, body markings, scar, burn scar, facial scar"
+status = "approved"
+seed = 222971027
 palette = []
-notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
-identity = ["short ash-grey hair, shaved at the sides, a side-swept fringe over one eye", "green night-vision chrome eyes with thin slit pupils, steady flat look", "round burn scar on the inside of the left wrist where a status light was cut out", "lean, wiry androgynous adult, mid-thirties, tan skin"]
-appearance = "1other, androgynous, adult, short hair, ash grey hair, shaved sides, side-swept bangs, green eyes, slit pupils, burn scar, lean, tan skin"
+notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-02 round 1: 4 candidates", "2026-12-02 owner: no scar in images (small one-sided marks never stay consistent); the wrist scar stays in canon only", "2026-12-02 approved r1 #4 (seed 222971027)"]
+identity = ["short ash-grey hair, shaved at the sides, a side-swept fringe over one eye", "green night-vision chrome eyes with thin slit pupils, steady flat look", "lean, wiry androgynous adult, mid-thirties, tan skin"]
+appearance = "1other, androgynous, adult, short hair, ash grey hair, shaved sides, side-swept bangs, green eyes, slit pupils, lean, tan skin"
 
 [wardrobe.work]
 text = "Dark grey padded driver's jacket with the reflective tape picked off, high collar zipped to the chin, black cargo pants and black work boots, fingerless black gloves."

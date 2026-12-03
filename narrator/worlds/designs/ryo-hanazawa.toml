@@ -9,10 +9,10 @@ tags = "1boy, mature male, bleached blonde hair, mullet, dark roots, brown eyes,
 required = ["bleached blonde hair", "mullet", "brown eyes", "gold tooth"]
 held = []
 negative = "child, beard, muscular, bald, daylight, tattoo, tattoos, body markings"
-status = "draft"
-seed = 0
+status = "approved"
+seed = 863170025
 palette = []
-notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
+notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-02 round 1: 4 candidates", "2026-12-02 approved r1 #1 (seed 863170025)"]
 identity = ["bleached blonde mullet with dark roots, messy, falling to the neck", "brown eyes, quick grin showing a gold front tooth", "left wrist stacked with glowing bracelets in green, amber and red like status lights", "slim adult man, late twenties, light skin"]
 appearance = "1boy, mature male, adult, bleached blonde hair, mullet, dark roots, brown eyes, gold tooth, grin, slim, light skin"
 
