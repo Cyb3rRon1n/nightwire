@@ -104,6 +104,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .marks button{background:var(--line);color:var(--fg);padding:3px 8px}
 .counts{color:var(--dim);font-size:.85em;width:100%}
 .strip .pa{position:absolute;top:2px;right:2px;font:700 .7rem Inter,sans-serif;color:#000;border-radius:3px;padding:0 4px;font-style:normal}
+.stage .pa{color:#000;border-radius:3px;padding:0 5px;margin-right:6px;font-style:normal}
 .pa.keep{background:var(--ok)} .pa.fix{background:var(--fix)} .pa.reject{background:var(--no);color:#fff}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.nav{width:36px;height:52px}.keys{display:none}}
 </style></head><body><main>
@@ -305,7 +306,10 @@ function markLayer(fig, p, it) {
 /* ---------- viewer ---------- */
 const V = {it: null, i: 0, side: false, text: true};
 const view = document.getElementById("view");
-function openView(it, i = 0) { V.it = it; V.i = i; V.side = false; V.text = true; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
+// Side by side first (owner 2026-12-03); a clicked picture, or a half-answered card, opens one at a time
+const canSide = it => frames(it).length > 1;
+const drafting = it => !verdicts[it.id]?.verdict && Object.keys(partsOf(it)).length > 0;
+function openView(it, i = 0, one = false) { V.it = it; V.i = i; V.side = !one && canSide(it) && !drafting(it); V.text = true; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function closeView() { view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
 function step(d) { const n = frames(V.it).length; V.i = (V.i + d + n) % n; drawView(); }
 function nextCard(d) {  // move to the next card still waiting, in page order
@@ -313,13 +317,19 @@ function nextCard(d) {  // move to the next card still waiting, in page order
   for (let j = 1; j <= list.length; j++) { const c = list[(k + d * j + list.length * j) % list.length]; if (c && !done(c)) return openView(c); }
   closeView();
 }
-function big(f) {
+function big(f, j) {
   const m = isAud(f.url) ? el("audio", {src: f.url, controls: true, autoplay: true})
     : isVid(f.url)
     ? el("video", {src: f.url, controls: true, autoplay: true, muted: true, loop: true, playsInline: true})
-    : el("img", {src: f.url, alt: f.label, onclick: e => e.target.closest(".stage").classList.toggle("zoom")});
-  return el("figure", {}, m, el("figcaption", {textContent: f.label}));
+    : el("img", {src: f.url, alt: f.label, onclick: e => V.side ? one(j) : e.target.closest(".stage").classList.toggle("zoom")});
+  const pa = V.it && partsOf(V.it)[f.url], cap = el("figcaption", {textContent: f.label});
+  if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
+  const fig = el("figure", {}, m, cap);
+  if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
+    fig.onclick = e => { if (e.target === fig || e.target === cap) one(j); }; }  // a video or player keeps its own clicks
+  return fig;
 }
+function one(j) { V.side = false; V.i = j; drawView(); }
 // Rough = a first pass to judge pose, story and staging; Finished = fixed, detailed and upscaled (owner 2026-11-29)
 const STEP = {rough: "Rough: judge pose, story and staging", finished: "Finished: fixed, detailed and upscaled"};
 const LEAN = {keep: "keep", fix: "needs a fix", reject: "reject", pick: "pick"};
@@ -341,11 +351,11 @@ function drawView() {
   const bar = el("div", {className: "vbar"},
     el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : `${V.i + 1} of ${fs.length}`}`}, stepTag(it)), el("b", {textContent: it.title})),
     btn("‹ Card", () => nextCard(-1), "Previous card waiting (P)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
-  if (it.compare.length) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
+  if (canSide(it)) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
   if (it.context) bar.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
   bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
   const stage = el("div", {className: V.side ? "stage side" : "stage"});
-  if (V.side) stage.append(...fs.map(big));
+  if (V.side) stage.append(...fs.map((g, j) => big(g, j)));
   else {
     stage.append(big(f));
     const pa = partsOf(it)[f.url];
@@ -363,7 +373,7 @@ function drawView() {
   if (v) left.append(answerLine(it, v));
   left.append(take(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  left.append(el("p", {className: "keys", textContent: "This picture: K keep · F needs a fix (drag boxes on it) · R reject · Shift+K keep the rest · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
+  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: K keep · F needs a fix · R reject · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "This picture: K keep · F needs a fix (drag boxes on it) · R reject · Shift+K keep the rest · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
   const perPic = !V.side && fs.length > 1 && (it.choices || [1]).length && it.kind !== "pick";
   const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
   const showText = it.context && V.text, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
@@ -399,7 +409,7 @@ document.addEventListener("keydown", e => {
   if (k === "Escape" && !document.fullscreenElement) closeView();
   else if (k === "ArrowRight") step(1); else if (k === "ArrowLeft") step(-1);
   else if (k === "F") toggleFs();
-  else if ((k === "s" || k === "S") && V.it.compare.length) { V.side = !V.side; drawView(); }
+  else if ((k === "s" || k === "S") && canSide(V.it)) { V.side = !V.side; drawView(); }
   else if (k === "t" && V.it.context) { V.text = !V.text; drawView(); }
   else if (k === "j") nextCard(1); else if (k === "p") nextCard(-1);
   else if (k === " ") { const vid = view.querySelector(".stage video"); if (vid) { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); } }
@@ -445,7 +455,7 @@ function card(it) {
   const vi = it.extra?.versus ? it.compare.findIndex(x => x.label === it.extra.versus) : -1;
   let c;
   if (vi >= 0 && first && !isVid(first)) {  // comparison: this version and the one it's judged against, side by side
-    const other = el("button", {className: "hero", type: "button", "aria-label": `Open ${it.extra.versus}`, onclick: () => openView(it, it.files.length + vi)},
+    const other = el("button", {className: "hero", type: "button", "aria-label": `Open ${it.extra.versus}`, onclick: () => openView(it, it.files.length + vi, true)},
       el("img", {src: it.compare[vi].url, loading: "lazy", alt: ""}), el("span", {className: "side", textContent: it.extra.versus}));
     hero.append(el("span", {className: "side", textContent: nameOf(it, 0) || "This one"}));
     c = el("div", {className: "card wide"}, el("div", {className: "vs"}, hero, other));
@@ -455,7 +465,7 @@ function card(it) {
   c.addEventListener("click", () => select(it.id));
   if (fs.length > 1) {
     const t = el("div", {className: "thumbs"});
-    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j)}, thumb(g.url), (g.own ? g.name : "compare") ? el("i", {textContent: g.own ? g.name : "compare"}) : "")); });
+    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j, true)}, thumb(g.url), (g.own ? g.name : "compare") ? el("i", {textContent: g.own ? g.name : "compare"}) : "")); });
     c.append(t);
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
