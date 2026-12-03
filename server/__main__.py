@@ -107,8 +107,8 @@ def build_app():
     store = JSONFileSessionStore(os.environ.get("SESSION_STORE_DIR", "./sessions"))
     narrator_client = create_narrator_backend()
     narrator_client.system_prompt = build_system_prompt()
-    # IMAGE_BACKEND selects flux_worker (default, MLX-only) or comfyui
-    # (Docker/Linux-friendly, no reference-photo support) - see
+    # IMAGE_BACKEND selects comfyui (default, Docker/Linux-friendly) or
+    # flux_worker (opt-in, MLX/Apple Silicon only) - see
     # docs/superpowers/specs/2026-09-15-comfyui-image-backend-design.md.
     image_backend = create_image_backend()
     # KokoroBackend is the local-first default (coexists with qwen3:8b, no

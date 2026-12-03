@@ -102,8 +102,9 @@ class FluxWorkerBackend:
 def create_image_backend() -> ImageBackend:
     """IMAGE_BACKEND selects the image backend at startup - config, not a
     runtime toggle, same shape TTSBackend selection already uses. Defaults
-    to flux_worker (current behavior, unchanged for existing deployments)."""
-    backend = os.environ.get("IMAGE_BACKEND", "flux_worker").strip().lower()
+    to comfyui, the only backend that runs on Linux; flux_worker (MLX, Apple
+    Silicon only) is opt-in."""
+    backend = os.environ.get("IMAGE_BACKEND", "comfyui").strip().lower()
     if backend == "flux_worker":
         return FluxWorkerBackend(
             base_url=os.environ.get("FLUX_WORKER_URL", "http://127.0.0.1:7869"),

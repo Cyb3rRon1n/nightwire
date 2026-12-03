@@ -78,7 +78,7 @@ python -m server                     # ws://localhost:8000
 cd frontend && npm ci && npm run dev # http://localhost:3000/nightwire
 ```
 
-Image generation additionally needs a backend running — the default (`IMAGE_BACKEND=flux_worker`) is a running `ultra-fast-image-gen` worker (`open-dungeon`'s `image_server/`) on `http://127.0.0.1:7869`; set `IMAGE_BACKEND=comfyui` and `COMFYUI_URL` to use a ComfyUI instance instead (no MLX/Apple-Silicon requirement). Optional either way — without one, everything except scene/portrait images works normally.
+Image generation additionally needs a backend running — the default (`IMAGE_BACKEND=comfyui`) is a ComfyUI instance at `COMFYUI_URL`; `IMAGE_BACKEND=flux_worker` opts into the MLX `ultra-fast-image-gen` worker (`open-dungeon`'s `image_server/`, Apple Silicon only) on `http://127.0.0.1:7869`. Optional either way — without one, everything except scene/portrait images works normally.
 
 The narrator itself is also swappable: the default (`NARRATOR_BACKEND=ollama`) is local Ollama; set `NARRATOR_BACKEND=anthropic` (needs `ANTHROPIC_API_KEY`; optionally `NARRATOR_ANTHROPIC_MODEL` to override the default model) or `NARRATOR_BACKEND=openai_compat` (needs `NARRATOR_OPENAI_COMPAT_BASE_URL` and `NARRATOR_OPENAI_COMPAT_MODEL`, e.g. for OpenRouter or a local vLLM/llama.cpp-server; optionally `NARRATOR_OPENAI_COMPAT_API_KEY` if the endpoint requires one) for a hosted alternative — same `NarratorResponse` schema either way, so behavior is directly comparable across backends.
 
@@ -102,8 +102,8 @@ docker compose --profile voice up -d --build
 Already run Anvil on this host? Point `OLLAMA_HOST` at Anvil's Ollama instead
 of the `ollama` profile — one GPU can't usefully feed two.
 
-**Image generation has two backends.** `image_backend.py`'s default
-(`IMAGE_BACKEND=flux_worker`) talks to `open-dungeon`'s
+**Image generation has two backends.** `IMAGE_BACKEND=comfyui` is the
+default; the opt-in `IMAGE_BACKEND=flux_worker` talks to `open-dungeon`'s
 `ultra-fast-image-gen` worker, which is MLX-based — Apple Silicon only,
 can't run in a Linux container. Set `FLUX_WORKER_URL` if you run that
 worker natively on a reachable Mac; there's no shared-volume wiring here

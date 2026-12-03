@@ -110,12 +110,18 @@ from narrator.comfyui_backend import ComfyUIBackend
 from narrator.image_backend import create_image_backend
 
 
-def test_create_image_backend_defaults_to_flux_worker(monkeypatch):
+def test_create_image_backend_defaults_to_comfyui(monkeypatch):
     monkeypatch.delenv("IMAGE_BACKEND", raising=False)
 
     backend = create_image_backend()
 
-    assert isinstance(backend, FluxWorkerBackend)
+    assert isinstance(backend, ComfyUIBackend)
+
+
+def test_create_image_backend_flux_worker_is_opt_in(monkeypatch):
+    monkeypatch.setenv("IMAGE_BACKEND", "flux_worker")
+
+    assert isinstance(create_image_backend(), FluxWorkerBackend)
 
 
 def test_create_image_backend_selects_comfyui(monkeypatch):
