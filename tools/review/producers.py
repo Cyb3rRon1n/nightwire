@@ -666,7 +666,7 @@ def music(ctx) -> list[Item]:
         cid = "music--" + take + "--" + hashlib.sha1(info_path.read_bytes()).hexdigest()[:10]
         seam = info["seam"]
         text = (f"{s.get('caption', '')}\n\n{s.get('bpm')} BPM, {s.get('key')}, seed {s.get('seed')}, shift {s.get('shift')}, "
-                f"planner {'on' if s.get('plan') else 'off'}, rendered in {s.get('seconds_taken')} s.\n"
+                f"planner {'on' if s.get('plan') else 'off'}, took {s.get('seconds_taken')} s with the 45 s GPU rest.\n"
                 f"Loop {info['loop_seconds']} s at {info['lufs']} LUFS. Seam: {seam['db']} dB step, jump {seam['jump']} vs "
                 f"slope {seam['local']} ({'clean' if seam['ok'] else 'NOT clean'}{', crossfaded' if info['crossfaded'] else ''}).")
         out.append(Item(cid, "music", "pre-production", "music", f"Music: {s.get('mood', take)} ({take})",
