@@ -92,6 +92,19 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .feats{display:flex;flex-wrap:wrap;gap:3px}
 .chip{border:0;border-radius:4px;padding:1px 6px;font:600 .72rem Inter,sans-serif;color:#fff;cursor:pointer} .chip.yes{background:var(--ok)} .chip.no{background:var(--no)} .chip.unclear{background:var(--line);color:var(--fg)}
 .chip.open::after{content:" " attr(data-mark);font-weight:500}
+/* an answer per picture, and boxes on the problem spot (spec 2026-12-03-review-per-picture-marks) */
+.stage figure{position:relative}
+.mk{position:absolute;cursor:crosshair;touch-action:none;outline:1px dashed var(--fix)}
+.mk .box{position:absolute;border:2px solid var(--fix);background:#d9a03a22;box-sizing:border-box;cursor:pointer}
+.mk .box b{position:absolute;left:-2px;top:-1.4em;background:var(--fix);color:#000;font:700 .75rem Inter,sans-serif;padding:0 5px;border-radius:3px}
+.prow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.prow button.on{outline:2px solid #fff;outline-offset:1px} .prow .lbl{color:var(--dim);font-size:.8em;width:100%}
+.marks{display:grid;gap:4px;width:100%} .marks label{display:flex;gap:6px;align-items:center;font-size:.85em}
+.marks input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px}
+.marks button{background:var(--line);color:var(--fg);padding:3px 8px}
+.counts{color:var(--dim);font-size:.85em;width:100%}
+.strip .pa{position:absolute;top:2px;right:2px;font:700 .7rem Inter,sans-serif;color:#000;border-radius:3px;padding:0 4px;font-style:normal}
+.pa.keep{background:var(--ok)} .pa.fix{background:var(--fix)} .pa.reject{background:var(--no);color:#fff}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.nav{width:36px;height:52px}.keys{display:none}}
 </style></head><body><main>
 <header><h1>Dailies</h1><a href="/">← Nightwire Studio</a><a href="cast/">Cast</a></header>
@@ -115,7 +128,7 @@ const el = (t, a = {}, ...kids) => {
 };
 const isVid = u => /\.(mp4|webm)$/i.test(u), isAud = u => /\.(ogg|opus|mp3|wav|flac|m4a)$/i.test(u);  // music takes play in place
 const thumb = u => isAud(u) ? el("span", {className: "anote", textContent: "♪"}) : isVid(u) ? el("video", {src: u + "#t=0.5", muted: true, preload: "metadata", playsInline: true}) : el("img", {src: u, loading: "lazy", alt: ""});
-const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extra.slug].action !== "pick" || picks[it.extra.slug].round === it.extra.round) : !!verdicts[it.id];
+const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extra.slug].action !== "pick" || picks[it.extra.slug].round === it.extra.round) : !!(verdicts[it.id]?.verdict || (verdicts[it.id] && !verdicts[it.id].parts && verdicts[it.id].note));
 const say = msg => { document.getElementById("status").textContent = msg; };
 // each take carries its name (Seed 7, Finished...) so "seed 7" in a note can be found on the card
 const nameOf = (it, i) => {
@@ -166,7 +179,7 @@ function controls(it, after) {
   const note = el("input", {type: "text", maxLength: 500, placeholder: it.kind === "pick" ? "Note for a reroll" : "What needs fixing?"});
   const box = el("div", {className: "ctl"});
   const act = async (fn, msg) => {
-    try { await fn(); say(msg); } catch (e) { say("Not saved: " + e.message); return; }
+    try { await fn(); delete P[it.id]; say(msg); } catch (e) { say("Not saved: " + e.message); return; }
     const nxt = nextTodo(it.id, 1); render();
     if (after) after(); else if (done(it)) select(nxt, true);  // on the list: straight on to the next card waiting
   };
@@ -187,6 +200,95 @@ function controls(it, after) {
   if (done(it)) box.append(el("button", {className: "undo", textContent: "Undo", onclick: () => act(async () => {
     if (it.kind === "pick") picks = await send(`${PICKS}/${it.extra.slug}`, "DELETE"); else verdicts = await send(`${API}/${it.id}`, "DELETE"); }, "Undone")}));
   return box;
+}
+
+/* ---------- an answer per picture, boxes on the spot (spec 2026-12-03-review-per-picture-marks) ---------- */
+// Each picture (own files and compare sheets) is keyed by its URL. Every change saves a draft {parts}; the card counts
+// as done only after "Save card" / "Keep the rest" ({parts, save: true}), when the server works out keep, fix or reject.
+const P = {}, MARKS = {keep: "✓", fix: "!", reject: "✗"};
+const partsOf = it => P[it.id] ??= structuredClone(verdicts[it.id]?.parts || {});
+const words = p => p.verdict !== "fix" || !!p.note?.trim() || p.marks.some(m => m.note?.trim());
+function tally(it) {
+  const ps = partsOf(it), fs = frames(it), c = {keep: 0, fix: 0, reject: 0};
+  fs.forEach(f => { if (ps[f.url]) c[ps[f.url].verdict]++; });
+  return [`${c.keep} keep`, `${c.fix} fix`, c.reject ? `${c.reject} reject` : "", `${fs.length - c.keep - c.fix - c.reject} not yet`].filter(Boolean).join(" · ");
+}
+function answerLine(it, v) {
+  if (!v.verdict && v.parts) return el("p", {className: "answer", textContent: `Draft: ${tally(it)}`});
+  return el("p", {className: "answer", textContent: `Your answer: ${v.verdict ?? "note"}${v.note ? " — " + v.note : ""}`});
+}
+async function saveParts(it, save = false) {
+  const ps = partsOf(it), fs = frames(it);
+  const ready = Object.fromEntries(fs.filter(f => ps[f.url] && words(ps[f.url])).map(f => [f.url, ps[f.url]]));
+  if (save && fs.some(f => !ps[f.url])) return say("Answer every picture first, or use Keep the rest."), false;
+  if (save && Object.keys(ready).length < fs.length) return say("Say what to fix: a note, or a box with words."), false;
+  if (!Object.keys(ready).length) return false;  // a fix with no words yet: kept on the page until it has some
+  try { verdicts = await send(`${API}/${it.id}`, "PUT", save ? {parts: ready, save: true} : {parts: ready}); }
+  catch (e) { say("Not saved: " + e.message); return false; }
+  say(save ? "Card saved" : "Draft saved"); return true;
+}
+async function finishCard(it, rest) {
+  if (rest) frames(it).forEach(f => { partsOf(it)[f.url] ??= {verdict: "keep", note: "", marks: []}; });
+  if (!await saveParts(it, true)) return drawView();
+  render();
+  if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView();
+}
+function pictureRow(it) {
+  const f = frames(it)[V.i], ps = partsOf(it), p = ps[f.url];
+  const set = v => { ps[f.url] = {verdict: v, note: p?.note || "", marks: v === "fix" ? (p?.marks || []) : []};
+                     saveParts(it); drawView(); if (v === "fix") view.querySelector(".prow .pnote")?.focus(); };
+  const note = el("input", {type: "text", className: "pnote", maxLength: 500, value: p?.note || "", placeholder: "What needs fixing in this picture?"});
+  note.onchange = () => { if (!ps[f.url]) ps[f.url] = {verdict: "fix", note: "", marks: []}; ps[f.url].note = note.value; saveParts(it); drawView(); };
+  note.onkeydown = e => { if (e.key === "Enter") note.blur(); };
+  const b = (cls, txt, v) => el("button", {className: cls + (p?.verdict === v ? " on" : ""), textContent: txt, "data-pic": "1", onclick: () => set(v)});
+  const row = el("div", {className: "ctl prow"}, el("span", {className: "lbl", textContent: `This picture: ${f.label || "picture " + (V.i + 1)}`}),
+                 b("keep", "Keep", "keep"), note, b("fix", "Needs a fix", "fix"), b("reject", "Reject", "reject"));
+  if (p?.verdict === "fix") {
+    const list = el("div", {className: "marks"});
+    if (!p.marks.length && !isVid(f.url) && !isAud(f.url)) list.append(el("span", {className: "counts", textContent: "Drag on the picture to box the spot."}));
+    p.marks.forEach((m, n) => {
+      const inp = el("input", {type: "text", maxLength: 200, value: m.note, placeholder: `Box ${n + 1}: what's wrong here?`});
+      inp.onchange = () => { m.note = inp.value; saveParts(it); };
+      inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+      list.append(el("label", {}, el("b", {textContent: n + 1}), inp, el("button", {type: "button", textContent: "✕", title: "Remove this box",
+        onclick: () => { p.marks.splice(n, 1); saveParts(it); drawView(); }})));
+    });
+    row.append(list);
+  }
+  row.append(el("span", {className: "counts", textContent: tally(it)}),
+             el("button", {className: "keep rest", textContent: "Keep the rest", title: "Every picture not answered yet = keep, then save the card (Shift+K)", onclick: () => finishCard(it, true)}),
+             el("button", {className: "plain", textContent: "Save card", onclick: () => finishCard(it, false)}));
+  if (verdicts[it.id]) row.append(el("button", {className: "undo", textContent: "Undo", onclick: async () => {
+    try { verdicts = await send(`${API}/${it.id}`, "DELETE"); delete P[it.id]; say("Undone"); } catch (e) { say("Not saved: " + e.message); }
+    render(); drawView(); }}));
+  return row;
+}
+// boxes in fractions of the picture, drawn on a layer laid exactly over the img (resized with it)
+function markLayer(fig, p, it) {
+  const img = fig.querySelector("img"), layer = el("div", {className: "mk", title: "Drag to box a spot that needs fixing"});
+  const place = () => Object.assign(layer.style, {left: img.offsetLeft + "px", top: img.offsetTop + "px", width: img.offsetWidth + "px", height: img.offsetHeight + "px"});
+  const pct = v => (v * 100).toFixed(3) + "%";
+  const boxEl = (m, n) => el("div", {className: "box", style: `left:${pct(m.x)};top:${pct(m.y)};width:${pct(m.w)};height:${pct(m.h)}`,
+    onpointerdown: e => { e.stopPropagation(); view.querySelectorAll(".marks input")[n]?.focus(); }}, n == null ? "" : el("b", {textContent: n + 1}));
+  p.marks.forEach((m, n) => layer.append(boxEl(m, n)));
+  const at = e => { const r = layer.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  let start = null, tmp = null;
+  layer.onpointerdown = e => { if (e.button) return; start = at(e); layer.setPointerCapture(e.pointerId); e.preventDefault(); };
+  layer.onpointermove = e => {
+    if (!start) return;
+    const [x, y] = at(e), m = {x: Math.min(x, start[0]), y: Math.min(y, start[1]), w: Math.abs(x - start[0]), h: Math.abs(y - start[1])};
+    tmp?.remove(); tmp = boxEl(m); layer.append(tmp);
+  };
+  layer.onpointerup = e => {
+    if (!start) return;
+    const [x, y] = at(e), m = {x: Math.min(x, start[0]), y: Math.min(y, start[1]), w: Math.abs(x - start[0]), h: Math.abs(y - start[1]), note: ""};
+    start = null; tmp?.remove(); tmp = null;
+    if (m.w < 0.01 || m.h < 0.01 || p.marks.length >= 20) return;  // a stray click, or the 20-box limit
+    p.marks.push(m); V.focusMark = p.marks.length - 1; drawView();
+  };
+  fig.append(layer);
+  if (img.complete) place(); else img.addEventListener("load", place, {once: true});
+  new ResizeObserver(place).observe(img);
 }
 
 /* ---------- viewer ---------- */
@@ -235,23 +337,29 @@ function drawView() {
   if (V.side) stage.append(...fs.map(big));
   else {
     stage.append(big(f));
+    const pa = partsOf(it)[f.url];
+    if (pa?.verdict === "fix" && !isVid(f.url) && !isAud(f.url)) markLayer(stage.querySelector("figure"), pa, it);
     if (fs.length > 1) stage.append(el("button", {className: "nav prev", textContent: "‹", "aria-label": "Previous", onclick: () => step(-1)}),
                                     el("button", {className: "nav next", textContent: "›", "aria-label": "Next", onclick: () => step(1)}));
   }
   const strip = el("div", {className: "strip"});
   fs.forEach((g, j) => { const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {textContent: g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label}));
+    const pa = partsOf(it)[g.url];
+    if (pa) b.append(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
     if (!V.side && j === V.i) b.setAttribute("aria-current", "true"); strip.append(b); });
   const v = verdicts[it.id];
   const left = el("div", {});
-  if (v) left.append(el("p", {className: "answer", textContent: `Your answer: ${v.verdict}${v.note ? " — " + v.note : ""}`}));
+  if (v) left.append(answerLine(it, v));
   left.append(take(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  left.append(el("p", {className: "keys", textContent: "K keep · F needs a fix · R reject · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
-  const foot = el("div", {className: "vfoot"}, left, controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
+  left.append(el("p", {className: "keys", textContent: "This picture: K keep · F needs a fix (drag boxes on it) · R reject · Shift+K keep the rest · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
+  const perPic = !V.side && (it.choices || [1]).length && it.kind !== "pick";
+  const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
   const showText = it.context && V.text, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
   if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
     el("pre", {textContent: it.context})));
   view.append(bar, mid, fs.length > 1 ? strip : el("div"), foot);
+  if (V.focusMark != null) { view.querySelectorAll(".marks input")[V.focusMark]?.focus(); V.focusMark = null; }
 }
 function toggleFs() { (document.fullscreenElement ? document.exitFullscreen() : view.requestFullscreen()).catch(() => {}); }
 document.addEventListener("fullscreenchange", () => { if (V.it) drawView(); });
@@ -260,7 +368,7 @@ function verdictKey(k, box, e) {
   if (!box) return false;
   if (k === "k") box.querySelector(".keep")?.click();
   else if (k === "r") box.querySelector(".reject")?.click();
-  else if (k === "f") { e.preventDefault(); box.querySelector("input")?.focus(); }  // preventDefault: no "f" typed into the note
+  else if (k === "f") { e.preventDefault(); const fx = box.querySelector(".fix[data-pic]"); if (fx) fx.click(); else box.querySelector("input")?.focus(); }  // preventDefault: no "f" typed into the note
   else return false;
   return true;
 }
@@ -274,7 +382,9 @@ document.addEventListener("keydown", e => {
     else if (k === "Enter" && cur && e.target === document.body) { const it = items.find(i => i.id === cur); if (it) openView(it); }
     return;
   }
-  if (verdictKey(k, view.querySelector(".vfoot .ctl"), e)) return;
+  const row = view.querySelector(".prow");
+  if (row && k === "K") { row.querySelector(".rest")?.click(); return; }
+  if (verdictKey(k, row || view.querySelector(".vfoot .ctl"), e)) return;
   if (k === "Escape" && !document.fullscreenElement) closeView();
   else if (k === "ArrowRight") step(1); else if (k === "ArrowLeft") step(-1);
   else if (k === "F") toggleFs();
@@ -338,7 +448,7 @@ function card(it) {
     c.append(t);
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
-  if (v) body.append(el("p", {className: "answer", textContent: `Your answer: ${v.verdict}${v.note ? " — " + v.note : ""}`}));
+  if (v) body.append(answerLine(it, v));
   body.append(take(it));
   if (it.context) {  // same-size cards: a 4-line preview here, the whole text beside the pictures in the viewer
     const lines = it.context.split("\n").length, bible = ["bible", "character"].includes(it.kind);
