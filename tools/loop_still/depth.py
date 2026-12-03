@@ -75,7 +75,7 @@ class Drift:
 
     def shift(self, i: int) -> tuple[np.ndarray, np.ndarray]:
         ox, oy = self.offset(i)
-        lim = self.cap / max(np.hypot(ox, oy), 1e-9)  # the cap is on the length of the shift, not each axis
+        lim = np.float32(self.cap / max(np.hypot(ox, oy), 1e-9))  # cap on the shift length; float32 keeps remap happy
         rel = np.clip(self.rel, -lim, lim)
         return rel * np.float32(ox), rel * np.float32(oy)
 
