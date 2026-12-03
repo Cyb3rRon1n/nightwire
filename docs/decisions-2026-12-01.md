@@ -277,3 +277,17 @@ gives the call and the reason. Where a character note sits on its review card, t
   changes have stopped helping, so the next step is the owner's call (a LoRA per new character, as for the old cast).
 - **Music first run done:** 10 takes, about 7 s of GPU each. 8 of 10 loops join cleanly at -16 LUFS; menu-s12 (7.5 dB
   jump) and calm-district-s13 (just over 1 dB, beat reads faster than asked) do not. One card per take.
+- **Owner, on the new cast (2026-12-03):** likes all three designs. Worry: exaggerated panels (clothing, mechanical
+  arms) would teach future images the mistake if used as references. Answer: those panels are left out of the LoRA
+  training set and fixed by area. Owner wants the whole refresh done: archive the November top-level sheets (nothing
+  deleted), clean each LoRA set, retrain (new three included), signature outfits for Asuka, Ryo and Tomo, portraits per
+  outfit for every character, and kept stills redone only where they clash with the new sheets.
+- **Review answers per picture, with boxes (owner picked B, 2026-12-03; spec 2026-12-03-review-per-picture-marks):** in
+  the big viewer every picture on a card gets keep / fix / reject and a note, and a fix can carry boxes dragged over the
+  spot, each with its own note. Shift+K = Keep the rest. A saved mix reads as "fix", so older readers keep working.
+  `python -m tools.review marks` turns boxes into `fix_area.py --shape` areas; `lora_data.py` leaves boxed panels out.
+  A box whose sheet was redrawn after the answer is dropped. Live on gpu-box: design-picks redeployed, and nginx's
+  `/designs/api/` upload limit was raised from 8k to 64k (homelab-ops).
+- **Player spot fixes before lock-in (owner yes, 2026-12-03):** the same boxes in the character creator, up to 3 per
+  portrait, notes through the content filter. Added to the player-character spec as build step 8; built after the
+  review change, as its own plan.

@@ -33,3 +33,5 @@ Every output the owner reviews goes through the review registry (`tools/review/`
 `tools/review/producers.py` that returns `Item`s, rebuild with `python -m tools.review build`, publish with the printed
 rsync. Never build a separate review page. Verdicts live in the shared store `/designs/api/images` (picks in
 `/designs/api/picks`).
+The owner can answer each picture on a card and box the spot to fix (`parts` in the store record); read those
+with `python -m tools.review marks` (boxes in source pixels, ready for `tools/fix_area.py --shape`).
