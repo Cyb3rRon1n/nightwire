@@ -3,6 +3,7 @@
 
     python -m tools.review marks [--card ID]
 """
+import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,7 +30,9 @@ def fix_marks(store: dict, sources: dict) -> list[Mark]:
             if p.get("verdict") not in ("fix", "reject"):
                 continue
             src = Path(sources[url]) if url in sources else None
-            size = Image.open(src).size if src and src.exists() else None
+            if src and src.exists() and _redrawn_since(src, rec.get("at")):
+                continue  # the sheet was redrawn after the answer: the box points at a picture that's gone
+            size = _size(src)
             boxes = p.get("marks") or [{"x": 0, "y": 0, "w": 1, "h": 1, "note": ""}]
             for b in boxes:
                 px = None
@@ -38,6 +41,21 @@ def fix_marks(store: dict, sources: dict) -> list[Mark]:
                     px = (round(b["x"] * w), round(b["y"] * h), round((b["x"] + b["w"]) * w), round((b["y"] + b["h"]) * h))
                 out.append(Mark(card, url, src, p["verdict"], p.get("note", ""), px, b.get("note", "")))
     return out
+
+
+def _size(src: Path | None) -> tuple[int, int] | None:
+    """Pixel size of an image source; None for a video or music take (answers, no boxes) or a missing file."""
+    try:
+        with Image.open(src) as im:
+            return im.size
+    except (OSError, TypeError, AttributeError):  # PIL's UnidentifiedImageError is an OSError
+        return None
+
+
+def _redrawn_since(src: Path, at: str | None) -> bool:
+    if not at:
+        return False
+    return src.stat().st_mtime > dt.datetime.fromisoformat(at).timestamp()
 
 
 def boxes_by_source(ms: list[Mark]) -> dict[Path, list[tuple]]:

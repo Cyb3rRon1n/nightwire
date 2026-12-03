@@ -54,3 +54,24 @@ def test_boxes_by_source_groups_boxes(tmp_path):
                                                             {"x": .5, "y": .5, "w": .5, "h": .5, "note": "b"}]})
     got = marks.boxes_by_source(marks.fix_marks(store, {"/review/media/a.jpg": str(src)}))
     assert got == {src: [(0, 0, 500, 250, "a"), (500, 250, 1000, 500, "b")]}
+
+
+def test_a_rejected_video_or_music_take_does_not_crash(tmp_path):
+    vid = tmp_path / "loop.mp4"
+    vid.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    [m] = marks.fix_marks(_store({"verdict": "reject", "note": "", "marks": []}, url="/review/media/loop.mp4"),
+                          {"/review/media/loop.mp4": str(vid)})
+    assert m.source == vid and m.box is None and marks.boxes_by_source([m]) == {}
+
+
+def test_a_box_on_a_sheet_redrawn_since_is_dropped(tmp_path):
+    import os
+    src = _png(tmp_path / "a.png")
+    store = _store({"verdict": "fix", "note": "", "marks": [{"x": .1, "y": .2, "w": .3, "h": .4, "note": "n"}]})
+    store["character--a"]["at"] = "2026-12-03T10:00:00+00:00"
+    later = 1796292000 + 7200  # 2026-12-03 12:00 UTC: redrawn two hours after the answer
+    os.utime(src, (later, later))
+    assert marks.fix_marks(store, {"/review/media/a.jpg": str(src)}) == []
+    earlier = 1796270400 - 86400  # 2026-12-02: drawn before the answer
+    os.utime(src, (earlier, earlier))
+    assert len(marks.fix_marks(store, {"/review/media/a.jpg": str(src)})) == 1
