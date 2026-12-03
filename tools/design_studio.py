@@ -313,8 +313,8 @@ async def _turnaround_pose(d: Design, backend) -> str:
 async def cmd_scene(d: Design, slug: str, what: str, name: str, args, backend) -> int:
     """One solo scene in the approved medium dark look, by default a natural shot started from --place. --standing is the old full-body recipe."""
     from tools.scene_images import square_on_blur
-    slug_dir = args.design_dir / slug
-    turnaround = slug_dir / "turnaround.png"
+    from tools.review.producers import kept_turnaround
+    turnaround = kept_turnaround(args.design_dir, slug)
     if d.kind != "character" or not d.height_cm or not turnaround.exists():
         print(f"{slug}: needs a character with a height and a turnaround", file=sys.stderr)
         return 1
@@ -465,8 +465,10 @@ def _bio(d: Design) -> str:
 
 def _lineup(designs, args, out: Path) -> str:
     """The cast's height line-up, or nothing until someone has both a height and a turnaround."""
-    entries = [(d.name, d.height_cm, (args.design_dir / slug / "turnaround.png").read_bytes()) for slug, d in sorted(designs.items())
-               if d.kind == "character" and d.height_cm and (args.design_dir / slug / "turnaround.png").exists()]
+    from tools.review.producers import kept_turnaround
+    refs = {slug: kept_turnaround(args.design_dir, slug) for slug, d in designs.items() if d.kind == "character"}
+    entries = [(d.name, d.height_cm, refs[slug].read_bytes()) for slug, d in sorted(designs.items())
+               if d.kind == "character" and d.height_cm and refs[slug].exists()]
     if not entries:
         return ""
     src = args.design_dir / "lineup.png"

@@ -38,3 +38,25 @@ def test_scene_images_need_owner_approval_and_survive_a_rebuild(tmp_path):
 def test_every_pose_has_all_body_points(tmp_path):
     for name in lib.POSES:
         assert set(lib.pose_points(name)) == set(lib._ORDER), name
+
+
+def test_kept_turnaround_prefers_the_checked_signature_set(tmp_path):
+    from tools.review.producers import SET_ORDER, kept_turnaround, sheet_set_id
+    original = tmp_path / "a" / "turnaround.png"
+    original.parent.mkdir(parents=True)
+    original.write_bytes(b"old")
+    assert kept_turnaround(tmp_path, "a") == original
+    for state in ("offduty", "signature", "work"):
+        folder = tmp_path / "a" / "wardrobe" / state
+        folder.mkdir(parents=True)
+        for s in SET_ORDER:
+            (folder / f"{s}.png").write_bytes(f"{state}-{s}".encode())
+    assert kept_turnaround(tmp_path, "a") == original  # nothing checked yet
+    work = tmp_path / "a" / "wardrobe" / "work"
+    (work / "checked").write_text(sheet_set_id("a", "work", work))
+    assert kept_turnaround(tmp_path, "a") == work / "turnaround.png"
+    sig = tmp_path / "a" / "wardrobe" / "signature"
+    (sig / "checked").write_text(sheet_set_id("a", "signature", sig))
+    assert kept_turnaround(tmp_path, "a") == sig / "turnaround.png"
+    (sig / "turnaround.png").write_bytes(b"changed since the check")
+    assert kept_turnaround(tmp_path, "a") == work / "turnaround.png"

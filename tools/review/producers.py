@@ -117,6 +117,17 @@ def checked(slug: str, state: str, folder: Path) -> str | None:
     return sid if mark.read_text().strip() == sid else None
 
 
+def kept_turnaround(design_dir: Path, slug: str) -> Path:
+    """The newest clean outfit reference: the checked signature turnaround, else work, else another checked state's, else the
+    original 2026-11-03 sheet (owner 2026-12-02: replace references with the updated, cleaner ones)."""
+    root = design_dir / slug / "wardrobe"
+    states = sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+    for state in sorted(states, key=lambda s: (s != "signature", s != "work")):
+        if checked(slug, state, root / state):
+            return root / state / "turnaround.png"
+    return design_dir / slug / "turnaround.png"
+
+
 def sheet_sets(ctx) -> list[Item]:
     """Per-state cards; superseded by `characters` (not in ALL), kept for one-off use."""
     out = []

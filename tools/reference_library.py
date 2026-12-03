@@ -85,7 +85,8 @@ def _load(path: Path) -> list[dict]:
 def build_character(slug: str, design_dir: Path, library: Path) -> list[dict]:
     out = library / slug
     out.mkdir(parents=True, exist_ok=True)
-    figures = split_figures(Image.open(design_dir / slug / "turnaround.png"))
+    from tools.review.producers import kept_turnaround
+    figures = split_figures(Image.open(kept_turnaround(design_dir, slug)))
     # Only a clean three-view split can be labelled by view. Anything else needs a person's eye first.
     views = VIEWS if len(figures) == 3 else tuple(f"figure-{i}" for i in range(len(figures)))
     keep = [e for e in _load(out / "manifest.json") if e["kind"] != "view"]
