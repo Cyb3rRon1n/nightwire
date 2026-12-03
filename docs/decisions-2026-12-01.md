@@ -233,3 +233,13 @@ gives the call and the reason. Where a character note sits on its review card, t
     multi-character scenes.
   - Build is a set of named steps. There's no weight number.
 - **Next:** the step-by-step build plan.
+
+## Small fixes from the audit (2026-12-02, owner: "go")
+- **CI green again:** the loop drift maps stay float32, so OpenCV accepts them under numpy 2. CI had failed every
+  run since 2026-11-27.
+- **Image backend default is now `comfyui`.** `flux_worker` (MLX, Apple Silicon only) is opt-in. The live server still runs
+  the old default (flux_worker), so it makes no scene pictures today; after its next redeploy it uses ComfyUI on the
+  4070. Set `IMAGE_BACKEND=flux_worker` in its environment to keep pictures off.
+- **Crash-safe saves:** sessions are written to a temp file and swapped in. A damaged save, or a message that isn't a
+  JSON object, now sends an error instead of dropping the connection. The damaged file is left alone.
+- **CI now runs the frontend tests** (26 tests).
