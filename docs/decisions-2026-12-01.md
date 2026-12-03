@@ -311,3 +311,14 @@ gives the call and the reason. Where a character note sits on its review card, t
   (turnaround vs body views) and chest width per head both put the flagged Ryo and Tomo sheets inside the approved
   range (Ryo offduty 0.95 vs approved 0.79-1.32; chest/head 2.09-2.16, the narrow end of the men). What the owner saw
   is visual weight, not a ratio. A vision-model judge stays a research idea (ask before building).
+- **Redo loop shipped (spec 2026-12-03-review-redo-loop):** a redraw keeps the old sheet in `wardrobe/<state>/before/`
+  and the new card shows it beside the redraw with the note; pictures kept last time (unchanged since) arrive answered;
+  my suggested boxes (`opinions.json` "boxes") show dashed with Use / ✕; the studio home has a Fixes panel
+  (`review/fixes.json`, status worked out live). Final review fixes: side-by-side buttons on a per-picture card now
+  answer per picture (Keep all / Needs a fix… / Reject all), so a whole-card K no longer wipes saved fixes and the
+  tracker sees the keep; the before copy is dated now so the page refreshes it. Deferred minors: "before" pictures can
+  be answered like real ones (a reject there sits in Fixes as waiting); a sheet changed outside design_studio
+  (fix_area --out) gets no new before copy; Use on a rejected picture drops the reject's note; the Esc/J stop fires
+  once per opening, not once per wordless fix.
+- **Music remakes (owner rejected menu-s12 and calm-district-s13 to get new ones):** menu-s14 (clean join, 40.4 s)
+  and calm-district-s14 (crossfaded join, 24 s loop) on the review page.
