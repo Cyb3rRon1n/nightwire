@@ -34,3 +34,12 @@ def test_tracks_and_stages_listed():
     b = build_board([])
     assert b["stages"] == ["story", "design", "stage", "render", "animate", "deliver"]
     assert b["tracks"]["still"] == ["story", "design", "stage", "render", "deliver"]
+
+
+def test_music_takes_are_a_design_asset_not_a_render():
+    """Site review 2026-12-03: music fell through to (still, render) and showed as "Other · scene still" at Render."""
+    from tools.review.board import build_board
+    from tools.review.registry import Item
+    b = build_board([Item("music--menu-s14--x", "music", "pre-production", "music", "Music: menu", ["/m.mp3"])])
+    (row,) = b["rows"]
+    assert (row["track"], row["title"], list(row["cells"])) == ("asset", "music", ["design"])
