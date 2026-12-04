@@ -49,6 +49,9 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .more{align-self:flex-start;background:none;border:1px solid var(--line);border-radius:6px;color:var(--label);padding:3px 9px;font-size:.8em;cursor:pointer}
 .more:hover,.more:focus-visible{border-color:var(--label);outline:none}
 /* my suggestion: labelled, coloured, reason behind a click; it never pre-selects a button (spec 2026-12-02-review-cards) */
+.agree{margin:4px 0 2px;padding:4px 10px;border-radius:6px;border:0;font:600 .8rem Inter,sans-serif;cursor:pointer;color:#fff}
+.agree.lean-keep{background:var(--ok)} .agree.lean-fix{background:var(--fix)} .agree.lean-redo{background:var(--redo)} .agree.lean-reject{background:var(--no)}
+.why .fixline{color:var(--fg)}
 .take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
 .take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)} .take.lean-redo{color:var(--redo);border-color:var(--redo)} .take.lean-pick{color:var(--label);border-color:var(--label)}
 .take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
@@ -121,7 +124,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 </style></head><body><main>
 <header><h1>Dailies</h1><a href="/">← Nightwire Studio</a><a href="cast/">Cast</a></header>
 <p class="state">Everything waiting on you, in pipeline order. Click any picture or video to open it big: arrows step through it and what it must match, Shift+F goes full screen, and you can decide right there.</p>
-<p class="keys">Keys: K keep · F needs a fix (type the note, Enter saves) · D redo (make it again) · R reject · J or → next card · ← previous card · Enter open big</p>
+<p class="keys">Keys: A agree with Claude's suggestion · K keep · F needs a fix (type the note, Enter saves) · D redo (make it again) · R reject · J or → next card · ← previous card · Enter open big</p>
 <div class="bar"><label>Kind <select id="kind"><option value="">all</option></select></label>
 <label>Project <select id="project"><option value="">all</option></select></label>
 <label>Claude suggests <select id="lean"><option value="">all</option></select></label><span id="count"></span><span id="status" role="status"></span></div>
@@ -436,10 +439,38 @@ function take(it) {  // my suggestion and why; the reason opens on click so the 
   const why = el("div", {className: "why", hidden: true}, el("p", {textContent: o.why}));
   const per = frames(it).filter(f => o.parts?.[f.url]);
   if (per.length) why.append(el("ul", {}, ...per.map(f => el("li", {}, el("b", {textContent: `${f.name || f.label}: `}), o.parts[f.url]))));
+  if (o.fix) why.prepend(el("p", {className: "fixline"}, el("b", {textContent: "What I'd fix: "}), o.fix));
+  if (!done(it) && claudeAnswer(it)) why.append(el("button", {type: "button", className: `agree lean-${o.lean}`, textContent: `Agree: ${LEAN[o.lean]}` + (o.fix ? " as written" : ""),
+    title: "Answer this card the way I suggest, and save it (A). Undo works as usual.", onclick: e => { e.stopPropagation(); agree(it); }}));
   const b = el("button", {type: "button", className: `take lean-${o.lean}`, "aria-expanded": "false", textContent: o.lean === "pick" ? `Claude picks: #${o.pick}` : `Claude suggests: ${LEAN[o.lean]}`,
     title: "My suggestion. Click for why; your answer is the only one that counts.",
     onclick: e => { e.stopPropagation(); why.hidden = !why.hidden; b.setAttribute("aria-expanded", String(!why.hidden)); }});
   return el("div", {}, b, why);
+}
+// "Agree" (owner 2026-12-04: "a button ... to go with what you think needs fixing"): my suggestion as the card's answer.
+// opinions.json "answer": {url: {verdict, note}} names the pictures to change; every other asked picture is a keep. Without
+// it, a one-picture card takes the lean with "fix" as its note. My boxes on a picture to fix go along as its boxes.
+function claudeAnswer(it) {
+  const o = it.extra?.opinion, qs = asked(it);
+  if (!o || !["keep", "fix", "redo", "reject"].includes(o.lean) || !qs.length) return null;
+  const out = Object.fromEntries(qs.map(f => [f.url, {verdict: "keep", note: "", marks: []}]));
+  if (o.answer) { for (const [u, a] of Object.entries(o.answer)) if (out[u]) out[u] = {verdict: a.verdict, note: a.note || "", marks: []}; }
+  else if (o.lean === "keep" || o.lean === "reject" || o.lean === "redo") qs.forEach(f => { out[f.url].verdict = o.lean; out[f.url].note = o.lean === "keep" ? "" : o.fix || ""; });
+  else if (qs.length === 1) out[qs[0].url] = {verdict: "fix", note: o.fix || "", marks: []};
+  else return null;  // a fix on a many-picture card needs to say which picture
+  for (const b of o.boxes || []) { const p = out[b.url]; if (p?.verdict === "fix") p.marks.push({x: b.x, y: b.y, w: b.w, h: b.h, note: b.note || ""}); }
+  return Object.values(out).every(p => p.verdict !== "fix" || p.note.trim() || p.marks.some(m => m.note)) ? out : null;
+}
+async function agree(it) {
+  const a = claudeAnswer(it); if (!a) return say("No answer of mine to agree with on this card.");
+  const nxt = nextTodo(it.id, 1);
+  if (perPicCard(it)) { P[it.id] = a; if (!await saveParts(it, true)) return; }
+  else { const p = Object.values(a)[0];
+    try { verdicts = await send(`${API}/${it.id}`, "PUT", p.verdict === "keep" || p.verdict === "reject" ? {verdict: p.verdict} : {verdict: p.verdict, note: p.note}); }
+    catch (e) { return say("Not saved: " + e.message); }
+    say("Saved"); }
+  delete N[it.id]; render();
+  if (V.it) goOn(nxt); else select(nxt, true);
 }
 const stepTag = it => STEP[it.extra?.step] ? el("span", {className: `step ${it.extra.step}`, textContent: it.extra.step, title: STEP[it.extra.step]}) : "";
 
@@ -491,7 +522,7 @@ function drawView() {
   if (v) left.append(answerLine(it, v));
   left.append(take(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: K keep all (Done if some are answered) · F needs a fix (go to the picture) · D redo all · R reject all · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "This picture: K keep · F needs a fix (drag boxes on it) · D redo (make it again) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
+  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: A agree with Claude · K keep all (Done if some are answered) · F needs a fix (go to the picture) · D redo all · R reject all · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "A agree with Claude (whole card) · This picture: K keep · F needs a fix (drag boxes on it) · D redo (make it again) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
   const perPic = !V.side && perPicCard(it);
   const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
   const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
@@ -524,11 +555,13 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (!V.it) {  // the list: a current card, moved with J / arrows
     if (verdictKey(k, cardEl(cur)?.querySelector(".ctl"), e)) return;
+    if (k === "a") { cardEl(cur)?.querySelector(".agree")?.click(); return; }
     if (k === "j" || k === "ArrowRight") { e.preventDefault(); select(nextTodo(cur, 1), true); }
     else if (k === "ArrowLeft") { e.preventDefault(); select(nextTodo(cur, -1), true); }
     else if (k === "Enter" && cur && e.target === document.body) { const it = items.find(i => i.id === cur); if (it) openView(it); }
     return;
   }
+  if (k === "a") { const ag = view.querySelector(".agree"); if (ag) { ag.click(); return; } }
   const row = view.querySelector(".prow");
   if (row && k === "K") { row.querySelector(".rest")?.click(); return; }
   if (verdictKey(k, row || view.querySelector(".vfoot .ctl"), e)) return;

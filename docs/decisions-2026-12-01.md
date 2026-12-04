@@ -611,3 +611,16 @@ far too big, which needs a redraw of the arm areas (`fix_area`).
 **Retrain order changed:** block 3 is the five sets with enough body pictures (Kaede, Nagi, Saeko, Mitsu, Jun). Sets
 where most turnarounds are left out (Tadamori 6 body pictures of 47, Mama Sato 4 of 45, Rei 4 of 31, Mei Lan 8 of 55)
 wait for turnarounds that match, since a LoRA that barely sees the body cannot hold the build.
+
+## "Agree with Claude" and what I'd fix (2026-12-04)
+- **Owner, in chat:** "for when you mark opinion for needs fix you include what you think needs fixing? can there be a
+  button or push to go with what you think needs fixing?"
+- **Built:** my suggestion now opens with "What I'd fix: ..." (opinions.json `fix`), and an **Agree** button under it
+  (key A, in the viewer and on the list) saves my answer as the owner's, then moves on. Undo works as usual.
+- **Which answer:** opinions.json `answer` {picture url: {verdict, note}} names the pictures to change; every other
+  picture the card asks about is a keep, references stay unanswered. My suggested boxes go along as boxes on a
+  picture to fix. A fix on a many-picture card with no `answer` gets no Agree button (it would not know which picture).
+- **First use:** the 23 waiting kept-still cards each carry a fix instruction and answer. Four were moved to the rebuilt
+  cards after Rin's, Shinji's and Jun's sheets changed; their notes on the old sheets were dropped.
+- **Owner picked from the consistency research:** master-first plus a per-character skeleton (the cast-refresh session
+  owns it), AAR-AnimeReID checked against past verdicts (CPU, running), the Qwen-Image-Edit angle test once it is set up.
