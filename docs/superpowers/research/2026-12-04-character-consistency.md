@@ -88,3 +88,15 @@ of the still's person crop to that outfit's turnaround figures, portrait and bod
   only side and back drawn (masked latent, pose ControlNet with the narrowed skeleton, heads 0.85, usual refine). Works:
   Ryo's side and back match hair, jacket, jeans, chain, bracelets and build. Open: the feminine skeleton's back figure
   carries face points (drew a front), shoe colours drift, lettering appeared on a jacket back.
+
+## Test 2 result: Qwen-Image-Edit-2511 angles from the kept body view (2026-12-04)
+- **Setup:** the Q4_K_M GGUF (12.8 GB) + Lightning 4-step + Multiple-Angles LoRA 0.9, all already on gpu-box; no install.
+  80-120 s a picture on the 4070 (offloads), 160 s after a reload. Script: one-off in the session scratchpad.
+- **Likeness: strong** for Ryo work, Tomo offduty, Rin signature. Hair, outfit details (patches, chain, stripes, tabs),
+  build and handedness (Rin's cigarette stays in her left hand from the back) hold. The look stays close to the house style.
+- **Side and back views are the useful output.** "front view" and "front-left quarter view" barely turn from the kept
+  3/4 view, so they add nothing.
+- **Small faults:** tiny lettering on a jeans pocket; sneaker logos copied from the master.
+- **Versus the same-canvas method** (cast-refresh session): both keep identity. Same canvas stays inside the house
+  pipeline (NoobAI, LoRA, refine); Qwen needs no skeleton and handles backs well but is a second model and slower.
+  Cards: test--qwen-angles-<slug>, owner to judge.
