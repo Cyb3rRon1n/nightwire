@@ -142,3 +142,7 @@ of the still's person crop to that outfit's turnaround figures, portrait and bod
 - **Rei back view (same-canvas drops her fur coat on 3 seeds):** Qwen keeps the coat. Fallback confirmed for that case.
 - **Not installed:** RS MultiCharacter (25k lines, changes daily, prebuilt CUDA kernels loaded via ctypes; can't be vetted).
 - **Same-canvas status (cast-refresh session):** 9 of 10 characters match their kept view; Rei is the exception above.
+- **Hard turnaround cases for same-canvas, via Qwen side + back views (cards test--qwen-angles-<slug>):** all five pass.
+  Daichi and Goro: the mechanical arm stays on their right (viewer's right from behind). Kaede's knee-length ponytail and
+  Shinji's long hair keep their length from behind. Old Hara keeps the hand-at-chin pose in profile. ~85 s a picture.
+  So: same-canvas as the default, Qwen for one-sided cyberware, long hair from behind, unusual poses and long coats.
