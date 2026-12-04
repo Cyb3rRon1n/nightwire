@@ -715,3 +715,25 @@ Owner: "yes make it the standard, change ryo's hair to sandy".
   blonde hair" are not tags; "blonde hair, roots (hair)" drew two-tone yellow hair no kept picture has).
 - **Scene tag lines:** the dead-word swaps approved for `appearance` were also applied to each character's `tags`,
   `required` and wardrobe `tags` lines (same 14 files), so stills and the image gate use the same working words.
+
+## Cast pass with the new turnaround method (2026-12-04, night)
+18 turnarounds through the real `sheets --only turnaround` command into a scratch folder, then second seeds for the
+misses. Nothing installed: each good one is a compare card (kept view, current, new) for the owner.
+- **Posted, lean keep (12 with the three from earlier):** Akira, Wataru, Nagi, Hachi, Jun, Mei Lan, Mitsu, Rin, Asuka,
+  Tadamori, Saeko, Captain Ide (work).
+- **First-seed hit rate on this pass was lower than on the first ten:** 7 of 16 clean, 2 more on a second seed.
+- **What misses, by kind:**
+  - *One mechanical arm* (Daichi, Goro, Saeko): the model does not know which arm. The back figure gets it on the
+    wrong side, on both arms or not at all. Mirroring the back figure fixed Saeko (no GPU). Daichi and Goro still
+    need the arm repainted on the back figure.
+  - *Lettering where the kept view has lettering* (Ide, Kenji): the back gets misspelt text or a logo despite the
+    negative. Painted plain on Ide; Kenji still open.
+  - *Hair length from behind* (Ayame short on seed 1, Kaede's ponytail short on seed 2, Shinji short on both drawn
+    figures): the back figure does not see how long the hair is.
+  - *Extra insets* (Ayame and Kaede, seed 2): face close-ups drawn in the empty space right of the back figure.
+  - *Unusual kept pose* (Old Hara, hand at his chin): hair on the side figure, front-facing third figure, and on
+    seed 2 dark marks on the arms that read as tattoos.
+- **The refine pass repaints the kept figure a little:** on some seeds the pasted front figure changes hair shade or
+  a collar. Seen on Ryo seed 32 and Ayame seed 102. Not fixed; pick another seed when it shows.
+- **Left alone:** Ayame (current turnaround is already close), Mama Sato (kimono question open), Yuki (hair word
+  open; side face has a black block on both seeds), Rei (Qwen back view from the other session).
