@@ -129,3 +129,16 @@ of the still's person crop to that outfit's turnaround figures, portrait and bod
   ~512 px width per character [I].
 - **Ranked tests:** (1) RS sampler, 1 character first to check v-pred isn't broken, then 2, 3, 4; (2) add its detailer;
   (3) Qwen 2511 with two 3/4 body views + a scene prompt; (4) Region Genie if RS misassigns.
+
+## Tests run 2026-12-04 night (cards test--qwen-faces-tomo-kashiwagi, test--qwen-group-rin-hachi, test--qwen-angles-hoshikawa-rei)
+- **Expressions from the kept portrait (Qwen 2511, one call each, "change only the facial expression ... keep ...
+  identical"):** all 5 keep Tomo's face, hair and eyes; the expressions are stronger and clearer than the text-drawn
+  sheet. Head angles via the angles LoRA (close-up) hold too; looking down shifts the hair parting. ~80 s each.
+  Minor: grey instead of white background on head angles, manga motion lines on angry.
+- **Group shot (Qwen composes Rin + Hachi from both kept views, then each half repainted with its own NoobAI LoRA at
+  0.45 through a feathered half mask):** no feature swap, both lit in the scene. The repaint adds design details (Hachi's
+  robot joints) and moves the look toward the house style, but did not restore Hachi's missing crop top in take 1.
+  ~100 s compose + ~65 s per repaint. Needs a person mask rather than halves once characters overlap.
+- **Rei back view (same-canvas drops her fur coat on 3 seeds):** Qwen keeps the coat. Fallback confirmed for that case.
+- **Not installed:** RS MultiCharacter (25k lines, changes daily, prebuilt CUDA kernels loaded via ctypes; can't be vetted).
+- **Same-canvas status (cast-refresh session):** 9 of 10 characters match their kept view; Rei is the exception above.
