@@ -12,9 +12,9 @@ negative = "scar, facial scar, eyepatch, eye patch, visor, goggles, circuit line
 status = "approved"
 seed = 1784598690
 palette = ["#151413", "#000000", "#373532", "#cbc8c3", "#6f6c68", "#242220"]
-notes = ["2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
+notes = ["2026-12-04 appearance tags swapped for ones the model knows (black hair, short hair, heterochromia, yellow eyes, glowing eye): dark grey hair drew long white-grey hair, and mechanical eye, glowing yellow eye and large build have no posts. The identity text is unchanged", "2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 identity = ["messy dark hair", "rough stubble and a deeply lined, tired face", "one mechanical eye with a glowing yellow iris", "heavy-shouldered large build in the turnaround, mid-forties"]
-appearance = "1boy, mature male, 40 years old, messy hair, dark grey hair, stubble, tired eyes, mechanical eye, glowing yellow eye, single mechanical eye, tall, large build, broad shoulders"
+appearance = "1boy, mature male, black hair, short hair, messy hair, stubble, bags under eyes, single mechanical eye, heterochromia, yellow eyes, glowing eye, tall, broad shoulders"
 
 [wardrobe.signature]
 text = "Long black trench coat, loose necktie, holster and badge; cigarette. The original night look from the kept library stills: for local stills, not filter-safe for paid video."

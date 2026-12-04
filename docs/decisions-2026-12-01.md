@@ -552,3 +552,15 @@ job (LoRA training, loaded models), and "idle" only under 1.5 GB.
 - Tested on a private copy with its own answer store. Note: an earlier commit (d064060) carried a half-finished copy of
   this file by mistake (`git add -u` while a subagent was editing it); it was never published in that state.
 - Not done: a filter by answered state; phones held upright get 2-3 columns side by side (small pictures).
+
+**Wataru and Shinji: dead tags, not bad luck (2026-12-04).** Two seeds each drew the wrong man. Checking post counts
+showed why: `swept back hair`, `grey temples`, `neck port`, `tan skin`, `purple ear cables` (Wataru) and `dark grey
+hair`, `mechanical eye`, `glowing yellow eye`, `large build` (Shinji) have no posts, so the model ignored them or read
+only part (`dark grey hair` drew long white-grey hair). Appearance tags swapped for ones it knows (`hair slicked back`,
+`sideburns`, `streaked hair`, `cable`, `tan`; `black hair`, `short hair`, `heterochromia`, `yellow eyes`, `glowing eye`).
+The identity text is unchanged, but the appearance line is part of the bible id, so both cards ask for a Keep again.
+Rule worth keeping: before blaming a seed, run the appearance line through `tools.tag_check`.
+
+**Rin's signature turnaround cleaned without a redraw:** the cigarette (in her right hand; she is left-handed) and a
+stray floating headset were over flat background, so they are painted out with the background grey. Her sheet card and
+her three still cards got new ids (the still cards hash the reference turnaround); one still she had kept asks again.
