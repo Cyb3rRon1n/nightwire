@@ -357,6 +357,8 @@ def test_one_character_card_needs_every_portrait_state_checked_and_changes_with_
     labels = [x["label"] for x in item.compare]
     assert "Work: Head angles" in labels and "Work: portrait before (grey studio look)" in labels
     assert sum(x.startswith("Kept still") for x in labels) == 3
+    # the current sheets are asked about ("judge"); a "before" and the kept stills are references the page never answers for you
+    assert {x["label"] for x in item.compare if x.get("judge")} == {x for x in labels if "before" not in x and not x.startswith("Kept still")}
     assert "ladle" in item.context and "calls everyone child" in item.context and "Runs the izakaya." in item.context
     d.canon = ["calls everyone child", "never sits down"]
     canon_changed = P.characters(c)[0].id

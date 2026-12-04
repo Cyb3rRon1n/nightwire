@@ -89,6 +89,9 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .vfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:8px 12px 12px;border-top:1px solid var(--line);max-height:30vh;overflow:auto}
 .vfoot pre{margin:0} .vfoot .ctl{margin:0;padding:0;align-self:start;max-width:34rem}
 .keys{color:var(--faint);font-size:.75em}
+#status{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:20;max-width:min(92vw,46rem);padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#1b1e2b;color:var(--fg);font-size:.9rem;pointer-events:none;box-shadow:0 4px 18px #000a}
+#status:empty{display:none} #status.bad{border-color:var(--no);color:#ffb4b7}
+.stage pre{align-self:start;max-width:60rem;max-height:100%;overflow:auto;color:var(--fg);font-size:1em;padding:12px}
 .card.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .feats{display:flex;flex-wrap:wrap;gap:3px}
 .chip{border:0;border-radius:4px;padding:1px 6px;font:600 .72rem Inter,sans-serif;color:#fff;cursor:pointer} .chip.yes{background:var(--ok)} .chip.no{background:var(--no)} .chip.unclear{background:var(--line);color:var(--fg)}
@@ -135,7 +138,11 @@ const el = (t, a = {}, ...kids) => {
 const isVid = u => /\.(mp4|webm)$/i.test(u), isAud = u => /\.(ogg|opus|mp3|wav|flac|m4a)$/i.test(u);  // music takes play in place
 const thumb = u => isAud(u) ? el("span", {className: "anote", textContent: "♪"}) : isVid(u) ? el("video", {src: u + "#t=0.5", muted: true, preload: "metadata", playsInline: true}) : el("img", {src: u, loading: "lazy", alt: ""});
 const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extra.slug].action !== "pick" || picks[it.extra.slug].round === it.extra.round) : !!(verdicts[it.id]?.verdict || (verdicts[it.id] && !verdicts[it.id].parts && verdicts[it.id].note));
-const say = msg => { document.getElementById("status").textContent = msg; };
+// A toast: seen when the list is scrolled and in the big viewer (it moves inside the viewer, so full screen shows it too).
+// A failed save stays until the next message; the rest clear themselves.
+const statusEl = document.getElementById("status"); let sayT;
+const say = msg => { const bad = /^Not saved/.test(msg); statusEl.textContent = msg; statusEl.classList.toggle("bad", bad); clearTimeout(sayT);
+                     if (msg && !bad) sayT = setTimeout(() => { statusEl.textContent = ""; }, 7000); };
 // each take carries its name (Seed 7, Finished...) so "seed 7" in a note can be found on the card
 const nameOf = (it, i) => {
   const n = it.extra?.labels?.[i] || (it.files.length > 1 ? `Take ${i + 1}` : "");
@@ -160,8 +167,11 @@ const feats = (it, i) => {
       return el("button", {type: "button", className: `chip ${a}`, title: f.mark, "data-mark": f.mark, textContent: MARK[a],
                            onclick: e => { e.stopPropagation(); e.currentTarget.classList.toggle("open"); }}); }));
 };
-const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), face(it, i)?.text, it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true})),
-                      ...it.compare.map(c => ({url: c.url, label: c.label, own: false}))];
+const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), face(it, i)?.text, it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true, ask: true})),
+                      ...it.compare.map(c => ({url: c.url, label: c.label, own: false, ask: !!c.judge}))];
+// The pictures a card asks about. The rest are references (a turnaround, a "before", a kept still): answered only if you
+// choose to, never by Keep all / Redo all / Reject all, so a rejected still does not send its turnaround to be redrawn.
+const asked = it => frames(it).filter(f => f.ask);
 
 async function load() {
   const [a, b, c] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
@@ -182,12 +192,13 @@ async function send(url, method, body) {
 }
 
 function controls(it, after) {
-  const note = el("input", {type: "text", maxLength: 500, placeholder: it.kind === "pick" ? "Note for a reroll" : "What needs fixing?"});
+  const note = el("input", {type: "text", maxLength: 500, value: N[it.id] || "", placeholder: it.kind === "pick" ? "Note for a reroll" : "What needs fixing?"});
+  note.oninput = () => { N[it.id] = note.value; };  // every answer redraws every card: the words wait here until this card is saved
   const box = el("div", {className: "ctl"});
   const act = async (fn, msg) => {
-    try { await fn(); delete P[it.id]; say(msg); } catch (e) { say("Not saved: " + e.message); return; }
+    try { await fn(); delete P[it.id]; delete N[it.id]; say(msg); } catch (e) { say("Not saved: " + e.message); return; }
     const nxt = nextTodo(it.id, 1); render();
-    if (after) after(); else if (done(it)) select(nxt, true);  // on the list: straight on to the next card waiting
+    if (after) after(nxt); else if (done(it)) select(nxt, true);  // on the list: straight on to the next card waiting
   };
   note.onkeydown = e => { if (e.key === "Enter") box.querySelector(".fix,.reroll")?.click(); };
   if (it.kind === "pick") {
@@ -198,7 +209,15 @@ function controls(it, after) {
                el("button", {className: "skip", textContent: "Skip", onclick: () => act(async () => {
       picks = await send(`${PICKS}/${it.extra.slug}`, "PUT", {action: "skip"}); }, "Saved")}));
   } else if ((it.choices || [1]).length) {
-    const put = v => act(async () => { verdicts = await send(`${API}/${it.id}`, "PUT", v === "fix" || v === "redo" ? {verdict: v, note: note.value} : {verdict: v}); }, "Saved");
+    // A card answered per picture: a whole-card answer would replace the record and drop its fixes, boxes and notes, so a card
+    // holding any goes to the viewer; otherwise Keep / Redo / Reject are saved per picture, which the redo loop and Fixes read.
+    const per = perPicCard(it);
+    const put = v => {
+      if (per && Object.values(partsOf(it)).some(p => p.verdict !== "keep")) { openView(it); return say("This card has answers on single pictures. Finish it here: Done with this card saves them."); }
+      act(async () => { verdicts = await send(`${API}/${it.id}`, "PUT", per && !(v === "fix" || v === "redo" && note.value.trim())
+        ? {parts: Object.fromEntries(asked(it).map(f => [f.url, {verdict: v, note: "", marks: []}])), save: true}
+        : v === "fix" || v === "redo" ? {verdict: v, note: note.value} : {verdict: v}); }, "Saved");
+    };
     box.append(el("button", {className: "keep", textContent: "Keep", onclick: () => put("keep")}), note,
                el("button", {className: "fix", textContent: "Needs a fix", onclick: () => { if (!note.value.trim()) { say("Say what to fix first."); note.focus(); return; } put("fix"); }}),
                el("button", {className: "redo", textContent: "Redo", title: "Make it again from scratch; a note is optional (D)", onclick: () => put("redo")}),
@@ -212,7 +231,7 @@ function controls(it, after) {
 /* ---------- an answer per picture, boxes on the spot (spec 2026-12-03-review-per-picture-marks) ---------- */
 // Each picture (own files and compare sheets) is keyed by its URL. Every change saves a draft {parts}; the card counts
 // as done only after "Done with this card" ({parts, save: true}), when the server works out keep, fix or reject.
-const P = {}, MARKS = {keep: "✓", fix: "!", redo: "↻", reject: "✗"};
+const P = {}, N = {}, MARKS = {keep: "✓", fix: "!", redo: "↻", reject: "✗"};
 // A redrawn card arrives with the pictures kept last time already answered (spec 2026-12-03-review-redo-loop)
 const seeded = it => Object.fromEntries(Object.keys(it.extra?.carried || {}).map(u => [u, {verdict: "keep", note: "", marks: []}]));
 const partsOf = it => P[it.id] ??= structuredClone(verdicts[it.id]?.parts || (verdicts[it.id] ? {} : seeded(it)));
@@ -221,7 +240,7 @@ function tally(it) {
   const ps = partsOf(it), fs = frames(it), c = {keep: 0, fix: 0, redo: 0, reject: 0};
   fs.forEach(f => { if (ps[f.url]) c[ps[f.url].verdict]++; });
   return [`${c.keep} keep`, `${c.fix} fix`, c.redo ? `${c.redo} redo` : "", c.reject ? `${c.reject} reject` : "",
-          `${fs.length - c.keep - c.fix - c.redo - c.reject} not yet`].filter(Boolean).join(" · ");
+          `${fs.filter(f => f.ask && !ps[f.url]).length} not yet`].filter(Boolean).join(" · ");
 }
 function answerLine(it, v) {
   if (!v.verdict && v.parts) return el("p", {className: "answer", textContent: `Draft: ${tally(it)}`});
@@ -235,8 +254,8 @@ async function putParts(it, save) {
   // (a draft PUT would quietly un-save it, or drop an old whole-card note).
   if (!save && verdicts[it.id]?.verdict) return say("Changed. Press Done with this card to replace your saved answer."), false;
   const ready = Object.fromEntries(fs.filter(f => ps[f.url] && words(ps[f.url])).map(f => [f.url, ps[f.url]]));
-  if (save && fs.some(f => !ps[f.url])) return say("Answer every picture first, or press Done with this card."), false;
-  if (save && Object.keys(ready).length < fs.length) return say("Say what to fix: a note, or a box with words."), false;
+  if (save && fs.some(f => f.ask && !ps[f.url])) return say("Answer every picture first, or press Done with this card."), false;
+  if (save && Object.keys(ready).length < fs.filter(f => ps[f.url]).length) return say("Say what to fix: a note, or a box with words."), false;
   if (!Object.keys(ready).length) return false;  // a fix with no words yet: kept on the page until it has some
   try { verdicts = await send(`${API}/${it.id}`, "PUT", save ? {parts: ready, save: true} : {parts: ready}); }
   catch (e) { say("Not saved: " + e.message); return false; }
@@ -247,11 +266,13 @@ const unsaid = it => frames(it).findIndex(f => { const q = partsOf(it)[f.url]; r
 function askWords(it, j) { V.side = false; V.i = j; V.focusNote = true; drawView(); say(`Picture ${j + 1}: say what to fix, in the note or on a box. Without words it can't be saved.`); }
 async function finishCard(it) {
   const j = unsaid(it); if (j >= 0) return askWords(it, j);
-  frames(it).forEach(f => { partsOf(it)[f.url] ??= {verdict: "keep", note: "", marks: []}; });
+  asked(it).forEach(f => { partsOf(it)[f.url] ??= {verdict: "keep", note: "", marks: []}; });
   if (!await saveParts(it, true)) return drawView();
-  render();
-  if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView();
+  const nxt = nextTodo(it.id, 1); render(); goOn(nxt);
 }
+// After an answer in the viewer: on to the card that followed it on the page. Worked out before the page is redrawn,
+// because redrawing moves the answered card down to Reviewed and "next" would wrap round to the top.
+function goOn(nxt) { if (!V.it) return; if (!done(V.it)) return drawView(); const c = items.find(i => i.id === nxt); c ? openView(c) : closeView(); }
 function pictureRow(it) {
   const f = frames(it)[V.i], ps = partsOf(it), p = ps[f.url];
   const set = v => { const q = ps[f.url];  // now, not when the row was drawn: a note typed just before the click stays
@@ -259,6 +280,7 @@ function pictureRow(it) {
                      saveParts(it); drawView(); if (v === "fix") view.querySelector(".prow .pnote")?.focus(); };
   const note = el("input", {type: "text", className: "pnote", maxLength: 500, value: p?.note || "", placeholder: "What needs fixing in this picture?"});
   note.onchange = () => { if (!ps[f.url]) ps[f.url] = {verdict: "fix", note: "", marks: []}; ps[f.url].note = note.value; saveParts(it); refresh(it, f); };
+  note.oninput = () => { if (ps[f.url]) ps[f.url].note = note.value; };  // a redraw (drawing a box) before the field loses focus keeps the words
   note.onkeydown = e => { if (e.key === "Enter") note.blur(); };
   const b = (cls, txt, v) => el("button", {className: cls + (p?.verdict === v ? " on" : ""), textContent: txt, "data-pic": "1", onclick: () => set(v)});
   const row = el("div", {className: "ctl prow"}, el("span", {className: "lbl", textContent: `This picture: ${f.label || "picture " + (V.i + 1)}`}),
@@ -268,6 +290,7 @@ function pictureRow(it) {
     if (!p.marks.length && !isVid(f.url) && !isAud(f.url)) list.append(el("span", {className: "counts", textContent: "Drag on the picture to box the spot."}));
     p.marks.forEach((m, n) => {
       const inp = el("input", {type: "text", maxLength: 200, value: m.note, placeholder: `Box ${n + 1}: what's wrong here?`});
+      inp.oninput = () => { m.note = inp.value; };
       inp.onchange = () => { m.note = inp.value; saveParts(it); };
       inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
       list.append(el("label", {}, el("b", {textContent: n + 1}), inp, el("button", {type: "button", textContent: "✕", title: "Remove this box",
@@ -289,7 +312,7 @@ const perPicCard = it => frames(it).length > 1 && (it.choices || [1]).length && 
 function sideRow(it) {
   const toOne = () => { V.side = false; V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url])); V.focusNote = true; drawView();
                         say("Press Needs a fix on the picture that's wrong (click it in the strip), and say what."); };
-  const all = v => () => { frames(it).forEach(f => { partsOf(it)[f.url] = {verdict: v, note: "", marks: []}; }); finishCard(it); };
+  const all = v => () => { asked(it).forEach(f => { partsOf(it)[f.url] = {verdict: v, note: "", marks: []}; }); finishCard(it); };
   const row = el("div", {className: "ctl prow"}, el("span", {className: "lbl", textContent: "Whole card:"}),
     el("button", {className: "keep rest", textContent: Object.keys(partsOf(it)).length ? "Done with this card" : "Keep all",
                   title: "Every picture not answered yet = keep, then save (K)", onclick: () => finishCard(it)}),
@@ -367,7 +390,7 @@ function openView(it, i = 0, one = false) { V.it = it; V.i = i;
   if (!one && !i && drafting(it)) V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url]));  // first one still to answer
   V.side = !one && canSide(it) && !drafting(it); V.text = true; V.warned = false; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function leaving() { const j = V.it && !V.warned ? unsaid(V.it) : -1; if (j < 0) return false; V.warned = true; askWords(V.it, j); return true; }
-function closeView() { if (leaving()) return; view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
+function closeView() { if (leaving()) return; document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
 function step(d) { const n = frames(V.it).length; V.i = (V.i + d + n) % n; drawView(); }
 function nextCard(d) {  // move to the next card still waiting, in page order
   if (leaving()) return;
@@ -412,13 +435,14 @@ function drawView() {
   view.textContent = "";
   const btn = (txt, fn, title) => el("button", {className: "plain", textContent: txt, title: title || txt, onclick: fn});
   const bar = el("div", {className: "vbar"},
-    el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : `${V.i + 1} of ${fs.length}`}`}, stepTag(it)), el("b", {textContent: it.title})),
+    el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : fs.length ? `${V.i + 1} of ${fs.length}` : "text"}`}, stepTag(it)), el("b", {textContent: it.title})),
     btn("‹ Card", () => nextCard(-1), "Previous card waiting (P)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
   if (canSide(it)) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
-  if (it.context) bar.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
+  if (it.context && f) bar.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
   bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
   const stage = el("div", {className: V.side ? "stage side" : "stage"});
   if (V.side) stage.append(...fs.map((g, j) => big(g, j)));
+  else if (!f) stage.append(el("pre", {textContent: it.context || "This card has nothing to show."}));
   else {
     stage.append(big(f));
     const pa = partsOf(it)[f.url];
@@ -439,11 +463,12 @@ function drawView() {
   if (V.i < it.files.length) left.append(feats(it, V.i));
   left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: K keep all (Done if some are answered) · F needs a fix (go to the picture) · D redo all · R reject all · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "This picture: K keep · F needs a fix (drag boxes on it) · D redo (make it again) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
   const perPic = !V.side && perPicCard(it);
-  const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
-  const showText = it.context && V.text, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
+  const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
+  const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
   if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
     el("pre", {textContent: it.context})));
   view.append(bar, mid, fs.length > 1 ? strip : el("div"), foot);
+  view.append(statusEl);
   if (V.focusNote) { V.focusNote = false; view.querySelector(".prow .pnote")?.focus(); }
   if (V.focusMark != null) { view.querySelectorAll(".marks input")[V.focusMark]?.focus(); V.focusMark = null; }
 }

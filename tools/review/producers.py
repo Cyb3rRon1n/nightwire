@@ -239,10 +239,10 @@ def characters(ctx) -> list[Item]:
                 src[url] = f / f"{n}.png"
                 last, before = last_part(v, url), f / "before" / f"{n}.png"
                 if before.exists() and last and last[1]["verdict"] in marks.REDRAW and _changed_since(src[url], last[0]):
-                    compare += [{"label": f"{s.capitalize()}: {label} (redrawn for: {_part_words(last[1])})", "url": url},
+                    compare += [{"label": f"{s.capitalize()}: {label} (redrawn for: {_part_words(last[1])})", "url": url, "judge": True},
                                 {"label": f"{s.capitalize()}: {label} before", "url": web_copy(before, site, f"{rel}/{s}/before-{n}.jpg")}]
                 else:
-                    compare.append({"label": f"{s.capitalize()}: {label}", "url": url})
+                    compare.append({"label": f"{s.capitalize()}: {label}", "url": url, "judge": True})
             if (f / "portrait-grey.png").exists():
                 compare.append({"label": f"{s.capitalize()}: portrait before (grey studio look)",
                                 "url": web_copy(f / "portrait-grey.png", site, f"{rel}/{s}/portrait-grey.jpg")})
@@ -302,7 +302,7 @@ def still_checks(ctx) -> list[Item]:
             h = hashlib.sha256(k.read_bytes() + now["turnaround"].read_bytes()).hexdigest()[:10]
             compare = [{"label": f"{n.capitalize()} now", "url": web_copy(f, site, f"{rel}/now-{n}.jpg")} for n, f in now.items() if f.exists()]
             out.append(Item(f"still-check--{name}--{h}", "render", "production", slug,
-                            f"{d.name}: kept still beside the new sheets. Keep = it still fits; Fix = redo it",
+                            f"{d.name}: kept still beside the new sheets. Keep = it still fits; Redo = make it again",
                             [web_copy(k, site, f"{rel}/kept/{k.stem}.jpg")], compare,
                             context="\n".join(["Identity:", *[f"- {i}" for i in d.identity]])))
     return out
