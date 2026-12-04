@@ -100,3 +100,32 @@ of the still's person crop to that outfit's turnaround figures, portrait and bod
 - **Versus the same-canvas method** (cast-refresh session): both keep identity. Same canvas stays inside the house
   pipeline (NoobAI, LoRA, refine); Qwen needs no skeleton and handles backs well but is a second model and slower.
   Cards: test--qwen-angles-<slug>, owner to judge.
+
+## Next areas (researcher passes, 2026-12-04 evening; nothing tested)
+
+### Expressions, head angles, portrait from the master
+- No released method targets consistent anime expression sheets locally. AnimeAdapter (arXiv 2605.20237) is still
+  unreleased; the CivArchive "Expressions Sheet" LoRA is Qwen Research License (non-commercial), photo-oriented. Skip both.
+- **Test 1: Qwen-Image-Edit-2511 (our working setup), one expression per call** on the approved portrait or head crop:
+  "Change only the facial expression to X (eyebrows, eyes, mouth). Keep face shape, hair, accessories, colours, line
+  style and framing identical." One picture per expression, then assemble the grid (no grid in one pass). [I]
+- **Test 2: same, on a head-and-shoulders crop** (a face filling the frame forces less guessing). [I]
+- **Head angles:** the angles LoRA (`<sks> front-right quarter view elevated shot close-up` etc.) on the head crop.
+- **Maybe later:** PixelSmile LoRA (Apache 2.0, expression intensity for 2511) is human-trained; anime adapter "coming
+  soon" [V https://huggingface.co/PixelSmile/PixelSmile].
+- **Risk:** a face-detail pass at character-LoRA strength may pull expressions back to neutral [I].
+- **Gate:** AAR-AnimeReID (our test beat CCIP), thresholds per expression; untested under strong expressions.
+
+### Group shots (adds to 2026-12-02-group-scenes-and-minimax-h3.md)
+- **New: RS MultiCharacter Sampler + Detailer** (GPL-3.0, local use fine) packages the Dec 2 "compose, then repaint per
+  character" idea: up to 10 regions with a LoRA per slot via native hooks, then a detailer re-renders each person's crop
+  with only their prompt and LoRA (face SEGM, denoise ~0.25) [V https://github.com/raspie10032/ComfyUI_RS_MultiCharacter_Sampler].
+  Says Illustrious/SDXL; v-pred unconfirmed; warns dense layouts mix attributes; check crop-to-character assignment.
+- **Region Genie** (GPL-3.0) lists NoobAI-XL and regional LoRAs with SAM regions; warns of collage seams; author says GPU
+  testing incomplete [aggregator page only].
+- **Qwen 2511 multi-image:** the card claims better multi-person consistency [V]; one report of drift with 3 references
+  at full CFG that was clean on Lightning 4-step at CFG 1 (our setup) [V, single user, HF discussion #30].
+- **Expectation:** 2 characters reliable, 3-4 with the repaint pass, 5-6 unproven. Separate bodies, no crossing props,
+  ~512 px width per character [I].
+- **Ranked tests:** (1) RS sampler, 1 character first to check v-pred isn't broken, then 2, 3, 4; (2) add its detailer;
+  (3) Qwen 2511 with two 3/4 body views + a scene prompt; (4) Region Genie if RS misassigns.
