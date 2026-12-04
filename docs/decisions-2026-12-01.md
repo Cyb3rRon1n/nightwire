@@ -624,3 +624,39 @@ wait for turnarounds that match, since a LoRA that barely sees the body cannot h
   cards after Rin's, Shinji's and Jun's sheets changed; their notes on the old sheets were dropped.
 - **Owner picked from the consistency research:** master-first plus a per-character skeleton (the cast-refresh session
   owns it), AAR-AnimeReID checked against past verdicts (CPU, running), the Qwen-Image-Edit angle test once it is set up.
+
+## Dead words swapped, Tomo pale, and the turnaround tests (2026-12-04, evening)
+- **Owner, in chat:** "yes swap the dead words and change tomo's skin to match". Done in 15 character files
+  (commit 14f16a7). Rule used: a word the model has no tag for is swapped for the tag it knows (`tools.tag_check` counts);
+  a word that carries a colour or a side and has no tag stays, with the known tag added beside it (Rin's pink tips,
+  Saeko's black right hand). Swaps: silver hair → grey hair (Akira; his close-ups already show grey), slicked back
+  (hair) → hair slicked back, sharp eyes → tsurime, amber eyes → yellow eyes, tan skin → tan, dark tan skin →
+  dark-skinned male + tan, side-swept bangs → swept bangs, thin mustache/small goatee → mustache/goatee, low bun →
+  single hair bun, tired/heavy-lidded eyes → half-closed eyes, goggles on forehead → goggles on head, bushy eyebrows →
+  thick eyebrows, shaved side(s) → sidecut, bleached blonde hair → blonde hair, dark roots → roots (hair), slim →
+  skinny, ash grey hair → grey hair, cold expression → expressionless, very tall → tall female. Tomo's text (identity
+  and tags) says pale skin.
+- **Left alone on purpose:** Yuki's "platinum blonde hair" (blonde turns it yellow, white loses the cream: owner's
+  call), Captain Ide's and Wataru's "grey temples" and Kaede's "yellow streak" (open bible-versus-picture questions),
+  Mitsu's "swirl eyes" (the known tag means dizzy comic eyes), Kenji's "adult male" ("mature male" would age him),
+  Mama Sato (parked), Asuka's arm words (tested today).
+- **Cost:** each changed text re-opens that character's card. Leans were carried over to the new card ids with a
+  "text only, no picture changed" opening.
+- **Retrain paused after Akira** (block 2's Ayame, Goro, Rei and blocks 3-4 not trained): a LoRA trained on sheets that
+  disagree with each other learns a blurred character, so each character retrains once its turnarounds match.
+  Akira's old-versus-new card is posted (lean keep: off-duty closer to his sheet, the rest the same).
+- **A wait loop cost 80 minutes of GPU:** `ssh box 'pgrep -f "lora_train.sh|..."'` matches the remote shell that runs
+  it, so the chain never started. Use bracket patterns (`lora_trai[n]`) or wait on GPU memory.
+- **Turnaround tests (one-off scripts in the session scratchpad, shared recipe untouched):**
+  1. Kept body view as a second IPAdapter picture reference (linear, 0.8, 0-0.6): carries jacket colours and ripped
+     jeans, not face, hair or build. Ryo got short spiky hair and a younger face; Tomo got other trousers and no back view.
+  2. Skeleton narrowed to 0.8 below the neck: fixes the stocky build.
+  3. **Same canvas:** the kept three-quarter front view is flattened to grey, scaled to the skeleton and pasted into the
+     first figure's place on the 1216×832 canvas; only the side and back are drawn (`SetLatentNoiseMask`, denoise 1.0,
+     the usual pose ControlNet with the skeleton narrowed to 0.8 and heads shrunk to 0.85, then the usual refine).
+     Ryo's side and back came out with the kept view's hair, jacket, jeans, chain, bracelets and build. Tomo's side
+     matched; the third figure faced front (the feminine skeleton's back figure has face points: blank them), shoes
+     changed colour on the drawn figures, and Ryo's jacket back got lettering.
+- **Asuka off-duty:** the older turnaround with silver arms is installed, and the older body views with silver arms
+  (still oversized, front view pale). Redrawing only the arm areas (`fix_area`, denoise 0.72) gave pink and teal lights
+  and no slimmer arms: not used. Lean on the card: redraw the two views from the fixed turnaround.
