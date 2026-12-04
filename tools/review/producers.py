@@ -254,7 +254,7 @@ def characters(ctx) -> list[Item]:
             text += "\n\nOpen decisions (answer in the Fix note):\n" + dec.read_text()
         out.append(Item(character_id(slug, d, folders, sids), "character", "designs", slug,
                         f"{d.name}: bible and sheets",  # Keep approves the bible, the canon and every state's sheets
-                        files, compare, context=text, extra={"labels": [s.capitalize() for s in folders], "carried": _carried(v, src)}))
+                        files, compare, context=text, extra={"labels": [s.capitalize() for s in folders], "carried": _carried(v, src, f"character--{slug}--")}))
     return out
 
 
@@ -301,7 +301,11 @@ def still_checks(ctx) -> list[Item]:
             name = k.name.removesuffix("-full.jpg")
             h = hashlib.sha256(k.read_bytes() + now["turnaround"].read_bytes()).hexdigest()[:10]
             compare = [{"label": f"{n.capitalize()} now", "url": web_copy(f, site, f"{rel}/now-{n}.jpg")} for n, f in now.items() if f.exists()]
-            out.append(Item(f"still-check--{name}--{h}", "render", "production", slug,
+            # A still already marked redo, fix or reject gets redone whatever the sheets look like: keep that card (and
+            # its answer) when the reference sheet changes, so the owner isn't asked twice. A kept still asks again.
+            done = next((i for i, r in ctx.get("images", {}).items() if i.startswith(f"still-check--{name}--")
+                         and r.get("verdict") in ("redo", "fix", "reject") and not _changed_since(k, r.get("at") or "")), None)
+            out.append(Item(done or f"still-check--{name}--{h}", "render", "production", slug,
                             f"{d.name}: kept still beside the new sheets. Keep = it still fits; Redo = make it again",
                             [web_copy(k, site, f"{rel}/kept/{k.stem}.jpg")], compare,
                             context="\n".join(["Identity:", *[f"- {i}" for i in d.identity]])))
@@ -327,12 +331,16 @@ def _part_words(p: dict) -> str:
     return words or ("your Redo" if p.get("verdict") == "redo" else "see the boxes")
 
 
-def _carried(images: dict, src: dict) -> dict:
-    """Pictures last answered Keep whose file hasn't changed since: the new card comes with them already answered."""
+def _carried(images: dict, src: dict, card: str = "") -> dict:
+    """Pictures last answered Keep whose file hasn't changed since: the new card comes with them already answered.
+    A whole-card Keep on an earlier card of the same character (ids starting with `card`; the owner's answers from before
+    pictures could be answered one by one) counts for each of its pictures the same way."""
+    whole = max((r.get("at") or "" for i, r in images.items()
+                 if card and i.startswith(card) and r.get("verdict") == "keep" and not r.get("parts")), default="")
     out = {}
     for url, path in src.items():
-        last = last_part(images, url)
-        if last and last[1]["verdict"] == "keep" and not _changed_since(path, last[0]):
+        at, verdict = max([(whole, "keep")] + [(a, p["verdict"]) for a, p in [last_part(images, url) or ("", {"verdict": ""})]])
+        if at and verdict == "keep" and not _changed_since(path, at):
             out[url] = "keep"
     return out
 

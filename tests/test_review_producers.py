@@ -428,6 +428,12 @@ def test_each_kept_still_gets_a_card_beside_the_current_sheets(tmp_path):
     (work / "turnaround.png").write_bytes((work / "turnaround.png").read_bytes() + b"redrawn")
     (work / "checked").write_text(P.sheet_set_id("mama", "work", work))
     assert P.still_checks(c)[0].id != item.id  # new sheets ask again
+    c["images"] = {item.id: {"verdict": "keep", "at": "2999-01-01T00:00:00+00:00"}}
+    assert P.still_checks(c)[0].id != item.id  # a kept still asks again too
+    c["images"][item.id] = {"verdict": "redo", "at": "2999-01-01T00:00:00+00:00"}
+    assert P.still_checks(c)[0].id == item.id  # marked redo: it gets redone whatever the sheets show, so the answer stays
+    c["images"][item.id]["at"] = "2000-01-01T00:00:00+00:00"
+    assert P.still_checks(c)[0].id != item.id  # the still itself changed since: a new card
     c["kept"] = {}
     assert P.still_checks(c) == []
 
@@ -567,6 +573,20 @@ def test_pictures_kept_before_and_unchanged_since_come_pre_answered(tmp_path):
     os.utime(work / "expressions.png", (later, later))
     (item,) = P.characters(c)
     assert item.extra["carried"] == {base + "portrait.jpg": "keep"}  # expressions changed since; the fix is not carried
+
+
+def test_a_whole_card_keep_counts_for_each_unchanged_picture(tmp_path):
+    import os
+    d = warded()
+    c = ctx(tmp_path, {"mama": d})
+    work = _state(c, "mama", "work")
+    base = "/review/media/cast/mama/work/"
+    c["images"] = {"character--mama--old--1": {"verdict": "keep", "at": "2999-01-01T00:00:00+00:00"},  # no parts: the old kind of answer
+                   "character--other--old--1": {"verdict": "keep", "at": "3999-01-01T00:00:00+00:00"}}
+    later = 32503680000 + 86400  # 3000-01-02: the turnaround changed after that Keep
+    os.utime(work / "turnaround.png", (later, later))
+    (item,) = P.characters(c)
+    assert base + "portrait.jpg" in item.extra["carried"] and base + "turnaround.jpg" not in item.extra["carried"]
 
 
 def test_a_redo_answer_also_brings_the_before_picture(tmp_path):
