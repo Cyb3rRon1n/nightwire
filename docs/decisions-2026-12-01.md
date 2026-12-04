@@ -721,7 +721,7 @@ Owner: "yes make it the standard, change ryo's hair to sandy".
 misses. Nothing installed: each good one is a compare card (kept view, current, new) for the owner.
 - **Posted, lean keep (12 with the three from earlier):** Akira, Wataru, Nagi, Hachi, Jun, Mei Lan, Mitsu, Rin, Asuka,
   Tadamori, Saeko, Captain Ide (work).
-- **First-seed hit rate on this pass was lower than on the first ten:** 7 of 16 clean, 2 more on a second seed.
+- **First-seed hit rate on this pass was lower than on the first ten:** 6 of 16 clean, 2 more on a second seed.
 - **What misses, by kind:**
   - *One mechanical arm* (Daichi, Goro, Saeko): the model does not know which arm. The back figure gets it on the
     wrong side, on both arms or not at all. Mirroring the back figure fixed Saeko (no GPU). Daichi and Goro still
