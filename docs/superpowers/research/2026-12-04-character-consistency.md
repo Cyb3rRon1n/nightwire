@@ -66,3 +66,16 @@ No source reports anything near 99% for anime generation in one pass; the best a
 benchmark. 99% is reachable only for pictures SHOWN: draw from an approved master, draw several, let a calibrated check
 drop misses, owner reviews the rest. Measure it as "off-model per 100 shown" from the owner's verdicts. For arm type and
 handedness no automatic check is proven, so the owner stays the last gate there. Cost: GPU time on discarded drafts.
+
+## Test 4 result: AAR-AnimeReID vs CCIP on the owner's verdicts (2026-12-04, CPU only)
+Licence confirmed Apache-2.0 (card + LICENSE; base dinov2-with-registers-large Apache-2.0). Score = cosine similarity
+of the still's person crop to that outfit's turnaround figures, portrait and body views.
+- **Owner-judged kept-still cards (18 kept, 17 off-model):** AAR AUC 0.75 [0.57-0.90] vs CCIP 0.56 (paired gain +0.19,
+  CI 0.07-0.33). "Own character minus best other character" margin: 0.83, but chosen after looking, so optimistic.
+- **Not safe as a filter yet:** letting no off-model still through passes only 22-44% of the kept ones. Use it to sort a
+  batch and flag the bottom, never to drop pictures unseen.
+- **Sheets (24 kept, 5 fixed):** tie with CCIP (~0.84). Old gallery verdicts (pose and scene calls) carry no identity
+  signal for either (0.40-0.53).
+- **To make it a filter:** ~100+ owner-judged single-character stills with kept and off ones per character, then a
+  per-character threshold checked on held-out stills.
+- **Speed:** 2-4 s a still on the workstation CPU, references cached per outfit.
