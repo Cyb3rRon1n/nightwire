@@ -79,3 +79,12 @@ of the still's person crop to that outfit's turnaround figures, portrait and bod
 - **To make it a filter:** ~100+ owner-judged single-character stills with kept and off ones per character, then a
   per-character threshold checked on held-out stills.
 - **Speed:** 2-4 s a still on the workstation CPU, references cached per outfit.
+
+## Turnaround test (cast-refresh session, 2026-12-04, Ryo work and Tomo offduty)
+- **Picture reference only** (kept body view as a second IPAdapter, weight 0.8, 0-0.6): carries jacket colours and jeans,
+  not face, hair or build. Not enough on its own.
+- **Narrowed skeleton** (0.8 below the neck): fixes the stocky build. Keep.
+- **Same canvas** (test 4, simple form): the kept body view pasted into the first figure's place on the turnaround canvas,
+  only side and back drawn (masked latent, pose ControlNet with the narrowed skeleton, heads 0.85, usual refine). Works:
+  Ryo's side and back match hair, jacket, jeans, chain, bracelets and build. Open: the feminine skeleton's back figure
+  carries face points (drew a front), shoe colours drift, lettering appeared on a jacket back.
