@@ -419,3 +419,18 @@ gives the call and the reason. Where a character note sits on its review card, t
   - Later: Old Hara's three (his sheets need redrawing first) and the new three's nine (after their signature keep).
 - **Review change (flagging it):** a redrawn portrait now gets its own card with the one before beside it, as asked
   (one card per shot). A Keep there counts on the character card too, so the same picture is not asked twice.
+
+## Kept stills beside the new sheets (2026-12-04, step 4 started early)
+- **Why now:** it needs no GPU, and the GPU is busy retraining. The owner's answers can come in while that runs.
+- **What is up:** one card per kept still (43), the current turnaround and portrait beside it. Keep = it still fits;
+  Fix = redo it. The still's own keep in the gallery is untouched either way. New card type `still-check`.
+- **My leans: 19 fit, 24 clash.** I looked at every still beside its turnaround, and at full-size crops where unsure.
+  - Clash, old design: all three of Jun's, all four of Kenji's, all three of Old Hara's, both of Saeko's, both of
+    Shinji's, Rin's two older ones, Mitsu's two close-ups, three of Mama Sato's, both of Daichi's, Nagi's close one.
+  - Fit: Akira, Ayame, Captain Ide, Hachi, Rei, Tadamori, Kaede, Wataru, Yuki (least sure), all four of Mei Lan's,
+    Mitsu's two stage shots, two of Mama Sato's, Nagi's far one, Rin's newest.
+  - Three could be fixed by area instead of redrawn: Mama Sato 82 (a chest marking), Shinji pilot-1 (a small scar),
+    and possibly Daichi 92 (the arm).
+- **Found on the way:** Shinji's pilot-1 still has a cheek scar on a full-size crop, so it left his training set too
+  (50 pictures; he had not been retrained yet).
+- **For Akira, Captain Ide and Tadamori the still is right and the sheets are off;** their cards say so.
