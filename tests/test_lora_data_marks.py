@@ -26,3 +26,19 @@ def test_my_exclusions_match_a_panel_or_everything_under_it():
     assert lora_data.left_out("work/turnaround/side", mine) is None
     assert lora_data.left_out("signature/portrait/head0", mine) == "wrong coat"  # its head crops go too
     assert lora_data.left_out("signature/portraits", mine) is None and lora_data.left_out("x", {}) is None
+
+
+def test_touching_turnaround_figures_go_in_whole_under_an_honest_caption():
+    three = [(0, 0, 10, 50), (20, 0, 30, 50), (40, 0, 50, 50)]
+    assert [n for n, *_ in lora_data.turnaround_cuts(three, (60, 50))] == ["front", "side", "back"]
+    ((name, view, box),) = lora_data.turnaround_cuts(three[:2], (60, 50))
+    assert name == "sheet" and "multiple views" in view and box == (0, 0, 60, 50)
+
+
+def test_stills_skip_places_establishing_shots_unkept_and_repeats():
+    keep, places, seen = {"ed-mama-sato-81", "wall-mama-satos-izakaya-alternate", "ed-mama-sato-establishing"}, ["mama-satos-izakaya"], set()
+    assert lora_data.still_ok("ed-mama-sato-81", keep, places, seen)
+    assert not lora_data.still_ok("ed-mama-sato-81", keep, places, seen)  # the second library folder holds it too
+    assert not lora_data.still_ok("wall-mama-satos-izakaya-alternate", keep, places, seen)
+    assert not lora_data.still_ok("ed-mama-sato-establishing", keep, places, seen)
+    assert not lora_data.still_ok("ed-mama-sato-99", keep, places, seen)

@@ -43,6 +43,24 @@ def left_out(key: str, mine: dict) -> str | None:
     return next((why for k, why in mine.items() if key == k or key.startswith(k + "/")), None)
 
 
+def turnaround_cuts(boxes: list[tuple], size: tuple) -> list[tuple]:
+    """(key name, caption view, box) per training picture. Three separate figures give front, side and back; figures
+    that touch can't be cut apart, so the whole sheet goes in once under an honest caption instead of a 'front view'
+    that shows two or three people."""
+    if len(boxes) == len(VIEWS):
+        return [(n, v, b) for n, v, b in zip(("front", "side", "back"), VIEWS, boxes)]
+    return [("sheet", "multiple views, turnaround, reference sheet", (0, 0, *size))]
+
+
+def still_ok(name: str, keep: set, places: list[str], seen: set) -> bool:
+    """A kept library still of the character: not a place's picture whose name merely contains the character's
+    (mama-satos-izakaya), not an establishing shot, and not the same still again from the second library folder."""
+    if name in seen or name not in keep or "establishing" in name or any(p in name for p in places):
+        return False
+    seen.add(name)
+    return True
+
+
 def strip_slots(widths: list[int], height: int) -> list[tuple]:
     """Where each single sits in its review strip (design_studio join_strip: side by side, in order)."""
     out, x = [], 0
@@ -170,20 +188,23 @@ def build(who: str, keep: set, boxes: dict | None = None):
                     continue
                 save(f"{state}/{sub}/{label.lower().replace(' ', '-')}", im, d.appearance, w.tags if sub == "views" else "", frame, angle, STYLE)
         tim = Image.open(base / "turnaround.png")
-        for view, box in zip(VIEWS, figure_boxes(tim)):
+        for name, view, box in turnaround_cuts(figure_boxes(tim), tim.size):
             if note := hit(marked(base / "turnaround.png"), box):
                 skip(base / "turnaround.png", view, note)
                 continue
-            save(f"{state}/turnaround/{view.split()[0].replace('from', 'back')}", tim.crop(box), d.appearance, w.tags, "full body, standing", view, "grey background, simple background", STYLE)
+            save(f"{state}/turnaround/{name}", tim.crop(box), d.appearance, w.tags, "full body, standing", view, "grey background, simple background", STYLE)
+    places = [s for s, x in load_designs().items() if x.kind != "character"]
+    seen = set()
     for lib in LIBRARY:
         for f in sorted(lib.glob(f"*{who}*-full.jpg")):
-            if f.name.replace("-full.jpg", "") in keep and "establishing" not in f.name:
+            if still_ok(f.name.removesuffix("-full.jpg"), keep, places, seen):
                 if note := hit(marked(f), (0, 0, 10 ** 6, 10 ** 6)):
                     skip(f, "kept still", note)
                     continue
                 key = "still/" + f.name.removesuffix("-full.jpg")
                 save(key, Image.open(f), d.appearance, "night, cyberpunk, scenery", STYLE)
-                for i, h in enumerate(heads(Image.open(f), 256)):
+                found = heads(Image.open(f), 256)
+                for i, h in enumerate(found if len(found) == 1 else []):  # several big heads: a crowd, or not all hers
                     save(f"{key}/head{i}", h, d.appearance, "close-up, face, night, cyberpunk", STYLE)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(who, n, "images ->", out)
