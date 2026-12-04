@@ -543,3 +543,21 @@ def test_keep_skeleton_figures_drops_blobs_outside_the_figure_columns():
     out = np.array(Image.open(io.BytesIO(ds.keep_skeleton_figures(buf.getvalue(), spans))))
     assert (out[10:20, 60:70] == 128).all() and (out[10:20, 185:195] == 128).all()
     assert (out[5:35, 90:110] == (200, 50, 50)).all()
+
+
+def test_keep_skeleton_figures_keeps_two_figures_joined_by_a_shadow():
+    import io
+    import numpy as np
+    from PIL import Image
+    pose = np.zeros((40, 200), "uint8"); pose[5:35, 20:40] = 255; pose[5:35, 90:110] = 255; pose[5:35, 150:170] = 255
+    buf = io.BytesIO(); Image.fromarray(pose).save(buf, "PNG")
+    spans = ds.figure_spans(buf.getvalue())
+    im = np.full((40, 200, 3), 128, "uint8")
+    for x in (20, 90, 150):
+        im[5:35, x:x + 20] = (20, 20, 20)
+    im[33:35, 40:90] = (20, 20, 20)    # the first figure's shadow reaches the second: one shape, centred in the gap
+    im[10:20, 185:195] = (0, 0, 255)   # swatch past the last figure
+    buf = io.BytesIO(); Image.fromarray(im).save(buf, "PNG")
+    out = np.array(Image.open(io.BytesIO(ds.keep_skeleton_figures(buf.getvalue(), spans))))
+    assert (out[5:35, 20:40] == 20).all() and (out[5:35, 90:110] == 20).all()
+    assert (out[10:20, 185:195] == 128).all()

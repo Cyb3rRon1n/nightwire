@@ -566,8 +566,11 @@ def keep_skeleton_figures(png: bytes, spans: list[tuple[float, float]], grey: in
     mask = np.abs(im.astype(int) - grey).max(2) > 8
     labels, n = ndimage.label(mask, structure=np.ones((3, 3)))
     for i, sl in enumerate(ndimage.find_objects(labels), 1):
-        mid = (sl[1].start + sl[1].stop) / 2 / w  # centre, not overlap: insets hug the last figure's edge
-        if not any(s - pad <= mid <= e + pad for s, e in spans):
+        x0, x1 = sl[1].start / w, sl[1].stop / w
+        mid = (x0 + x1) / 2  # centre, not overlap: insets hug the last figure's edge
+        # ...or it stands on a skeleton: two figures joined by a cast shadow are one shape whose centre falls between them
+        # (Tomo's long coat, 2026-12-04: the front and side views were painted out)
+        if not any(s - pad <= mid <= e + pad or x0 <= (s + e) / 2 <= x1 for s, e in spans):
             im[sl][labels[sl] == i] = grey
     out = io.BytesIO()
     Image.fromarray(im).save(out, "PNG")
