@@ -395,3 +395,27 @@ gives the call and the reason. Where a character note sits on its review card, t
   - Yuki: platinum blonde in the bible; ash grey in every sheet.
   - Captain Ide and Wataru: grey temples in the bible, missing nearly everywhere.
   - Hachi: her signature close-up sheets need a redraw (white armour instead of the black jacket).
+
+## Retrain pilot, and which portraits need redoing (2026-12-04, later)
+- **Kenji pilot (15 minutes of training):** old and new LoRA drawn on the same prompts and seed. The new one is
+  cleaner, not transformed.
+  - Better: no cyan forearm markings off duty or at work (the old one drew them in all three body pictures); the
+    signature jacket is black with blue stripes as written (the old one drew a blue and white vest with a patch).
+  - Same: his face; made-up lettering on the work vest (it comes from the words "racing vest", not from the LoRA).
+  - Worse: nothing. Card `test--lora-retrain-kenji-moro--94a960380b`, my lean is keep.
+- **So the rest are retraining** in blocks: Rin, Hachi, Daichi, Jun; then Akira, Ayame, Goro, Rei; then Tadamori,
+  Kaede, Mama Sato, Mei Lan; then Mitsu, Nagi, Saeko, Shinji, Wataru. After each block every character gets the same
+  old-versus-new card. The comparison now draws the three body views only: Kenji's close-ups barely differed and they
+  doubled the GPU time.
+- **Portraits: 43 of the 67 are out of date, 24 are not.** Each portrait file records the words, seed and look it was
+  drawn with. For 24 of them a redo would use exactly the same three and draw the same picture again, so they stay:
+  all of Akira's, Captain Ide's, Tadamori's, Kenji's and Mei Lan's; Jun's, Nagi's, Wataru's and Yuki's signature and
+  off-duty; Goro's and Shinji's off-duty.
+  - Redo, same seed and look, because the bible changed after they were drawn: all of Ayame's, Daichi's, Hachi's,
+    Rei's, Kaede's, Mama Sato's, Mitsu's, Rin's and Saeko's; Shinji's signature and work; the work portraits of Goro,
+    Jun, Nagi, Wataru and Yuki (34).
+  - Redo with a new seed because the picture itself is wrong: Kenji's work portrait (armoured sleeves) and Goro's
+    off-duty (no beard).
+  - Later: Old Hara's three (his sheets need redrawing first) and the new three's nine (after their signature keep).
+- **Review change (flagging it):** a redrawn portrait now gets its own card with the one before beside it, as asked
+  (one card per shot). A Keep there counts on the character card too, so the same picture is not asked twice.

@@ -1,5 +1,5 @@
 """Did a LoRA retrain help? The same prompt and seed with the old and the new LoRA, side by side (2026-12-04).
-Per outfit: the sheet's portrait prompt and its first body view, each drawn twice. Nothing but the LoRA differs, so
+Per outfit: the sheet's first body view, drawn twice. Nothing but the LoRA differs, so
 what changes between the two columns is what the retrain changed. No sheet is touched; pictures in out/lora-ab/<who>/,
 and one review card per character in design-data/review/experiments/lora-retrain-<who>/.
     .venv/bin/python tools/photo_first/gentle.py tools/photo_first/lora_ab.py WHO OLD_FOLDER [SEED ...]
@@ -23,32 +23,30 @@ WEIGHT = 0.8  # what the still pipeline uses (v12_lora)
 
 
 def shots(d) -> list[tuple[str, str, str]]:
-    """(name, positive, negative) per outfit: its portrait and its first body view."""
+    """(name, positive, negative) per outfit: its first body view. Kenji's pilot also drew the portraits; they barely
+    differed between old and new (the face was already learned), and they doubled the GPU time, so they are left out."""
     out = []
     for state in sorted(d.wardrobe, key=lambda s: (s != "signature", s)):
-        out.append((f"{state}-portrait", *ds.portrait_prompt(d, state)))
         label, pos, neg = ds.body_view_prompts(d, state)[0]
         out.append((f"{state}-{label.lower().replace(' ', '-')}", pos, neg))
     return out
 
 
 def card(d, folder: Path, names: list[str], seed: int) -> Path:
-    """One review card per character (an experiment card): per outfit, old beside new for the portrait and the body."""
+    """One review card per character (an experiment card): per outfit, old beside new."""
     out = REVIEW / f"lora-retrain-{d.slug}"
     out.mkdir(parents=True, exist_ok=True)
     cell, pad, files = 768, 36, []
-    for state in dict.fromkeys(n.split("-")[0] for n in names):
-        rows = [n for n in names if n.split("-")[0] == state]
-        sheet = Image.new("RGB", (cell * 2, (cell + pad) * len(rows)), (30, 30, 30))
+    for n in names:
+        sheet = Image.new("RGB", (cell * 2, cell + pad), (30, 30, 30))
         dr = ImageDraw.Draw(sheet)
-        for r, n in enumerate(rows):
-            for c, which in enumerate(("old", "new")):
-                im = Image.open(folder / f"{which}-{n}-{seed}.png")
-                im.thumbnail((cell, cell))
-                sheet.paste(im, (c * cell + (cell - im.width) // 2, r * (cell + pad) + pad))
-                dr.text((c * cell + 8, r * (cell + pad) + 10), f"{which.upper()}  {n}", fill=(255, 255, 120))
-        sheet.save(out / f"{state}.jpg", quality=92)
-        files.append(f"{state}.jpg")
+        for c, which in enumerate(("old", "new")):
+            im = Image.open(folder / f"{which}-{n}-{seed}.png")
+            im.thumbnail((cell, cell))
+            sheet.paste(im, (c * cell + (cell - im.width) // 2, pad))
+            dr.text((c * cell + 8, 10), f"{which.upper()}  {n}", fill=(255, 255, 120))
+        sheet.save(out / f"{n}.jpg", quality=92)
+        files.append(f"{n}.jpg")
     (out / "manifest.json").write_text(json.dumps({
         "title": f"{d.name}: LoRA retrained on the cleaned picture set. Left = old, right = new. Keep = use the new one",
         "context": "Same prompt and same seed on both sides; only the LoRA differs, so any difference comes from the "
