@@ -447,3 +447,14 @@ gives the call and the reason. Where a character note sits on its review card, t
   Keep on the outfit text, so I am asking once more instead of forcing it.
 - **Still redo recipe:** the hero-still skill with the kept-library look (`HOUSE=1`), each character's retrained LoRA,
   the signature outfit, warm light on the face. New shots `rin-desk-hero2` and `rin-window-hero` are staged.
+
+## A Redo answer, and longer reasons on my suggestions (2026-12-04)
+- **Owner, in chat:** "can there be another button for just redraw or redo. and for your opinions can they go into more
+  detail as to why keep or need fix". Their answers that morning had typed "redo" as a fix note (Wataru 91, Shinji
+  pilot-1) and rejected the redrawn Ryo and Tomo turnarounds I had suggested keeping.
+- **Built:** a fourth answer, **Redo** = make this picture again from scratch (no note needed), beside Keep, Needs a fix
+  (repaint a spot) and Reject (drop it). One at a time: Redo (key D); side by side: Redo all; one-picture cards too.
+  It counts as new work everywhere a fix does (the redo loop's before picture, the Fixes panel, training sets leave it
+  out). A card of all Redo saves as redo; a mix saves as fix with a count, as before.
+- **My suggestions:** opinions.json entries can carry `parts` (a reason per picture), listed under the why. The waiting
+  kept-still cards got 3-5 sentence whys and a line per picture, checked fresh at full size.
