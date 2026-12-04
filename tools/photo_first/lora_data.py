@@ -3,7 +3,9 @@ must stay true to the character and the house style; a LoRA carries both into th
 Per outfit state: portrait, the 6 expression panels, the 3 turnaround views; plus every kept library still
 of the character and close-up head crops of the portraits and stills (not the close-up shots: unreviewed and off-model; not the hero stills: their faces are the drift). Captions = trigger word + the design's own tags, so the LoRA answers to the prompts the pipeline already writes.
 Panels the owner boxed or rejected on a review card (spec 2026-12-03-review-per-picture-marks) are left out, so a bad
-panel never teaches the LoRA its mistake; each skip is printed with the owner's note.
+panel never teaches the LoRA its mistake; each skip is printed with the owner's note. The same goes for panels I leave
+out after looking at the set (lora_exclude.json: {who: {key: why}}, keys as in each set's manifest.json), and for an
+outfit whose sheets have not passed the full-size check.
     .venv/bin/python tools/photo_first/lora_data.py WHO [WHO ...]   -> tools/photo_first/out/lora-data/<who>/"""
 import json, sys, urllib.request
 from pathlib import Path
@@ -13,9 +15,11 @@ from PIL import Image
 
 sys.path.insert(0, ".")
 from narrator.designs import load_designs
+from tools.review.producers import checked
 
 DESIGN = Path("design-data")
 OUT = Path(__file__).parent / "out" / "lora-data"
+EXCLUDE = Path(__file__).with_name("lora_exclude.json")
 LIBRARY = [DESIGN / "lab-archive/2026-11-06/world-page", DESIGN / "lab-archive/workdir/world-page"]
 STYLE = "anime screenshot coloring, cel shading, thick outlines"
 VIEWS = ("front view", "side view, from side", "from behind, back view")
@@ -32,6 +36,11 @@ def hit(boxes: list[tuple], crop: tuple) -> str | None:
         if x0 < crop[2] and crop[0] < x1 and y0 < crop[3] and crop[1] < y1:
             return note or "marked"
     return None
+
+
+def left_out(key: str, mine: dict) -> str | None:
+    """Why this image is out by my own check: its key, or a key above it ("work/portrait" also drops its head crops)."""
+    return next((why for k, why in mine.items() if key == k or key.startswith(k + "/")), None)
 
 
 def strip_slots(widths: list[int], height: int) -> list[tuple]:
@@ -108,13 +117,18 @@ def build(who: str, keep: set, boxes: dict | None = None):
         f.unlink()
     t, n = trigger(who), 0
     boxes = boxes or {}
+    mine = (json.loads(EXCLUDE.read_text()) if EXCLUDE.exists() else {}).get(who, {})
+    manifest = {}
     marked = lambda f: boxes.get(Path(f).resolve(), [])  # noqa: E731
 
     def skip(f, what, note):
         print(f"skipped {f} {what}: {note}")
 
-    def save(im: Image.Image, *tags: str):
+    def save(key: str, im: Image.Image, *tags: str):
         nonlocal n
+        if why := left_out(key, mine):
+            return print(f"left out {who} {key}: {why}")
+        manifest[f"{n:03d}.png"] = key
         im = im.convert("RGB")
         s = 1024 / max(im.size) if max(im.size) > 1024 else 1
         im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS).save(out / f"{n:03d}.png")
@@ -125,13 +139,16 @@ def build(who: str, keep: set, boxes: dict | None = None):
         base = DESIGN / who / "wardrobe" / state
         if not (base / "portrait.png").exists():
             continue
+        if not checked(who, state, base):
+            print(f"left out {who} {state}: sheets not checked")
+            continue
         pim = Image.open(base / "portrait.png")
         if note := hit(marked(base / "portrait.png"), (0, 0, *pim.size)):
             skip(base / "portrait.png", "portrait", note)
         else:
-            save(pim, d.appearance, w.tags, "portrait, upper body, looking at viewer", STYLE)
-            for h in heads(pim):
-                save(h, d.appearance, "close-up, face, portrait, looking at viewer", STYLE)
+            save(f"{state}/portrait", pim, d.appearance, w.tags, "portrait, upper body, looking at viewer", STYLE)
+            for i, h in enumerate(heads(pim)):
+                save(f"{state}/portrait/head{i}", h, d.appearance, "close-up, face, portrait, looking at viewer", STYLE)
         ex = Image.open(base / "expressions.png")
         pw, ph = ex.width // 3, ex.height // 2
         for i, e in enumerate(EXPR):
@@ -140,7 +157,7 @@ def build(who: str, keep: set, boxes: dict | None = None):
             if note := hit(marked(base / "expressions.png"), crop):
                 skip(base / "expressions.png", f"panel {i + 1} ({e})", note)
                 continue
-            save(ex.crop(crop), d.appearance, e, "close-up, face, grey background", STYLE)
+            save(f"{state}/expressions/{i + 1}", ex.crop(crop), d.appearance, e, "close-up, face, grey background", STYLE)
         from narrator.design_sheets import BODY_VIEWS, HEAD_ANGLES
         for sub, angles, frame in (("headangles", HEAD_ANGLES, "portrait, head and shoulders, grey background"),
                                    ("views", BODY_VIEWS, "full body, standing, grey background")):
@@ -151,22 +168,24 @@ def build(who: str, keep: set, boxes: dict | None = None):
                 if note := hit(marked(base / f"{sub}.png"), slot):
                     skip(base / f"{sub}.png", label, note)
                     continue
-                save(im, d.appearance, w.tags if sub == "views" else "", frame, angle, STYLE)
+                save(f"{state}/{sub}/{label.lower().replace(' ', '-')}", im, d.appearance, w.tags if sub == "views" else "", frame, angle, STYLE)
         tim = Image.open(base / "turnaround.png")
         for view, box in zip(VIEWS, figure_boxes(tim)):
             if note := hit(marked(base / "turnaround.png"), box):
                 skip(base / "turnaround.png", view, note)
                 continue
-            save(tim.crop(box), d.appearance, w.tags, "full body, standing", view, "grey background, simple background", STYLE)
+            save(f"{state}/turnaround/{view.split()[0].replace('from', 'back')}", tim.crop(box), d.appearance, w.tags, "full body, standing", view, "grey background, simple background", STYLE)
     for lib in LIBRARY:
         for f in sorted(lib.glob(f"*{who}*-full.jpg")):
             if f.name.replace("-full.jpg", "") in keep and "establishing" not in f.name:
                 if note := hit(marked(f), (0, 0, 10 ** 6, 10 ** 6)):
                     skip(f, "kept still", note)
                     continue
-                save(Image.open(f), d.appearance, "night, cyberpunk, scenery", STYLE)
-                for h in heads(Image.open(f), 256):
-                    save(h, d.appearance, "close-up, face, night, cyberpunk", STYLE)
+                key = "still/" + f.name.removesuffix("-full.jpg")
+                save(key, Image.open(f), d.appearance, "night, cyberpunk, scenery", STYLE)
+                for i, h in enumerate(heads(Image.open(f), 256)):
+                    save(f"{key}/head{i}", h, d.appearance, "close-up, face, night, cyberpunk", STYLE)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(who, n, "images ->", out)
 
 

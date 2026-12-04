@@ -18,3 +18,11 @@ def test_strip_offsets():
     box = [(1100, 300, 1500, 600, "smile too wide")]
     assert [lora_data.hit(box, s) for s in slots] == [None, "smile too wide", None, None, None]
     assert lora_data.strip_slots([832, 832], 1216) == [(0, 0, 832, 1216), (832, 0, 1664, 1216)]
+
+
+def test_my_exclusions_match_a_panel_or_everything_under_it():
+    mine = {"work/turnaround/front": "pale skin", "signature/portrait": "wrong coat", "still/rin-alley": "old look"}
+    assert lora_data.left_out("work/turnaround/front", mine) == "pale skin"
+    assert lora_data.left_out("work/turnaround/side", mine) is None
+    assert lora_data.left_out("signature/portrait/head0", mine) == "wrong coat"  # its head crops go too
+    assert lora_data.left_out("signature/portraits", mine) is None and lora_data.left_out("x", {}) is None
