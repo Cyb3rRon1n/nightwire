@@ -577,6 +577,104 @@ def keep_skeleton_figures(png: bytes, spans: list[tuple[float, float]], grey: in
     return out.getvalue()
 
 
+# The turnaround is drawn AROUND the kept front body view (owner 2026-12-04, after rejecting turnarounds that "do not match
+# their other sheets"): the kept figure is pasted into the first figure's place and only the side and back are drawn,
+# so the model copies hair, face, build and outfit from a figure it can see. A picture reference alone carried colours
+# only. The shared skeleton is broad with big heads; narrowed and with smaller heads it gave the kept figures' build on
+# every character tried (a pose detector found no figure on three of five kept views, so the factors are fixed).
+TURNAROUND_SLIM, TURNAROUND_HEAD = 0.8, 0.85
+AROUND_VIEW_NEGATIVE = "logo, emblem, patch, clothes writing"
+
+
+def _pose_rows(pose: bytes) -> tuple[int, int, int]:
+    """(first lit row, shoulder row, last lit row) of the turnaround skeleton; the shoulders are the first row wider than a head."""
+    import numpy as np
+    from PIL import Image
+    lit = np.array(Image.open(io.BytesIO(pose)).convert("RGB")).max(2) > 30
+    rows = np.where(lit.any(1))[0]
+    s, e = figure_spans(pose)[0]
+    front = lit[:, max(0, int(s * lit.shape[1]) - 4):int(e * lit.shape[1]) + 5]
+    def extent(row):
+        xs = np.where(row)[0]
+        return xs[-1] - xs[0] if len(xs) else 0
+    shoulder = next(y for y in range(lit.shape[0]) if extent(front[y]) > front.shape[1] * 0.35) - 3
+    return int(rows[0]), int(shoulder), int(rows[-1])
+
+
+def around_view_pose(pose: bytes, slim: float = TURNAROUND_SLIM, head: float = TURNAROUND_HEAD, blank_back_head: bool = False) -> bytes:
+    """The shared skeleton with every figure narrower below the shoulders and smaller above them. `blank_back_head`
+    removes the back figure's face points: beside a pasted front figure they make the model draw a second front view
+    (the feminine skeleton has them; Tomo, 2026-12-04)."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(io.BytesIO(pose)).convert("RGB")
+    w, h = im.size
+    lit = np.array(im).max(2) > 30
+    top, shoulder, _ = _pose_rows(pose)
+    spans = figure_spans(pose)
+    out = Image.new("RGB", im.size, (0, 0, 0))
+    for n, (s, e) in enumerate(spans):
+        x0, x1 = max(0, int(s * w) - 6), min(w, int(e * w) + 7)
+        body = im.crop((x0, shoulder, x1, h))
+        narrow = body.resize((max(1, round(body.width * slim)), body.height), Image.LANCZOS)
+        out.paste(narrow, (x0 + (body.width - narrow.width) // 2, shoulder))
+        part = im.crop((x0, 0, x1, shoulder))
+        neck = np.where(lit[shoulder - 6:shoulder, x0:x1].any(0))[0]
+        nx = int(neck.mean()) if len(neck) else part.width // 2  # the head shrinks toward the neck
+        small = part.resize((max(1, round(part.width * head)), max(1, round(part.height * head))), Image.LANCZOS)
+        out.paste(small, (x0 + nx - round(nx * head), shoulder - small.height))
+        if blank_back_head and n == len(spans) - 1:
+            out.paste((0, 0, 0), (x0, 0, x1, shoulder - round((shoulder - top) * head * 0.45)))  # the neck stays
+    b = io.BytesIO()
+    out.save(b, "PNG")
+    return b.getvalue()
+
+
+def around_view_canvas(figure: bytes, pose: bytes, grey: int = 128) -> tuple[bytes, bytes]:
+    """(canvas, mask) for the masked draw. `figure` is the kept front body view on the flat grey (flatten_background),
+    `pose` the skeleton the draw will use. The figure is scaled to the skeleton's height and put in the first figure's
+    place; the mask is white where the side and back are to be drawn."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    w, h = BASE_SIZE
+    top, _, bottom = _pose_rows(pose)
+    spans = figure_spans(pose)
+    fig = Image.open(io.BytesIO(figure)).convert("RGB")
+    on = np.abs(np.array(fig).astype(int) - grey).max(2) > 8
+    ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]
+    fig = fig.crop((xs[0], ys[0], xs[-1] + 1, ys[-1] + 1))
+    tall = (bottom - top) * 1.13  # a drawn figure runs from the hair above the skeleton's eyes to the soles below its ankles
+    fig = fig.resize((max(1, round(fig.width * tall / fig.height)), round(tall)), Image.LANCZOS)
+    cx = round((spans[0][0] + spans[0][1]) / 2 * w)
+    y = min(h - fig.height - 4, max(2, round(bottom + (bottom - top) * 0.045 - fig.height)))
+    canvas = Image.new("RGB", (w, h), (grey, grey, grey))
+    canvas.paste(fig, (cx - fig.width // 2, y))
+    edge = round((spans[0][1] + spans[1][0]) / 2 * w)
+    if cx + fig.width // 2 + 20 > edge:  # a wide coat or hair: draw from just past it, but never into the side figure
+        edge = min(cx + fig.width // 2 + 20, int(spans[1][0] * w) - 4)
+    mask = Image.new("L", (w, h), 0)
+    mask.paste(255, (edge, 0, w, h))
+    soft = np.array(mask.filter(ImageFilter.GaussianBlur(6)))
+    soft[:, :cx + fig.width // 2 + 1][soft[:, :cx + fig.width // 2 + 1] < 255] = 0  # the soft edge never reaches the kept figure
+    soft[:, int(spans[1][0] * w) - 2:] = 255
+    out = []
+    for im in (canvas, Image.fromarray(soft).convert("RGB")):
+        b = io.BytesIO()
+        im.save(b, "PNG")
+        out.append(b.getvalue())
+    return out[0], out[1]
+
+
+def around_view_workflow(wf: dict, canvas: str, mask: str) -> dict:
+    """A sheet_workflow whose first pass starts from the uploaded canvas and draws only under the uploaded mask."""
+    wf["70"] = {"class_type": "LoadImage", "inputs": {"image": canvas}}
+    wf["71"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["70", 0], "vae": ["4", 2]}}
+    wf["72"] = {"class_type": "LoadImageMask", "inputs": {"image": mask, "channel": "red"}}
+    wf["73"] = {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["71", 0], "mask": ["72", 0]}}
+    wf["3"]["inputs"]["latent_image"] = ["73", 0]
+    return wf
+
+
 def colour_guide(turnaround: bytes, palette: list[str], head: tuple[int, int, int, int] | None = None, grey: int = 128) -> bytes:
     """The turnaround plus a close-up cropped from it and its palette. Built, not rendered: two separate renders of one
     character never fully agreed on hair and outfit (pilot, 2026-11-02), and the reference has to have one answer."""

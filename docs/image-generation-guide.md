@@ -137,6 +137,19 @@ Then run the fix through "Review before publishing" like any new image, and keep
 
 Change one thing at a time on the same seeds and the same characters, and record the settings. Compare at full size. Keep a new method only if it beats the old one on the same images, and write down what would have disproved it first.
 
+## Character sheets per outfit
+
+`python -m tools.design_studio sheets WHO --state STATE` draws one outfit's sheet set into `design-data/WHO/wardrobe/STATE/`.
+The body views are drawn first. The turnaround is then drawn **around the kept front body view**
+(`views/three-quarter-front.png`): that figure is placed in the picture as the front figure and only the side and back
+are drawn beside it, so they copy its hair, face, build and outfit (owner, 2026-12-04; a turnaround drawn from text
+alone kept disagreeing with the other sheets). So approve the front body view before the turnaround, and to redo a
+turnaround run `sheets WHO --state STATE --only turnaround --redo`.
+
+- The first figure of the result is the kept view itself. Check the side and back at full size against it.
+- Small colour slips on the two drawn figures (a hem, a stripe, a tint on black cloth) are quicker to fix by colour
+  than by another seed. A missing piece of outfit from behind (Rei's fur coat) needs another seed or the Qwen angle edit.
+
 ## Natural shots
 
 `python -m tools.design_studio scene SLUG "PLACE AND ACTION TAGS" --name NAME --place WALLPAPER.png` puts a character in a location doing something. This is the default recipe: no skeleton, a start from the empty location at 0.8 so the figure takes the room's light, and the turnaround as reference from 35% to 75% of the steps at 0.7. `--standing` keeps the old full-body recipe. Without `--place` it starts from nothing, for rooms with no wallpaper yet.

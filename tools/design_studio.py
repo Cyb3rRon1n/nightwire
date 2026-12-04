@@ -33,6 +33,7 @@ from narrator.comfyui_backend import ComfyUIBackend
 from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
+    AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -209,7 +210,8 @@ async def _sheets_one(slug: str, args, backend) -> None:
     save_design(d, args.designs_dir / f"{slug}.toml")
 
 
-STATE_SHEETS = ("turnaround", "expressions", "portrait", "props", "colorguide", "headangles", "views")
+# views first: the turnaround is drawn around the kept front view (2026-12-04), and the colour guide is cut from the turnaround
+STATE_SHEETS = ("views", "turnaround", "expressions", "portrait", "props", "colorguide", "headangles")
 _SINGLES = {"headangles": (head_angle_prompts, EXPRESSION_SIZE), "views": (body_view_prompts, (832, 1216))}
 
 
@@ -272,6 +274,8 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             png = await backend.run_workflow(kept_style_workflow(
                 sheet_workflow(*kept_portrait_prompt(d, state), seed, size=EXPRESSION_SIZE),
                 await _portrait_reference(slug, getattr(args, "portrait_ref", None), backend)))
+        elif sheet == "turnaround" and (front := out / "views" / "three-quarter-front.png").exists():
+            png = await _turnaround_around_view(d, state, seed, front, styled, backend)
         else:
             pos, neg = sheet_prompt(d, sheet, state=state)
             pose = await _turnaround_pose(d, backend) if sheet == "turnaround" else None
@@ -284,6 +288,17 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             shutil.copy(target, out / "before" / target.name)  # dated now: the page copy must refresh
         target.write_bytes(png)
         print(f"{slug}/{state}: {sheet}", flush=True)
+
+
+async def _turnaround_around_view(d: Design, state: str, seed: int, front: Path, styled, backend) -> bytes:
+    """The kept front body view becomes the turnaround's first figure; only the side and back are drawn (design_sheets)."""
+    pose = around_view_pose(_pose_file(d).read_bytes(), blank_back_head=d.presentation != "masculine")
+    canvas, mask = around_view_canvas(flatten_background(front.read_bytes()), pose)
+    name = f"nightwire_around_{d.slug}_{state}"
+    up = [await backend.upload_image(f"{name}_{k}.png", b) for k, b in (("pose", pose), ("canvas", canvas), ("mask", mask))]
+    pos, neg = sheet_prompt(d, "turnaround", state=state)
+    wf = around_view_workflow(styled(sheet_workflow(pos, f"{neg}, {AROUND_VIEW_NEGATIVE}", seed, pose=up[0])), up[1], up[2])
+    return keep_skeleton_figures(flatten_background(await backend.run_workflow(wf)), figure_spans(pose))
 
 
 async def _portrait_reference(slug: str, ref: Path | None, backend) -> str:

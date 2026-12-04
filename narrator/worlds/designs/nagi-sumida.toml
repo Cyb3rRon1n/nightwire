@@ -4,7 +4,7 @@ source = "npc:Nagi Sumida"
 presentation = "feminine"
 height_cm = 172
 canon = ["Her mother recorded the Yomi Line's station announcements; Hachi still speaks in that voice, which may be why the dead ask for Nagi", "Relights her paper lantern with matches, never a lighter: the Guild says flame from chrome confuses the dead", "Writes each name the dead say on a slip, folds it into a paper crane and keeps it in a box at the Low-city shrine", "Hums the old departure chime under her breath; sometimes the platform speakers hum back"]
-tags = "black hair, short hair, grey streak in hair, tired eyes, calm, gentle smile, mature female, tall, slender, beautiful face, neck port, thin cables, holding lantern, glowing paper lantern, long dark navy coat, simple clothes, plain coat, white shirt collar, plain trousers, work shoes"
+tags = "black hair, short hair, grey streak in hair, half-closed eyes, calm, gentle smile, mature female, tall, slender, beautiful face, neck port, thin cables, holding lantern, glowing paper lantern, long dark navy coat, simple clothes, plain coat, white shirt collar, plain trousers, work shoes"
 required = ["light skin", "black hair", "short hair", "grey streak in hair", "grey eyes", "long dark navy coat", "neck port"]
 held = ["holding lantern", "glowing paper lantern"]
 negative = "robe, hood, monk, nun, tattoo, face tattoo, forehead mark, cleavage, tactical vest, body armor, puffer jacket, bulky clothes, oversized jacket, cargo pouches, harness, backpack, knee pads, military, soldier, reflective stripes, (blue skin:1.3), blue face"
@@ -27,4 +27,4 @@ props = ["glowing paper lantern"]
 
 [wardrobe.offduty]
 text = "Plain grey wool sweater with a white shirt collar showing, dark straight trousers and black shoes, hair in the same low bun."
-tags = "grey sweater, wool sweater, white shirt collar, dark trousers, black shoes, low bun"
+tags = "grey sweater, wool sweater, white shirt collar, dark trousers, black shoes, single hair bun"

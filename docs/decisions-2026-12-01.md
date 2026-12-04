@@ -693,3 +693,25 @@ wait for turnarounds that match, since a LoRA that barely sees the body cannot h
   Kept as the fallback for backs the same-canvas draw cannot get.
 - **Proposed recipe change, waiting for the owner:** `design_sheets.py` draws body views first, then the turnaround
   around the kept front view (masked draw, narrowed skeleton), instead of drawing the turnaround blind.
+
+## Turnaround drawn around the kept front view is now the standard (2026-12-04, night)
+Owner: "yes make it the standard, change ryo's hair to sandy".
+- **Recipe:** `design_studio sheets --state` now draws the body views first. When `views/three-quarter-front.png`
+  exists, the turnaround is drawn around it: `around_view_pose` (shared skeleton, 0.8 wide below the shoulders, heads
+  0.85, back figure's face points blanked on the feminine skeleton), `around_view_canvas` (kept figure in the first
+  slot, mask over the side and back) and `around_view_workflow` (masked draw at full strength) in
+  `narrator/design_sheets.py`. With no front view yet it falls back to the old blind draw. Player-created characters
+  (`character_creator`) still use the blind draw: they have no body views.
+- **Redo order for an existing outfit:** approve the front body view first, then
+  `sheets WHO --state STATE --only turnaround --redo`. The old turnaround goes to `before/`.
+- **Retries:** Nagi matched on the third seed (first broke the third figure). Akira 102 has no lettering (101 had some
+  on a sleeve). Wataru 101 kept, with trousers and coat tint on the side and back taken out by pixel colour. Compare
+  cards posted for Akira, Wataru and Nagi (kept view, current, new); nothing replaced until the owner keeps them.
+- **Rei is the miss:** three seeds, and her back view always drops the fur coat. The other session drew Qwen back
+  views from her kept front view (`design-data/review/experiments/qwen-angles-hoshikawa-rei/`).
+- **Ryo's hair text:** identity "sandy blonde mullet", tags `light brown hair, blonde hair` together. Tested through the
+  real command on two seeds: `light brown hair` alone drew brown, `blonde hair` alone drew yellow on one seed, the
+  pair drew the sandy colour of the kept pictures on both. ("sandy hair" and "dirty
+  blonde hair" are not tags; "blonde hair, roots (hair)" drew two-tone yellow hair no kept picture has).
+- **Scene tag lines:** the dead-word swaps approved for `appearance` were also applied to each character's `tags`,
+  `required` and wardrobe `tags` lines (same 14 files), so stills and the image gate use the same working words.

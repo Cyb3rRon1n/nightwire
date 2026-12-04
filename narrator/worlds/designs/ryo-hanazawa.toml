@@ -5,16 +5,16 @@ presentation = "masculine"
 height_cm = 174
 bio = "A Light Faker with a stall in Hanabira-chō who sells cheap green overlays to people whose chrome has gone amber. Charming, loud and never sure his work will hold."
 canon = ["Wears a wrist stacked with fake status lights in every colour as his shop sign", "Has a gold front tooth he says came from a Hoshikawa auditor's watch", "Sold Mitsu the overlay that hides her unpaid voice chrome on stream; Saeko's torite crew is asking around for him", "Guarantees every job 'until the next audit' and laughs when he says it", "Hook: one of his overlays started showing green on a man who died last week"]
-tags = "1boy, mature male, bleached blonde hair, mullet, dark roots, brown eyes, gold tooth, grin, slim, holographic jacket, iridescent jacket, open jacket, black tank top, gold chain, black skinny jeans, white sneakers, bracelets, glowing bracelets, neon night, cyberpunk"
-required = ["bleached blonde hair", "mullet", "brown eyes", "gold tooth"]
+tags = "1boy, mature male, light brown hair, blonde hair, mullet, brown eyes, gold tooth, grin, slim, holographic jacket, iridescent jacket, open jacket, black tank top, gold chain, black skinny jeans, white sneakers, bracelets, glowing bracelets, neon night, cyberpunk"
+required = ["light brown hair", "blonde hair", "mullet", "brown eyes", "gold tooth"]
 held = []
 negative = "child, beard, muscular, chubby, fat, plump, stocky, broad shoulders, big head, short legs, bald, daylight, tattoo, tattoos, body markings, wallet chain, black jacket, grey jacket, logo, brand name imitation, clothes writing, english text, (logo:1.4), (emblem:1.4), (clothes writing:1.4), (print jacket:1.3), sukajan, letterman jacket, embroidery, track pants, striped pants, gold trim, two-tone jacket"
 status = "approved"
 seed = 863170025
 palette = []
 notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-02 round 1: 4 candidates", "2026-12-02 approved r1 #1 (seed 863170025)", "2026-12-03 sheet check: offduty turnaround drew him heavy; overlay chips drew crisp bags"]
-identity = ["bleached blonde mullet with dark roots, messy, falling to the neck", "brown eyes, quick grin showing a gold front tooth", "left wrist stacked with glowing bracelets in green, amber and red like status lights", "slim adult man, late twenties, light skin"]
-appearance = "1boy, mature male, adult, blonde hair, mullet, roots (hair), brown eyes, gold tooth, grin, skinny, slim, narrow shoulders, long legs, light skin"
+identity = ["sandy blonde mullet, messy, falling to the neck", "brown eyes, quick grin showing a gold front tooth", "left wrist stacked with glowing bracelets in green, amber and red like status lights", "slim adult man, late twenties, light skin"]
+appearance = "1boy, mature male, adult, light brown hair, blonde hair, mullet, brown eyes, gold tooth, grin, skinny, slim, narrow shoulders, long legs, light skin"
 
 [wardrobe.work]
 text = "Open holographic iridescent bomber jacket over a black tank top, thin gold chain, black skinny jeans and scuffed white sneakers."
