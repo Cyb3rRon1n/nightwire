@@ -737,3 +737,12 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   a collar. Seen on Ryo seed 32 and Ayame seed 102. Not fixed; pick another seed when it shows.
 - **Left alone:** Ayame (current turnaround is already close), Mama Sato (kimono question open), Yuki (hair word
   open; side face has a black block on both seeds), Rei (Qwen back view from the other session).
+- **Later the same night:** Kenji and Yuki posted as compare cards (14 in all). Kenji's back emblem took an area
+  repaint (`tools/fix_area`, two tries: the first left an oval, the second removed it but added orange lines, which
+  were then taken out by colour). Yuki's black block beside the side face was the far side of her hair drawn black;
+  recoloured to her hair's shadow tone.
+- **Qwen side and back views pass on all five hard cases** (other session: Daichi, Goro, Kaede, Shinji, Old Hara;
+  Rei earlier): the single mechanical arm lands on the correct side, long hair keeps its length from behind, Old
+  Hara's hand at his chin holds. Proposed rule, waiting for the owner: same canvas by default; Qwen views for
+  one-sided cyberware, long hair from behind, unusual poses and long coats. Building a house-style turnaround from
+  the Qwen views is not built yet.
