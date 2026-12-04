@@ -31,7 +31,7 @@ def test_fix_marks_scale_boxes_to_source_pixels(tmp_path):
 
 def test_a_fix_without_boxes_marks_the_whole_picture(tmp_path):
     src = _png(tmp_path / "a.png")
-    for verdict in ("fix", "reject"):
+    for verdict in ("fix", "redo", "reject"):
         [m] = marks.fix_marks(_store({"verdict": verdict, "note": "redo", "marks": []}), {"/review/media/a.jpg": str(src)})
         assert m.box == (0, 0, 1000, 500) and m.verdict == verdict and m.note == "redo"
 
@@ -96,3 +96,9 @@ def test_fix_list_for_the_home_tracker(tmp_path):
                       "at": "2026-12-03T22:51:21+00:00", "changed": out[0]["changed"]}
     assert out[1]["note"] == "arms" and out[1]["label"] == "Work: Views" and out[1]["changed"].startswith("2033-")
     assert marks.fix_list(store, {}, {})[0]["title"] == "Ryo Hanazawa" and marks.fix_list(store, {}, {})[0]["changed"] is None
+
+
+def test_a_redo_counts_as_a_fix_in_the_tracker(tmp_path):
+    src = _png(tmp_path / "a.png")
+    [f] = marks.fix_list(_store({"verdict": "redo", "note": "", "marks": []}), {"/review/media/a.jpg": str(src)}, {})
+    assert f["verdict"] == "redo"

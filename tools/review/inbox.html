@@ -3,7 +3,7 @@
 <title>Dailies</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0a0b11;--card:#14161f;--fg:#e9e8f0;--dim:#a3a7b6;--faint:#6b7080;--ok:#3fb27f;--fix:#d9a03a;--no:#d0565b;--line:#262a36;--accent:#ff3d8b;--label:#5fd3ff;
+:root{color-scheme:dark;--bg:#0a0b11;--card:#14161f;--fg:#e9e8f0;--dim:#a3a7b6;--faint:#6b7080;--ok:#3fb27f;--fix:#d9a03a;--no:#d0565b;--redo:#8a6bff;--line:#262a36;--accent:#ff3d8b;--label:#5fd3ff;
   --display:"Rajdhani","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif}
@@ -50,13 +50,14 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .more:hover,.more:focus-visible{border-color:var(--label);outline:none}
 /* my suggestion: labelled, coloured, reason behind a click; it never pre-selects a button (spec 2026-12-02-review-cards) */
 .take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
-.take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)} .take.lean-pick{color:var(--label);border-color:var(--label)}
+.take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)} .take.lean-redo{color:var(--redo);border-color:var(--redo)} .take.lean-pick{color:var(--label);border-color:var(--label)}
 .take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
+.why p,.why ul{margin:2px 0} .why ul{padding-left:18px} .why li{margin:3px 0}
 .why{margin:2px 0 0;font-size:.82em;color:var(--fg);background:#ffffff08;border-left:3px solid var(--line);padding:4px 8px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 button{font:inherit}
 .ctl button,.vbar button{border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;color:#fff}
-.keep,.pick{background:var(--ok)} .fix,.reroll{background:var(--fix)} .reject,.skip{background:var(--no)} .undo,.plain{background:var(--line);color:var(--fg)}
+.keep,.pick{background:var(--ok)} .fix,.reroll{background:var(--fix)} .reject,.skip{background:var(--no)} .redo{background:var(--redo);color:#fff} .undo,.plain{background:var(--line);color:var(--fg)}
 .answer{font-size:.85em;color:var(--fg);background:#ffffff0d;border-left:3px solid var(--ok);padding:4px 8px}
 details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:inherit;font-size:.85em;color:var(--dim);margin:.4em 0}
 
@@ -109,12 +110,12 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .counts{color:var(--dim);font-size:.85em;width:100%}
 .strip .pa{position:absolute;top:2px;right:2px;font:700 .7rem Inter,sans-serif;color:#000;border-radius:3px;padding:0 4px;font-style:normal}
 .stage .pa{color:#000;border-radius:3px;padding:0 5px;margin-right:6px;font-style:normal}
-.pa.keep{background:var(--ok)} .pa.fix{background:var(--fix)} .pa.reject{background:var(--no);color:#fff}
+.pa.keep{background:var(--ok)} .pa.fix{background:var(--fix)} .pa.reject{background:var(--no);color:#fff} .pa.redo{background:var(--redo);color:#fff}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.nav{width:36px;height:52px}.keys{display:none}}
 </style></head><body><main>
 <header><h1>Dailies</h1><a href="/">← Nightwire Studio</a><a href="cast/">Cast</a></header>
 <p class="state">Everything waiting on you, in pipeline order. Click any picture or video to open it big: arrows step through it and what it must match, Shift+F goes full screen, and you can decide right there.</p>
-<p class="keys">Keys: K keep · F needs a fix (type the note, Enter saves) · R reject · J or → next card · ← previous card · Enter open big</p>
+<p class="keys">Keys: K keep · F needs a fix (type the note, Enter saves) · D redo (make it again) · R reject · J or → next card · ← previous card · Enter open big</p>
 <div class="bar"><label>Kind <select id="kind"><option value="">all</option></select></label>
 <label>Project <select id="project"><option value="">all</option></select></label><span id="count"></span><span id="status" role="status"></span></div>
 <div id="app"></div>
@@ -197,9 +198,10 @@ function controls(it, after) {
                el("button", {className: "skip", textContent: "Skip", onclick: () => act(async () => {
       picks = await send(`${PICKS}/${it.extra.slug}`, "PUT", {action: "skip"}); }, "Saved")}));
   } else if ((it.choices || [1]).length) {
-    const put = v => act(async () => { verdicts = await send(`${API}/${it.id}`, "PUT", v === "fix" ? {verdict: v, note: note.value} : {verdict: v}); }, "Saved");
+    const put = v => act(async () => { verdicts = await send(`${API}/${it.id}`, "PUT", v === "fix" || v === "redo" ? {verdict: v, note: note.value} : {verdict: v}); }, "Saved");
     box.append(el("button", {className: "keep", textContent: "Keep", onclick: () => put("keep")}), note,
                el("button", {className: "fix", textContent: "Needs a fix", onclick: () => { if (!note.value.trim()) { say("Say what to fix first."); note.focus(); return; } put("fix"); }}),
+               el("button", {className: "redo", textContent: "Redo", title: "Make it again from scratch; a note is optional (D)", onclick: () => put("redo")}),
                el("button", {className: "reject", textContent: "Reject", onclick: () => put("reject")}));
   }
   if (done(it)) box.append(el("button", {className: "undo", textContent: "Undo", onclick: () => act(async () => {
@@ -210,15 +212,16 @@ function controls(it, after) {
 /* ---------- an answer per picture, boxes on the spot (spec 2026-12-03-review-per-picture-marks) ---------- */
 // Each picture (own files and compare sheets) is keyed by its URL. Every change saves a draft {parts}; the card counts
 // as done only after "Done with this card" ({parts, save: true}), when the server works out keep, fix or reject.
-const P = {}, MARKS = {keep: "✓", fix: "!", reject: "✗"};
+const P = {}, MARKS = {keep: "✓", fix: "!", redo: "↻", reject: "✗"};
 // A redrawn card arrives with the pictures kept last time already answered (spec 2026-12-03-review-redo-loop)
 const seeded = it => Object.fromEntries(Object.keys(it.extra?.carried || {}).map(u => [u, {verdict: "keep", note: "", marks: []}]));
 const partsOf = it => P[it.id] ??= structuredClone(verdicts[it.id]?.parts || (verdicts[it.id] ? {} : seeded(it)));
 const words = p => p.verdict !== "fix" || !!p.note?.trim() || p.marks.some(m => m.note?.trim());
 function tally(it) {
-  const ps = partsOf(it), fs = frames(it), c = {keep: 0, fix: 0, reject: 0};
+  const ps = partsOf(it), fs = frames(it), c = {keep: 0, fix: 0, redo: 0, reject: 0};
   fs.forEach(f => { if (ps[f.url]) c[ps[f.url].verdict]++; });
-  return [`${c.keep} keep`, `${c.fix} fix`, c.reject ? `${c.reject} reject` : "", `${fs.length - c.keep - c.fix - c.reject} not yet`].filter(Boolean).join(" · ");
+  return [`${c.keep} keep`, `${c.fix} fix`, c.redo ? `${c.redo} redo` : "", c.reject ? `${c.reject} reject` : "",
+          `${fs.length - c.keep - c.fix - c.redo - c.reject} not yet`].filter(Boolean).join(" · ");
 }
 function answerLine(it, v) {
   if (!v.verdict && v.parts) return el("p", {className: "answer", textContent: `Draft: ${tally(it)}`});
@@ -259,7 +262,7 @@ function pictureRow(it) {
   note.onkeydown = e => { if (e.key === "Enter") note.blur(); };
   const b = (cls, txt, v) => el("button", {className: cls + (p?.verdict === v ? " on" : ""), textContent: txt, "data-pic": "1", onclick: () => set(v)});
   const row = el("div", {className: "ctl prow"}, el("span", {className: "lbl", textContent: `This picture: ${f.label || "picture " + (V.i + 1)}`}),
-                 b("keep", "Keep", "keep"), note, b("fix", "Needs a fix", "fix"), b("reject", "Reject", "reject"));
+                 b("keep", "Keep", "keep"), note, b("fix", "Needs a fix", "fix"), b("redo", "Redo", "redo"), b("reject", "Reject", "reject"));
   if (p?.verdict === "fix") {
     const list = el("div", {className: "marks"});
     if (!p.marks.length && !isVid(f.url) && !isAud(f.url)) list.append(el("span", {className: "counts", textContent: "Drag on the picture to box the spot."}));
@@ -286,12 +289,13 @@ const perPicCard = it => frames(it).length > 1 && (it.choices || [1]).length && 
 function sideRow(it) {
   const toOne = () => { V.side = false; V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url])); V.focusNote = true; drawView();
                         say("Press Needs a fix on the picture that's wrong (click it in the strip), and say what."); };
-  const rejectAll = () => { frames(it).forEach(f => { partsOf(it)[f.url] = {verdict: "reject", note: "", marks: []}; }); finishCard(it); };
+  const all = v => () => { frames(it).forEach(f => { partsOf(it)[f.url] = {verdict: v, note: "", marks: []}; }); finishCard(it); };
   const row = el("div", {className: "ctl prow"}, el("span", {className: "lbl", textContent: "Whole card:"}),
     el("button", {className: "keep rest", textContent: Object.keys(partsOf(it)).length ? "Done with this card" : "Keep all",
                   title: "Every picture not answered yet = keep, then save (K)", onclick: () => finishCard(it)}),
     el("button", {className: "fix", "data-pic": "1", textContent: "Needs a fix…", title: "Go to one picture and say what's wrong (F)", onclick: toOne}),
-    el("button", {className: "reject", textContent: "Reject all", title: "Every picture rejected (R)", onclick: rejectAll}),
+    el("button", {className: "redo", textContent: "Redo all", title: "Make every picture again from scratch (D)", onclick: all("redo")}),
+    el("button", {className: "reject", textContent: "Reject all", title: "Every picture rejected (R)", onclick: all("reject")}),
     el("span", {className: "counts", textContent: tally(it)}));
   if (verdicts[it.id]) row.append(undoBtn(it));
   return row;
@@ -388,11 +392,14 @@ function big(f, j) {
 function one(j) { V.side = false; V.i = j; drawView(); }
 // Rough = a first pass to judge pose, story and staging; Finished = fixed, detailed and upscaled (owner 2026-11-29)
 const STEP = {rough: "Rough: judge pose, story and staging", finished: "Finished: fixed, detailed and upscaled"};
-const LEAN = {keep: "keep", fix: "needs a fix", reject: "reject", pick: "pick"};
+const LEAN = {keep: "keep", fix: "needs a fix", redo: "redo", reject: "reject", pick: "pick"};
 function take(it) {  // my suggestion and why; the reason opens on click so the owner's own look comes first
   const o = it.extra?.opinion;
   if (!o || !LEAN[o.lean]) return "";
-  const why = el("p", {className: "why", hidden: true, textContent: o.why});
+  // the why, then a line per picture I looked at (opinions.json "parts": {url: words}; owner 2026-12-04 wanted detail)
+  const why = el("div", {className: "why", hidden: true}, el("p", {textContent: o.why}));
+  const per = frames(it).filter(f => o.parts?.[f.url]);
+  if (per.length) why.append(el("ul", {}, ...per.map(f => el("li", {}, el("b", {textContent: `${f.name || f.label}: `}), o.parts[f.url]))));
   const b = el("button", {type: "button", className: `take lean-${o.lean}`, "aria-expanded": "false", textContent: o.lean === "pick" ? `Claude picks: #${o.pick}` : `Claude suggests: ${LEAN[o.lean]}`,
     title: "My suggestion. Click for why; your answer is the only one that counts.",
     onclick: e => { e.stopPropagation(); why.hidden = !why.hidden; b.setAttribute("aria-expanded", String(!why.hidden)); }});
@@ -430,7 +437,7 @@ function drawView() {
   if (v) left.append(answerLine(it, v));
   left.append(take(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: K keep all (Done if some are answered) · F needs a fix (go to the picture) · R reject all · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "This picture: K keep · F needs a fix (drag boxes on it) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
+  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: K keep all (Done if some are answered) · F needs a fix (go to the picture) · D redo all · R reject all · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "This picture: K keep · F needs a fix (drag boxes on it) · D redo (make it again) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
   const perPic = !V.side && perPicCard(it);
   const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, () => { if (V.it && done(V.it)) nextCard(1); else if (V.it) drawView(); }));
   const showText = it.context && V.text, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
@@ -447,6 +454,7 @@ function verdictKey(k, box, e) {
   if (!box) return false;
   if (k === "k") box.querySelector(".keep")?.click();
   else if (k === "r") box.querySelector(".reject")?.click();
+  else if (k === "d") box.querySelector(".redo")?.click();
   else if (k === "f") { e.preventDefault(); const fx = box.querySelector(".fix[data-pic]"); if (fx) fx.click(); else box.querySelector("input")?.focus(); }  // preventDefault: no "f" typed into the note
   else return false;
   return true;

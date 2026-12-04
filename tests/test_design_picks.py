@@ -234,6 +234,18 @@ def test_card_verdict_from_parts():
     assert dp.card_verdict({"a": k, "b": f, "c": r}) == ("fix", "2 of 3 pictures need a fix")
 
 
+def test_redo_is_a_picture_answer_of_its_own(api):
+    """Owner 2026-12-04: a Redo button = make this picture again from scratch (not a spot fix, not thrown away)."""
+    d = {"verdict": "redo"}
+    assert dp.card_verdict({"a": d, "b": d}) == ("redo", "")
+    assert dp.card_verdict({"a": {"verdict": "keep"}, "b": d}) == ("fix", "1 of 2 pictures need a fix")
+    images = _images(api)
+    status, saved = call(f"{images}/character--asuka", "PUT", {"parts": {PIC: d}, "save": True})  # no words needed
+    assert status == 200 and saved["character--asuka"]["verdict"] == "redo"
+    status, saved = call(f"{images}/music--menu-s15", "PUT", {"verdict": "redo"})  # a one-picture card too
+    assert status == 200 and saved["music--menu-s15"]["verdict"] == "redo"
+
+
 def _images(api):
     return api[0].replace("/picks", "/images")
 

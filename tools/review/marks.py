@@ -10,12 +10,15 @@ from pathlib import Path
 from PIL import Image
 
 
+REDRAW = ("fix", "redo", "reject")  # picture answers that ask for new work (redo = draw it again from scratch)
+
+
 @dataclass
 class Mark:
     card: str
     url: str
     source: Path | None             # the PNG the page copy came from; None when sources.json doesn't know the URL
-    verdict: str                    # fix | reject
+    verdict: str                    # fix | redo | reject
     note: str                       # the picture's own note
     box: tuple[int, int, int, int] | None  # x0, y0, x1, y1 in source pixels; None without a source
     box_note: str = ""
@@ -27,7 +30,7 @@ def fix_marks(store: dict, sources: dict) -> list[Mark]:
         if not rec.get("verdict"):  # a draft: the owner is still answering
             continue
         for url, p in (rec.get("parts") or {}).items():
-            if p.get("verdict") not in ("fix", "reject"):
+            if p.get("verdict") not in REDRAW:
                 continue
             src = Path(sources[url]) if url in sources else None
             if src and src.exists() and _redrawn_since(src, rec.get("at")):
@@ -94,7 +97,7 @@ def fix_list(store: dict, sources: dict, titles: dict) -> list[dict]:
         if not rec.get("verdict"):
             continue
         for url, p in (rec.get("parts") or {}).items():
-            if p.get("verdict") not in ("fix", "reject"):
+            if p.get("verdict") not in REDRAW:
                 continue
             src = Path(sources[url]) if url in sources else None
             changed = dt.datetime.fromtimestamp(src.stat().st_mtime, dt.timezone.utc).isoformat(timespec="seconds") \

@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from narrator.design_sheets import CHARACTER_SHEETS
+from tools.review import marks
 from tools.review.registry import Item, web_copy
 
 SHEETS = (("portrait", "Portrait"), ("expressions", "Expressions"), ("turnaround", "Turnaround"),
@@ -237,7 +238,7 @@ def characters(ctx) -> list[Item]:
                 url = web_copy(f / f"{n}.png", site, f"{rel}/{s}/{n}.jpg")
                 src[url] = f / f"{n}.png"
                 last, before = last_part(v, url), f / "before" / f"{n}.png"
-                if before.exists() and last and last[1]["verdict"] in ("fix", "reject") and _changed_since(src[url], last[0]):
+                if before.exists() and last and last[1]["verdict"] in marks.REDRAW and _changed_since(src[url], last[0]):
                     compare += [{"label": f"{s.capitalize()}: {label} (redrawn for: {_part_words(last[1])})", "url": url},
                                 {"label": f"{s.capitalize()}: {label} before", "url": web_copy(before, site, f"{rel}/{s}/before-{n}.jpg")}]
                 else:
@@ -322,7 +323,8 @@ def _changed_since(path: Path, at: str) -> bool:
 
 
 def _part_words(p: dict) -> str:
-    return "; ".join(w for w in [p.get("note", ""), *(m.get("note", "") for m in p.get("marks", []))] if w) or "see the boxes"
+    words = "; ".join(w for w in [p.get("note", ""), *(m.get("note", "") for m in p.get("marks", []))] if w)
+    return words or ("your Redo" if p.get("verdict") == "redo" else "see the boxes")
 
 
 def _carried(images: dict, src: dict) -> dict:

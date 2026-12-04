@@ -565,3 +565,15 @@ def test_pictures_kept_before_and_unchanged_since_come_pre_answered(tmp_path):
     os.utime(work / "expressions.png", (later, later))
     (item,) = P.characters(c)
     assert item.extra["carried"] == {base + "portrait.jpg": "keep"}  # expressions changed since; the fix is not carried
+
+
+def test_a_redo_answer_also_brings_the_before_picture(tmp_path):
+    """Owner 2026-12-04: the Redo button (make it again, no words needed) works the redo loop like a fix."""
+    c = ctx(tmp_path, {"mama": warded()})
+    work = _state(c, "mama", "work")
+    url = "/review/media/cast/mama/work/turnaround.jpg"
+    png(work / "before" / "turnaround.png", (9, 9))
+    c["images"] = {"character--mama--old--1": {"verdict": "redo", "at": "2026-12-01T00:00:00+00:00",
+                   "parts": {url: {"verdict": "redo", "note": "", "marks": []}}}}
+    labels = [x["label"] for x in P.characters(c)[0].compare]
+    assert "Work: Turnaround (redrawn for: your Redo)" in labels and "Work: Turnaround before" in labels

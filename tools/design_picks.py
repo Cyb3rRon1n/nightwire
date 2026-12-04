@@ -13,7 +13,7 @@ PUT    /designs/api/reviews/<slug>  {"verdict": "ok", "v": "<sheet version>"} | 
 DELETE /designs/api/reviews/<slug>  undo
 
 GET    /designs/api/images         -> {image id: {verdict, note, at}}
-PUT    /designs/api/images/<id>    {"verdict": "keep"} | {"verdict": "original"} | {"verdict": "reject"} | {"verdict": "fix", "note": "..."}
+PUT    /designs/api/images/<id>    {"verdict": "keep"} | {"verdict": "original"} | {"verdict": "reject"} | {"verdict": "redo"} | {"verdict": "fix", "note": "..."}
 DELETE /designs/api/images/<id>    undo
 
 GET    /designs/api/taste          -> {image id: {like, at}}  (taste, apart from whether an image is used)
@@ -106,12 +106,13 @@ def validate_review(slug: str, body, designs_dir: Path) -> dict:
 
 def card_verdict(parts: dict) -> tuple[str, str]:
     """A saved card's answer from its pictures', so every reader of `verdict` keeps working: all keep -> keep,
-    all reject -> reject, any mix -> fix with a counted note."""
+    all reject -> reject, all redo -> redo, any mix -> fix with a counted note."""
     answers = [p["verdict"] for p in parts.values()]
     if all(a == "keep" for a in answers):
         return "keep", ""
-    if all(a == "reject" for a in answers):
-        return "reject", ""
+    for whole in ("reject", "redo"):
+        if all(a == whole for a in answers):
+            return whole, ""
     n = sum(a != "keep" for a in answers)
     return "fix", f"{n} of {len(answers)} pictures need a fix"
 
@@ -125,8 +126,8 @@ def _parts(parts) -> dict:
         if not isinstance(url, str) or not 0 < len(url) <= 300 or not isinstance(p, dict):
             raise BadPick("bad picture")
         verdict, note, marks = p.get("verdict"), p.get("note", ""), p.get("marks", [])
-        if verdict not in ("keep", "fix", "reject"):
-            raise BadPick("a picture is keep, fix or reject")
+        if verdict not in ("keep", "fix", "redo", "reject"):  # redo = draw it again from scratch, no words needed
+            raise BadPick("a picture is keep, fix, redo or reject")
         if not isinstance(note, str) or len(note) > MAX_NOTE:
             raise BadPick(f"a note can be up to {MAX_NOTE} characters")
         if not isinstance(marks, list) or len(marks) > MAX_MARKS:
@@ -163,7 +164,7 @@ def validate_image(image: str, body, designs_dir: Path) -> dict:
     verdict, note = body.get("verdict"), body.get("note", "")
     if not isinstance(note, str) or len(note) > MAX_NOTE:
         raise BadPick(f"a note can be up to {MAX_NOTE} characters")
-    if verdict not in ("keep", "original", "fix", "reject", None):
+    if verdict not in ("keep", "original", "fix", "redo", "reject", None):
         raise BadPick("unknown verdict")
     if verdict in ("fix", None) and not note.strip():
         raise BadPick("a fix or a note on its own needs words")

@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 LAB = "http://192.168.10.41:8080/designs/api/images"
-STATUS = {"keep": "approved", "original": "approved", "fix": "needs-fix", "reject": "rejected"}
+STATUS = {"keep": "approved", "original": "approved", "fix": "needs-fix", "redo": "needs-fix", "reject": "rejected"}
 PREFIXES = ("debt-", "life-", "wall-", "day-", "room-")
 
 
