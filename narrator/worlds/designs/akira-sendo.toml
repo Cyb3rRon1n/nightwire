@@ -14,7 +14,7 @@ seed = 1591239200
 palette = ["#2b3540", "#010102", "#21262c", "#314754", "#52a7ab", "#555664"]
 notes = ["2026-11-01 draft: freelance blade for hire, The Loop", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 1591239200)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 identity = ["long silver-white hair, loose and slightly messy, combed back off a high forehead and tied in a low ponytail", "violet-purple eyes with a hard, narrow, frowning stare", "stern mature adult face with deep frown lines, no facial hair", "tall lean adult man", "cybernetic spine: chrome vertebrae with yellow lights at the nape of the neck, cable bundle visible at the collar"]
-appearance = "1boy, mature male, long hair, silver hair, messy hair, low ponytail, purple eyes, glowing eyes, frown lines, stern, tall, slender, cybernetic spine, chrome spine, yellow lights, data cables, pale skin"
+appearance = "1boy, mature male, long hair, grey hair, messy hair, low ponytail, purple eyes, glowing eyes, frown lines, stern, tall, slender, cyborg, mechanical spine, yellow lights, cable, pale skin"
 
 [wardrobe.signature]
 text = "Dark haori over black techwear with a high collar; glowing katana. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
