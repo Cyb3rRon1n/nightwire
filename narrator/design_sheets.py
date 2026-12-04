@@ -41,7 +41,7 @@ _SHEET_TAGS = {
 # between panels and strands carried items in mid-air (owner audit, 2026-11-01).
 EXPRESSIONS = (("Neutral", "expressionless, closed mouth"), ("Smile", "smile, closed mouth"),
                ("Angry", "angry, frown, clenched teeth"), ("Surprised", "surprised, wide-eyed, open mouth"),
-               ("Sad", "sad, looking down, closed mouth"), ("Smirk", "smirk"))
+               ("Sad", "sad, looking down, closed mouth"), ("Smirk", "smirk, closed mouth"))
 # AI characters default to logic over feeling and are still learning emotion (owner, 2026-11-01), so their sheets
 # show restraint and misfires instead of full human moods.
 AI_EXPRESSIONS = (("Neutral", "expressionless, closed mouth"), ("Polite", "light smile, closed mouth, expressionless"),
@@ -52,7 +52,7 @@ _BELOW_FRAME_WORDS = ("heels", "fishnet", "garter", "hakama", "slit", "belt", "h
                       "breasts", "waist", "tall", "slender", "toned", "lean", "wiry", "muscular", "abs", "shoulders",
                       "gaunt", "cleavage", "neckline", "midriff", "backless", "gloves", "rings", "bracelet", "sleeve")
 _EXPRESSION_WORDS = ("smile", "smirk", "grin", "scowl", "expression", "stern", "serene", "calm")
-_EXPRESSION_NEGATIVE = ("multiple views, character sheet, expression chart, turnaround, split screen, full body, "
+_EXPRESSION_NEGATIVE = ("multiple views, character sheet, expression chart, turnaround, split screen, full body, sitting, squatting, knee up, bare legs, thighs, "
                         "child face, baby face, round face, youthful face, cowboy shot, breast focus, cleavage, hand up, hands, hand on own face, hand on own chin, fingers, "
                         "holding, cigarette, smoking, floating object, extra hands, sharp teeth, vampire, monster, "
                         "pink skin, red skin, blue skin, purple skin, colored skin, monochrome, red theme, pink theme, neon lights, backlighting")

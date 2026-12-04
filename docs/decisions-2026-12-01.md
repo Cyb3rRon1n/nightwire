@@ -506,3 +506,36 @@ I think it is: every sheet drew the hands chrome whatever the text said, and the
 won't render the same way twice. Identity now reads "both arms sleek silver chrome from the elbow down, hands included";
 `mechanical hands` moved from her negative to her appearance. This changes her bible text, so her bible card asks for a
 Keep again and the gate is closed until then.
+
+**Signature sheets for the new three, and what the first rounds taught (2026-12-04).**
+- A turnaround came out with one figure where there were three (Tomo's coat). Cause: two figures joined by a cast shadow
+  were one blob, and `keep_skeleton_figures` painted it out because its centre fell between two skeletons. A blob is now
+  kept when it covers a skeleton's centre too (test added).
+- Negatives were added per character for what the model kept inventing (Tomo: coloured trim, patches, claws; Ryo: wallet
+  chain, logos, lettering; Asuka: pale skin, lettering). Negatives are not part of the bible id, so no Keep is lost.
+- "No bare arms, sleeveless" in Ryo's negative damaged his pictures (sticker outlines, brown hands), so it came out again.
+  His jacket keeps vanishing in side and back views; `(white jacket:1.3)` in the outfit tags is on trial. It changes his
+  bible id, so it is kept only if it works.
+- The Smirk panel drew a crouched, bare-legged figure for Tomo on two seeds. The recipe for every character is now
+  "smirk, closed mouth", and the expression negative gains sitting, squatting, knee up, bare legs, thighs.
+- Asuka: same prop as her work outfit (steel crowbar), and the new prop sheets drew bent tubes, so her signature set
+  reuses the checked work prop sheet. `dark-skinned female` added beside `dark skin` (body views kept coming out light).
+
+**Older sheets checked by looking; redraws queued (negatives only, bible ids unchanged).**
+- Wataru (signature turnaround): messy fringe, no grey temples, no ear cables, stocky. Owner marked it redo.
+- Shinji (signature turnaround): long white-streaked hair, one eye shut, patches with lettering. Owner marked it redo.
+- Mama Sato (signature turnaround): no back view, mechanical legs, lettering on the kimono.
+- Jun's three turnarounds were already left out of his training set (lettering, gold embroidery, a quilted jacket).
+- Still to do: Rin's signature turnaround holds the cigarette in her right hand (she is left-handed): fix the area.
+  Daichi's three portraits put the chrome arm on his left: mirror the pictures. Old Hara is drawn heavy and the text
+  says thin: redraw. Hachi's signature close-ups: redraw.
+
+**Retrain, block 1 (trained 14:12-15:03 UTC), judged on the same-seed old/new cards.**
+- Rin, Hachi, Daichi: my lean is keep. Hachi's old LoRA had baked in a dark backdrop; Daichi's work collar is black now.
+- Jun: fix. His signature view turned into a face close-up: only 6 of his 43 training pictures show the body, because
+  all three turnarounds are left out. Redraw the turnarounds, rebuild the set, retrain him with the last block.
+- Wataru and Shinji are pulled from block 4 until their sheets are redrawn and checked. Hachi trains again after her
+  close-ups are redrawn. Old Hara and Captain Ide wait for their sheet redraws.
+
+**Studio home page (homelab-ops 8ce03c9):** the GPU line reads "in use" when the card's memory is held without a ComfyUI
+job (LoRA training, loaded models), and "idle" only under 1.5 GB.

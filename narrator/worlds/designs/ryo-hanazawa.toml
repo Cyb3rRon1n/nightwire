@@ -8,7 +8,7 @@ canon = ["Wears a wrist stacked with fake status lights in every colour as his s
 tags = "1boy, mature male, bleached blonde hair, mullet, dark roots, brown eyes, gold tooth, grin, slim, holographic jacket, iridescent jacket, open jacket, black tank top, gold chain, black skinny jeans, white sneakers, bracelets, glowing bracelets, neon night, cyberpunk"
 required = ["bleached blonde hair", "mullet", "brown eyes", "gold tooth"]
 held = []
-negative = "child, beard, muscular, chubby, fat, plump, stocky, broad shoulders, big head, short legs, bald, daylight, tattoo, tattoos, body markings, wallet chain, black jacket, grey jacket, logo, brand name imitation, clothes writing, english text, bare shoulders, bare arms, sleeveless"
+negative = "child, beard, muscular, chubby, fat, plump, stocky, broad shoulders, big head, short legs, bald, daylight, tattoo, tattoos, body markings, wallet chain, black jacket, grey jacket, logo, brand name imitation, clothes writing, english text"
 status = "approved"
 seed = 863170025
 palette = []
@@ -27,5 +27,5 @@ tags = "oversized black t-shirt, print shirt, grey shorts, black sandals"
 
 [wardrobe.signature]
 text = "Glossy white high-collar track jacket worn open, sleeves shoved up so the wrist lights show, over a black tank top with a thin gold chain; black skinny jeans and chunky white sneakers. Plain white on purpose: it takes the colour of whatever sign he stands under."
-tags = "white jacket, track jacket, high collar, open jacket, sleeves pushed up, black tank top, gold chain, bracelet, black skinny jeans, white sneakers"
+tags = "(white jacket:1.3), track jacket, high collar, open jacket, sleeves pushed up, black tank top, gold chain, bracelet, black skinny jeans, white sneakers"
 props = ["small black memory cards"]

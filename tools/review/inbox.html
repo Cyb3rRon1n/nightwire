@@ -3,7 +3,7 @@
 <title>Dailies</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0a0b11;--card:#14161f;--fg:#e9e8f0;--dim:#a3a7b6;--faint:#6b7080;--ok:#3fb27f;--fix:#d9a03a;--no:#d0565b;--redo:#8a6bff;--line:#262a36;--accent:#ff3d8b;--label:#5fd3ff;
+:root{color-scheme:dark;--bg:#0a0b11;--card:#14161f;--fg:#e9e8f0;--dim:#a3a7b6;--faint:#7d8292;--ok:#3fb27f;--fix:#d9a03a;--no:#d0565b;--redo:#8a6bff;--line:#262a36;--accent:#ff3d8b;--label:#5fd3ff;
   --display:"Rajdhani","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif}
@@ -24,12 +24,12 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .sec-note{margin:-.3em 0 .6em;color:var(--faint);font-size:.82em}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000}
 .vs .hero{aspect-ratio:16/10}
-.vs .hero .badge{left:auto;right:8px} .vs .hero .side{position:absolute;left:8px;bottom:8px;background:#000c;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px}
+.vs .hero .badge{left:auto;right:8px} .vs .hero .side{position:absolute;left:8px;bottom:8px;background:#000c;color:#fff;font:600 .75rem Inter,sans-serif;padding:3px 7px;border-radius:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .hero{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:zoom-in;aspect-ratio:16/10}
 .hero img,.hero video{width:100%;height:100%;object-fit:contain;display:block}
-.hero .score{position:absolute;right:8px;bottom:8px;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px} .score.ok{background:var(--ok)} .score.weak{background:var(--fix)} .score.off{background:var(--no)}
-.hero .badge{position:absolute;left:8px;top:8px;background:#000b;color:#fff;font:600 .72rem Inter,sans-serif;padding:3px 7px;border-radius:4px;letter-spacing:.04em}
+.hero .score{position:absolute;right:8px;bottom:8px;color:#fff;font:600 .75rem Inter,sans-serif;padding:3px 7px;border-radius:4px} .score.ok{background:var(--ok)} .score.weak{background:var(--fix)} .score.off{background:var(--no)}
+.hero .badge{position:absolute;left:8px;top:8px;background:#000b;color:#fff;font:600 .75rem Inter,sans-serif;padding:3px 7px;border-radius:4px;letter-spacing:.04em}
 .hero.aud{cursor:default;display:grid;place-items:center;background:linear-gradient(135deg,#1b1030,#0a1a2a)} .hero.aud .note{font-size:64px;color:var(--label);opacity:.45}
 .hero.aud audio{position:absolute;left:8px;bottom:8px;width:calc(100% - 16px)} .stage audio{width:min(640px,92%)}
 .anote{display:grid;place-items:center;width:100%;height:100%;color:var(--label);font-size:22px;background:#1b1030}
@@ -39,11 +39,11 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .thumbs button{flex:none;padding:0;border:2px solid transparent;border-radius:4px;background:#000;cursor:zoom-in;width:64px;height:44px;position:relative}
 .thumbs button:hover{border-color:var(--accent)}
 .thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px}
-.thumbs .cmp{border-color:var(--line)} .thumbs i{position:absolute;inset:auto 0 0 0;font:600 .55rem Inter;background:#000b;color:#ccc;font-style:normal}
+.thumbs .cmp{border-color:var(--line)} .thumbs i{position:absolute;inset:auto 0 0 0;font:600 11px Inter;background:#000b;color:#ccc;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1}
-.kind{font-size:.7em;color:var(--label);text-transform:uppercase;letter-spacing:.14em}
+.kind{font-size:.8em;color:var(--label);text-transform:uppercase;letter-spacing:.14em}
 .title{margin:0;font-size:1em;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.step{display:inline-block;margin-left:.5em;padding:1px 7px;border-radius:4px;font:700 .68rem Inter;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
+.step{display:inline-block;margin-left:.5em;padding:1px 7px;border-radius:4px;font:700 .75rem Inter;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
 .step.rough{background:#ffb02e;color:#1a1100} .step.finished{background:var(--ok);color:#fff}
 .ctx{margin:0;color:var(--dim);font-size:.84em;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .more{align-self:flex-start;background:none;border:1px solid var(--line);border-radius:6px;color:var(--label);padding:3px 9px;font-size:.8em;cursor:pointer}
@@ -67,41 +67,44 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .vtext{min-height:0;overflow:auto;border-left:1px solid var(--line);padding:10px 14px;background:#0b0c13}
 .vtext:focus-visible{outline:2px solid var(--label);outline-offset:-2px} .vtext pre{margin:0;color:var(--fg);font-size:.88em}
 @media (max-width:900px){.mid.withtext{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.vtext{max-height:34vh;border-left:0;border-top:1px solid var(--line)}}
-#view.on{display:grid}
+#view.on{display:grid} #view:focus{outline:none}
 .vbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .vbar .t{flex:1 1 20rem;min-width:0}
 .vbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vbar .t small{color:var(--label);font-size:.75em;letter-spacing:.1em;text-transform:uppercase}
+.vbar .t small{color:var(--label);font-size:.8em;letter-spacing:.1em;text-transform:uppercase}
 .stage{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;gap:8px}
 .stage figure{margin:0;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1 1 0}
 .stage img,.stage video{max-width:100%;max-height:calc(100% - 1.8em);object-fit:contain;display:block;background:#000}
-.stage.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-content:safe center;align-items:start;overflow:auto}
-.stage.side figure{height:auto;min-height:auto;display:block} .stage.side img,.stage.side video{max-height:34vh;margin:auto}
+/* side by side fills the stage: drawView sets --cols/--rows (1-3 one row, 4-8 two); more scroll, a row never under ~34vh */
+.stage.side{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),minmax(0,1fr));place-items:stretch;overflow:auto}
+.stage.side.many{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));grid-template-rows:none;grid-auto-rows:calc(34vh + 3em);align-content:start}
+.stage.side img,.stage.side video{flex:1 1 0;min-height:0;width:100%;max-height:none}  /* the picture takes what the caption leaves */
+.stage.side figure.asked{border-top:2px solid var(--accent)} .stage figcaption .ref{color:var(--dim);margin-right:6px;text-transform:uppercase;letter-spacing:.08em}
 .stage img{cursor:zoom-in} .stage.zoom{overflow:auto;display:block} .stage.zoom img{max-width:none;max-height:none;cursor:zoom-out;margin:auto}
 .stage figcaption{color:#ccc;font-size:.85em;padding-top:4px;text-align:center}
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:6px;background:#000a;color:#fff;font-size:26px;cursor:pointer;z-index:1}
 .nav:hover{background:var(--accent)} .nav.prev{left:8px} .nav.next{right:8px}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;border-top:1px solid var(--line)}
-.strip button{flex:none;width:96px;height:62px;padding:0;border:2px solid transparent;border-radius:4px;background:#000;cursor:pointer;position:relative}
+.strip button{flex:none;min-width:96px;max-width:180px;height:62px;padding:0;border:2px solid transparent;border-radius:4px;background:#000;cursor:pointer;position:relative;display:flex;align-items:flex-end;overflow:hidden}  /* as wide as its label */
 .strip button[aria-current="true"]{border-color:var(--accent)}
-.strip img,.strip video{width:100%;height:100%;object-fit:cover;display:block}
-.strip i{position:absolute;inset:auto 0 0 0;font:600 .6rem Inter;background:#000b;color:#ddd;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+.strip img,.strip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block} .strip .anote{position:absolute;inset:0}
+.strip i{position:relative;flex:1 1 auto;min-width:0;text-align:left;font:600 11px Inter;background:#000b;color:#ddd;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
 .vfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:8px 12px 12px;border-top:1px solid var(--line);max-height:30vh;overflow:auto}
 .vfoot pre{margin:0} .vfoot .ctl{margin:0;padding:0;align-self:start;max-width:34rem}
-.keys{color:var(--faint);font-size:.75em}
+.keys{color:var(--dim);font-size:.8rem}
 #status{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:20;max-width:min(92vw,46rem);padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#1b1e2b;color:var(--fg);font-size:.9rem;pointer-events:none;box-shadow:0 4px 18px #000a}
 #status:empty{display:none} #status.bad{border-color:var(--no);color:#ffb4b7}
 .stage pre{align-self:start;max-width:60rem;max-height:100%;overflow:auto;color:var(--fg);font-size:1em;padding:12px}
 .card.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .feats{display:flex;flex-wrap:wrap;gap:3px}
-.chip{border:0;border-radius:4px;padding:1px 6px;font:600 .72rem Inter,sans-serif;color:#fff;cursor:pointer} .chip.yes{background:var(--ok)} .chip.no{background:var(--no)} .chip.unclear{background:var(--line);color:var(--fg)}
+.chip{border:0;border-radius:4px;padding:1px 6px;font:600 .75rem Inter,sans-serif;color:#fff;cursor:pointer} .chip.yes{background:var(--ok)} .chip.no{background:var(--no)} .chip.unclear{background:var(--line);color:var(--fg)}
 .chip.open::after{content:" " attr(data-mark);font-weight:500}
 /* an answer per picture, and boxes on the problem spot (spec 2026-12-03-review-per-picture-marks) */
 .stage figure{position:relative}
 .sg{position:absolute;pointer-events:none} .sg .sbox{position:absolute;border:2px dashed #7cc4ff;box-sizing:border-box}
 .sg .sbox span{position:absolute;left:-2px;bottom:100%;display:flex;gap:4px;align-items:center;pointer-events:auto;background:#0b1622e6;color:#cfe8ff;font:600 .75rem Inter,sans-serif;padding:2px 4px;border-radius:3px;white-space:nowrap}
-.sg .sbox i{font-style:normal} .sg .sbox button{font:700 .72rem Inter,sans-serif;padding:1px 6px;border-radius:3px;border:0;cursor:pointer}
-.stage figcaption .sgn{color:#7cc4ff}
+.sg .sbox i{font-style:normal} .sg .sbox button{font:700 .75rem Inter,sans-serif;padding:1px 6px;border-radius:3px;border:0;cursor:pointer}
+.stage figcaption .sgn{color:#7cc4ff;font-size:inherit}  /* <small> would drop it under 12px */
 .mk{position:absolute;cursor:crosshair;touch-action:none;outline:1px dashed var(--fix)}
 .mk .box{position:absolute;border:2px solid var(--fix);background:#d9a03a22;box-sizing:border-box;cursor:pointer}
 .mk .box b{position:absolute;left:-2px;top:-1.4em;background:var(--fix);color:#000;font:700 .75rem Inter,sans-serif;padding:0 5px;border-radius:3px}
@@ -114,7 +117,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .strip .pa{position:absolute;top:2px;right:2px;font:700 .7rem Inter,sans-serif;color:#000;border-radius:3px;padding:0 4px;font-style:normal}
 .stage .pa{color:#000;border-radius:3px;padding:0 5px;margin-right:6px;font-style:normal}
 .pa.keep{background:var(--ok)} .pa.fix{background:var(--fix)} .pa.reject{background:var(--no);color:#fff} .pa.redo{background:var(--redo);color:#fff}
-@media (max-width:760px){.vfoot{grid-template-columns:1fr}.nav{width:36px;height:52px}.keys{display:none}}
+@media (max-width:760px){.vfoot{grid-template-columns:1fr}.vfoot>.ctl{order:-1}.nav{width:36px;height:52px}.keys{display:none}}
 </style></head><body><main>
 <header><h1>Dailies</h1><a href="/">← Nightwire Studio</a><a href="cast/">Cast</a></header>
 <p class="state">Everything waiting on you, in pipeline order. Click any picture or video to open it big: arrows step through it and what it must match, Shift+F goes full screen, and you can decide right there.</p>
@@ -124,7 +127,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 <label>Claude suggests <select id="lean"><option value="">all</option></select></label><span id="count"></span><span id="status" role="status"></span></div>
 <div id="app"></div>
 </main>
-<div id="view" role="dialog" aria-modal="true" aria-label="Viewer"></div>
+<div id="view" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1"></div>
 <script>
 const API = "/designs/api/images", PICKS = "/designs/api/picks";
 const STAGES = ["designs", "pre-production", "production", "finished"];
@@ -280,7 +283,12 @@ function pictureRow(it) {
   const f = frames(it)[V.i], ps = partsOf(it), p = ps[f.url];
   const set = v => { const q = ps[f.url];  // now, not when the row was drawn: a note typed just before the click stays
                      ps[f.url] = {verdict: v, note: q?.note || "", marks: v === "fix" ? (q?.marks || []) : []};
-                     saveParts(it); drawView(); if (v === "fix") view.querySelector(".prow .pnote")?.focus(); };
+                     const saved = saveParts(it);
+                     if (v === "fix") { drawView(); return view.querySelector(".prow .pnote")?.focus(); }
+                     const fs = frames(it), j = fs.findIndex((g, k) => k > V.i && g.ask && !ps[g.url]), w = j < 0 ? fs.findIndex(g => g.ask && !ps[g.url]) : j;
+                     if (w >= 0) V.i = w;  // on to the next picture still to answer (wrapping round), references skipped
+                     else saved.then(() => { if (!statusEl.classList.contains("bad")) say("All answered. Shift+K saves the card."); });  // after "Draft saved"
+                     drawView(); };
   const note = el("input", {type: "text", className: "pnote", maxLength: 500, value: p?.note || "", placeholder: "What needs fixing in this picture?"});
   note.onchange = () => { if (!ps[f.url]) ps[f.url] = {verdict: "fix", note: "", marks: []}; ps[f.url].note = note.value; saveParts(it); refresh(it, f); };
   note.oninput = () => { if (ps[f.url]) ps[f.url].note = note.value; };  // a redraw (drawing a box) before the field loses focus keeps the words
@@ -391,9 +399,10 @@ const canSide = it => frames(it).length > 1;
 const drafting = it => !verdicts[it.id]?.verdict && Object.keys(partsOf(it)).length > 0;
 function openView(it, i = 0, one = false) { V.it = it; V.i = i;
   if (!one && !i && drafting(it)) V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url]));  // first one still to answer
-  V.side = !one && canSide(it) && !drafting(it); V.text = true; V.warned = false; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
+  V.side = !one && canSide(it) && !drafting(it); V.text = !matchMedia("(max-width:900px)").matches; V.warned = false;  // a phone: pictures first
+  document.querySelector("main").inert = true; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function leaving() { const j = V.it && !V.warned ? unsaid(V.it) : -1; if (j < 0) return false; V.warned = true; askWords(V.it, j); return true; }
-function closeView() { if (leaving()) return; document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
+function closeView() { if (leaving()) return; document.querySelector("main").inert = false; view.blur(); document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
 function step(d) { const n = frames(V.it).length; V.i = (V.i + d + n) % n; drawView(); }
 function nextCard(d) {  // move to the next card still waiting, in page order
   if (leaving()) return;
@@ -410,7 +419,8 @@ function big(f, j) {
   const n = V.it ? suggested(V.it, f.url).length : 0;
   if (V.side && n) cap.append(el("small", {className: "sgn", textContent: ` · Claude marked ${n} spot${n > 1 ? "s" : ""}`}));
   if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
-  const fig = el("figure", {}, m, cap);
+  if (V.side && !f.ask) cap.prepend(el("span", {className: "ref", textContent: "reference"}));  // not asked about: answered only if you choose
+  const fig = el("figure", {className: V.side && f.ask ? "asked" : ""}, m, cap);
   if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
     fig.onclick = e => { if (e.target === fig || e.target === cap) one(j); }; }  // a video or player keeps its own clicks
   return fig;
@@ -443,7 +453,8 @@ function drawView() {
   if (canSide(it)) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
   if (it.context && f) bar.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
   bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
-  const stage = el("div", {className: V.side ? "stage side" : "stage"});
+  const n = fs.length, stage = el("div", {className: V.side ? `stage side${n > 8 ? " many" : ""}` : "stage"});
+  if (V.side && n <= 8) stage.style.cssText = `--cols:${n > 3 ? Math.ceil(n / 2) : n};--rows:${n > 3 ? 2 : 1}`;
   if (V.side) stage.append(...fs.map((g, j) => big(g, j)));
   else if (!f) stage.append(el("pre", {textContent: it.context || "This card has nothing to show."}));
   else {
@@ -474,6 +485,7 @@ function drawView() {
   view.append(statusEl);
   if (V.focusNote) { V.focusNote = false; view.querySelector(".prow .pnote")?.focus(); }
   if (V.focusMark != null) { view.querySelectorAll(".marks input")[V.focusMark]?.focus(); V.focusMark = null; }
+  if (!view.contains(document.activeElement)) view.focus({preventScroll: true});  // the focused button was just rebuilt away
 }
 function toggleFs() { (document.fullscreenElement ? document.exitFullscreen() : view.requestFullscreen()).catch(() => {}); }
 document.addEventListener("fullscreenchange", () => { if (V.it) drawView(); });
@@ -488,7 +500,11 @@ function verdictKey(k, box, e) {
   return true;
 }
 document.addEventListener("keydown", e => {
-  if (e.target.matches?.("input,textarea,select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.matches?.("input,textarea,select")) {  // Esc leaves the field; a second Esc closes the viewer
+    if (e.key === "Escape") { e.target.blur(); if (V.it) view.focus({preventScroll: true}); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (!V.it) {  // the list: a current card, moved with J / arrows
     if (verdictKey(k, cardEl(cur)?.querySelector(".ctl"), e)) return;
@@ -559,7 +575,7 @@ function card(it) {
   c.addEventListener("click", () => select(it.id));
   if (fs.length > 1) {
     const t = el("div", {className: "thumbs"});
-    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j, true)}, thumb(g.url), (g.own ? g.name : "compare") ? el("i", {textContent: g.own ? g.name : "compare"}) : "")); });
+    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j, true)}, thumb(g.url), (g.own ? g.name : g.label) ? el("i", {textContent: g.own ? g.name : g.label}) : "")); });
     c.append(t);
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
@@ -589,7 +605,8 @@ const SECTIONS = [
 const sectionOf = i => SECTIONS.find(s => s.has(i));
 
 function render() {
-  const app = document.getElementById("app"); app.textContent = "";
+  const app = document.getElementById("app"), wasOpen = id => !!document.getElementById(id)?.open;  // before the redraw drops them
+  const openR = wasOpen("sec-reviewed"), openA = wasOpen("sec-archive"); app.textContent = "";
   const shown = items.filter(i => Object.keys(FILTER).every(k => !q.get(k) || FILTER[k](i) === q.get(k)));
   const todo = shown.filter(i => !done(i));
   order = [];
@@ -614,11 +631,11 @@ function render() {
   if (!todo.length) app.append(el("p", {className: "state", textContent: "Nothing waiting. Earlier answers are below."}));
   if (old.length) {
     const grid = el("div", {className: "grid"}); old.forEach(i => { order.push(i.id); grid.append(card(i)); });
-    app.append(el("details", {id: "sec-reviewed"}, el("summary", {textContent: `Reviewed · ${old.length}`}), grid));
+    app.append(el("details", {id: "sec-reviewed", open: openR}, el("summary", {textContent: `Reviewed · ${old.length}`}), grid));
   }
   if (arch.length) {
     const grid = el("div", {className: "grid"}); arch.forEach(i => { order.push(i.id); grid.append(card(i)); });
-    app.append(el("details", {id: "sec-archive"}, el("summary", {textContent: `Archive · ${arch.length} lab tests answered over 14 days ago`}), grid));
+    app.append(el("details", {id: "sec-archive", open: openA}, el("summary", {textContent: `Archive · ${arch.length} lab tests answered over 14 days ago`}), grid));
   }
 }
 load().catch(e => { document.getElementById("app").textContent = "Couldn't load the inbox: " + e.message; });
