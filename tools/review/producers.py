@@ -220,8 +220,9 @@ def characters(ctx) -> list[Item]:
         if not folders or not all(sids.values()) or len(folders) < len(states(d)) - len(new_states(d, wd)):
             continue  # a state mid-batch or unchecked: not ready to judge (a never-drawn outfit waits on `new_outfits`)
         v = ctx.get("images", {})
-        if v.get(bible_id(d, slug), {}).get("verdict") == "keep" and all(v.get(i, {}).get("verdict") == "keep" for i in sids.values()):
-            continue  # nothing new since the owner's last keeps (bible text and every state's sheet set): don't ask again
+        if v.get(bible_id(d, slug), {}).get("verdict") == "keep" and all(
+                v.get(sids[s], {}).get("verdict") == "keep" or _portrait_redo(v, slug, f) for s, f in folders.items()):
+            continue  # nothing new since the owner's last keeps, or only redrawn portraits, which `portraits` cards
         site, rel = ctx["site"], f"cast/{slug}"
         src = {}  # picture url -> its file, to carry keeps over (spec 2026-12-03-review-redo-loop)
         files = []
@@ -253,6 +254,36 @@ def characters(ctx) -> list[Item]:
         out.append(Item(character_id(slug, d, folders, sids), "character", "designs", slug,
                         f"{d.name}: bible and sheets",  # Keep approves the bible, the canon and every state's sheets
                         files, compare, context=text, extra={"labels": [s.capitalize() for s in folders], "carried": _carried(v, src)}))
+    return out
+
+
+def _portrait_redo(images: dict, slug: str, folder: Path) -> bool:
+    """A portrait redrawn since the owner last kept this character's card."""
+    kept = max((r.get("at") or "" for i, r in images.items() if i.startswith(f"character--{slug}--") and r.get("verdict") == "keep"), default="")
+    return (folder / "before" / "portrait.png").exists() and _changed_since(folder / "portrait.png", kept)
+
+
+def portraits(ctx) -> list[Item]:
+    """One card per redrawn portrait, the one before beside it (owner 2026-12-03: a portrait per outfit, one card per
+    shot). The id is the outfit's sheet-set id, so a Keep here is the keep `characters` looks for and the owner is not
+    asked about the same picture twice. Shown once my full-size check has passed.
+    ponytail: assumes only the portrait changed in that outfit; other sheets redrawn with it are compared on this card
+    only as the turnaround. Give them their own cards if that ever happens."""
+    out, v = [], ctx.get("images", {})
+    for slug, d in sorted(ctx["designs"].items()):
+        if d.kind != "character" or d.status != "approved":
+            continue
+        for s in states(d):
+            f = ctx["design_dir"] / slug / "wardrobe" / s
+            sid = checked(slug, s, f)
+            if not sid or not _portrait_redo(v, slug, f):
+                continue
+            site, rel = ctx["site"], f"cast/{slug}/{s}"
+            compare = [{"label": "Portrait before", "url": web_copy(f / "before" / "portrait.png", site, f"{rel}/before-portrait.jpg")},
+                       {"label": "Turnaround", "url": web_copy(f / "turnaround.png", site, f"{rel}/turnaround.jpg")}]
+            out.append(Item(sid, "sheet-set", "designs", slug, f"{d.name}: {s} portrait, redrawn",
+                            [web_copy(f / "portrait.png", site, f"{rel}/portrait.jpg")], compare,
+                            context=f"State {s}: {d.wardrobe[s].text}"))
     return out
 
 
@@ -746,4 +777,4 @@ def music(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, characters, new_outfits, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals, music]
+ALL = [sheets, characters, portraits, new_outfits, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals, music]

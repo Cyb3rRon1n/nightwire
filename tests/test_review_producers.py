@@ -389,6 +389,29 @@ def test_new_outfit_text_gets_its_own_card_and_does_not_hide_the_character_card(
     assert P.new_outfits(c) == [] and P.characters(c) == []
 
 
+def test_a_redrawn_portrait_gets_its_own_card_in_place_of_the_character_card(tmp_path):
+    import os
+    d = warded()
+    c = ctx(tmp_path, {"mama": d})
+    work = _state(c, "mama", "work")
+    c["images"] = {P.bible_id(d, "mama"): {"verdict": "keep"}, P.sheet_set_id("mama", "work", work): {"verdict": "keep"},
+                   "character--mama--x--y": {"verdict": "keep", "at": "2026-12-02T10:00:00+00:00"}}
+    png(work / "before" / "portrait.png")
+    os.utime(work / "portrait.png", (1, 1))  # an old redraw, kept since on the character card
+    assert P.portraits(c) == [] and P.portraits in P.ALL
+    (work / "portrait.png").write_bytes((work / "portrait.png").read_bytes() + b"new")  # redrawn now
+    assert P.portraits(c) == [] and P.characters(c) == []  # not shown before my full-size check
+    (work / "checked").write_text(sid := P.sheet_set_id("mama", "work", work))
+    (item,) = P.portraits(c)
+    assert item.id == sid and len(item.files) == 1 and "work" in item.title  # the id is the outfit's sheet-set id,
+    assert item.compare[0]["label"] == "Portrait before"
+    assert P.characters(c) == []  # so the character card does not ask about the same picture
+    c["images"][sid] = {"verdict": "keep"}  # and a Keep here settles it there too
+    assert P.characters(c) == []
+    c["images"][sid] = {"verdict": "fix"}
+    assert P.characters(c) == [] and len(P.portraits(c)) == 1  # the fix is answered on the portrait card
+
+
 def test_character_card_not_asked_again_when_bible_and_every_sheet_set_are_already_kept(tmp_path):
     d = warded()
     c = ctx(tmp_path, {"mama": d})
