@@ -1,0 +1,68 @@
+# Character consistency: why sheets drift and what to test (2026-12-04)
+
+Asked by the owner after rejecting redrawn Ryo and Tomo turnarounds twice ("they do not match there other sheets - body
+proportions, face, arms, or key details"): research methods to solve this and the areas likely to have the same
+problem, toward ~99% on-model. Research pass by a subagent, two rounds; V = checked on the fetched page, U = unverified.
+Nothing here is built or tested yet.
+
+## Causes (verified in our code)
+
+1. **No sheet sees another sheet.** `tools/design_studio.py` `_one_state` draws turnaround, expressions, portrait, head
+   angles, body views and props each from the same text and seed. Only the colour guide is cut from the turnaround.
+   Each sheet re-imagines the character, so proportions, face and arms drift between them.
+2. **One broad-shouldered skeleton for everyone** (found by the cast-refresh session): `tools/poses/turnaround_masculine.png`
+   puts shoulders at about 30% of body height. The body views have no skeleton, so slim characters come out stocky in
+   the turnaround only. OpenPose carries only joint positions, so the build follows the skeleton (V, ComfyUI docs).
+
+## Areas with the same problem
+
+| Area | Same cause? | Note |
+|---|---|---|
+| Turnarounds vs body views, portrait, expressions, head angles | Yes, both causes | Every rejection so far |
+| New outfits (signature, per state) | Yes | Each outfit's sheets are drawn the same way |
+| LoRA training sets | Inherits it | Sheets that disagree teach the LoRA a blurred character |
+| Kept stills and scenes | Partly | LoRA + IPAdapter, but checked against sheets that may disagree |
+| Group shots | Worse | Features bleed between characters |
+| Video loops (Wan 2.2) | Drift over frames | Chaining clips makes it worse |
+| Player-created characters | Yes | Same sheet pipeline (creator plan) |
+
+## Ranked tests for the 4070
+
+1. **Approve one master first, then draw everything from it; per-character skeleton.** One full-body front view per
+   outfit, owner approves it (a portrait alone does not carry build or outfit). Build the turnaround skeleton from the
+   master with DWPose, or from bible numbers (shoulder and hip width, head-to-body), and use pose strength about 0.5-0.7.
+   No download. U (design), fixes both verified causes.
+2. **Qwen-Image-Edit-2511 + Multiple-Angles LoRA from the master** (Nunchaku INT4 + 4-step Lightning LoRA). Apache 2.0
+   (V, [model card](https://huggingface.co/Qwen/Qwen-Image-Edit-2511), [LoRA](https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA)).
+   About 26 s an edit and ~4 GB VRAM with offload on a 3060 12 GB (V, one source: [note](https://note.com/catap_art3d/n/n2f7a91c89f10?hl=en)).
+   The Q4_K_M GGUF is ~14 GB: too big. Not shown on anime; the angle LoRA was trained on 3D renders and one user reports
+   weak results from reference sheets (U). Pass mark: face and outfit match the master on 8 of 10 angles, 3 characters.
+3. **Edit as layout, NoobAI repaint**: the new angle from 2, then NoobAI img2img at 0.4-0.55 with the character LoRA and
+   pose ControlNet, then the CPU colour pass. Keeps the house look. U (design).
+4. **Same-canvas sheet**: all views in one picture so they share one drawing pass, then crop, face pass per crop. No new
+   model. Blog figures only (U).
+5. **AAR-AnimeReID as the "same character?" score** (Apache 2.0, DINOv2-large; self-reported Hit@1 79.8% vs CCIP 59.3%,
+   [card](https://huggingface.co/AARecords/AAR-AnimeReID)). Trained on franchise characters, weak on multi-character
+   shots. Calibrate on the owner's verdicts before it filters anything. Runs without the GPU.
+6. **Crop-then-ask judge**: Qwen3-VL 8B (fits 12 GB at Q4) asked closed questions on crops ("same hair length? yes or
+   no") against the master's crops. No published test of small VLMs on hair length, handedness or prosthetic arms, so
+   build ours from verdicts; keep only questions that score well. Small VLMs agree too readily (U).
+7. **Group shots**: regional prompting with a LoRA per character, then a masked repaint per character (U on v-pred).
+8. **Video loops**: always start from the same first frame (never chain clips), frame the face larger, check sampled frames
+   with 5 (U, user report).
+
+## Which holds identity best (NoobAI v-pred, U: no benchmark exists)
+A per-character LoRA trained only on fully approved pictures, then IPAdapter noobIPAMARK1 at moderate weight for outfit
+and colour, then shared attention last (no v-pred evidence; copies pose, which fights a turnaround). A quick LoRA from a
+few early pictures locks in their flaws.
+
+## Skip
+MV-Adapter (Apache 2.0 but ~14 GB for SDXL, made for objects, no NoobAI evidence), StoryDiffusion/Consistory nodes (no
+v-pred evidence, some modes need non-commercial insightface), AnimeAdapter (no code or weights), and the already ruled out
+IPAdapter Plus, PuLID, InstantID, FLUX Kontext.
+
+## On 99%
+No source reports anything near 99% for anime generation in one pass; the best anime re-ID score is ~80% on its own
+benchmark. 99% is reachable only for pictures SHOWN: draw from an approved master, draw several, let a calibrated check
+drop misses, owner reviews the rest. Measure it as "off-model per 100 shown" from the owner's verdicts. For arm type and
+handedness no automatic check is proven, so the owner stays the last gate there. Cost: GPU time on discarded drafts.
