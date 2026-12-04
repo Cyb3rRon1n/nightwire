@@ -52,6 +52,11 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .agree{margin:4px 0 2px;padding:4px 10px;border-radius:6px;border:0;font:600 .8rem Inter,sans-serif;cursor:pointer;color:#fff}
 .agree.lean-keep{background:var(--ok)} .agree.lean-fix{background:var(--fix)} .agree.lean-redo{background:var(--redo)} .agree.lean-reject{background:var(--no)}
 .why .fixline{color:var(--fg)}
+dialog.bulk{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;width:min(900px,calc(100vw - 32px));max-height:85vh;padding:16px}
+dialog.bulk::backdrop{background:#000a} .blist{overflow:auto;max-height:60vh;display:grid;gap:6px;margin:8px 0}
+.brow{display:grid;grid-template-columns:auto 72px 1fr;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.brow img,.brow .noimg{width:72px;height:72px;object-fit:cover;border-radius:6px;background:#0003;display:grid;place-items:center;font-size:1.6em}
+.brow b{display:block} .brow .take{display:inline-block;margin:2px 0} .bline{display:block;color:var(--dim);font-size:.85em}
 .take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
 .take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)} .take.lean-redo{color:var(--redo);border-color:var(--redo)} .take.lean-pick{color:var(--label);border-color:var(--label)}
 .take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
@@ -127,7 +132,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 <p class="keys">Keys: A agree with Claude's suggestion · K keep · F needs a fix (type the note, Enter saves) · D redo (make it again) · R reject · J or → next card · ← previous card · Enter open big</p>
 <div class="bar"><label>Kind <select id="kind"><option value="">all</option></select></label>
 <label>Project <select id="project"><option value="">all</option></select></label>
-<label>Claude suggests <select id="lean"><option value="">all</option></select></label><span id="count"></span><span id="status" role="status"></span></div>
+<label>Claude suggests <select id="lean"><option value="">all</option></select></label><span id="count"></span><span id="agreeall"></span><span id="status" role="status"></span></div>
 <div id="app"></div>
 </main>
 <div id="view" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1"></div>
@@ -461,16 +466,47 @@ function claudeAnswer(it) {
   for (const b of o.boxes || []) { const p = out[b.url]; if (p?.verdict === "fix") p.marks.push({x: b.x, y: b.y, w: b.w, h: b.h, note: b.note || ""}); }
   return Object.values(out).every(p => p.verdict !== "fix" || p.note.trim() || p.marks.some(m => m.note)) ? out : null;
 }
-async function agree(it) {
-  const a = claudeAnswer(it); if (!a) return say("No answer of mine to agree with on this card.");
-  const nxt = nextTodo(it.id, 1);
-  if (perPicCard(it)) { P[it.id] = a; if (!await saveParts(it, true)) return; }
+async function saveAgree(it) {  // true when my answer was saved as the owner's
+  const a = claudeAnswer(it); if (!a) return say("No answer of mine to agree with on this card."), false;
+  if (perPicCard(it)) { P[it.id] = a; if (!await saveParts(it, true)) return false; }
   else { const p = Object.values(a)[0];
     try { verdicts = await send(`${API}/${it.id}`, "PUT", p.verdict === "keep" || p.verdict === "reject" ? {verdict: p.verdict} : {verdict: p.verdict, note: p.note}); }
-    catch (e) { return say("Not saved: " + e.message); }
+    catch (e) { return say("Not saved: " + e.message), false; }
     say("Saved"); }
-  delete N[it.id]; render();
+  delete N[it.id]; return true;
+}
+async function agree(it) {
+  const nxt = nextTodo(it.id, 1);
+  if (!await saveAgree(it)) return;
+  render();
   if (V.it) goOn(nxt); else select(nxt, true);
+}
+// "Agree with all" (owner 2026-12-04): a checklist of the waiting cards I have an answer for. Each row shows the picture,
+// my call and what I'd fix; untick any you want to look at yourself. Nothing is saved until "Save".
+const callLine = it => { const o = it.extra.opinion; return o.fix || (o.why || "").split(/(?<=\.)\s/)[0]; };
+function agreeAll(list) {
+  const rows = list.map(it => {
+    const box = el("input", {type: "checkbox", checked: true}), f = it.files[0];
+    const pic = f && !isVid(f) && !isAud(f) ? el("img", {src: f, alt: "", loading: "lazy"}) : el("span", {className: "noimg", textContent: isAud(f || "") ? "♪" : "▶"});
+    return {it, box, row: el("label", {className: "brow"}, box, pic, el("span", {},
+      el("b", {textContent: it.title}), el("small", {className: `take lean-${it.extra.opinion.lean}`, textContent: LEAN[it.extra.opinion.lean]}),
+      el("span", {className: "bline", textContent: callLine(it)})))};
+  });
+  const dlg = el("dialog", {className: "bulk"});
+  const go = el("button", {className: "keep", textContent: `Save ${rows.length} answers`});
+  const sync = () => { const n = rows.filter(r => r.box.checked).length; go.textContent = `Save ${n} answer${n === 1 ? "" : "s"}`; go.disabled = !n; };
+  rows.forEach(r => r.box.onchange = sync);
+  go.onclick = async () => {
+    go.disabled = true; let ok = 0;
+    for (const r of rows.filter(r => r.box.checked)) { if (await saveAgree(r.it)) ok++; }
+    const n = rows.filter(r => r.box.checked).length;
+    dlg.close(); dlg.remove(); render(); say(ok === n ? `Saved ${ok} answers` : `Not saved: ${n - ok} of ${n} (the rest are saved)`);
+  };
+  dlg.append(el("h2", {textContent: "Agree with Claude"}),
+    el("p", {className: "sec-note", textContent: "My answer on each card below. Untick any you want to look at yourself first; the rest are saved as your answers. Undo works on each card as usual."}),
+    el("div", {className: "blist"}, ...rows.map(r => r.row)),
+    el("div", {className: "ctl"}, go, el("button", {className: "plain", textContent: "Cancel", onclick: () => { dlg.close(); dlg.remove(); }})));
+  document.body.append(dlg); dlg.showModal();
 }
 const stepTag = it => STEP[it.extra?.step] ? el("span", {className: `step ${it.extra.step}`, textContent: it.extra.step, title: STEP[it.extra.step]}) : "";
 
@@ -660,6 +696,9 @@ function render() {
   const todo = shown.filter(i => !done(i));
   order = [];
   document.getElementById("count").textContent = `${todo.length} waiting on you`;
+  const mine = todo.filter(i => i.kind !== "pick" && claudeAnswer(i));
+  document.getElementById("agreeall").replaceChildren(...(mine.length > 1 ? [el("button", {className: "agree lean-keep", textContent: `Agree with Claude on ${mine.length}…`,
+    title: "See my answer on each waiting card, untick any, then save the rest", onclick: () => agreeAll(mine)})] : []));
   const jump = el("nav", {className: "jump", "aria-label": "Sections"});
   const parts = [];
   for (const sec of SECTIONS) {

@@ -660,3 +660,13 @@ wait for turnarounds that match, since a LoRA that barely sees the body cannot h
 - **Asuka off-duty:** the older turnaround with silver arms is installed, and the older body views with silver arms
   (still oversized, front view pale). Redrawing only the arm areas (`fix_area`, denoise 0.72) gave pink and teal lights
   and no slimmer arms: not used. Lean on the card: redraw the two views from the fixed turnaround.
+
+## "Agree with all" and the agreement count (2026-12-04)
+- **Owner:** "i like your picks", for two of three review speed-ups offered after agreeing with all 26 of my leans.
+- **Agree with all:** a button on the Dailies list, "Agree with Claude on N…", opens a checklist of the waiting cards I
+  have an answer for: thumbnail, my call, and what I'd fix (or the first line of why). Everything starts ticked; untick to
+  look yourself. Save writes each as the owner's answer (same path as the per-card Agree); Undo per card as usual.
+- **Agreement count:** the Studio home's Recent decisions header and the Dailies panel show "you agreed with Claude on N
+  of M this week" (keep vs needs work; picks left out), and name the cards where the owner went the other way. First
+  reading: 77 of 78. It is the check on how far to trust Agree with all.
+- **Not built:** the likeness flag from the AnimeReID test (option 2).
