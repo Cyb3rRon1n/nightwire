@@ -458,3 +458,41 @@ gives the call and the reason. Where a character note sits on its review card, t
   out). A card of all Redo saves as redo; a mix saves as fix with a count, as before.
 - **My suggestions:** opinions.json entries can carry `parts` (a reason per picture), listed under the why. The waiting
   kept-still cards got 3-5 sentence whys and a line per picture, checked fresh at full size.
+
+## Studio review, and six review-page faults fixed (2026-12-04)
+
+The owner asked: "is there anything that should be done to help the review process? do layouts or ui need to be fixed?"
+I looked at the live pages (home, Dailies, the big viewer in both modes), had the page's code audited, and had
+professional review tools researched.
+
+**Fixed and published (commit cfb61b0), tested on a private copy with its own answer store:**
+1. Messages ("Not saved", "Say what to fix") were behind the big viewer. Now a small toast that shows on a scrolled list
+   and inside the viewer, full screen included. A failed save stays until the next message.
+2. Keep / Redo / Reject on a list card replaced the whole record. A card holding a per-picture fix now opens the viewer
+   instead; otherwise the answer is saved per picture, which the redo loop and the Fixes panel read.
+3. A note typed on one card was wiped when another card was answered. Kept now.
+4. A card with no picture opened a black screen. It shows its text.
+5. "Redo all" / "Reject all" stamped the reference pictures too (a rejected still sent its turnaround to be redrawn).
+   **New rule: a card asks about its own pictures, plus compare pictures a producer marks `"judge": True`** (only the
+   character card's current sheets). Other compare pictures are references: saved only when the owner answers them, never
+   filled in by Keep all / Done. "Not yet" counts only the asked pictures.
+6. After an answer in the viewer it went to the top of the list. It goes to the card that followed.
+
+Also: still-check titles now say "Redo = make it again".
+
+**Not built, waiting on the owner (UI changes):**
+- Side-by-side pictures are capped at 34% of the screen height; reference thumbnails all read "compare"; much text is
+  under 12px and the faintest grey is below 4.5:1 contrast.
+- K on one picture does not step to the next; no filter by my suggestion or by answered state.
+- My suggestion shows on list cards before the pictures are opened. The review-cards spec avoided a one-click accept
+  because advice seen first anchors the reviewer (Buçinca et al., CSCW 2021; PMC10772030). The owner still had to press
+  19 matching keeps by hand. My recommendation: a filter by suggestion, no accept button.
+- The Studio home page says "GPU idle" during LoRA training (it watches ComfyUI and the Train service only).
+- Research notes: Frame.io's comparison viewer has linked zoom, an overlay slider and a difference view; flipping in
+  place beats side by side for spotting differences (Josephs et al. 2015, medium confidence).
+
+**Owner answers seen in the store (14:27-14:37 UTC):** kept the three new outfit texts (Asuka, Ryo, Tomo) and the Kenji
+LoRA card; 18 still cards kept, 2 marked fix. On `ed-wataru-ono-91` and `pilot-shinji-okubo-1` both the still and the
+current turnaround are marked "redo": Wataru's and Shinji's turnarounds join the redraw list. From the other session:
+Ryo's and Tomo's turnarounds (before and redrawn) rejected with no note; Asuka's off-duty old sheets "fix arms only".
+The owner said "draw them" for the three signature outfits.
