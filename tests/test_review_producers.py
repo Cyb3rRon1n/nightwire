@@ -371,6 +371,24 @@ def test_one_character_card_needs_every_portrait_state_checked_and_changes_with_
 
 
 
+def test_new_outfit_text_gets_its_own_card_and_does_not_hide_the_character_card(tmp_path):
+    from narrator.designs import WardrobeState
+    d = warded()
+    c = ctx(tmp_path, {"mama": d, "fresh": warded("fresh")})  # fresh: nothing drawn yet, so no outfit card
+    _state(c, "mama", "work")
+    assert P.new_outfits(c) == [] and P.new_outfits in P.ALL
+    old = P.characters(c)[0].id
+    d.wardrobe["signature"] = WardrobeState(text="red night kimono", tags="red kimono", props=[])
+    (item,) = P.new_outfits(c)
+    assert item.id == P.bible_id(d, "mama") and item.kind == "bible" and item.stage == "designs"  # a keep opens the bible gate
+    assert "signature" in item.title and item.context.startswith("New outfit (signature): red night kimono")
+    assert "State work: shop" in item.context and len(item.files) == 1
+    (card,) = P.characters(c)  # the drawn outfits stay up for review while the new text waits
+    assert card.id != old and card.extra["labels"] == ["Work"]
+    png(c["design_dir"] / "mama" / "wardrobe" / "signature" / "turnaround.png")  # drawing started
+    assert P.new_outfits(c) == [] and P.characters(c) == []
+
+
 def test_character_card_not_asked_again_when_bible_and_every_sheet_set_are_already_kept(tmp_path):
     d = warded()
     c = ctx(tmp_path, {"mama": d})

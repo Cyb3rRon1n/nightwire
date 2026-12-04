@@ -169,6 +169,31 @@ def states(d) -> list[str]:
     return sorted(getattr(d, "wardrobe", None) or {}, key=lambda s: (s != "signature", s))
 
 
+def new_states(d, wardrobe_dir: Path) -> list[str]:
+    """Outfits written in the bible but never drawn; their text waits for the owner's keep (design_studio._bible_gate)."""
+    return [s for s in states(d) if not (wardrobe_dir / s).is_dir()]
+
+
+def new_outfits(ctx) -> list[Item]:
+    """An outfit added to a character who already has drawn ones: one text card. Its id is the bible id, so a Keep opens
+    the bible gate for exactly this text. Gone once drawing starts; the character card then shows the sheets."""
+    out = []
+    for slug, d in sorted(ctx["designs"].items()):
+        if d.kind != "character" or d.status != "approved":
+            continue
+        new = new_states(d, ctx["design_dir"] / slug / "wardrobe")
+        if not new or len(new) == len(states(d)):
+            continue
+        ref = kept_sheet(ctx["design_dir"], slug)
+        files = [web_copy(ref, ctx["site"], f"bibles/{slug}/turnaround.jpg")] if ref.exists() else []
+        text = "\n\n".join([*(f"New outfit ({s}): {d.wardrobe[s].text}\n  tags: {d.wardrobe[s].tags}\n  props: {', '.join(d.wardrobe[s].props)}"
+                              for s in new), "The whole bible:\n" + bible_text(d)])
+        out.append(Item(bible_id(d, slug), "bible", "designs", slug,
+                        f"{d.name}: new {' and '.join(new)} outfit, TEXT to approve. The picture is a current outfit, for comparison; Keep = draw it",
+                        files, context=text))
+    return out
+
+
 def character_id(slug: str, d, folders: dict[str, Path], sids: dict[str, str]) -> str:
     """bible hash (so a keep approves exactly this bible text, see design_studio._bible_gate) + a hash of every
     state's sheets and the story text, so any change asks again. sids: each state's sheet_set_id."""
@@ -192,8 +217,8 @@ def characters(ctx) -> list[Item]:
         wd = ctx["design_dir"] / slug / "wardrobe"
         folders = {s: wd / s for s in states(d) if (wd / s / "portrait.png").exists()}
         sids = {s: checked(slug, s, f) for s, f in folders.items()}
-        if not folders or not all(sids.values()) or len(folders) < len(states(d)):
-            continue  # a state still unrendered (e.g. a new signature outfit mid-batch): not ready to judge
+        if not folders or not all(sids.values()) or len(folders) < len(states(d)) - len(new_states(d, wd)):
+            continue  # a state mid-batch or unchecked: not ready to judge (a never-drawn outfit waits on `new_outfits`)
         v = ctx.get("images", {})
         if v.get(bible_id(d, slug), {}).get("verdict") == "keep" and all(v.get(i, {}).get("verdict") == "keep" for i in sids.values()):
             continue  # nothing new since the owner's last keeps (bible text and every state's sheet set): don't ask again
@@ -721,4 +746,4 @@ def music(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, characters, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals, music]
+ALL = [sheets, characters, new_outfits, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals, music]

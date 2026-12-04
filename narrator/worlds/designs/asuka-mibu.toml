@@ -24,3 +24,8 @@ props = ["steel crowbar"]
 [wardrobe.offduty]
 text = "Grey sleeveless hoodie with the hood up, black joggers and black slides."
 tags = "grey sleeveless hoodie, hood up, black joggers, black slides"
+
+[wardrobe.signature]
+text = "Black cropped crew jacket worn open with hazard-yellow trim, sleeves shoved up above the chrome forearms, over a cropped black tank top that leaves her stomach bare; baggy black work pants gathered at the ankle and black combat boots. The night-job look from the picture the owner picked. Bare stomach: local stills only until it is tried on paid video."
+tags = "black jacket, cropped jacket, open jacket, yellow trim, sleeves pushed up, black tank top, crop top, midriff, black pants, baggy pants, combat boots"
+props = ["steel crowbar"]

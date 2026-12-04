@@ -24,3 +24,8 @@ props = ["keyring with metal keys"]
 [wardrobe.offduty]
 text = "Faded black hooded sweatshirt with the hood down, grey track pants and black slip-on shoes."
 tags = "black hoodie, hood down, grey track pants, black slip-on shoes"
+
+[wardrobe.signature]
+text = "Long matte-black coat with a high collar, worn open over a black high-neck top; slim black trousers, black lace-up boots and black fingerless gloves. No patches, no tape, nothing that catches light: the only colour on Tomo is the eyes."
+tags = "black coat, long coat, high collar, open coat, black shirt, turtleneck, black pants, black boots, fingerless gloves, black gloves"
+props = ["keyring with metal keys"]

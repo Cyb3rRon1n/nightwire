@@ -2,7 +2,7 @@
 
 Suggestions are known alternatives ranked by post count, not the closest colour.
 
-100 of 332 wardrobe tags are known (1,000+ Danbooru posts).
+107 of 340 wardrobe tags are known (1,000+ Danbooru posts).
 
 ## Akira Sendo
 
@@ -43,9 +43,15 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | athletic (appearance) | 0 | reject |  |
 | cornrows (appearance) | 868 | test |  |
 | amber eyes (appearance) | 0 | reject |  |
+| chrome mechanical forearms (appearance) | 0 | reject |  |
+| silver forearms (appearance) | 0 | reject |  |
+| hydraulic forearms (appearance) | 0 | reject |  |
+| slim arms (appearance) | 0 | reject |  |
+| human-sized arms (appearance) | 0 | reject |  |
 | black cropped jacket (wardrobe) | 0 | reject |  |
 | shoulder crest (wardrobe) | 0 | reject |  |
-| black high-neck top (wardrobe) | 0 | reject |  |
+| black turtleneck bodysuit (wardrobe) | 0 | reject |  |
+| covered stomach (wardrobe) | 0 | reject |  |
 | black cargo pants (wardrobe) | 0 | reject |  |
 | grey sleeveless hoodie (wardrobe) | 0 | reject |  |
 | black joggers (wardrobe) | 0 | reject |  |
@@ -430,6 +436,8 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | dark roots (appearance) | 0 | reject |  |
 | gold tooth (appearance) | 11 | test |  |
 | slim (appearance) | 0 | reject |  |
+| slender (appearance) | 5522 | ok | use skinny |
+| narrow shoulders (appearance) | 0 | reject |  |
 | light skin (appearance) | 0 | reject |  |
 | holographic jacket (wardrobe) | 0 | reject |  |
 | iridescent bomber jacket (wardrobe) | 0 | reject |  |
@@ -485,12 +493,13 @@ Suggestions are known alternatives ranked by post count, not the closest colour.
 | tag | count | verdict | suggestion |
 |---|---|---|---|
 | adult (appearance) | 0 | reject |  |
+| mature (appearance) | 24349 | ok | use mature female |
 | ash grey hair (appearance) | 0 | reject |  |
 | shaved sides (appearance) | 0 | reject |  |
 | side-swept bangs (appearance) | 0 | reject |  |
 | lean (appearance) | 0 | reject |  |
 | tan skin (appearance) | 0 | reject |  |
-| grey padded jacket (wardrobe) | 0 | reject |  |
+| dark grey padded jacket (wardrobe) | 0 | reject |  |
 | zipped (wardrobe) | 0 | reject |  |
 | black cargo pants (wardrobe) | 0 | reject |  |
 | grey track pants (wardrobe) | 0 | reject |  |

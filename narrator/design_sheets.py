@@ -136,6 +136,9 @@ def _covered_negative(d: Design, state: str | None) -> str:
     if not state:
         return ""
     tags = _state_tags(d, state).lower()
+    for asked, also in (("open coat", "open jacket"), ("midriff", "navel")):  # the same ask in other words
+        if asked in tags:
+            tags += f", {also}"
     return ", ".join(f"({t})" for t in _COVERED if t.split(":")[0] not in tags)
 
 

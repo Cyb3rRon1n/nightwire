@@ -24,3 +24,8 @@ props = ["small black memory cards"]
 [wardrobe.offduty]
 text = "Oversized black t-shirt with a faded idol print, loose grey shorts and black sandals."
 tags = "oversized black t-shirt, print shirt, grey shorts, black sandals"
+
+[wardrobe.signature]
+text = "Glossy white high-collar track jacket worn open, sleeves shoved up so the wrist lights show, over a black tank top with a thin gold chain; black skinny jeans and chunky white sneakers. Plain white on purpose: it takes the colour of whatever sign he stands under."
+tags = "white jacket, track jacket, high collar, open jacket, sleeves pushed up, black tank top, gold chain, bracelet, black skinny jeans, white sneakers"
+props = ["small black memory cards"]

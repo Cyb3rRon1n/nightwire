@@ -507,6 +507,9 @@ def test_state_sheets_get_covered_outfit_negative_and_state_weight():
 def test_state_asking_for_open_jacket_keeps_it_out_of_negative():
     neg = ds.sheet_prompt(_covered(), "turnaround", state="open")[1]
     assert "(open jacket:1.3)" not in neg and "(cleavage:1.4)" in neg
+    d = _covered(); d.wardrobe["open"].tags = "long coat, open coat, midriff"
+    neg = ds.sheet_prompt(d, "turnaround", state="open")[1]  # an open coat is an open front; a bare midriff shows the navel
+    assert "(open jacket:1.3)" not in neg and "(navel:1.2)" not in neg and "(midriff:1.3)" not in neg and "(cleavage:1.4)" in neg
 
 
 def test_state_colour_lock_weights_hair_and_eyes_only():

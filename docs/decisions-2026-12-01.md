@@ -322,3 +322,27 @@ gives the call and the reason. Where a character note sits on its review card, t
   once per opening, not once per wordless fix.
 - **Music remakes (owner rejected menu-s12 and calm-district-s13 to get new ones):** menu-s14 (clean join, 40.4 s)
   and calm-district-s14 (crossfaded join, 24 s loop) on the review page.
+
+## Signature outfits drafted for the new three (2026-12-04)
+- **Drafts written, waiting on the owner's keep** (`[wardrobe.signature]` in each design file; research
+  `research/2026-12-04-signature-outfits.md`). Nothing is rendered yet.
+  - **Asuka:** the picked look, open: black cropped crew jacket with hazard-yellow trim, sleeves shoved up above the
+    chrome forearms, cropped black tank top, bare stomach, baggy black builder-style trousers, combat boots. The sleeve
+    hides the chrome-to-skin seam (where her arms went wrong); the bare stomach gives her dark skin more than a face to
+    show on (her covered work turnaround drew her pale). No crest: crests drew as scribbles.
+  - **Ryo:** glossy white slim track jacket, open, sleeves shoved up so the wrist lights show; black tank top, gold
+    chain, black skinny jeans, white sneakers. Not a second holographic bomber: that one draws a new pattern every time
+    and made him look wide. White takes the scene's pink and cyan light, so it still reads as the glowing jacket.
+  - **Tomo:** long matte-black high-collar coat, open, over a black high-neck top; slim black trousers, boots,
+    fingerless gloves. Long lines to read tall and adult; the eyes are the only colour.
+  - The three shapes differ on purpose (cropped and wide-legged, slim and white, long and dark), each with one accent
+    (yellow, the wrist lights, the eyes).
+- **Review change (flagged to the owner):** adding an outfit to a character who already has drawn ones used to hide
+  that character's card and gave the new text no card, so the bible gate could not be met. Now the new text gets its
+  own card ("new signature outfit, TEXT to approve"; a Keep opens the gate) and the drawn outfits' card stays up. The
+  three redraw cards from 2026-12-03 have new ids for that reason (same pictures; my leans copied over).
+- **Prompt guard:** an outfit that asks for an open coat or a bare midriff no longer gets "open jacket" or "navel" in
+  its negative.
+- **Seen while reading the current sheets, not yet acted on:** Asuka's work turnaround has light skin and loose hair
+  instead of cornrows; Tomo's work turnaround has one blue eye in the front view, coloured patches and no shaved
+  sides. These decide what goes into their LoRA sets (step 2).
