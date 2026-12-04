@@ -539,3 +539,16 @@ Keep again and the gate is closed until then.
 
 **Studio home page (homelab-ops 8ce03c9):** the GPU line reads "in use" when the card's memory is held without a ComfyUI
 job (LoRA training, loaded models), and "idle" only under 1.5 GB.
+
+**Review page layout (owner, 2026-12-04: "fix the layout too and anything else you find"). Published.**
+- Side by side fills the screen and picks the arrangement that draws the pictures tallest: one row with each column as
+  wide as its picture's shape needs, or stacked rows for wide pictures (`fitSide`). It was capped at 34% of the height.
+- Reference pictures say "reference" in their caption; the pictures a card asks about have an accent line on top. List
+  thumbnails and the viewer strip show each reference's own label, not "compare".
+- No text under 12px (thumbnail overlays 11px); the faintest grey is #7d8292 (5.1:1 and 4.7:1 on the two backgrounds).
+- One at a time: K, D or R moves to the next unanswered picture; after the last it says Shift+K saves the card.
+- Narrow screens: the text panel starts hidden and the answer buttons come first. Esc leaves a note field (a second Esc
+  closes). The page behind the viewer can't be reached with Tab. Reviewed and Archive stay open across re-renders.
+- Tested on a private copy with its own answer store. Note: an earlier commit (d064060) carried a half-finished copy of
+  this file by mistake (`git add -u` while a subagent was editing it); it was never published in that state.
+- Not done: a filter by answered state; phones held upright get 2-3 columns side by side (small pictures).

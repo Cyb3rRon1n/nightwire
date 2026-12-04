@@ -443,6 +443,21 @@ function take(it) {  // my suggestion and why; the reason opens on click so the 
 }
 const stepTag = it => STEP[it.extra?.step] ? el("span", {className: `step ${it.extra.step}`, textContent: it.extra.step, title: STEP[it.extra.step]}) : "";
 
+// Side by side: the arrangement that draws the pictures tallest for their shapes. One row gives each picture a column
+// as wide as its shape needs (a wide still beside a square portrait); wide pictures stack instead. Runs as pictures
+// load, since their shape is unknown before.
+function fitSide(stage) {
+  const figs = [...stage.children], n = figs.length, W = stage.clientWidth, H = stage.clientHeight;
+  const as = figs.map(f => { const m = f.querySelector("img,video"); return m && (m.naturalWidth || m.videoWidth) / (m.naturalHeight || m.videoHeight) || 0; });
+  const known = as.filter(Boolean);
+  if (!known.length) return;
+  const a = known.reduce((x, y) => x + y) / known.length, sum = as.reduce((x, y) => x + (y || a), 0);
+  let best = [Math.min(H - 40, W / sum), n];  // [picture height, columns]; 40px: the caption
+  for (let c = 1; c < n; c++) { const h = Math.min(H / Math.ceil(n / c) - 40, W / c / a); if (h > best[0]) best = [h, c]; }
+  const cols = best[1] === n ? as.map(x => `minmax(0,${(x || a).toFixed(3)}fr)`).join(" ") : `repeat(${best[1]},minmax(0,1fr))`;
+  stage.style.cssText = `--rows:${Math.ceil(n / best[1])};grid-template-columns:${cols}`;
+}
+addEventListener("resize", () => { const s = document.querySelector("#view .stage.side:not(.many)"); if (s) fitSide(s); });
 function drawView() {
   const it = V.it, fs = frames(it), f = fs[V.i];
   view.textContent = "";
@@ -455,6 +470,7 @@ function drawView() {
   bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
   const n = fs.length, stage = el("div", {className: V.side ? `stage side${n > 8 ? " many" : ""}` : "stage"});
   if (V.side && n <= 8) stage.style.cssText = `--cols:${n > 3 ? Math.ceil(n / 2) : n};--rows:${n > 3 ? 2 : 1}`;
+  if (V.side && n <= 8) stage.addEventListener("load", () => fitSide(stage), true);  // load does not bubble: capture it
   if (V.side) stage.append(...fs.map((g, j) => big(g, j)));
   else if (!f) stage.append(el("pre", {textContent: it.context || "This card has nothing to show."}));
   else {
