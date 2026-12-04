@@ -287,6 +287,26 @@ def portraits(ctx) -> list[Item]:
     return out
 
 
+def still_checks(ctx) -> list[Item]:
+    """Each kept library still beside the character's current sheets (cast refresh step 4, owner 2026-12-03: redo only
+    the stills that clash). Keep = it still fits; Fix = redo it. The still's own keep in the gallery is untouched."""
+    out = []
+    for slug, stills in sorted(ctx.get("kept", {}).items()):
+        d, site, rel = ctx["designs"][slug], ctx["site"], f"cast/{slug}"
+        now = {n: kept_sheet(ctx["design_dir"], slug, n) for n in ("turnaround", "portrait")}
+        if not now["turnaround"].exists():
+            continue
+        for k in {k.name: k for k in reversed(stills)}.values():  # one card per still, whichever folder holds it
+            name = k.name.removesuffix("-full.jpg")
+            h = hashlib.sha256(k.read_bytes() + now["turnaround"].read_bytes()).hexdigest()[:10]
+            compare = [{"label": f"{n.capitalize()} now", "url": web_copy(f, site, f"{rel}/now-{n}.jpg")} for n, f in now.items() if f.exists()]
+            out.append(Item(f"still-check--{name}--{h}", "render", "production", slug,
+                            f"{d.name}: kept still beside the new sheets. Keep = it still fits; Fix = redo it",
+                            [web_copy(k, site, f"{rel}/kept/{k.stem}.jpg")], compare,
+                            context="\n".join(["Identity:", *[f"- {i}" for i in d.identity]])))
+    return out
+
+
 def last_part(images: dict, url: str) -> tuple[str, dict] | None:
     """(answered at, part) of the newest saved answer on this picture, on any card."""
     best = None
@@ -777,4 +797,4 @@ def music(ctx) -> list[Item]:
     return out
 
 
-ALL = [sheets, characters, portraits, new_outfits, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals, music]
+ALL = [sheets, characters, portraits, still_checks, new_outfits, canon, candidates, lore, world, takes, wallpapers, plates, scenes, keyframes, boards, experiments, plans, cuts, films, train, npc_proposals, music]

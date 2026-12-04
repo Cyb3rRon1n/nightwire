@@ -412,6 +412,24 @@ def test_a_redrawn_portrait_gets_its_own_card_in_place_of_the_character_card(tmp
     assert P.characters(c) == [] and len(P.portraits(c)) == 1  # the fix is answered on the portrait card
 
 
+def test_each_kept_still_gets_a_card_beside_the_current_sheets(tmp_path):
+    d = warded()
+    c = ctx(tmp_path, {"mama": d})
+    work = _state(c, "mama", "work")
+    a, b = tmp_path / "r2" / "life-mama-0-full.jpg", tmp_path / "r1" / "life-mama-0-full.jpg"
+    for f in (a, b):  # the same still sits in two library folders
+        png(f)
+    c["kept"] = {"mama": [a, b]}
+    (item,) = P.still_checks(c)
+    assert P.still_checks in P.ALL and item.id.startswith("still-check--life-mama-0--") and item.project == "mama"
+    assert len(item.files) == 1 and [x["label"] for x in item.compare] == ["Turnaround now", "Portrait now"]
+    (work / "turnaround.png").write_bytes((work / "turnaround.png").read_bytes() + b"redrawn")
+    (work / "checked").write_text(P.sheet_set_id("mama", "work", work))
+    assert P.still_checks(c)[0].id != item.id  # new sheets ask again
+    c["kept"] = {}
+    assert P.still_checks(c) == []
+
+
 def test_character_card_not_asked_again_when_bible_and_every_sheet_set_are_already_kept(tmp_path):
     d = warded()
     c = ctx(tmp_path, {"mama": d})
