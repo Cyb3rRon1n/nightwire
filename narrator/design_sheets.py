@@ -48,7 +48,7 @@ AI_EXPRESSIONS = (("Neutral", "expressionless, closed mouth"), ("Polite", "light
                   ("Attentive", "expressionless, head tilt, closed mouth"), ("Confused", "confused, expressionless, closed mouth"),
                   ("Processing", "expressionless, looking to the side, closed mouth"), ("Almost sad", "expressionless, looking down, closed mouth"))
 EXPRESSION_SIZE = (1024, 1024)
-_BELOW_FRAME_WORDS = ("heels", "fishnet", "garter", "hakama", "slit", "belt", "holster", "knee", "hip",
+_BELOW_FRAME_WORDS = ("heels", "fishnet", "garter", "hakama", "slit", "belt", "holster", "knee", "hip", "legs",
                       "breasts", "waist", "tall", "slender", "toned", "lean", "wiry", "muscular", "abs", "shoulders",
                       "gaunt", "cleavage", "neckline", "midriff", "backless", "gloves", "rings", "bracelet", "sleeve")
 _EXPRESSION_WORDS = ("smile", "smirk", "grin", "scowl", "expression", "stern", "serene", "calm")
