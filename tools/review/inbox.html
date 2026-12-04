@@ -120,7 +120,8 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 <p class="state">Everything waiting on you, in pipeline order. Click any picture or video to open it big: arrows step through it and what it must match, Shift+F goes full screen, and you can decide right there.</p>
 <p class="keys">Keys: K keep · F needs a fix (type the note, Enter saves) · D redo (make it again) · R reject · J or → next card · ← previous card · Enter open big</p>
 <div class="bar"><label>Kind <select id="kind"><option value="">all</option></select></label>
-<label>Project <select id="project"><option value="">all</option></select></label><span id="count"></span><span id="status" role="status"></span></div>
+<label>Project <select id="project"><option value="">all</option></select></label>
+<label>Claude suggests <select id="lean"><option value="">all</option></select></label><span id="count"></span><span id="status" role="status"></span></div>
 <div id="app"></div>
 </main>
 <div id="view" role="dialog" aria-modal="true" aria-label="Viewer"></div>
@@ -141,6 +142,8 @@ const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extr
 // A toast: seen when the list is scrolled and in the big viewer (it moves inside the viewer, so full screen shows it too).
 // A failed save stays until the next message; the rest clear themselves.
 const statusEl = document.getElementById("status"); let sayT;
+// what each filter reads off a card; "lean" is my suggestion (owner 2026-12-04: run K down the cards I would keep)
+const FILTER = {kind: i => i.kind, project: i => i.project, lean: i => i.extra?.opinion?.lean || "none"};
 const say = msg => { const bad = /^Not saved/.test(msg); statusEl.textContent = msg; statusEl.classList.toggle("bad", bad); clearTimeout(sayT);
                      if (msg && !bad) sayT = setTimeout(() => { statusEl.textContent = ""; }, 7000); };
 // each take carries its name (Seed 7, Finished...) so "seed 7" in a note can be found on the card
@@ -177,9 +180,9 @@ async function load() {
   const [a, b, c] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
                                        fetch(PICKS).then(r => r.json())]);
   items = a.items; verdicts = b; picks = c;
-  for (const [id, key] of [["kind", "kind"], ["project", "project"]]) {
+  for (const id of ["kind", "project", "lean"]) {
     const s = document.getElementById(id);
-    for (const v of [...new Set(items.map(i => i[key]))].sort()) s.append(el("option", {value: v, textContent: v}));
+    for (const v of [...new Set(items.map(FILTER[id]))].sort()) s.append(el("option", {value: v, textContent: id === "lean" ? LEAN[v] || "nothing yet" : v}));
     s.value = q.get(id) || ""; s.onchange = () => { q.set(id, s.value); history.replaceState(null, "", "?" + q); render(); };
   }
   render();
@@ -587,7 +590,7 @@ const sectionOf = i => SECTIONS.find(s => s.has(i));
 
 function render() {
   const app = document.getElementById("app"); app.textContent = "";
-  const shown = items.filter(i => (!q.get("kind") || i.kind === q.get("kind")) && (!q.get("project") || i.project === q.get("project")));
+  const shown = items.filter(i => Object.keys(FILTER).every(k => !q.get(k) || FILTER[k](i) === q.get(k)));
   const todo = shown.filter(i => !done(i));
   order = [];
   document.getElementById("count").textContent = `${todo.length} waiting on you`;

@@ -496,3 +496,7 @@ LoRA card; 18 still cards kept, 2 marked fix. On `ed-wataru-ono-91` and `pilot-s
 current turnaround are marked "redo": Wataru's and Shinji's turnarounds join the redraw list. From the other session:
 Ryo's and Tomo's turnarounds (before and redrawn) rejected with no note; Asuka's off-duty old sheets "fix arms only".
 The owner said "draw them" for the three signature outfits.
+
+**Filter by my suggestion (owner, 2026-12-04: "add the filter by your suggestion").** Dailies has a third filter, "Claude
+suggests" (keep / needs a fix / redo / reject / nothing yet), kept in the address like Kind and Project (`?lean=keep`).
+No accept button: the owner still answers each card.
