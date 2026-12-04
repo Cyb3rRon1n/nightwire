@@ -434,3 +434,16 @@ gives the call and the reason. Where a character note sits on its review card, t
 - **Found on the way:** Shinji's pilot-1 still has a cheek scar on a full-size crop, so it left his training set too
   (50 pictures; he had not been retrained yet).
 - **For Akira, Captain Ide and Tadamori the still is right and the sheets are off;** their cards say so.
+
+## Owner hands the keep-or-redo calls to me (2026-12-04)
+- **Owner, in chat:** "i trust your judgement on what you think should be kept and redo(fix)". Said in answer to my
+  list of waiting cards (the 43 kept-still cards, Kenji's LoRA card, the three outfit texts).
+- **What I do with it:** my leans on the 43 kept-still cards are the working answer: 24 stills get redone as the same
+  scene with the current design, Rin's two first; 19 stay. Kenji's new LoRA is in use.
+- **What I do not do:** write verdicts into the review store in the owner's name (the session's safety check refused
+  it, rightly: the store is the owner's record). The cards stay open; the owner can still answer any of them and that
+  answer wins over mine.
+- **Not covered without a clearer yes:** drawing the three new signature outfits. That gate asks for the owner's own
+  Keep on the outfit text, so I am asking once more instead of forcing it.
+- **Still redo recipe:** the hero-still skill with the kept-library look (`HOUSE=1`), each character's retrained LoRA,
+  the signature outfit, warm light on the face. New shots `rin-desk-hero2` and `rin-window-hero` are staged.

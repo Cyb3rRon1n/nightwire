@@ -200,6 +200,24 @@ SHOTS.update({
                  "glowing behind him" + F,
         "pose": "sitting at counter, facing viewer, chin on hand, elbow on counter, tired, stern, looking at viewer, lantern light"},
 })
+# cast refresh step 4 (2026-12-04): the kept stills that show an old design, redone as the same scene with the current
+# design. Rin first: ed-rin-kageyama-91 (at her desk) and -92 (by the window), in her signature night look.
+RIN = ("a lean pale woman in her twenties with a very short black pixie undercut, one side shaved, only the tips of her "
+       "short swept black fringe dyed pink, pale grey eyes, black lipstick, a silver ear cuff, wearing an oversized "
+       "white hoodie, black fingerless gloves and black cargo pants")
+SHOTS.update({
+    "rin-desk-hero2": {**SHOTS["rin-desk-hero"], "state": "signature",
+        "photo": f"RAW photo, {RIN}, sitting backwards on her desk chair in front of two glowing computer monitors, arms "
+                 "folded on the chair back, chin on her arms, looking into the camera with a sly half-smile, soft warm "
+                 "white desk lamp light on her face, cold blue monitor glow only behind her, dark room at night" + F,
+        "pose": "sitting backwards on chair, arms on chair back, looking at viewer, monitors behind, warm lamp light"},
+    "rin-window-hero": {**SHOTS["rin-hero"], "state": "signature", "cell": "seated-legs-crossed/ws-front-eye",
+        "photo": f"RAW photo, {RIN}, sitting back with her legs crossed by a big window at night, a small black cyberdeck "
+                 "open on her lap, her left hand resting on its keys, she has just looked up from it into the camera, "
+                 "tired sharp look, soft warm white lamp light on her face, a big window full of blue city lights behind "
+                 "her" + F,
+        "pose": "sitting, crossed legs, facing viewer, looking at viewer, laptop on lap, warm lamp light, night window"},
+})
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS
 
