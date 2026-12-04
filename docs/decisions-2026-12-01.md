@@ -564,3 +564,50 @@ Rule worth keeping: before blaming a seed, run the appearance line through `tool
 **Rin's signature turnaround cleaned without a redraw:** the cigarette (in her right hand; she is left-handed) and a
 stray floating headset were over flat background, so they are painted out with the background grey. Her sheet card and
 her three still cards got new ids (the still cards hash the reference turnaround); one still she had kept asks again.
+
+**Review cards: two fixes so a sheet clean-up stops re-asking everything (2026-12-04, commit 1b68459).**
+- A still the owner already answered redo, fix or reject keeps its card id when only the reference sheet changed.
+- A whole-card Keep (no per-picture answers) on an earlier character card counts as Keep for every picture unchanged
+  since. Without it, Rin's and Jun's new cards would have asked about all 15 pictures instead of one.
+
+**Jun:** new signature turnaround (LED-trim suit) kept and checked; it is back in his training set (46 pictures, 9 of
+the body). Work and off-duty tries were worse (pale face; gold brocade shirt), so the old ones are restored.
+
+**Asuka's signature set posted** (turnaround redrawn once for dark skin). Small things left: front-view right hand drawn
+dark, a small white chest mark. **Mama Sato parked** until the owner decides on the kimono; her try drew a sword and
+armoured arms, old turnaround restored.
+
+**Tomo's signature turnaround took nine tries.** The usual recipe kept adding piping, patches and coloured trim to a
+plain black coat. What worked: the same recipe with "character sheet, reference sheet, turnaround" dropped from the
+prompt and added to the negative (one seed of two; two coloured hip tags blacked out by hand). Not a proven fix:
+the same change on Ryo, Shinji and Wataru still drew lettering and patches.
+Things that did not work: three separate single-figure drawings joined (no back view, three different coats);
+`fix_area` with a white fill at 0.55 on Ryo's jacket lettering (blurred fog that spilled onto the background).
+Also fixed: face prompts no longer carry leg tags (`long legs` made three of Tomo's head angles full bodies with bare
+legs; commit 44df858). Tomo's text says tan skin but every picture, the picked design included, is pale: asked on his card.
+
+**Cast-wide tag audit:** 402 of 860 appearance and outfit tags have no posts. Most are harmless colour+garment
+compounds that still work. The harmful ones are identity words with a differently named real tag: `slicked back hair`
+(real: `hair slicked back`), `tan skin` (`tan`), `silver hair`, `amber eyes`, `shaved sides`, `side-swept bangs`,
+`mechanical right arm`, `ball joints`, `yellow streak`, `thin mustache`. Not changed yet beyond Wataru and Shinji:
+each change makes that character's card ask for Keep again, so it waits for the owner's go.
+
+**Why turnarounds do not match a character's other sheets (owner, 2026-12-04: "they do not match there other sheets -
+body proportions, face, arms, or key details").** The rejections are Ryo's work and off-duty turnarounds (old and new),
+Tomo's off-duty turnaround, and Asuka's off-duty turnaround and views ("fix arms only" on the older versions).
+Two causes, both in the recipe, not the seeds:
+1. No sheet sees another sheet: each is drawn from the same text and seed, nothing else.
+2. `tools/poses/turnaround_masculine.png` has shoulders about 30% of the body height. Body views use no skeleton, so
+   a slim character (Ryo: "slim, narrow shoulders") is stocky in the turnaround only.
+First test (one-off script, shared recipe untouched): the normal turnaround plus the kept three-quarter front view as
+an IPAdapter picture reference (the node setup `scene_workflow` already uses), with and without a skeleton narrowed to
+0.8 below the neck. Research note from the other session: `docs/superpowers/research/2026-12-04-character-consistency.md`.
+
+**Asuka's off-duty "fix arms only":** done on the older turnaround without the GPU: yellow and orange arm panels turned
+silver by pixel colour inside hand-drawn arm outlines, the two dark arms lightened, every other pixel untouched (the
+yellow hip chevrons stay: they are on the trousers). The older body views got the same recolour; their arms are also
+far too big, which needs a redraw of the arm areas (`fix_area`).
+
+**Retrain order changed:** block 3 is the five sets with enough body pictures (Kaede, Nagi, Saeko, Mitsu, Jun). Sets
+where most turnarounds are left out (Tadamori 6 body pictures of 47, Mama Sato 4 of 45, Rei 4 of 31, Mei Lan 8 of 55)
+wait for turnarounds that match, since a LoRA that barely sees the body cannot hold the build.
