@@ -346,3 +346,52 @@ gives the call and the reason. Where a character note sits on its review card, t
 - **Seen while reading the current sheets, not yet acted on:** Asuka's work turnaround has light skin and loose hair
   instead of cornrows; Tomo's work turnaround has one blue eye in the front view, coloured patches and no shaved
   sides. These decide what goes into their LoRA sets (step 2).
+
+## LoRA training sets cleaned (2026-12-04)
+- **Where things stood:** the 21 old-cast LoRAs were trained on 2026-12-03 from sets built 12-02 15:30. Those sets held
+  every sheet and kept still, good or bad.
+- **How the sets were checked:** three checkers went through all 902 pictures against each bible and flagged what was
+  off. I looked at about 100 of their flags myself, on larger sheets, and agreed with every one, so their "wrong" lists
+  are in. Their "minor" lists stay in, apart from pictures that are not what their caption says.
+- **What is out, and why (122 pictures, `tools/photo_first/lora_exclude.json`, one reason each):**
+  - Kept stills of the old designs: tattoos, face markings, old hair (all of Jun's, Kenji's and Old Hara's; some of
+    Mama Sato's, Mitsu's, Rin's, Saeko's, Shinji's and Daichi's).
+  - Pictures that are not what their caption says: back views that face front (16 of them), two or three figures in a
+    "single view", an empty room.
+  - Wrong person or body: Jun's pale head angles, Goro's beardless off-duty portrait, Shinji's long hair, Daichi's
+    chrome arm on the left in all three portraits, Tadamori's topknot turnarounds.
+  - Wrong outfit for the name it carries: Hachi's signature close-ups (white armour, blue ties), Kenji's armoured work
+    portrait, Mei Lan's and Ayame's off-duty turnarounds.
+  - Large garbled lettering: Captain Ide's vest, Kenji's and Kaede's turnarounds, Daichi's hoodie.
+- **Left in on purpose:** Mitsu's closed-neckline signature close-ups (owner accepted them on 2026-12-02); the dark
+  kept-look portraits with warmer skin (that is the house look); small patches and shoe changes.
+- **Rules added to the set builder:**
+  - An outfit whose sheets have not passed the full-size check stays out (Rei's evening; Old Hara's signature and work).
+  - Turnaround figures that touch go in as one whole sheet with an honest caption, not as a "front view" of three people.
+  - A place's still is no longer taken for a character's (mama-satos-izakaya matched mama-sato), the same still is not
+    taken twice, and a still with several large heads gives no head crops (they were audience members).
+  - Each set has a `manifest.json` naming where every picture came from.
+- **Not retraining yet:** Old Hara (10 pictures left) and Captain Ide (23, one full-body). Their sheets need redrawing
+  first; the current `nw_old-hara` LoRA learned the black shirt, glasses and big arms and should not be used.
+- **Retrain plan:**
+  - Settings unchanged (rank 16, 1,200 steps, 1e-4): about 15 minutes a character plus cooling. One thing changes at
+    a time, and this time it is the set.
+  - Pilot first: Kenji alone, then old and new LoRA drawn side by side on the same prompts and seeds
+    (`tools/photo_first/lora_ab.py`). His old set taught face lines and arm markings, so the difference should show.
+  - If the pilot is cleaner, the other 18 changed sets follow in blocks of four (about 70 minutes a block), GPU checked
+    for other users between blocks; Yuki's set did not change, so hers stays. Asuka, Ryo and Tomo come last, after their
+    signature sheets.
+  - The LoRAs being replaced are kept in `loras/old-2026-12-04/`.
+- **Bible and pictures disagree everywhere (owner to choose which is right; nothing changed):**
+  - Akira: silver-white hair combed back in the bible; grey hair with a heavy fringe in every close-up.
+  - Jun: one small gold earpiece in the bible; gold earrings in both ears in nearly every picture. The chain collar is
+    in his outfit text and in his negative at once.
+  - Kaede: a yellow-lime streak in the bible; teal, green or red in most pictures.
+  - Kenji: a zip hoodie with magenta piping off duty; every picture shows a plain pullover.
+  - Mama Sato: plain indigo off duty; the pictures show a patterned kimono with a gold obi. Her identity asks for
+    circuit marks on the neck while her negative forbids body markings.
+  - Mei Lan: the beauty mark is on the left in the portraits and on the right in most close-ups.
+  - Shinji: one mechanical eye in the bible; both eyes glow yellow in nearly every picture.
+  - Yuki: platinum blonde in the bible; ash grey in every sheet.
+  - Captain Ide and Wataru: grey temples in the bible, missing nearly everywhere.
+  - Hachi: her signature close-up sheets need a redraw (white armour instead of the black jacket).
