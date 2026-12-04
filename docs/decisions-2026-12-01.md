@@ -500,3 +500,9 @@ The owner said "draw them" for the three signature outfits.
 **Filter by my suggestion (owner, 2026-12-04: "add the filter by your suggestion").** Dailies has a third filter, "Claude
 suggests" (keep / needs a fix / redo / reject / nothing yet), kept in the address like Kind and Project (`?lean=keep`).
 No accept button: the owner still answers each card.
+
+**Asuka's hands are chrome (owner, 2026-12-04: "change asuka's identity to chrome hands if you think that's better").**
+I think it is: every sheet drew the hands chrome whatever the text said, and the standing rule is to drop a detail that
+won't render the same way twice. Identity now reads "both arms sleek silver chrome from the elbow down, hands included";
+`mechanical hands` moved from her negative to her appearance. This changes her bible text, so her bible card asks for a
+Keep again and the gate is closed until then.
