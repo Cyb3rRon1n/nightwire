@@ -670,3 +670,26 @@ wait for turnarounds that match, since a LoRA that barely sees the body cannot h
   of M this week" (keep vs needs work; picks left out), and name the cards where the owner went the other way. First
   reading: 77 of 78. It is the check on how far to trust Agree with all.
 - **Not built:** the likeness flag from the AnimeReID test (option 2).
+
+## Same-canvas turnarounds: second round, first installs, cast candidates (2026-12-04, late)
+- **Back view on the feminine skeleton:** its back figure carries face points, and beside a pasted front figure the model
+  then draws a second front view. Blanking everything above the neck on that figure gives a real back view (Tomo).
+- **Lettering and colour slips are seed luck, not a rule:** Ryo's jacket back had lettering on seed …30 and none on …31.
+  Small slips on the two drawn figures (ribbing colour, stripe colour, a hair tuft, a blue tint on black cloth) were
+  fixed by pixel colour inside boxes (no GPU). Adding the kept view as a second picture reference (0.5) helped shoe
+  colour for Tomo and doubled a stripe: optional, not default.
+- **Installed:** Tomo off-duty; Ryo work, off-duty and signature (this finishes Ryo's signature set, so his character
+  card exists again). The rejected turnarounds are in each folder's `before/`.
+- **Words that now work can hurt:** with "blonde hair, roots (hair)" a second seed drew Ryo with long two-tone hair
+  that matches no kept picture. Asked the owner on his card whether the text should say the sandy hair of the pictures.
+- **Per-character skeleton from the pose detector is not reliable on our drawings:** DWPose found a figure on 2 of 5
+  kept views (Tadamori: shoulders 0.75 of the standard skeleton, head 0.89; Nagi: 1.05 and 1.0) and nothing on Rei,
+  Yuki and Wataru (long coats). Fixed factors (0.8 below the neck, heads 0.85) worked on all eight characters drawn so
+  far, so the detector stays an optional extra.
+- **Cast candidates, nothing replaced:** signature turnarounds for Akira, Wataru, Tadamori and Yuki matched their kept
+  body view on the first seed, where the current ones show a different coat or build. Rei's back view lost the fur
+  coat and Nagi's third figure broke into a face inset and loose shoes: retried with other seeds.
+- **Qwen-Image-Edit angles (other session's test):** also holds identity; slower (80-120 s) and outside the house look.
+  Kept as the fallback for backs the same-canvas draw cannot get.
+- **Proposed recipe change, waiting for the owner:** `design_sheets.py` draws body views first, then the turnaround
+  around the kept front view (masked draw, narrowed skeleton), instead of drawing the turnaround blind.
