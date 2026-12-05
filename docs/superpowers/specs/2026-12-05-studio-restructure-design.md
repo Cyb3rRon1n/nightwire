@@ -205,6 +205,38 @@ Each phase ends with the owner looking at it on the live site before the next st
 - Live check after each phase: every top-bar link and old URL returns the right page (and missing ones a 404), and a
   waiting card opens straight from Home.
 
+## 7b. Decisions from the builder check (my calls)
+
+1. **"In use" contract** (5.5c). The installing session (nightwire-aa) keeps the replaced file in the existing
+   `wardrobe/<state>/before/<sheet>.png` and appends `{"src": <installed file, repo-relative>, "before": <before
+   file>, "at": <iso time>, "note": ...}` to `design-data/review/installed.json`. The character producer reads it,
+   web-copies the before file and sets `extra.installed: {<url>: <before url>}` on the card that shows `src`. On a
+   Reject of that picture the session restores `before` and removes the entry; the next build drops the state.
+   No restore code in the Studio. (Contract to be confirmed with nightwire-aa before phase 1 build.)
+2. **Carry by identical file** (5.5a). Build-time only, no store change: the build hashes each judged file and
+   builds an index of hashes the owner kept (from the verdict store's per-card `parts` and whole-card keeps over the
+   current items and their copied files). Matches count only within the same character (project), so a false match
+   can never hide a different person's picture.
+3. **Fix tickets** (5.3). `fixes.json` already carries card, title, label, url, note. Re-pointing: the newest card
+   of the same project that has a picture with the same label (labels from `compare[].label` and `extra.labels`).
+   Status: no such newer card → *waiting for redraw*; newer card's picture unanswered → *redrawn, check it* (opens
+   that card at that picture); newer answer keep → *done*; newer answer fix → the old ticket closes and the new fix
+   is its own ticket (today's `again`). "Next" in any tab follows the page's existing order (stage sections).
+4. **Numbers in the browser.** Home and Review share `studio-ui/model.js` (pure, node-tested) and
+   `shell.js loadData()` which already fetches `/review/items.json` (~400 KB), `/designs/api/images` and picks; the
+   trust meter extends `agreement()` in model.js with a per-kind breakdown and an `opinion` lookup.
+5. **Batch agree and undo** (5.4.5). N single PUTs (the store has no bulk endpoint; N is small). Undo within 10
+   seconds sends DELETE for exactly the verdicts that action wrote, and only if each is still the one it wrote
+   (same `at`). It never touches earlier answers. Cards without `confidence` go to "Needs your eye", so the lane
+   starts small; this session backfills `headline` and `confidence` for waiting cards during phase 1, and both
+   sessions write them from then on.
+6. **Status light** polls the same proxied endpoints Home uses today (`/svc/comfy/*`, `/designs/api/batch`,
+   `/train/api/status`), every 10 s, from `shell.js`; no new service.
+7. **Phase 1 review styling.** inbox.html keeps its own CSS in phase 1 with colour tokens aligned to studio.css; it
+   gets the shared top bar as a module. Full restyle is phase 3.
+8. **Deploying.** The builder deploys to the box (rsync, nginx edit after `ls -la` + `.bak-YYYYMMDD`, reload with
+   `nginx -t` first). Phases are gated: each ends with the owner checking it live before the next starts.
+
 ## 8. Left to the builder
 
 Exact visual styling within the existing Studio palette and fonts; how the reference rail lays out on phones; the
