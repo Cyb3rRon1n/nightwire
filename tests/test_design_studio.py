@@ -332,7 +332,10 @@ async def test_state_sheets_go_to_wardrobe_folder_never_the_originals(studio):
     out = data / "mama-sato" / "wardrobe" / "work"
     assert sorted(p.name for p in out.glob("*.png")) == ["colorguide.png", "expressions.png", "headangles.png", "portrait.png", "props.png", "turnaround.png", "views.png"]
     assert {p.name: p.read_bytes() for p in (data / "mama-sato").glob("*.png")} == orig
-    assert len(backend.workflows) == 1 + 1 + 6 + 1 + 5 + 2  # turnaround, portrait, expressions, props, head angles, views
+    # turnaround, portrait, expressions (5 edits of the portrait, which is the neutral panel), props, head angles, views
+    assert len(backend.workflows) == 1 + 1 + 5 + 1 + 5 + 2
+    edits = [wf for wf in backend.workflows if any(n["class_type"] == "TextEncodeQwenImageEditPlus" for n in wf.values())]
+    assert len(edits) == 5 and backend.workflows[-5:] == edits  # last, so the edit model loads once
     assert sorted(p.name for p in (out / "headangles").glob("*.png")) == ["from-above.png", "from-below.png", "front.png", "profile.png", "three-quarter.png"]
     backend.workflows.clear()
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force"), backend=backend)
@@ -396,7 +399,7 @@ async def test_style_ref_draws_every_rendered_state_sheet_in_its_style_but_props
     assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force",
                                "--style-ref", str(ref), "--style-weight", "0.4"), backend=backend) == 0
     styled = [wf for wf in backend.workflows if "63" in wf]
-    assert len(styled) == len(backend.workflows) - 1  # all but props
+    assert len(styled) == len(backend.workflows) - 1 - 5  # all but props and the five expression edits (they copy the portrait's style)
     assert {wf["63"]["inputs"]["weight"] for wf in styled} == {0.4}
     assert styled[0]["62"]["inputs"]["image"] == "style-kaede.png"
 

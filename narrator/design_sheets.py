@@ -675,6 +675,103 @@ def around_view_workflow(wf: dict, canvas: str, mask: str) -> dict:
     return wf
 
 
+# An edit model redraws a kept picture instead of drawing from words (owner 2026-12-05, after the consistency research
+# docs/superpowers/research/2026-12-04-character-consistency.md): Qwen-Image-Edit-2511 with the 4-step Lightning LoRA,
+# plus the Multiple-Angles LoRA when the camera moves. It keeps what the same-canvas draw loses from behind (a mechanical
+# arm on one side, long hair, a long coat, an unusual pose) and holds one face across a whole expression sheet.
+EDIT_UNET = "qwen-image-edit-2511-Q4_K_M.gguf"
+EDIT_LIGHTNING = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+EDIT_ANGLES = "qwen-image-edit-2511-multiple-angles-lora.safetensors"
+ANGLE_VIEWS = (("side", "right side view"), ("back", "back view"))  # front and quarter prompts barely turn the figure
+_EXPRESSION_EDITS = {
+    "Smile": "a warm smile with the mouth closed", "Angry": "angry: frown, clenched teeth",
+    "Surprised": "surprised: wide eyes, open mouth", "Sad": "sad, eyes looking down, mouth closed",
+    "Smirk": "a one-sided smirk with the mouth closed", "Polite": "a faint polite smile with the mouth closed",
+    "Attentive": "blank and attentive, head tilted slightly, mouth closed", "Confused": "mildly confused, one eyebrow raised, mouth closed",
+    "Processing": "blank, eyes looking to the side, mouth closed", "Almost sad": "blank, eyes looking down, mouth closed"}
+
+
+def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> dict:
+    """One edit of the uploaded picture. `angles` is the Multiple-Angles LoRA's strength (0.9 for a new camera angle)."""
+    wf = {"1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": EDIT_UNET}},
+          "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": EDIT_LIGHTNING, "strength_model": 1.0}},
+          "4": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["2", 0], "shift": 3.1}},
+          "5": {"class_type": "CFGNorm", "inputs": {"model": ["4", 0], "strength": 1.0}},
+          "6": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image"}},
+          "7": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+          "8": {"class_type": "LoadImage", "inputs": {"image": image}},
+          "9": {"class_type": "FluxKontextImageScale", "inputs": {"image": ["8", 0]}},
+          "10": {"class_type": "TextEncodeQwenImageEditPlus", "inputs": {"clip": ["6", 0], "prompt": prompt, "vae": ["7", 0], "image1": ["9", 0]}},
+          "11": {"class_type": "TextEncodeQwenImageEditPlus", "inputs": {"clip": ["6", 0], "prompt": "", "vae": ["7", 0], "image1": ["9", 0]}},
+          "12": {"class_type": "VAEEncode", "inputs": {"pixels": ["9", 0], "vae": ["7", 0]}},
+          "13": {"class_type": "KSampler", "inputs": {"model": ["5", 0], "seed": seed, "steps": 4, "cfg": 1.0, "sampler_name": "euler",
+                 "scheduler": "simple", "positive": ["10", 0], "negative": ["11", 0], "latent_image": ["12", 0], "denoise": 1.0}},
+          "14": {"class_type": "VAEDecode", "inputs": {"samples": ["13", 0], "vae": ["7", 0]}},
+          "15": {"class_type": "SaveImage", "inputs": {"images": ["14", 0], "filename_prefix": "nightwire_edit"}}}
+    if angles:
+        wf["3"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["2", 0], "lora_name": EDIT_ANGLES, "strength_model": angles}}
+        wf["4"]["inputs"]["model"] = ["3", 0]
+    return wf
+
+
+def angle_prompt(view: str) -> str:
+    return f"<sks> {view} eye-level shot wide shot. Same character, same outfit and colours, full body standing, plain grey background."
+
+
+def expression_edit_prompt(label: str) -> str:
+    """Tears and manga marks came with sad and angry on the first test (Tomo, 2026-12-04), so they are ruled out."""
+    return (f"Change only the facial expression to {_EXPRESSION_EDITS[label]} (eyebrows, eyes, mouth). Keep the face shape, eye "
+            "shape and colour, hair, accessories, colours, line style and framing identical. No tears, no sweat drops, no motion lines.")
+
+
+def fit_panel(png: bytes, size: tuple[int, int] = EXPRESSION_SIZE) -> bytes:
+    from PIL import Image
+    out = io.BytesIO()
+    Image.open(io.BytesIO(png)).convert("RGB").resize(size, Image.LANCZOS).save(out, "PNG")
+    return out.getvalue()
+
+
+def three_view_canvas(figures: list[bytes], pose: bytes, grey: int = 128, gap: int = 24) -> tuple[bytes, list[tuple[float, float]]]:
+    """(canvas, each figure's x range) for a turnaround pasted from finished views: the kept front body view and the
+    edit model's side and back, each on the flat grey (flatten_background). All get the height the skeleton's figures
+    have, feet on one line, evenly spaced; wide coats and hair shrink the three together so they never touch."""
+    import numpy as np
+    from PIL import Image
+    w, h = BASE_SIZE
+    top, _, bottom = _pose_rows(pose)
+    tall, feet = (bottom - top) * 1.13, min(h - 4, round(bottom + (bottom - top) * 0.045))
+    cut = []
+    for png in figures:
+        im = Image.open(io.BytesIO(png)).convert("RGB")
+        on = np.abs(np.array(im).astype(int) - grey).max(2) > 8
+        ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]
+        cut.append(im.crop((xs[0], ys[0], xs[-1] + 1, ys[-1] + 1)))
+    tall = min(tall, tall * (w - gap * (len(cut) + 1)) / sum(c.width * tall / c.height for c in cut))
+    cut = [c.resize((max(1, round(c.width * tall / c.height)), round(tall)), Image.LANCZOS) for c in cut]
+    space = (w - sum(c.width for c in cut)) / (len(cut) + 1)
+    canvas, x, spans = Image.new("RGB", (w, h), (grey, grey, grey)), space, []
+    for c in cut:
+        canvas.paste(c, (round(x), feet - c.height))
+        spans.append((round(x) / w, (round(x) + c.width) / w))
+        x += c.width + space
+    out = io.BytesIO()
+    canvas.save(out, "PNG")
+    return out.getvalue(), spans
+
+
+def pasted_views_workflow(wf: dict, canvas: str) -> dict:
+    """A sheet_workflow with no first pass: the uploaded canvas goes straight to the upscale and a light refine pass,
+    which cleans the lines. Tests 2026-12-05: a first pass at 0.4 changed details (Daichi's chain and patch, Kaede's
+    sleeve), and the usual 0.35 refine redrew the kept figure's face from the words (Old Hara's monocle became glasses,
+    Goro's hair went grey); at 0.2 every view stays as kept."""
+    wf["70"] = {"class_type": "LoadImage", "inputs": {"image": canvas}}
+    wf["31"]["inputs"]["image"] = ["70", 0]
+    wf["34"]["inputs"]["denoise"] = 0.2
+    for node in ("3", "5", "8"):
+        del wf[node]
+    return wf
+
+
 def colour_guide(turnaround: bytes, palette: list[str], head: tuple[int, int, int, int] | None = None, grey: int = 128) -> bytes:
     """The turnaround plus a close-up cropped from it and its palette. Built, not rendered: two separate renders of one
     character never fully agreed on hair and outfit (pilot, 2026-11-02), and the reference has to have one answer."""

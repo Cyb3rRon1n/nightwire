@@ -34,6 +34,7 @@ from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
     AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
+    ANGLE_VIEWS, angle_prompt, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -211,7 +212,12 @@ async def _sheets_one(slug: str, args, backend) -> None:
 
 
 # views first: the turnaround is drawn around the kept front view (2026-12-04), and the colour guide is cut from the turnaround
-STATE_SHEETS = ("views", "turnaround", "expressions", "portrait", "props", "colorguide", "headangles")
+# expressions last: they are edited from the portrait, on another model than the rest
+STATE_SHEETS = ("views", "turnaround", "portrait", "props", "colorguide", "headangles", "expressions")
+# Turnarounds whose side and back come from the edit model (owner 2026-12-05): the same-canvas draw put the mechanical
+# arm on the wrong side from behind (Daichi, Goro), cut long hair short (Kaede, Shinji), lost the pose (Old Hara) or
+# dropped the fur coat (Rei). Add a character here when the same-canvas draw fails the same way.
+EDITED_TURNAROUND = frozenset({"daichi-tanabe", "goro-bessho", "kaede-mori", "shinji-okubo", "old-hara", "hoshikawa-rei"})
 _SINGLES = {"headangles": (head_angle_prompts, EXPRESSION_SIZE), "views": (body_view_prompts, (832, 1216))}
 
 
@@ -248,7 +254,9 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
         target = out / f"{sheet}.png"
         if target.exists() and not getattr(args, "redo", False):
             continue
-        if sheet == "expressions":
+        if sheet == "expressions" and (out / "portrait.png").exists():
+            png = expression_grid(await _expressions_from_portrait(d, out / "portrait.png", seed, backend))
+        elif sheet == "expressions":  # no portrait to edit yet: drawn from words
             panels = []
             for label, pos, neg in expression_prompts(d, state):
                 wf = candidate_workflow(pos, neg, seed)
@@ -275,7 +283,8 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
                 sheet_workflow(*kept_portrait_prompt(d, state), seed, size=EXPRESSION_SIZE),
                 await _portrait_reference(slug, getattr(args, "portrait_ref", None), backend)))
         elif sheet == "turnaround" and (front := out / "views" / "three-quarter-front.png").exists():
-            png = await _turnaround_around_view(d, state, seed, front, styled, backend)
+            draw = _turnaround_edited_views if slug in EDITED_TURNAROUND else _turnaround_around_view
+            png = await draw(d, state, seed, front, styled, backend)
         else:
             pos, neg = sheet_prompt(d, sheet, state=state)
             pose = await _turnaround_pose(d, backend) if sheet == "turnaround" else None
@@ -318,6 +327,34 @@ async def _kept_reference(slug: str, backend) -> str:
 
 
 HOUSE_STYLE = Path(__file__).parent / "poses" / "house_style.png"  # owner pick 2026-12-01: Hachi/Kaede linework
+
+
+async def _turnaround_edited_views(d: Design, state: str, seed: int, front: Path, styled, backend) -> bytes:
+    """The kept front body view plus the edit model's side and back views of it, pasted on one sheet and given the house
+    line by the refine pass. The two edited views are kept in `angles/`; delete one to have it drawn again."""
+    folder = front.parent.parent / "angles"
+    folder.mkdir(exist_ok=True)
+    figures, source = [flatten_background(front.read_bytes())], None
+    for name, view in ANGLE_VIEWS:
+        if not (folder / f"{name}.png").exists():
+            source = source or await backend.upload_image(f"nightwire_front_{d.slug}_{state}.png", front.read_bytes())
+            (folder / f"{name}.png").write_bytes(await backend.run_workflow(edit_workflow(source, angle_prompt(view), seed, angles=0.9)))
+        figures.append(flatten_background((folder / f"{name}.png").read_bytes()))
+    canvas, spans = three_view_canvas(figures, around_view_pose(_pose_file(d).read_bytes()))
+    up = await backend.upload_image(f"nightwire_views_{d.slug}_{state}.png", canvas)
+    pos, neg = sheet_prompt(d, "turnaround", state=state)
+    wf = pasted_views_workflow(styled(sheet_workflow(pos, f"{neg}, {AROUND_VIEW_NEGATIVE}", seed)), up)
+    return keep_skeleton_figures(flatten_background(await backend.run_workflow(wf)), spans)
+
+
+async def _expressions_from_portrait(d: Design, portrait: Path, seed: int, backend) -> list[tuple[str, bytes]]:
+    """Every expression is an edit of the portrait (owner 2026-12-05), so the face, hair and collar are the same in each
+    panel; drawn from words, each panel was a new drawing of the character. The portrait itself is the neutral panel."""
+    neutral, *moods = [label for label, _ in expressions_for(d)]
+    small = fit_panel(portrait.read_bytes())
+    source = await backend.upload_image(f"nightwire_portrait_{d.slug}_{portrait.parent.name}.png", small)
+    return [(neutral, small)] + [(label, fit_panel(await backend.run_workflow(edit_workflow(source, expression_edit_prompt(label), seed))))
+                                 for label in moods]
 
 
 def _pose_file(d: Design) -> Path:

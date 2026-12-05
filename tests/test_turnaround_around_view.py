@@ -71,3 +71,39 @@ def test_workflow_starts_from_the_canvas_and_draws_only_the_mask():
     names = {n["inputs"].get("image") for n in wf.values() if n["class_type"] in ("LoadImage", "LoadImageMask")}
     assert {"canvas.png", "mask.png", "pose.png"} <= names
     assert wf["3"]["inputs"].get("denoise", 1.0) == 1.0    # the two new figures are drawn from nothing
+
+
+# The edit model (owner 2026-12-05): side and back views redrawn from the kept view, expressions from the portrait.
+
+def test_three_views_sit_side_by_side_at_one_height_and_wide_ones_shrink_together():
+    pose = ds.around_view_pose((POSES / "turnaround_masculine.png").read_bytes())
+    for width in (300, 800):  # 800: three such figures are wider than the sheet
+        canvas, spans = ds.three_view_canvas([_figure(width)] * 3, pose)
+        red = np.array(Image.open(io.BytesIO(canvas)).convert("RGB"))[..., 0] > 150
+        assert red.shape == (ds.BASE_SIZE[1], ds.BASE_SIZE[0])
+        cols = np.where(red.any(0))[0]
+        assert len(np.where(np.diff(cols) > 10)[0]) == 2 and cols[0] > 10 and cols[-1] < ds.BASE_SIZE[0] - 10  # three, apart
+        assert all(a[1] < b[0] for a, b in zip(spans, spans[1:]))
+        rows = [np.where(red[:, int(s * ds.BASE_SIZE[0]) + 2])[0] for s, _ in spans]
+        assert len({(r[0], r[-1]) for r in rows}) == 1  # same head line and foot line
+
+
+def test_pasted_views_skip_the_first_pass_and_keep_the_refine():
+    wf = ds.pasted_views_workflow(ds.kept_style_workflow(ds.sheet_workflow("p", "n", 1), "style.png", 0.4), "canvas.png")
+    samplers = [n for n in wf.values() if n["class_type"] == "KSampler"]
+    assert len(samplers) == 1 and samplers[0]["inputs"]["denoise"] == 0.2  # light: the views stay as kept
+    assert wf[wf["31"]["inputs"]["image"][0]]["inputs"]["image"] == "canvas.png"
+    assert all(ref[0] in wf for n in wf.values() for ref in n["inputs"].values() if isinstance(ref, list))  # nothing dangles
+
+
+def test_edit_workflow_loads_the_angles_add_on_only_for_a_new_angle():
+    plain, turned = ds.edit_workflow("a.png", "p", 1), ds.edit_workflow("a.png", ds.angle_prompt("back view"), 1, angles=0.9)
+    loras = lambda wf: [n["inputs"]["lora_name"] for n in wf.values() if n["class_type"] == "LoraLoaderModelOnly"]
+    assert loras(plain) == [ds.EDIT_LIGHTNING] and set(loras(turned)) == {ds.EDIT_LIGHTNING, ds.EDIT_ANGLES}
+    for wf in (plain, turned):
+        assert all(ref[0] in wf for n in wf.values() for ref in n["inputs"].values() if isinstance(ref, list))
+
+
+def test_every_expression_after_neutral_has_an_edit():
+    for label, _ in (*ds.EXPRESSIONS[1:], *ds.AI_EXPRESSIONS[1:]):
+        assert "No tears" in ds.expression_edit_prompt(label)

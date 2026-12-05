@@ -150,6 +150,19 @@ turnaround run `sheets WHO --state STATE --only turnaround --redo`.
 - Small colour slips on the two drawn figures (a hem, a stripe, a tint on black cloth) are quicker to fix by colour
   than by another seed. A missing piece of outfit from behind (Rei's fur coat) needs another seed or the Qwen angle edit.
 
+**Hard cases use an edit model for the side and back** (owner, 2026-12-05). For the characters in
+`EDITED_TURNAROUND` (`tools/design_studio.py`: Daichi, Goro, Kaede, Shinji, Old Hara, Rei) the same command asks
+Qwen-Image-Edit-2511 for a side and a back view of the kept front view, pastes the three on one sheet and runs only a
+light refine (0.2). The two edited views are kept in `wardrobe/STATE/angles/`; delete one to have it drawn again.
+Add a character to that list when the same-canvas draw fails on a mechanical arm on one side, long hair from behind,
+an unusual pose or a long coat. About 90 s per edited view, 1 minute for the sheet.
+
+**Expressions are edits of the portrait** (owner, 2026-12-05): `sheets WHO --state STATE --only expressions --redo`
+uses the outfit's `portrait.png` as the neutral panel and has the edit model change only the expression for each other
+panel, so every panel has the same face, hair and collar. Approve the portrait first. Without a portrait the panels
+are drawn from words as before. About 90 s per panel; the edit model and the drawing model swap, so run expressions
+for several outfits in one batch.
+
 ## Natural shots
 
 `python -m tools.design_studio scene SLUG "PLACE AND ACTION TAGS" --name NAME --place WALLPAPER.png` puts a character in a location doing something. This is the default recipe: no skeleton, a start from the empty location at 0.8 so the figure takes the room's light, and the turnaround as reference from 35% to 75% of the steps at 0.7. `--standing` keeps the old full-body recipe. Without `--place` it starts from nothing, for rooms with no wallpaper yet.

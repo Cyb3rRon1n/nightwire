@@ -746,3 +746,19 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   Hara's hand at his chin holds. Proposed rule, waiting for the owner: same canvas by default; Qwen views for
   one-sided cyberware, long hair from behind, unusual poses and long coats. Building a house-style turnaround from
   the Qwen views is not built yet.
+
+## Owner's answers and the edit model in the sheet tool (2026-12-05, night)
+- **Owner kept all 14 same-canvas compare cards and all Qwen angle cards.** The 14 turnarounds are installed (13
+  signature sets and Captain Ide's work set); the replaced ones are in each folder's `before/`, colour guides rebuilt.
+- **Owner: "yes build it for the six, and do expressions with qwen too."**
+- **Turnaround from edited views** (`EDITED_TURNAROUND` in `tools/design_studio.py`: Daichi, Goro, Kaede, Shinji, Old
+  Hara, Rei): the kept front view plus Qwen's side and back views of it, pasted on one sheet at one height, then only
+  the upscale and a light refine. Two tests decided the settings. A first pass at 0.4 changed details (Daichi's gold
+  chain and wing patch, Kaede's sleeve). The usual 0.35 refine redrew the kept figure's face from the words (Old Hara's
+  monocle became glasses, Goro's hair went grey); at 0.2 all three figures stay as kept. All six pass a full-size
+  check and are posted as compare cards (`test--turnaround-from-edited-views-<slug>`), lean keep, nothing replaced.
+- **Worth knowing for the same-canvas standard:** its kept figure also goes through the 0.35 refine, so a kept face
+  whose pictures disagree with the bible words can drift there too. Not changed; check the front figure's face.
+- **Expressions from the portrait:** the portrait is the neutral panel and each other panel is a Qwen edit of it
+  ("change only the facial expression ... no tears, no sweat drops, no motion lines"). Expressions now run last in a
+  set, so the edit model loads once. Head angles are still drawn from words (the owner's yes named expressions).
