@@ -714,6 +714,17 @@ def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> di
     return wf
 
 
+# Head angles as edits of the kept front head (owner 2026-12-05; test on four): name, the add-on's view words, its strength.
+# Looking up or down comes back as a copy of the front at 0.9, so those two run stronger. Plain words on top ("the camera
+# looks up at the face from below") overshoot: a bird's-eye view, Old Hara's mask moved over his mouth.
+HEAD_ANGLE_EDITS = (("three-quarter", "front-right quarter view eye-level shot", 0.9), ("profile", "right side view eye-level shot", 0.9),
+                    ("from-below", "front view low-angle shot", 1.2), ("from-above", "front view high-angle shot", 1.2))
+
+
+def head_angle_edit_prompt(view: str) -> str:
+    return f"<sks> {view} close-up. Same character, same face, hair and colours, head and shoulders, plain grey background."
+
+
 def angle_prompt(view: str) -> str:
     return f"<sks> {view} eye-level shot wide shot. Same character, same outfit and colours, full body standing, plain grey background."
 

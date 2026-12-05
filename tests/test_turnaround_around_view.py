@@ -114,3 +114,11 @@ def test_only_marks_on_the_edited_features_are_named():
     marks = ds.edit_marks(["grey eyes", "black lips", "sidecut", "ear piercing", "monocle", "mechanical right eye", "white eyebrows", "gold tooth", "blank eyes"])
     assert marks == ["black lips", "white eyebrows", "gold tooth"]
     assert "Keep the black lips." in ds.expression_edit_prompt("Smile", ["black lips"])
+
+
+def test_head_angle_edits_cover_the_four_other_heads_and_looking_up_or_down_runs_stronger():
+    names = [label.lower().replace(" ", "-") for label, _ in ds.HEAD_ANGLES[1:]]
+    assert [n for n, _, _ in ds.HEAD_ANGLE_EDITS] == names  # same file names as the heads drawn from words
+    strength = {n: s for n, _, s in ds.HEAD_ANGLE_EDITS}
+    assert strength["from-below"] > strength["profile"] and strength["from-above"] > strength["three-quarter"]
+    assert all(ds.head_angle_edit_prompt(v).startswith(f"<sks> {v} close-up.") for _, v, _ in ds.HEAD_ANGLE_EDITS)

@@ -168,6 +168,15 @@ character's marks; don't add "no tears" or name a monocle to protect it, and don
 down to the waist gives small faces; cut it to head and shoulders first (Asuka). About 90 s per panel; the edit model and the drawing model swap, so run expressions
 for several outfits in one batch.
 
+**The other head angles are edits of the kept front head too** (owner, 2026-12-05): `sheets WHO --state STATE --only
+headangles --redo` keeps `headangles/front.png` and has the edit model's angles add-on turn it for the three-quarter,
+profile, from-below and from-above heads, so all five are one drawing of the character (drawn from words they were five:
+Old Hara had a white mask in one and a black one in the next). The replaced heads go to `before/headangles/`. Looking up
+or down needs the add-on at 1.2; at 0.9 it returns a copy of the front. Plain words on top overshoot. Check each set:
+the profile's direction is not controlled, a one-sided mark can vanish when the head turns (Shinji's grey eye; recolour
+it afterwards, don't redraw), and a wrong front head is copied into every angle, so correct the front first (Hachi's
+white shoulders and blue tie). Without a front head the five are drawn from words as before.
+
 ## Natural shots
 
 `python -m tools.design_studio scene SLUG "PLACE AND ACTION TAGS" --name NAME --place WALLPAPER.png` puts a character in a location doing something. This is the default recipe: no skeleton, a start from the empty location at 0.8 so the figure takes the room's light, and the turnaround as reference from 35% to 75% of the steps at 0.7. `--standing` keeps the old full-body recipe. Without `--place` it starts from nothing, for rooms with no wallpaper yet.

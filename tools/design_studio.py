@@ -34,7 +34,7 @@ from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
     AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
-    ANGLE_VIEWS, angle_prompt, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
+    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -263,6 +263,8 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
                 wf["5"]["inputs"].update(width=EXPRESSION_SIZE[0], height=EXPRESSION_SIZE[1])
                 panels.append((label, await backend.run_workflow(styled(wf))))
             png = expression_grid(panels)
+        elif sheet == "headangles" and (front := out / "headangles" / "front.png").exists():
+            png = join_strip(await _headangles_from_front(d, state, front, seed, backend))
         elif sheet in _SINGLES:  # single images (the face model trains on these) plus a strip for review
             prompts, size = _SINGLES[sheet]
             (out / sheet).mkdir(exist_ok=True)
@@ -357,6 +359,25 @@ async def _expressions_from_face(d: Design, state: str, face: Path, seed: int, b
     source = await backend.upload_image(f"nightwire_face_{d.slug}_{state}.png", small)
     return [(neutral, small)] + [(label, fit_panel(await backend.run_workflow(edit_workflow(source, expression_edit_prompt(label, edit_marks(d.required)), seed))))
                                  for label in moods]
+
+
+async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, backend) -> list[bytes]:
+    """The other four head angles are edits of the kept front head (owner 2026-12-05), so all five are one drawing of the
+    character; drawn from words they were five (Old Hara: white or black mask, dark or clear monocle). The heads they
+    replace go to before/headangles/. Known limits: which way the profile faces is not controlled, and a one-sided mark
+    can be lost when the head turns (Shinji's grey eye)."""
+    small = fit_panel(front.read_bytes())
+    source = await backend.upload_image(f"nightwire_head_{d.slug}_{state}.png", small)
+    before = front.parent.parent / "before" / "headangles"
+    before.mkdir(parents=True, exist_ok=True)
+    panels = [small]
+    for name, view, strength in HEAD_ANGLE_EDITS:
+        target = front.parent / f"{name}.png"
+        if target.exists():
+            shutil.copy(target, before / target.name)
+        panels.append(fit_panel(await backend.run_workflow(edit_workflow(source, head_angle_edit_prompt(view), seed, angles=strength))))
+        target.write_bytes(panels[-1])
+    return panels
 
 
 def _pose_file(d: Design) -> Path:
