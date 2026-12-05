@@ -212,7 +212,9 @@ Each phase ends with the owner looking at it on the live site before the next st
    file>, "at": <iso time>, "note": ...}` to `design-data/review/installed.json`. The character producer reads it,
    web-copies the before file and sets `extra.installed: {<url>: <before url>}` on the card that shows `src`. On a
    Reject of that picture the session restores `before` and removes the entry; the next build drops the state.
-   No restore code in the Studio. (Contract to be confirmed with nightwire-aa before phase 1 build.)
+   No restore code in the Studio. Confirmed by nightwire-aa 2026-12-05. Head angles: one entry per outfit for the strip
+   (`headangles.png`); the five single heads in `headangles/` and `before/headangles/` restore together. Body views
+   follow the same pattern (`views.png` + `views/`). The session starts appending entries with today's installs.
 2. **Carry by identical file** (5.5a). Build-time only, no store change: the build hashes each judged file and
    builds an index of hashes the owner kept (from the verdict store's per-card `parts` and whole-card keeps over the
    current items and their copied files). Matches count only within the same character (project), so a false match
