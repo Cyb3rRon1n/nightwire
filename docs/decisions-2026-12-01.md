@@ -794,3 +794,19 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   unchecked ones were withdrawn within the hour (no answers had been given) and republished after the redo. Card
   folders now go into `experiments/` only after the check.
 
+
+## All 30 cards kept; head-angle test (2026-12-05, midday)
+
+- The owner kept all 24 expression cards and all 6 edited-view turnaround cards. All 30 are installed (old sheets in
+  `before/`). Shinji's expression sheet was kept with two yellow eyes. Nagi's `required` now has "red lips".
+- Owner asked whether head angles should move to the edit model too. Test on four (Old Hara, Kaede, Asuka, Shinji), from
+  each kept `headangles/front.png` with the angles add-on:
+  - Three-quarter and profile turn well at strength 0.9 (`front-right quarter view` / `right side view`, `eye-level shot
+    close-up`).
+  - From below and from above came back as copies of the front at 0.9 for three of four. Strength 1.2 turns them.
+    Adding plain words ("the camera looks up at the face from below…") overshoots: a bird's-eye view, the mask moved
+    over the mouth.
+  - Not solved: Shinji's skin turns pale in the turned heads and his grey eye turns yellow; his from-above did not turn
+    even at 1.2. The profile's direction (left or right) is not controlled.
+- Four compare cards posted (`head-angles-from-kept-front-<who>`): lean keep for Old Hara, Kaede, Asuka; fix for Shinji.
+  Nothing is in code yet; the switch waits for the owner's answer on these cards.
