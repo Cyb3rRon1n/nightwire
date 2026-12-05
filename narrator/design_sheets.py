@@ -684,11 +684,11 @@ EDIT_LIGHTNING = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
 EDIT_ANGLES = "qwen-image-edit-2511-multiple-angles-lora.safetensors"
 ANGLE_VIEWS = (("side", "right side view"), ("back", "back view"))  # front and quarter prompts barely turn the figure
 _EXPRESSION_EDITS = {
-    "Smile": "a warm smile with the mouth closed", "Angry": "angry: frown, clenched teeth",
+    "Smile": "a warm smile with the mouth closed", "Angry": "a fierce scowl: eyebrows drawn down and together, teeth clenched",
     "Surprised": "surprised: eyebrows raised high, mouth open", "Sad": "downcast: inner ends of the eyebrows raised, mouth closed with the corners turned down",
-    "Smirk": "a one-sided smirk with the mouth closed", "Polite": "a faint polite smile with the mouth closed",
-    "Attentive": "blank and attentive, head tilted slightly, mouth closed", "Confused": "mildly puzzled, one eyebrow raised, mouth closed, not angry",
-    "Processing": "blank, only the eyes glance to one side, the head does not turn, mouth closed", "Almost sad": "blank, eyes looking down, mouth closed"}
+    "Smirk": "a smirk: one corner of the mouth raised, mouth closed", "Polite": "a faint polite smile with the mouth closed",
+    "Attentive": "blank and attentive, head tilted slightly, mouth closed", "Confused": "mildly puzzled: one eyebrow raised, mouth closed",
+    "Processing": "blank, the eyes look to one side, mouth closed", "Almost sad": "blank, eyes looking down, mouth closed"}
 
 
 def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> dict:
@@ -725,14 +725,19 @@ def edit_marks(required: list[str]) -> list[str]:
     """The required marks an expression edit redraws with the mouth and brows: lips, teeth, brows and make-up. Only
     these are named in the edit. Unnamed, Rin's black lips came back plain; but anything else is redrawn when named
     (pilots 2026-12-05: naming Old Hara's monocle moved it to the other eye, naming his eye colour cleared its dark
-    lens to show the eye, naming Rin's sidecut added a shaved side her kept picture hides)."""
+    lens to show the eye, naming Rin's sidecut added a shaved side her kept picture hides). Known limit: Shinji's grey
+    mechanical eye is redrawn yellow like his other eye, and saying "two different eyes, each exactly as drawn" did not
+    change that (batch 2026-12-05)."""
     return [t for t in required if _EDITED_FEATURES & set(t.split())]
 
 
 def expression_edit_prompt(label: str, marks: list[str] | tuple[str, ...] = ()) -> str:
     """Words the edit model reads are words it draws (pilots 2026-12-04/05): "sad", any mention of tears and lowered
-    eyes brought tears and cleared Old Hara's dark lens, so Sad is described by brows and mouth alone. `marks`: see
-    edit_marks."""
+    eyes brought tears and cleared Old Hara's dark lens, so Sad is described by brows and mouth alone. The same for a
+    negative (batch 2026-12-05): "not angry" drew a scowl, "the head does not turn" turned it, "one-sided smirk" winked
+    for five women, and "angry" turned Mama Sato's brown eyes red. Every added word costs somewhere: "both eyes open" in
+    Smirk drew an eye inside Old Hara's dark lens, and "lip colour" in the keep list (it held Nagi's red lips) turned his
+    white eyebrows black and cleared the lens, so neither is used. `marks`: see edit_marks."""
     named = f" Keep the {', '.join(marks)}." if marks else ""
     return (f"Change only the facial expression to {_EXPRESSION_EDITS[label]} (eyebrows, eyes, mouth). Keep the face shape, eye "
             f"shape and colour, hair, accessories, colours, line style and framing identical.{named} Add nothing: no marks, symbols or effects.")

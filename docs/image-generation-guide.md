@@ -163,7 +163,9 @@ panel and has the edit model change only the expression for each other panel, so
 and collar. Approve the head angles first. A portrait in the dark kept-still look is not used: its colour wash went into
 all six panels. Without either picture the panels are drawn from words as before. The edit model draws every word it
 reads, so the instructions describe brows and mouth only and name only lips, teeth, brows and make-up from the
-character's marks; don't add "no tears" or name a monocle to protect it. About 90 s per panel; the edit model and the drawing model swap, so run expressions
+character's marks; don't add "no tears" or name a monocle to protect it, and don't add a "not ..." or an extra
+"keep ..." either: each one was drawn or broke another character (decisions log, 2026-12-05). A head picture framed
+down to the waist gives small faces; cut it to head and shoulders first (Asuka). About 90 s per panel; the edit model and the drawing model swap, so run expressions
 for several outfits in one batch.
 
 ## Natural shots

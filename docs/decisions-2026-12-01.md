@@ -770,3 +770,27 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   each expression is described by brows and mouth only, and of the required marks only lips, teeth, brows and make-up
   are named (`edit_marks`). Expressions now run last in a
   set, so the edit model loads once. Head angles are still drawn from words (the owner's yes named expressions).
+
+## Expressions for the whole cast (2026-12-05, early morning)
+- **24 sheets drawn, one per character in the main outfit** (signature; work for Captain Ide and Goro), each posted as
+  a compare card (`test--expressions-from-kept-face-<slug>-<state>`, left = in use, right = new). Nothing is installed.
+- **First pass: 17 good, 7 not.** Smirk came out as a wink for five women (Asuka, Mama Sato, Mitsu, Nagi, Saeko) and
+  no man; Hachi's Confused scowled ("not angry") and her Processing turned the head ("the head does not turn");
+  "angry" turned Mama Sato's brown eyes bright red; Nagi's Smile lost her red lips; Asuka's kept head picture is
+  framed to the waist, so her face was small; Shinji's grey mechanical eye was redrawn yellow like the other.
+- **Wording after the redo** (`_EXPRESSION_EDITS`): Smirk "one corner of the mouth raised, mouth closed", Angry "a
+  fierce scowl: eyebrows drawn down and together, teeth clenched", Confused and Processing without their negatives.
+  The seven were redrawn; six pass (no winks, Hachi's head stays, Mama Sato's eyes are dark red-brown).
+- **Two additions were tried and dropped**, both because of the Old Hara control: "both eyes open" in Smirk drew an
+  eye inside his dark lens, and "lip colour" in the keep list (it held Nagi's red lips) turned his white eyebrows
+  black and cleared the lens in Smile and Angry. Five of the redo cards (and Nagi's) were drawn with those two
+  phrases; the pictures on the cards are checked as they are, but a rerun would use the final wording.
+- **Shinji stays open** (card lean: fix): "two different eyes, each exactly as drawn" did not keep the grey eye and
+  damaged Old Hara, so it is not in the code. Owner's choice: two yellow eyes, as for Yuki and Kenji, or the sheet in use.
+- **Nagi's red lips** are in her kept head picture but not in her notes; if the owner keeps her card, add "red lips"
+  to her required marks so the edits name them (that is how Rin's and Mei Lan's lips hold).
+- **Asuka**: source cut to head and shoulders by hand for the card; her head angles should be redrawn closer.
+- **Slip, fixed:** I created all 24 card folders before checking; the other session's build published them. The seven
+  unchecked ones were withdrawn within the hour (no answers had been given) and republished after the redo. Card
+  folders now go into `experiments/` only after the check.
+
