@@ -725,6 +725,14 @@ def head_angle_edit_prompt(view: str) -> str:
     return f"<sks> {view} close-up. Same character, same face, hair and colours, head and shoulders, plain grey background."
 
 
+def nearly_same(a: bytes, b: bytes, limit: float = 33.0) -> bool:
+    """An edited head that came back as a copy of the front: mean grey difference at 256 px under `limit`. Copies measured
+    16 to 32 and real turns 35 to 85 on the first six outfits (2026-12-05), so a faint turn can read as a copy."""
+    from PIL import Image, ImageChops, ImageStat
+    small = [Image.open(io.BytesIO(x)).convert("L").resize((256, 256)) for x in (a, b)]
+    return ImageStat.Stat(ImageChops.difference(*small)).mean[0] < limit
+
+
 def angle_prompt(view: str) -> str:
     return f"<sks> {view} eye-level shot wide shot. Same character, same outfit and colours, full body standing, plain grey background."
 

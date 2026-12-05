@@ -122,3 +122,12 @@ def test_head_angle_edits_cover_the_four_other_heads_and_looking_up_or_down_runs
     strength = {n: s for n, _, s in ds.HEAD_ANGLE_EDITS}
     assert strength["from-below"] > strength["profile"] and strength["from-above"] > strength["three-quarter"]
     assert all(ds.head_angle_edit_prompt(v).startswith(f"<sks> {v} close-up.") for _, v, _ in ds.HEAD_ANGLE_EDITS)
+
+
+def test_a_head_that_came_back_as_the_front_is_told_from_one_that_turned():
+    def head(x):  # a dark head on a light ground, its left edge at x
+        im, out = Image.new("RGB", (512, 512), (230, 230, 230)), io.BytesIO()
+        im.paste((20, 20, 20), (x, 100, x + 200, 400))
+        im.save(out, "PNG")
+        return out.getvalue()
+    assert ds.nearly_same(head(100), head(104)) and not ds.nearly_same(head(100), head(260))

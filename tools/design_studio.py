@@ -34,7 +34,7 @@ from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
     AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
-    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
+    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, nearly_same, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -375,8 +375,12 @@ async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, 
         target = front.parent / f"{name}.png"
         if target.exists():
             shutil.copy(target, before / target.name)
-        panels.append(fit_panel(await backend.run_workflow(edit_workflow(source, head_angle_edit_prompt(view), seed, angles=strength))))
-        target.write_bytes(panels[-1])
+        draw = lambda s: backend.run_workflow(edit_workflow(source, head_angle_edit_prompt(view), seed, angles=s))
+        png = fit_panel(await draw(strength))
+        if nearly_same(small, png):  # the head did not turn (broad men, hats): once more, stronger
+            png = fit_panel(await draw(strength + 0.3))
+        panels.append(png)
+        target.write_bytes(png)
     return panels
 
 
