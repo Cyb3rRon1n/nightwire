@@ -759,6 +759,14 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   check and are posted as compare cards (`test--turnaround-from-edited-views-<slug>`), lean keep, nothing replaced.
 - **Worth knowing for the same-canvas standard:** its kept figure also goes through the 0.35 refine, so a kept face
   whose pictures disagree with the bible words can drift there too. Not changed; check the front figure's face.
-- **Expressions from the portrait:** the portrait is the neutral panel and each other panel is a Qwen edit of it
-  ("change only the facial expression ... no tears, no sweat drops, no motion lines"). Expressions now run last in a
+- **Expressions from one kept face picture:** that picture is the neutral panel and each other panel is a Qwen edit of
+  it ("change only the facial expression ... no tears, no sweat drops, no motion lines"). Pilot on four characters: with
+  the portrait as the source, Tomo (grey portrait) was right, but Old Hara's and Rin's portraits are in the dark kept
+  look, so all six panels came out cyan-washed, and Old Hara's monocle became glasses in every edit. So the source is
+  the front head angle (grey light, kept by the owner), the portrait only when there is none.
+- **The edit model draws the words it reads.** "Sad", "dry eyes" and "no tears" all brought tears; "wide eyes" and a
+  named eye colour cleared Old Hara's dark monocle lens to show the eye; naming his monocle moved it to the other eye;
+  naming Rin's sidecut added a shaved side her kept picture hides. But unnamed, Rin's black lips came back plain. So
+  each expression is described by brows and mouth only, and of the required marks only lips, teeth, brows and make-up
+  are named (`edit_marks`). Expressions now run last in a
   set, so the edit model loads once. Head angles are still drawn from words (the owner's yes named expressions).

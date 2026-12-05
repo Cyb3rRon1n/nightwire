@@ -106,4 +106,11 @@ def test_edit_workflow_loads_the_angles_add_on_only_for_a_new_angle():
 
 def test_every_expression_after_neutral_has_an_edit():
     for label, _ in (*ds.EXPRESSIONS[1:], *ds.AI_EXPRESSIONS[1:]):
-        assert "No tears" in ds.expression_edit_prompt(label)
+        prompt = ds.expression_edit_prompt(label)
+        assert "Change only the facial expression" in prompt and "tear" not in prompt and "sad" not in prompt.lower()  # named = drawn
+
+
+def test_only_marks_on_the_edited_features_are_named():
+    marks = ds.edit_marks(["grey eyes", "black lips", "sidecut", "ear piercing", "monocle", "mechanical right eye", "white eyebrows", "gold tooth", "blank eyes"])
+    assert marks == ["black lips", "white eyebrows", "gold tooth"]
+    assert "Keep the black lips." in ds.expression_edit_prompt("Smile", ["black lips"])

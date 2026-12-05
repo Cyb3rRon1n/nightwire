@@ -34,7 +34,7 @@ from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
     AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
-    ANGLE_VIEWS, angle_prompt, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
+    ANGLE_VIEWS, angle_prompt, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -254,9 +254,9 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
         target = out / f"{sheet}.png"
         if target.exists() and not getattr(args, "redo", False):
             continue
-        if sheet == "expressions" and (out / "portrait.png").exists():
-            png = expression_grid(await _expressions_from_portrait(d, out / "portrait.png", seed, backend))
-        elif sheet == "expressions":  # no portrait to edit yet: drawn from words
+        if sheet == "expressions" and (face := next((f for f in (out / "headangles" / "front.png", out / "portrait.png") if f.exists()), None)):
+            png = expression_grid(await _expressions_from_face(d, state, face, seed, backend))
+        elif sheet == "expressions":  # no face picture to edit yet: drawn from words
             panels = []
             for label, pos, neg in expression_prompts(d, state):
                 wf = candidate_workflow(pos, neg, seed)
@@ -347,13 +347,15 @@ async def _turnaround_edited_views(d: Design, state: str, seed: int, front: Path
     return keep_skeleton_figures(flatten_background(await backend.run_workflow(wf)), spans)
 
 
-async def _expressions_from_portrait(d: Design, portrait: Path, seed: int, backend) -> list[tuple[str, bytes]]:
-    """Every expression is an edit of the portrait (owner 2026-12-05), so the face, hair and collar are the same in each
-    panel; drawn from words, each panel was a new drawing of the character. The portrait itself is the neutral panel."""
+async def _expressions_from_face(d: Design, state: str, face: Path, seed: int, backend) -> list[tuple[str, bytes]]:
+    """Every expression is an edit of one kept face picture (owner 2026-12-05), so the face, hair and collar are the
+    same in each panel; drawn from words, each panel was a new drawing of the character. That picture is the neutral
+    panel. It is the front head angle, in the sheets' grey light, before the portrait: a portrait in the kept stills'
+    dark look gave six cyan-washed panels (Old Hara, Rin; pilot 2026-12-05)."""
     neutral, *moods = [label for label, _ in expressions_for(d)]
-    small = fit_panel(portrait.read_bytes())
-    source = await backend.upload_image(f"nightwire_portrait_{d.slug}_{portrait.parent.name}.png", small)
-    return [(neutral, small)] + [(label, fit_panel(await backend.run_workflow(edit_workflow(source, expression_edit_prompt(label), seed))))
+    small = fit_panel(face.read_bytes())
+    source = await backend.upload_image(f"nightwire_face_{d.slug}_{state}.png", small)
+    return [(neutral, small)] + [(label, fit_panel(await backend.run_workflow(edit_workflow(source, expression_edit_prompt(label, edit_marks(d.required)), seed))))
                                  for label in moods]
 
 

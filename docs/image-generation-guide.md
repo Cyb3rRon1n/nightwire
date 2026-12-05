@@ -157,10 +157,13 @@ light refine (0.2). The two edited views are kept in `wardrobe/STATE/angles/`; d
 Add a character to that list when the same-canvas draw fails on a mechanical arm on one side, long hair from behind,
 an unusual pose or a long coat. About 90 s per edited view, 1 minute for the sheet.
 
-**Expressions are edits of the portrait** (owner, 2026-12-05): `sheets WHO --state STATE --only expressions --redo`
-uses the outfit's `portrait.png` as the neutral panel and has the edit model change only the expression for each other
-panel, so every panel has the same face, hair and collar. Approve the portrait first. Without a portrait the panels
-are drawn from words as before. About 90 s per panel; the edit model and the drawing model swap, so run expressions
+**Expressions are edits of one kept face picture** (owner, 2026-12-05): `sheets WHO --state STATE --only expressions --redo`
+uses the outfit's front head angle (`headangles/front.png`, grey light; the portrait if there is none) as the neutral
+panel and has the edit model change only the expression for each other panel, so every panel has the same face, hair
+and collar. Approve the head angles first. A portrait in the dark kept-still look is not used: its colour wash went into
+all six panels. Without either picture the panels are drawn from words as before. The edit model draws every word it
+reads, so the instructions describe brows and mouth only and name only lips, teeth, brows and make-up from the
+character's marks; don't add "no tears" or name a monocle to protect it. About 90 s per panel; the edit model and the drawing model swap, so run expressions
 for several outfits in one batch.
 
 ## Natural shots
