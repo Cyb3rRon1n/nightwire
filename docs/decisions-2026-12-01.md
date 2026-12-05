@@ -810,3 +810,31 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
     even at 1.2. The profile's direction (left or right) is not controlled.
 - Four compare cards posted (`head-angles-from-kept-front-<who>`): lean keep for Old Hara, Kaede, Asuka; fix for Shinji.
   Nothing is in code yet; the switch waits for the owner's answer on these cards.
+
+
+## Head angles switch to the edit model for the cast (2026-12-05, afternoon)
+
+- **Owner's go-ahead:** "go with your recommendations and anything else you feel would benefit". Head angles are now
+  made from the kept front head for everyone (`design_studio sheets --only headangles`); a set that passes my full-size
+  check is installed, the old heads go to `before/headangles/`, and each set gets a card the owner can reject.
+- **Installed-on-my-check contract** (agreed with the Studio-redesign session): every such install appends
+  `{src, before, at, note}` to `design-data/review/installed.json`; a reject restores `before` and removes the entry.
+- **A head that comes back as a copy of the front** (mean grey difference at 256 px under 33) is redrawn once at +0.3
+  strength (`nearly_same`). Broad men and hats copy most often. The measure misses mild cases (35 to 37 looked like
+  copies for Wataru), so the full-size look still decides.
+- **Main outfits, 18 drawn + the 4 from the test:** 16 installed (Old Hara, Kaede, Asuka, Shinji, Akira, Rei, Tadamori,
+  Jun, Kenji, Mei Lan, Mitsu, Nagi, Ryo, Saeko, Tomo, Yuki). Held with their old heads until a redraw: Ayame
+  (three-quarter barely turns), Captain Ide (from-below copy, cap lost from above), Daichi (below and above copies), Goro
+  (below copy), Wataru (below and above near-copies), Rin (the profile shows her shaved side with hair over it: the kept
+  front does not show the undercut, so the edit cannot know it; the redraw names it).
+- **Shinji:** the edit turns his grey eye yellow. It is recoloured afterwards inside a small box (nothing else moves),
+  on the heads and on a corrected expression sheet (card posted, not installed: the owner had kept the two-yellow one).
+- **Hachi and Mama Sato fronts were wrong** and every edit copied the mistake. Hachi: white shoulders and a two-colour
+  tie, corrected to black shoulders and a pink tie by an edit pasted back below the chin only (face untouched). Mama
+  Sato: front hair matched to her portrait. Hachi's expression sheet from the corrected front is on a card (not
+  installed, she had a kept sheet); her head angles and all of Mama Sato's are still to draw.
+- **Asuka's eyes need no change:** her identity line already says amber; "yellow eyes" is only the drawing word.
+- **Other 46 outfits, front heads pre-screened:** seven need a correction before sheets are made from them: Mama Sato
+  offduty and work, Old Hara offduty and work, Ryo offduty, Shinji offduty, Asuka offduty.
+- **Stopped for Rack Day:** the GPU box was powered down mid-afternoon; the chain was stopped after Hachi's expression
+  sheet. Remaining draws (Hachi head angles, Mama Sato, the redraws above) wait for the owner's word that it is back.
