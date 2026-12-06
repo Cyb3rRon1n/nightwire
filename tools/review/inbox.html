@@ -116,7 +116,7 @@ dialog.bulk::backdrop{background:#000a} .blist{overflow:auto;max-height:60vh;dis
 .why{margin:2px 0 0;font-size:.82em;color:var(--fg);background:#ffffff08;border-left:3px solid var(--line);padding:4px 8px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 button{font:inherit}
-.ctl button,.vbar button{border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;color:#fff}
+.ctl button,.vbar button{min-height:44px;border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;color:#fff}
 .keep,.pick{background:var(--ans-keep)} .fix,.reroll{background:var(--ans-fix)} .reject,.skip{background:var(--ans-reject)} .redo{background:var(--ans-redo)} .undo,.plain{background:var(--line);color:var(--fg)}
 button.fix,button.reroll,button.redo{color:#16130a}  /* dark text on yellow and orange */
 .answer{font-size:.85em;color:var(--fg);background:#ffffff0d;border-left:3px solid var(--ok);padding:4px 8px}
@@ -156,7 +156,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 #status{position:fixed;left:50%;top:calc(var(--tb,44px) + 8px);transform:translateX(-50%);z-index:30;max-width:min(92vw,46rem);padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#1b1e2b;color:var(--fg);font-size:.9rem;pointer-events:none;box-shadow:0 4px 18px #000a}
 #status:empty{display:none} #status.bad{border-color:var(--no);color:#ffb4b7}
 .stage pre{align-self:start;max-width:60rem;max-height:100%;overflow:auto;color:var(--fg);font-size:1em;padding:12px}
-.card.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card.cur,.fx.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .feats{display:flex;flex-wrap:wrap;gap:3px}
 .chip{border:0;border-radius:4px;padding:1px 6px;font:600 .75rem Inter,sans-serif;color:#fff;cursor:pointer} .chip.yes{background:var(--ok)} .chip.no{background:var(--no)} .chip.unclear{background:var(--line);color:var(--fg)}
 .chip.open::after{content:" " attr(data-mark);font-weight:500}
@@ -661,45 +661,53 @@ function agreeAll(list) {
 // Quick agrees (spec 5.4.4): New cards I'm sure are keeps (isQuickAgree: no record at all, so no draft) answered with one
 // button. Each is a single PUT through saveAgree; Undo for 10 s deletes only the records still exactly as written.
 // Words typed on this page and not saved yet (a fix waiting for its note) keep a card out of the batch too.
-const localDraft = it => !!N[it.id]?.trim() || Object.values(P[it.id] || {}).some(p => p.verdict !== "keep" || p.note || p.marks?.length);
+const typed = ps => Object.values(ps || {}).some(p => p.verdict !== "keep" || p.note || p.marks?.length);  // more than plain keeps
+const localDraft = it => !!N[it.id]?.trim() || typed(P[it.id]);
 const quickOk = it => isQuickAgree(it, recOf(it)) && !localDraft(it) && !!claudeAnswer(it);
 function quickLane(list) {
   const m = merged(), now = Date.now();
   const trust = [...new Set(list.map(i => i.kind))].map(k => ({k, ...agreement(items.filter(i => i.kind === k), m, now, 30)})).filter(x => x.total)
     .map(x => el("p", {className: "trust", textContent: `You agreed with Claude on ${x.same} of ${x.total} ${x.k} cards this month`}));
-  const tile = it => el("button", {type: "button", className: "fx", title: "Open this card on its own", onclick: () => openCard(it.id)},
+  const tile = it => el("button", {type: "button", className: "fx" + (it.id === cur ? " cur" : ""), "data-id": it.id, title: "Open this card on its own", onclick: () => openCard(it.id)},
     it.files[0] ? thumb(it.files[0]) : el("span", {className: "anote", textContent: "?"}),
     el("span", {}, el("b", {textContent: it.title}), el("span", {className: "bline", textContent: `Claude: keep · sure · ${headlineOf(it.extra.opinion)}`})));
   return el("section", {className: "quick", id: "sec-quick"},
     el("h2", {textContent: `Quick agrees · ${list.length}`}),
     el("p", {className: "sec-note", textContent: "I'm sure these are keeps and see nothing to fix. Open any to look first."}),
-    el("div", {className: "qbar"}, el("button", {type: "button", className: "agree", textContent: `Agree with these ${list.length}`,
-      title: "Save my keep on each card below; Undo for 10 seconds", onclick: e => agreeQuick(list, e.currentTarget)}), el("span", {}, ...trust)),
+    el("div", {className: "qbar"}, el("button", {type: "button", className: "agree", textContent: `Agree with these ${list.length}`, disabled: quickBusy,
+      title: "Save my keep on each card below; Undo for 10 seconds", onclick: () => agreeQuick(list)}), el("span", {}, ...trust)),
     el("div", {className: "grid"}, ...list.map(tile)));
 }
-async function agreeQuick(list, btn) {
-  btn.disabled = true;
+// One batch at a time: busy from the press until its undo window closes (a second press can't start a parallel batch)
+let quickBusy = false;
+const freeQuick = () => { quickBusy = false; const b = document.querySelector("#sec-quick .agree"); if (b) b.disabled = false; };
+async function agreeQuick(shown) {
+  if (quickBusy) return;
+  quickBusy = true; document.querySelector("#sec-quick .agree")?.setAttribute("disabled", "");
+  // the store now, not the page's copy from load: a card answered in another tab or on the phone since is left alone
+  try { verdicts = await freshVerdicts(); } catch { freeQuick(); return say("Not saved: couldn't check, nothing saved"); }
+  const list = shown.filter(quickOk), skipped = shown.length - list.length, gone = skipped ? ` · ${skipped} changed since, skipped` : "";
   const written = []; let bad = 0;
   for (const it of list) {  // in order, one PUT each; a failure stops nothing else
     if (await saveAgree(it)) written.push({id: it.id, at: verdicts[it.id]?.at});
     else { bad++; delete P[it.id]; }  // only seeded keeps were there (localDraft): they come back as before
   }
   render();
-  say(bad ? `Not saved: ${bad} of ${list.length} (the rest are saved)` : "");
-  if (written.length) undoToast(written, `Saved ${written.length} ·`);
+  say(bad ? `Not saved: ${bad} of ${list.length} (the rest are saved)` : written.length ? "" : `Nothing saved${gone}`);
+  if (written.length) undoToast(written, `Saved ${written.length}${gone} ·`); else freeQuick();
 }
 let undoT;
 function undoToast(written, msg) {
   clearTimeout(undoT); document.getElementById("undo")?.remove();
   const t = el("div", {id: "undo", role: "status"}, el("span", {textContent: msg}),
-    el("button", {type: "button", className: "plain", textContent: "Undo", onclick: () => { clearTimeout(undoT); t.remove(); undoQuick(written); }}));
-  document.body.append(t); undoT = setTimeout(() => t.remove(), 10000);
+    el("button", {type: "button", className: "plain", textContent: "Undo", onclick: () => { clearTimeout(undoT); t.remove(); undoQuick(written).finally(freeQuick); }}));
+  document.body.append(t); undoT = setTimeout(() => { t.remove(); freeQuick(); }, 10000);
 }
 const freshVerdicts = () => fetch(API, {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(`verdicts ${r.status}`); return r.json(); });
 async function undoQuick(written) {
   try { verdicts = await freshVerdicts(); } catch (e) { return say("Not saved: " + e.message); }  // the store's records now, changes made elsewhere too
   const ids = undoable(written, verdicts); let bad = 0;
-  for (const id of ids) { try { await send(`${API}/${id}`, "DELETE"); delete P[id]; } catch { bad++; } }
+  for (const id of ids) { try { await send(`${API}/${id}`, "DELETE"); if (!typed(P[id])) delete P[id]; } catch { bad++; } }  // words typed since stay on the page
   try { verdicts = await freshVerdicts(); } catch {}
   render(); if (V.it) drawView();
   const left = written.length - ids.length;
@@ -880,7 +888,7 @@ document.addEventListener("keydown", e => {
 
 /* ---------- current card on the list ---------- */
 let cur = null;
-const cardEl = id => id && document.querySelector(`.card[data-id="${id}"]`);
+const cardEl = id => id && document.querySelector(`.card[data-id="${id}"], #sec-quick .fx[data-id="${id}"]`);  // a quick tile is walked too
 // What "next" walks in each tab: New / In use = cards still in that tab, Done = answered cards, Fixes = redrawn tickets' cards
 function inTab() {
   if (TAB === "fixes") {  // skips a card answered after the fix was asked (a whole-card answer saves no per-picture part, so its ticket stays "redrawn")
@@ -915,7 +923,7 @@ function setTab(t) {
   q.set("tab", TAB); history.replaceState(null, "", "?" + q); render(); scrollTo(0, 0);
 }
 function select(id, scroll) {
-  document.querySelectorAll(".card.cur").forEach(c => c.classList.remove("cur"));
+  document.querySelectorAll(".card.cur, .fx.cur").forEach(c => c.classList.remove("cur"));
   cur = id;
   const c = cardEl(id);
   if (!c) return say(id ? "" : "Nothing waiting.");
@@ -1044,7 +1052,7 @@ function render() {
   const all = shown.filter(i => tab(i) === TAB), quick = TAB === "new" ? all.filter(quickOk) : [];
   const todo = quick.length ? all.filter(i => !quick.includes(i)) : all;  // New: Quick agrees, then Needs your eye
   const mine = todo.filter(i => i.kind !== "pick" && claudeAnswer(i)), eye = el("div", {className: "qbar"});
-  if (quick.length) app.append(quickLane(quick), el("h2", {id: "sec-eye", textContent: `Needs your eye · ${todo.length}`}), eye);
+  if (quick.length) { order.push(...quick.map(i => i.id)); app.append(quickLane(quick), el("h2", {id: "sec-eye", textContent: `Needs your eye · ${todo.length}`}), eye); }
   if (mine.length > 1) (quick.length ? eye : document.getElementById("agreeall")).append(el("button", {className: "agree", textContent: `Agree with Claude on ${mine.length}…`,
     title: "See my answer on each waiting card, untick any, then save the rest", onclick: () => agreeAll(mine)}));  // the checklist covers this lane only
   const jump = el("nav", {className: "jump", "aria-label": "Sections"});
