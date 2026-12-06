@@ -1065,3 +1065,38 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **A hair or clothes edit can restyle what it was not asked to touch:** Old Hara's bald edit also thickened his
   eyebrows and removed his forehead lines; Captain Ide's hair edit thickened his beard. Naming the part to keep
   ("keep the forehead wrinkles and the thin white eyebrows exactly as they are") is the retry.
+
+## Audit fixes as cards; the house line on sets already in use (2026-12-06, 14:00–)
+
+- **New compare cards from the audit (nothing installed):** `mitsu-stage-collar-cyan`,
+  `rin-work-white-hoodie-face-set`, `hachi-offduty-cream-cardigan-body`, `captain-ide-offduty-hair-up-front`,
+  `daichi-work-black-fur-collar-body`, `mama-sato-ear-rim-smaller`. Old Hara's three bald sets and Kenji's sleeveless
+  work set follow as cards once drawn.
+- **Mama Sato's ear pieces (owner's note: too large, should outline the ear more discreetly):** eight words-only tries.
+  "Ear cuff" wordings gave hoop earrings; "one small piece" and "thin bar" gave exactly that. What worked was
+  describing the result as a size change of what is there: "shrink the gold ear pieces to half their size so each one
+  only frames the ear: a narrow gold and black rim around the ear, close to the head, no wider than the ear".
+- **Kenji's vest:** "make the vest sleeveless" simplified the vest (collar, trim and zip lost). "Remove only the black
+  sleeves… Keep the blue vest exactly as it is, with its high collar, white trim and zip" kept it.
+- **Old Hara's eyebrows, my over-correction:** the first bald edit drew thick black brows, so the retry said "keep the
+  thin white eyebrows"; his design says thick white eyebrows, and the word "thin" thinned them on all three outfits. I
+  only saw it when the Angry panel of the set drawn from that front came back with black brows. Fix without another
+  edit: the brows from the front in use are pasted back onto the bald edit (white-pixel mask of both pictures inside
+  the brow band, grown 12 px, feathered). The face under an edit stays in register, so a part inside the face can be
+  restored this way; the scalp could not (the head outline moves). **Lesson: a "keep X" clause must describe X the way
+  the design does, not the way the last failure looked.**
+- **Shinji off-duty hair:** a hair edit with his main front as second picture lost the grey streaks and copied the
+  police insignia onto his off-duty coat. A second picture of the same person brings its clothes details along.
+  Left as is; the owner is asked whether the all-grey loose hair is wanted off duty.
+- **An edit can add a brand-like mark:** Hachi's new turnaround had a tick on the side shoe. Painted out; every new
+  body picture is checked for logos and lettering before it is carded.
+- **House line on sets already in use** (the owner kept the house-line card; `b3f88cf` applies it to new sheets):
+  a scratch pass does the same for installed sets: the five heads and six expression panels each go through
+  `design_studio._house_line` (0.25), the strip and grid are rebuilt, `headangles/front.png` stays as the kept source.
+  Expression panels are cut from the labelled grid, so the label is painted out first (box sized from the label's
+  length; a fixed box touched hair beside short labels). Undo: `<outfit>/before/line/`; a `house-line` file marks a
+  lined outfit. Pilot on Kaede and Shinji (main outfits): faces, marks and Shinji's grey eye kept; colour drift 3–5
+  (Lab, face crop). Known cost: bright eye colours come back a little duller (Kaede's green), and a few-pixel speck can
+  appear. About 14 minutes an outfit, so the 60 outfits run in blocks of eight with a check page after each.
+  Outfits with a fix card open (Old Hara ×3, Mama Sato ×3, Rin work, Kenji work, Mitsu stage, Captain Ide off-duty)
+  are skipped; their new sets are lined as they are drawn.
