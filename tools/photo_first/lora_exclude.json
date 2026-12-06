@@ -1,35 +1,25 @@
 {
- "hoshikawa-tadamori": {
-  "signature/turnaround": "topknot and long beard instead of slicked-back hair and a small wisp; crests on a haori that should be plain",
-  "work/turnaround": "topknot and long beard instead of slicked-back hair and a small wisp; crests on a haori that should be plain",
-  "offduty/turnaround": "topknot and long beard instead of slicked-back hair and a small wisp; crests on a haori that should be plain",
-  "offduty/expressions/3": "black strands through the white hair; star shapes on the haori"
- },
  "jun-arakawa": {
   "still/ed-jun-arakawa-81": "old design: spiky hair, neck tattoo or chrome markings, headset",
   "still/ed-jun-arakawa-82": "old design: spiky hair, neck tattoo or chrome markings, headset",
-  "still/life-jun-arakawa-1": "old design: spiky hair, neck tattoo or chrome markings, headset",
-  "work/headangles/profile": "pale skin and a younger face: reads as someone else",
-  "work/headangles/from-below": "pale skin and a younger face: reads as someone else",
-  "work/turnaround": "garbled lettering on buckle and sleeve patch; gold-laced sneakers",
-  "offduty/turnaround": "closed quilted jacket instead of the open silk shirt; much bulkier than his body views"
+  "still/life-jun-arakawa-1": "old design: spiky hair, neck tattoo or chrome markings, headset"
  },
  "kaede-mori": {
-  "signature/turnaround": "two figures in one picture; pink tube top with a garbled logo instead of the black sports bra",
   "work/views/three-quarter-back": "captioned from behind but faces the camera; black trousers and a crimson jacket",
   "work/views/three-quarter-front": "crimson jacket; large garbled lettering down both thighs"
  },
  "kenji-moro": {
   "signature/portrait": "glowing lines on the face and neck",
   "work/portrait": "armoured jacket instead of the sleeveless blue vest; glowing jaw piece",
-  "signature/turnaround": "arm stripes that read as tattoos; large garbled back logo and chest patches",
   "work/turnaround": "large garbled lettering front and back; sneakers instead of boots",
   "offduty/views/three-quarter-front": "short-sleeved hooded tee instead of the zip hoodie",
   "offduty/views/three-quarter-back": "short-sleeved hooded tee instead of the zip hoodie",
   "still/ed-kenji-moro-71": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
   "still/ed-kenji-moro-72": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
   "still/ed-kenji-moro-72-up-plain": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
-  "still/life-kenji-moro-1": "old design: face markings, yellow eyes, sleeve tattoos or bare chest"
+  "still/life-kenji-moro-1": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
+  "work/expressions": "black sleeves on the shoulders; his work vest is sleeveless with bare shoulders",
+  "work/headangles": "black sleeves on the shoulders; his work vest is sleeveless with bare shoulders"
  },
  "mama-sato": {
   "signature/turnaround": "garbled lettering on the kimono; mechanical limbs and armour; the back view faces front",
@@ -43,11 +33,8 @@
   "still/ed-mama-sato-crop-v1b": "old design: tattoos; light brown hair on the crop"
  },
  "mei-lan": {
-  "work/turnaround/back": "two figures in a picture captioned as one back view",
-  "signature/turnaround/back": "captioned from behind but shows the front",
   "offduty/views/three-quarter-front": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers",
-  "offduty/views/three-quarter-back": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers",
-  "offduty/turnaround": "teal snakeskin shirt instead of plain black silk; smeared fingers; the back view faces front"
+  "offduty/views/three-quarter-back": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers"
  },
  "mitsu": {
   "stage/portrait": "stage outfit drawn open with a harness; it should be zipped to the collar",
@@ -55,7 +42,6 @@
   "stage/views/three-quarter-back": "leotard cut with sheer tights instead of opaque black; wider hips; 031 faces front",
   "signature/views/three-quarter-back": "captioned from behind but faces front",
   "offduty/views/three-quarter-back": "captioned from behind but faces front",
-  "offduty/headangles/from-above": "turtleneck, and a stray leg in the corner",
   "still/life-mitsu-3": "old design: lavender hair or violet eyes, no blunt bangs, red choker",
   "still/life-mitsu-4": "old design: lavender hair or violet eyes, no blunt bangs, red choker"
  },
@@ -68,20 +54,25 @@
   "still/ed-old-hara-82": "spiky dark hair on a man who is bald",
   "still/life-old-hara-0": "eyeglasses, and the mask worn up",
   "still/ed-old-hara-81": "monocle on the wrong eye; the figure is tiny",
-  "offduty/headangles": "brown face under a pale scalp, grey hair, black shirt",
-  "offduty/turnaround": "bulky upright build instead of thin and hunched; rose-pattern cardigan"
+  "offduty/turnaround": "bulky upright build instead of thin and hunched; rose-pattern cardigan",
+  "signature/headangles/three-quarter": "dark hair at the sides and back of the head; he is bald",
+  "signature/headangles/profile": "dark hair at the sides and back of the head; he is bald",
+  "signature/headangles/from-above": "a dark strip of hair on top of the head; he is bald",
+  "work/headangles/three-quarter": "dark hair at the sides and back of the head; he is bald",
+  "work/headangles/profile": "dark hair at the sides and back of the head; he is bald",
+  "work/headangles/from-above": "a dark strip of hair on top of the head; he is bald",
+  "offduty/headangles/three-quarter": "dark hair at the sides and back of the head; he is bald",
+  "offduty/headangles/profile": "dark hair at the sides and back of the head; he is bald",
+  "offduty/headangles/from-above": "a dark strip of hair on top of the head; he is bald",
+  "work/turnaround": "arms far more muscular than a thin old man's (copied from the body view)"
  },
  "rin-kageyama": {
-  "signature/turnaround/front": "a headset floating beside her; short-sleeved hoodie with a large garbled print",
-  "work/expressions/6": "black hoodie instead of white",
-  "work/headangles/profile": "black hoodie instead of white",
-  "work/headangles/from-below": "black hoodie instead of white",
   "still/ed-rin-kageyama-91": "old look: bob with no undercut or pink tips, purple streak",
-  "still/ed-rin-kageyama-92": "old look: bob with no undercut or pink tips, purple streak"
+  "still/ed-rin-kageyama-92": "old look: bob with no undercut or pink tips, purple streak",
+  "work/expressions": "black jacket with a white hood lining; her work outfit is a white hoodie",
+  "work/headangles": "black jacket with a white hood lining; her work outfit is a white hoodie"
  },
  "saeko-kirigaya": {
-  "signature/turnaround/front": "two matching gloved hands, which reads as two mechanical arms; the back view faces front",
-  "signature/turnaround/back": "two matching gloved hands, which reads as two mechanical arms; the back view faces front",
   "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch",
   "still/ed-saeko-kirigaya-81": "old look: wavy or shoulder-length hair with orange tips",
   "still/ed-saeko-kirigaya-82": "old look: wavy or shoulder-length hair with orange tips"
@@ -89,46 +80,27 @@
  "shinji-okubo": {
   "signature/views/three-quarter-front": "long hair past the shoulders",
   "signature/views/three-quarter-back": "long hair past the shoulders",
-  "signature/turnaround/side": "long hair past the shoulders",
   "offduty/turnaround/side": "police patch with garbled text on the off-duty coat",
   "still/life-shinji-okubo-0": "scar across the cheek and no mechanical eye",
   "still/pilot-shinji-okubo-1": "scar across the cheek and no mechanical eye (seen on a full-size crop, 2026-12-04)"
  },
- "wataru-ono": {
-  "signature/turnaround": "glasses, a much heavier blocky build, flat drawing style",
-  "offduty/turnaround": "blue cables sticking up from the head like horns; hulking build; white arms",
-  "work/turnaround/back": "large gold eagle emblem and epaulettes; mangled hands"
- },
  "akira-sendo": {
-  "signature/turnaround/back": "garbled patches on the coat; short hair with no ponytail",
   "offduty/turnaround": "lit yellow trim, white patches, bandaged hands and a spine print on an outfit that should be plain and unlit"
  },
  "ayame-tsuda": {
-  "work/turnaround": "four figures on the sheet, so the views are cut wrong; grey eyes instead of violet",
-  "offduty/turnaround": "latex uniform jacket with leopard cuffs instead of the buttoned satin shirt; the back view faces front",
   "offduty/views/three-quarter-front": "shirt unbuttoned to show cleavage; it should be buttoned to the collar",
   "work/views/three-quarter-back": "captioned from behind but faces front"
  },
  "captain-ide": {
-  "work/expressions/1": "large garbled lettering across the vest",
-  "work/expressions/2": "large garbled lettering across the vest",
-  "work/expressions/5": "large garbled lettering across the vest",
-  "work/expressions/6": "large garbled lettering across the vest",
-  "work/headangles/three-quarter": "large garbled lettering across the vest",
   "work/views/three-quarter-front": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
   "work/views/three-quarter-back": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
-  "work/turnaround": "solid orange trousers, garbled lettering, no glasses in the front view",
   "offduty/views/three-quarter-front": "garbled lettering on the jacket chest",
-  "offduty/turnaround": "off-duty jacket covered in police patches and badges; the back view faces front",
-  "offduty/headangles/from-above": "bowl-cut fringe and no moustache or goatee: reads younger"
+  "offduty/headangles/from-above": "heavy fringe over the forehead; his hair is swept up on every other sheet"
  },
  "daichi-tanabe": {
   "signature/portrait": "the chrome arm is on his left; it is his right arm",
   "work/portrait": "the chrome arm is on his left; it is his right arm",
   "offduty/portrait": "the chrome arm is on his left; it is his right arm",
-  "offduty/expressions/3": "the chrome arm is on his left; it is his right arm",
-  "offduty/headangles/from-below": "the chrome arm is on his left; it is his right arm",
-  "offduty/turnaround": "arm drawn as a pale ghost with a blade; garbled print; sneakers; arm on the wrong side from behind",
   "offduty/views/three-quarter-front": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
   "offduty/views/three-quarter-back": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
   "signature/views/three-quarter-back": "captioned from behind but faces front",
@@ -136,24 +108,23 @@
   "still/life-daichi-tanabe-late-1": "pink marking on the bare chest that reads as a tattoo"
  },
  "goro-bessho": {
-  "work/turnaround/back": "no mechanical arm; large garbled lettering on the back",
-  "offduty/turnaround": "arm bright yellow and white, or missing; garbled print; work trousers instead of jeans",
   "offduty/portrait": "no grey beard and a smooth different face: reads as someone else",
   "offduty/views/three-quarter-back": "captioned from behind but faces front; garbled print"
  },
  "hachi": {
-  "signature/expressions": "white armour jacket and blue or cyan ties where the signature look is a black cropped jacket and magenta tie",
-  "signature/headangles": "white armour jacket and blue or cyan ties where the signature look is a black cropped jacket and magenta tie",
   "work/turnaround": "white jacket instead of black; sheer tights; garbled text on the back",
   "offduty/views/three-quarter-front": "short white open jacket instead of the long cream cardigan; exposed core on the stomach",
   "signature/views/three-quarter-back": "captioned from behind but faces front",
-  "work/views/three-quarter-back": "captioned from behind but faces front"
+  "work/views/three-quarter-back": "captioned from behind but faces front",
+  "signature/headangles/three-quarter": "pink headphones; her portrait and body views have none",
+  "signature/headangles/profile": "pink headphones; her portrait and body views have none",
+  "offduty/turnaround": "short white jacket and an exposed core where the outfit is a long cream cardigan over a black turtleneck",
+  "offduty/views": "short white jacket and an exposed core where the outfit is a long cream cardigan over a black turtleneck"
  },
  "hoshikawa-rei": {
   "slumming/views/three-quarter-front": "beige trench coat instead of white fur; sheer tights; 030 faces front",
   "slumming/views/three-quarter-back": "beige trench coat instead of white fur; sheer tights; 030 faces front",
   "slumming/turnaround/front": "sheer see-through tights and a mini dress instead of knee length",
-  "signature/expressions/3": "black cross earrings instead of gold drops; sheer mesh bodice",
   "signature/views/three-quarter-back": "captioned from behind but faces front"
  }
 }

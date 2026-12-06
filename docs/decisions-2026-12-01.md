@@ -1027,3 +1027,41 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   on Ide's jacket and Daichi's and Goro's hoodies; Tomo's work jacket is half open.
 - **Checks that caught these:** each new turnaround beside its body view and the main sheet, then the three heads at
   near full size. The refine pass did not change eye colours here (Shinji's two eyes stayed different).
+
+## Owner's verdicts read; other-outfit front heads audited; LoRA exclusions re-cleaned (2026-12-06, 13:00–)
+
+- **Read from the review store (17:44–17:47 UTC), acted on:** 17 of the 22 other-outfit turnaround cards kept, so
+  those turnarounds are in use (old sheet in `before/turnaround.png`, the edited side and back in `angles/`). Not yet
+  decided: Tomo ×2, Shinji off-duty, Nagi work, Rei slumming. Mama Sato's brown Angry eyes kept and in use. The
+  house-line card kept (repos-b1, `b3f88cf`). Mama Sato's ear piece: both ears kept, with the note "ear pieces are
+  too large and should outline the ear more discreetly", so the front is being remade smaller before her three
+  outfits are redrawn.
+- **LoRA exclusion list re-cleaned** (`tools/photo_first/lora_exclude.json`): entries for sheets that have since been
+  redrawn were dropped after looking at each current picture (file dates are not a reliable sign of a redraw), then
+  the entries for the 17 turnarounds now in use. New entries for what the audit below found.
+- **Gap in my earlier check:** the "front head against portrait and outfit words" check had only been run on the 24
+  main outfits. For the 46 others the front had only been compared with the panels made from it, which all inherit
+  its faults. All 46 now compared with their portrait, body view and outfit words.
+- **What the audit found, and what is being done (all as compare cards, nothing installed):**
+  - Old Hara, all three outfits: a tuft on top and dark hair at the temples on the front, which the turned heads grow
+    into a full fringe of hair. He is bald. Front remade bald, heads and expressions redrawn from it.
+  - Rin work: front head wears a black jacket with a white hood lining; the outfit is an oversized white hoodie.
+    A words-only clothes edit of that front gives the hoodie with the same face.
+  - Kenji work: the vest has black sleeves on the front head; the outfit is sleeveless.
+  - Mitsu stage: the glowing collar is orange on the face set and cyan on the body; the outfit says cyan. Hue-only
+    recolour of the ring on all 11 panels (card `mitsu-stage-collar-cyan`).
+  - Hachi off-duty: the face set has the cream cardigan the outfit asks for, but the body view, and so the
+    turnaround kept today, has a short white jacket and an exposed core. Body view remade with the cardigan and a
+    new turnaround drawn from it.
+  - Captain Ide off-duty: heavy fringe on the front where every other sheet has his hair up. The first hair edit also
+    thickened his beard into a full goatee, so it is being retried with the beard named as kept.
+  - Shinji off-duty: hair all grey and loose on the front; black swept back with grey streaks on the main sheet.
+  - Daichi work: fur collar black on the face set and portrait, white on the body view.
+  - Wataru, all three outfits: tan skin on the face fronts (the design says tan), pale on every body view and
+    turnaround. Not touched; the owner is asked which it should be.
+  - Ayame off-duty: body view has a leopard choker where the face set and portrait have a leopard collar. Minor, left.
+- **An edit with a second picture can come back as an edit of the second picture:** "…as in the second picture" on
+  Mama Sato's ear piece returned her portrait with a band across the face, twice. Retried with words only.
+- **A hair or clothes edit can restyle what it was not asked to touch:** Old Hara's bald edit also thickened his
+  eyebrows and removed his forehead lines; Captain Ide's hair edit thickened his beard. Naming the part to keep
+  ("keep the forehead wrinkles and the thin white eyebrows exactly as they are") is the retry.
