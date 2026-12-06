@@ -913,3 +913,28 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **Old Hara work's `checked` mark was already stale** before this work and is left unmarked (turnaround not re-checked).
 - **Noticed, not changed:** Daichi's skin is clearly darker on his off-duty front than on his work front (both kept).
   Goro's off-duty hoodie has yellow lettering on the chest in the kept front.
+
+## Other outfits, batches two and three (2026-12-06, 03:00–05:40)
+
+- **In use now (26 of 46):** the fourteen above plus Ayame off-duty, Hachi work, Rei evening and slumming, Tadamori
+  off-duty and work, Jun off-duty and work, Kaede off-duty and work, Kenji off-duty and work. One card each.
+- **Hachi off-duty is not installed:** her kept front has grey-tan skin instead of porcelain white, and every new
+  panel copied it. The front was remade from her kept signature head with a clothes-only edit; the pink side pieces
+  were then removed because none of her three body views has them. Her set redraws last (`chain_others5.sh`).
+- **Rei evening** had no `checked` mark before and still has none.
+- **Panels redrawn or mended before install:** Ayame off-duty looking-up head (sky; next seed), Kaede off-duty side
+  head (faded out on the right; next seed), Kaede's two looking-down heads (barely tilted at 1.2; redrawn at 1.4,
+  still gentle), Kenji off-duty turned head (showed the side with no shaving; redrawn with `front-left quarter view`),
+  Jun work side head (chain earring on the wrong ear; painted out from the pixels either side, no redraw).
+- **A front that is already a little turned comes back unchanged from the three-quarter edit** (Kenji work, five
+  tries: 0.9 to 1.3, both directions, one mirrored the front). What worked: the same trigger at 1.1 with the sentence
+  "The head is turned 45 degrees to the side so the far ear is hidden behind the face." One case, so not in the tool.
+- **Asking the edit model to remove a small thing from a finished head damaged the rest** (Jun's chain: blocky cheek,
+  greyer hair). For a thin object on flat colour, paint it out instead.
+- **Tadamori's looking-up heads** look grey at thumbnail size; at full size the face is white with shadow under the
+  jaw. Redraws were no better, so the first draws stayed.
+- **`ds.plain_ground` only means something for looking-up heads:** an ordinary front head fails it because hair and
+  clothes reach the border.
+- **Noticed, not changed:** Kaede's design text says a yellow-lime streak; both kept fronts have it white, and the
+  new panels follow the fronts. Hachi's hair is brighter cyan on her signature sheets than on her work front (teal).
+  Kenji's "Surprised" shows two fangs where his fronts show one.
