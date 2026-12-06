@@ -133,3 +133,17 @@ def test_a_head_that_came_back_as_the_front_is_told_from_one_that_turned():
         im.save(out, "PNG")
         return out.getvalue()
     assert ds.nearly_same(head(100), head(104)) and not ds.nearly_same(head(100), head(260))
+
+
+def test_a_head_with_a_place_behind_it_is_told_from_one_on_the_flat_ground():
+    def head(ground):
+        im, out = ground.copy(), io.BytesIO()
+        im.paste((20, 20, 20), (312, 200, 712, 1024))
+        im.save(out, "PNG")
+        return out.getvalue()
+    flat = Image.new("RGB", (1024, 1024), (230, 230, 230))
+    sky = Image.new("RGB", (1024, 1024), (120, 170, 230))
+    ceiling = flat.copy()
+    for x in range(0, 1024, 24):
+        ceiling.paste((60, 60, 60), (x, 0, x + 3, 600))
+    assert ds.plain_ground(head(flat)) and not ds.plain_ground(head(sky)) and not ds.plain_ground(head(ceiling))

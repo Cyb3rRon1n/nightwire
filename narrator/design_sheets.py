@@ -735,6 +735,19 @@ def nearly_same(a: bytes, b: bytes, limit: float = 33.0) -> bool:
     return ImageStat.Stat(ImageChops.difference(*small)).mean[0] < limit
 
 
+def plain_ground(png: bytes) -> bool:
+    """False when an edited head came back with a place behind it (sky, ceiling) instead of the flat ground: the bare
+    low-angle prompt does that for some heads. Read off the border (top strip, upper sides) at 256 px: share of edge
+    pixels and mean colourfulness. Plain grounds measured up to 3.2% and 2.6, invented ones 10 to 16% or 27 (2026-12-06)."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(io.BytesIO(png)).convert("RGB").resize((256, 256))).astype(float)
+    g, ring = a.mean(2), np.zeros((256, 256), bool)
+    ring[:140, :16] = ring[:140, -16:] = ring[:12, :] = True
+    edges = (np.abs(np.diff(g, axis=0, prepend=g[:1])) + np.abs(np.diff(g, axis=1, prepend=g[:, :1]))) > 12
+    return edges[ring].mean() < 0.06 and (a.max(2) - a.min(2))[ring].mean() < 8
+
+
 def angle_prompt(view: str) -> str:
     return f"<sks> {view} eye-level shot wide shot. Same character, same outfit and colours, full body standing, plain grey background."
 

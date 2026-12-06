@@ -34,7 +34,7 @@ from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
     AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
-    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, nearly_same, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
+    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, nearly_same, plain_ground, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -380,6 +380,9 @@ async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, 
         if nearly_same(small, png) and "low-angle" not in view:  # the head did not turn (broad men, hats): once more, stronger.
             # Not for from-below: its bare prompt turns at 1.0, and the measure calls a gentle chin-up a copy.
             png = fit_panel(await draw(strength + 0.3))
+        if "low-angle" in view and not plain_ground(png):  # the bare prompt put a sky or ceiling behind the head: name the ground
+            # (naming it tilts some heads less, so it is only the second try)
+            png = fit_panel(await backend.run_workflow(edit_workflow(source, head_angle_edit_prompt(view) + ", plain grey background", seed, angles=strength)))
         panels.append(png)
         target.write_bytes(png)
     return panels
