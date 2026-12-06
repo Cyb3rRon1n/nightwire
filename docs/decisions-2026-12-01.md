@@ -838,3 +838,9 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   offduty and work, Old Hara offduty and work, Ryo offduty, Shinji offduty, Asuka offduty.
 - **Stopped for Rack Day:** the GPU box was powered down mid-afternoon; the chain was stopped after Hachi's expression
   sheet. Remaining draws (Hachi head angles, Mama Sato, the redraws above) wait for the owner's word that it is back.
+- **Rack back, 22:36; owner: "continue if you can".** Running: `chain_resume.sh` (Hachi head angles, Mama Sato
+  expressions and head angles, the redraws for the six held outfits), then by itself `chain_others.sh`: expressions and
+  head angles for the 39 other outfits whose front heads passed the pre-screen, about 11 hours. Output is NOT in
+  design-data: it is in `~/.cache/nightwire-heads-2026-12-05/others/<who>/wardrobe/<state>/` (log `others.log` there;
+  `touch STOP` in that folder stops it between outfits). Nothing from it is installed or carded until each sheet has
+  had its full-size check. The scripts and the earlier scratch work are backed up in the same `~/.cache` folder.
