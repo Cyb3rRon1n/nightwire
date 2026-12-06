@@ -365,6 +365,46 @@ def _carried(images: dict, src: dict, card: str = "") -> dict:
     return out
 
 
+def carry_identical(items: list, images: dict, sources: dict) -> int:
+    """A picture kept on any card is not asked again on a character card that shows the very same file (same sha256).
+    Matches across all cards: identical bytes are the same picture, so a different person's picture can't be hidden."""
+    hashes: dict[str, str | None] = {}
+
+    def digest(url):
+        if url not in hashes:
+            try:
+                hashes[url] = hashlib.sha256(Path(sources[url]).read_bytes()).hexdigest()
+            except (KeyError, OSError):
+                hashes[url] = None
+        return hashes[url]
+
+    def asked(it):
+        return list(it.files) + [c["url"] for c in it.compare if c.get("judge") and c.get("url")]
+
+    kept: dict[str, set] = {}  # sha -> ids of cards where it was kept
+    for it in items:
+        rec = images.get(it.id) or {}
+        parts = rec.get("parts") or {}
+        urls = [u for u, p in parts.items() if p.get("verdict") == "keep"] if parts else (
+            asked(it) if rec.get("verdict") == "keep" else [])
+        for u in urls:
+            if h := digest(u):
+                kept.setdefault(h, set()).add(it.id)
+    n = 0
+    for it in items:
+        if it.kind != "character":
+            continue
+        parts = (images.get(it.id) or {}).get("parts") or {}
+        carried = it.extra.setdefault("carried", {})
+        for u in asked(it):
+            if u in carried or (parts.get(u) or {}).get("verdict") or last_part(images, u):
+                continue
+            if kept.get(digest(u) or "", set()) - {it.id}:
+                carried[u] = "keep"
+                n += 1
+    return n
+
+
 def candidates(ctx) -> list[Item]:
     g = ctx["design_dir"] / "gallery"
     if not (g / "rounds.json").exists():

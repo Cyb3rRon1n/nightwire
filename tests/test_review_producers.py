@@ -633,3 +633,48 @@ def test_installed_entry_for_a_missing_file_is_ignored(tmp_path):
     c = _installed_card(tmp_path, [{"src": "design-data/mama/wardrobe/signature/nope.png", "before": "design-data/x.png"}])
     (item,) = P.characters(c)
     assert "installed" not in item.extra
+
+
+def _carry_setup(tmp_path, same=True):
+    from tools.review.registry import Item
+    a, b = tmp_path / "a.jpg", tmp_path / "b.jpg"
+    a.write_bytes(b"same")
+    b.write_bytes(b"same" if same else b"other")
+    xu, cu = "/review/media/exp/x.jpg", "/review/media/cast/a/signature/expressions.jpg"
+    test = Item("test--exp--1", "test", "designs", "exp", "t", [xu])
+    chart = Item("character--a--1", "character", "designs", "a", "c", [], [{"url": cu, "judge": True}], extra={"carried": {}})
+    return test, chart, {xu: str(a), cu: str(b)}, xu, cu
+
+
+def test_identical_file_kept_on_an_experiment_is_carried_on_the_character_card(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path)
+    images = {test.id: {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"}}
+    assert P.carry_identical([test, chart], images, sources) == 1
+    assert chart.extra["carried"] == {cu: "keep"}
+
+
+def test_different_bytes_are_not_carried(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path, same=False)
+    images = {test.id: {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"}}
+    assert P.carry_identical([test, chart], images, sources) == 0
+    assert chart.extra["carried"] == {}
+
+
+def test_a_picture_answered_on_its_own_card_is_not_overwritten(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path)
+    images = {test.id: {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"},
+              chart.id: {"verdict": None, "parts": {cu: {"verdict": "fix"}}}}
+    assert P.carry_identical([test, chart], images, sources) == 0
+    assert chart.extra["carried"] == {}
+
+
+def test_a_kept_part_carries_but_a_fixed_part_does_not(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path)
+    test.files.append("/review/media/exp/y.jpg")
+    chart.compare.append({"url": "/review/media/cast/a/y.jpg", "judge": True})
+    (tmp_path / "y.jpg").write_bytes(b"fixed")
+    sources["/review/media/exp/y.jpg"] = sources["/review/media/cast/a/y.jpg"] = str(tmp_path / "y.jpg")
+    images = {test.id: {"verdict": None, "at": "2026-12-05T10:00:00+00:00",
+                        "parts": {xu: {"verdict": "keep"}, "/review/media/exp/y.jpg": {"verdict": "fix"}}}}
+    assert P.carry_identical([test, chart], images, sources) == 1
+    assert chart.extra["carried"] == {cu: "keep"}

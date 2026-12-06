@@ -217,8 +217,9 @@ Each phase ends with the owner looking at it on the live site before the next st
    follow the same pattern (`views.png` + `views/`). The session starts appending entries with today's installs.
 2. **Carry by identical file** (5.5a). Build-time only, no store change: the build hashes each judged file and
    builds an index of hashes the owner kept (from the verdict store's per-card `parts` and whole-card keeps over the
-   current items and their copied files). Matches count only within the same character (project), so a false match
-   can never hide a different person's picture.
+   current items and their copied files). Matches are on identical bytes across all cards, not "same project" (experiment
+   cards use the folder name as project, so that rule would never match); identical bytes are the same picture, so
+   a different person's picture can't be hidden.
 3. **Fix tickets** (5.3). `fixes.json` already carries card, title, label, url, note. Re-pointing: the newest card
    of the same project that has a picture with the same label (labels from `compare[].label` and `extra.labels`).
    Status: no such newer card → *waiting for redraw*; newer card's picture unanswered → *redrawn, check it* (opens
