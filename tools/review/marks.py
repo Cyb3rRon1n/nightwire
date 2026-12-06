@@ -89,7 +89,7 @@ def report(ms: list[Mark]) -> str:
     return "\n".join(lines).strip() or "no fixes marked"
 
 
-def fix_list(store: dict, sources: dict, titles: dict) -> list[dict]:
+def fix_list(store: dict, sources: dict, titles: dict, projects: dict[str, str] | None = None) -> list[dict]:
     """Every per-picture fix or reject on a saved card, newest first, for the studio home's Fixes panel (spec
     2026-12-03-review-redo-loop). The page compares `changed` (the source file's time) and newer answers with `at`."""
     out = []
@@ -104,7 +104,8 @@ def fix_list(store: dict, sources: dict, titles: dict) -> list[dict]:
                 if src and src.exists() else None
             words = "; ".join(w for w in [p.get("note", ""), *(m.get("note", "") for m in p.get("marks", []))] if w)
             out.append({"card": card, "title": titles.get(card) or card.split("--")[1].replace("-", " ").title(), "url": url,
-                        "label": _label(url), "verdict": p["verdict"], "note": words, "at": rec.get("at"), "changed": changed})
+                        "label": _label(url), "verdict": p["verdict"], "note": words, "at": rec.get("at"), "changed": changed,
+                        "project": (projects or {}).get(card)})  # None once the card is no longer built
     return sorted(out, key=lambda f: f["at"] or "", reverse=True)
 
 

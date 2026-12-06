@@ -376,6 +376,21 @@ def test_one_character_card_needs_every_portrait_state_checked_and_changes_with_
 
 
 
+def test_head_angles_and_body_views_are_asked_and_change_the_card(tmp_path):
+    d = warded()
+    c = ctx(tmp_path, {"mama": d})
+    c["kept"] = {"mama": []}
+    w = _state(c, "mama", "work", check=False)
+    png(w / "views.png")
+    (w / "checked").write_text(P.sheet_set_id("mama", "work", w))
+    (item,) = P.characters(c)
+    judged = {x["label"] for x in item.compare if x.get("judge")}
+    assert {"Work: Head angles", "Work: Body views"} <= judged
+    png(w / "headangles.png", (9, 9))
+    (w / "checked").write_text(P.sheet_set_id("mama", "work", w))
+    assert P.characters(c)[0].id != item.id
+
+
 def test_new_outfit_text_gets_its_own_card_and_does_not_hide_the_character_card(tmp_path):
     from narrator.designs import WardrobeState
     d = warded()

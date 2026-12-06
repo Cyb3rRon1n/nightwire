@@ -90,7 +90,8 @@ def main(argv=None) -> int:
     write_items(items, site)
     sources = json.loads(write_sources(site).read_text())
     (site / "fixes.json").write_text(json.dumps(  # the studio home's Fixes panel (spec 2026-12-03-review-redo-loop)
-        marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items}), indent=1))
+        marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items},
+        {i.id: i.project for i in items}), indent=1))
     (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
     try:

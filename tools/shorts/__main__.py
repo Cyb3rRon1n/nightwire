@@ -437,7 +437,8 @@ def cmd_page(a) -> int:
                 titles[variant.name] = (f"{s.title} ({variant.name.removeprefix(s.slug + '-')} version)", s.budget_usd)
                 notes[variant.name] = notes[s.slug]
     site = build(data_dir(), data_dir() / "_site", titles, notes)
-    print(f"rsync -a --delete {site}/ 192.168.10.41:anvil-deploy/stack/dashboard/shorts/")
+    # no --delete: the shorts tree on the host also holds other publishers' files
+    print(f"rsync -a {site}/ 192.168.10.41:anvil-deploy/stack/dashboard/shorts/")
     return 0
 
 

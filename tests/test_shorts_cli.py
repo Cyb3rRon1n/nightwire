@@ -501,3 +501,10 @@ def test_loop_reports_a_comfy_failure(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("tools.shorts.backends.comfy_video.run_take", boom)
     assert main(["loop", "pilot", "S01", "--still", "x.png", "--model", "ltx23", "--no-loop"]) == 1
     assert "unreachable" in capsys.readouterr().err
+
+
+def test_shorts_page_publish_line_does_not_delete(tmp_path, monkeypatch, capsys):
+    setup(tmp_path, monkeypatch)
+    assert main(["page"]) == 0
+    out = capsys.readouterr().out
+    assert "--delete" not in out and "rsync -a " in out

@@ -93,7 +93,7 @@ def test_fix_list_for_the_home_tracker(tmp_path):
     assert [f["url"] for f in out] == [url_a, url_b]  # drafts and keeps left out
     assert out[0] == {"card": "character--ryo-hanazawa--x--1", "title": "Ryo Hanazawa: bible and sheets", "url": url_a,
                       "label": "Offduty: Turnaround", "verdict": "fix", "note": "too big",
-                      "at": "2026-12-03T22:51:21+00:00", "changed": out[0]["changed"]}
+                      "at": "2026-12-03T22:51:21+00:00", "changed": out[0]["changed"], "project": None}
     assert out[1]["note"] == "arms" and out[1]["label"] == "Work: Views" and out[1]["changed"].startswith("2033-")
     assert marks.fix_list(store, {}, {})[0]["title"] == "Ryo Hanazawa" and marks.fix_list(store, {}, {})[0]["changed"] is None
 
@@ -102,3 +102,12 @@ def test_a_redo_counts_as_a_fix_in_the_tracker(tmp_path):
     src = _png(tmp_path / "a.png")
     [f] = marks.fix_list(_store({"verdict": "redo", "note": "", "marks": []}), {"/review/media/a.jpg": str(src)}, {})
     assert f["verdict"] == "redo"
+
+
+def test_fix_list_carries_the_card_project(tmp_path):
+    a = _png(tmp_path / "a.png")
+    url = "/review/media/cast/kaede-mori/work/views.jpg"
+    rec = {"verdict": "fix", "at": "x", "parts": {url: {"verdict": "fix", "note": "", "marks": []}}}
+    store = {"still-check--ed-kaede-mori-82--abc": rec, "character--gone--x--1": rec}
+    out = marks.fix_list(store, {url: str(a)}, {}, {"still-check--ed-kaede-mori-82--abc": "kaede-mori"})
+    assert {f["card"]: f["project"] for f in out} == {"still-check--ed-kaede-mori-82--abc": "kaede-mori", "character--gone--x--1": None}
