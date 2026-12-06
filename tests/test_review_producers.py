@@ -718,3 +718,44 @@ def test_a_missing_source_file_is_skipped(tmp_path):
     os.remove(sources[cu])
     images = {test.id: {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"}}
     assert P.carry_identical([test, chart], images, sources) == 0
+
+
+def test_one_bad_installed_entry_does_not_drop_the_others(tmp_path):
+    base = "design-data/mama/wardrobe/signature/"
+    good = {"src": base + "headangles.png", "before": base + "before/headangles.png", "at": "x", "note": "n"}
+    c = _installed_card(tmp_path, ["not a dict", {"before": base + "before/headangles.png"}, None, good])
+    (item,) = P.characters(c)
+    url = "/review/media/cast/mama/signature/headangles.jpg"
+    assert item.extra["installed"] == {url: "/review/media/cast/mama/signature/installed-before-headangles.jpg"}
+
+
+def test_installed_entry_whose_copy_fails_is_skipped_alone(tmp_path, monkeypatch):
+    base = "design-data/mama/wardrobe/signature/"
+    c = _installed_card(tmp_path, [{"src": base + "headangles.png", "before": base + "before/headangles.png"},
+                                   {"src": base + "expressions.png", "before": base + "before/headangles.png"}])
+    real = P.web_copy
+
+    def flaky(src, site, rel):
+        if "installed-before-headangles" in rel:
+            raise OSError("disk full")
+        return real(src, site, rel)
+    monkeypatch.setattr(P, "web_copy", flaky)
+    (item,) = P.characters(c)  # only the entry whose copy failed is dropped
+    assert list(item.extra["installed"]) == ["/review/media/cast/mama/signature/expressions.jpg"]
+
+
+def test_a_carried_picture_is_no_longer_in_use(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path)
+    other = "/review/media/cast/a/signature/views.jpg"
+    chart.extra["installed"] = {cu: "/before-cu.jpg", other: "/before-views.jpg"}
+    images = {test.id: {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"}}
+    P.carry_identical([test, chart], images, sources)
+    assert chart.extra["installed"] == {other: "/before-views.jpg"}  # kept elsewhere: not "In use" any more
+
+
+def test_installed_key_goes_when_every_installed_picture_is_carried(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path, same=False)
+    chart.extra["carried"] = {cu: "keep"}  # carried by characters()' own _carried (kept on an earlier card)
+    chart.extra["installed"] = {cu: "/before-cu.jpg"}
+    P.carry_identical([test, chart], {}, sources)
+    assert "installed" not in chart.extra

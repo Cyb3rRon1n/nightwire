@@ -210,20 +210,23 @@ def character_id(slug: str, d, folders: dict[str, Path], sids: dict[str, str]) -
 
 def _installed(design_dir: Path, src: dict[str, Path], site: Path, rel: str) -> dict[str, str]:
     """{picture url: its before url} for sheets another session installed (review/installed.json, paths start
-    "design-data/"); entries for files not on this card are skipped."""
+    "design-data/"); entries for files not on this card are skipped, and so is a bad entry, on its own."""
     try:
         entries = json.loads((design_dir / "review" / "installed.json").read_text())
         by_path = {p.resolve(): u for u, p in src.items()}
-        out = {}
-        for e in entries:
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for e in entries if isinstance(entries, list) else []:
+        try:
             rest = lambda k: design_dir / str(e[k]).removeprefix("design-data/")
             url, before = by_path.get(rest("src").resolve()), rest("before")
             if url and before.exists():
                 name = Path(url).stem
                 out[url] = web_copy(before, site, f"{rel}/{Path(url).parent.name}/installed-before-{name}.jpg")
-        return out
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        return {}
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            continue
+    return out
 
 
 def characters(ctx) -> list[Item]:
@@ -408,6 +411,13 @@ def carry_identical(items: list, images: dict, sources: dict) -> int:
             if kept.get(digest(u) or "", set()) - {it.id}:
                 carried[u] = "keep"
                 n += 1
+        # A carried picture is already kept: it is no longer "in use, waiting for you" (installed.json loses its entry
+        # only on a Reject), so a rebuilt card does not go back to the In use tab.
+        if inst := it.extra.get("installed"):
+            for u in carried:
+                inst.pop(u, None)
+            if not inst:
+                del it.extra["installed"]
     return n
 
 
