@@ -7,6 +7,18 @@ WHO=$1; STEPS=${2:-1200}; NAME=${3:-nw_$WHO}; DIM=${DIM:-16}
 cd ~/lora-train
 curl -s -X POST localhost:8188/free -H 'Content-Type: application/json' -d '{"unload_models":true,"free_memory":true}' >/dev/null || true
 mkdir -p ds/$WHO && rm -rf ds/$WHO/* && mkdir -p ds/$WHO/10_char && cp data/$WHO/* ds/$WHO/10_char/
+# FACE_REPEATS=5: close-ups (portrait, expressions, head angles, head crops) count half as much as body pictures.
+# They are near-identical edits of one head and about 60% of a set; research 2026-12-05 suggests about a third.
+if [ -n "$FACE_REPEATS" ] && [ "$FACE_REPEATS" != 10 ]; then
+  mkdir -p ds/$WHO/${FACE_REPEATS}_face
+  python3 -c 'import json, shutil, sys
+d, face = sys.argv[1], sys.argv[2]
+for name, key in json.load(open(f"{d}/10_char/manifest.json")).items():
+    if any(s in key for s in ("/portrait", "/expressions/", "/head")):
+        for ext in (".png", ".txt"):
+            shutil.move(f"{d}/10_char/{name[:-4]}{ext}", face)' ds/$WHO ds/$WHO/${FACE_REPEATS}_face
+  echo "close-ups at $FACE_REPEATS repeats: $(ls ds/$WHO/${FACE_REPEATS}_face/*.png | wc -l), others at 10: $(ls ds/$WHO/10_char/*.png | wc -l)"
+fi
 . sd-scripts/.venv/bin/activate
 cd sd-scripts
 python sdxl_train_network.py \
