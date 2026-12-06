@@ -24,7 +24,8 @@ a{color:var(--label)}
 .tb-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 .tb-light { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; text-decoration: none; color: var(--dim); font-size: .85rem; max-width: 100%; }
 .tb-light span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-light i { flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--no); }
+.tb-light i { flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--faint); }
+.tb-light[data-state="down"] i { background: var(--no); }
 .tb-light[data-state="idle"] i { background: var(--ok); }
 .tb-light[data-state="busy"] i { background: var(--you); }
 .tb-light[data-state="in use"] i { background: var(--prog); }
@@ -106,6 +107,7 @@ dialog.bulk::backdrop{background:#000a} .blist{overflow:auto;max-height:60vh;dis
 .tl .conf{color:var(--dim);font-size:.8rem} .tl .hl{flex:1 1 12rem;min-width:0}
 .why .agree{min-height:44px}
 .news{margin:0;font-size:.82em;color:var(--label)}
+.inuse{margin:0;padding:2px 8px;border-left:3px solid var(--prog);font-size:.85em;color:var(--fg)}
 /* my view of each picture: green dot fine, amber ring look closely, red diamond needs fixing (shape and title, not colour alone) */
 .dot{display:inline-block;flex:none;width:10px;height:10px;margin-right:6px;vertical-align:middle;box-sizing:border-box}
 .dot.fine{background:var(--ok);border-radius:50%} .dot.look{border:3px solid var(--fix);border-radius:50%} .dot.fix{background:var(--no);transform:rotate(45deg)}
@@ -273,6 +275,9 @@ const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i),
 const asked = it => frames(it).filter(f => f.ask);
 // Pictures carried over from your keeps (extra.carried is {url: "keep"}; whatsNew counts from a list of urls)
 const carriedOf = it => new Set(Object.keys(it.extra?.carried || {}));
+// A changed picture already in use (spec 5.5c, extra.installed is {url: before url}): a Reject puts the old one back
+const installedOf = it => it.extra?.installed || {};
+const inUseLine = () => el("p", {className: "inuse", textContent: "In use now · Reject puts the old one back"});
 const newsLine = it => {
   const n = whatsNew({...it, extra: {...it.extra, carried: [...carriedOf(it)]}});
   if (done(it) || !n.carried && n.fresh < 2) return "";  // one picture, nothing carried: nothing to say
@@ -282,8 +287,11 @@ const newsLine = it => {
 const PLEAN = {fine: "fine", look: "look closely", fix: "needs fixing"};
 const dot = (it, url) => { const p = partView(it.extra?.opinion, url);
   return p ? el("span", {className: `dot ${p.lean}`, title: `Claude: ${PLEAN[p.lean]}`, role: "img", "aria-label": `Claude: ${PLEAN[p.lean]}`}) : ""; };
-// the words I'd put in a Fix note for this picture: only where I said look closely or needs fixing
-const myFix = (it, url) => { const o = it.extra?.opinion, p = partView(o, url); return p && p.lean !== "fine" ? p.text || o.fix || "" : ""; };
+// the words I'd put in a Fix note for this picture: my note on it where I said look closely or needs fixing, else my
+// "What I'd fix". An old plain-string note describes the picture (it isn't an instruction for fix_area), so it never goes in.
+const myFix = (it, url) => { const o = it.extra?.opinion, p = o?.parts?.[url];
+  if (p && typeof p === "object") return ["look", "fix"].includes(p.lean) ? p.text || o.fix || "" : "";
+  return o?.fix || ""; };
 
 async function load() {
   const [a, b, c, d] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
@@ -581,7 +589,8 @@ function big(f, j) {
   if (V.side && n) cap.append(el("small", {className: "sgn", textContent: ` · Claude marked ${n} spot${n > 1 ? "s" : ""}`}));
   if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
   if (V.side && V.it) cap.prepend(dot(V.it, f.url));
-  if (V.side && !f.ask) cap.prepend(el("span", {className: "ref", textContent: "reference"}));  // not asked about: answered only if you choose
+  if (V.side && !f.ask) cap.prepend(el("span", {className: "ref", textContent: "reference"}));
+  if (V.side && V.it && installedOf(V.it)[f.url]) cap.prepend(el("span", {className: "ref", textContent: "in use now"}));  // not asked about: answered only if you choose
   const fig = el("figure", {className: V.side && f.ask ? "asked" : ""}, m, cap);
   if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
     fig.onclick = e => { if (e.target === fig || e.target === cap) one(j); }; }  // a video or player keeps its own clicks
@@ -668,25 +677,33 @@ async function agree(it) {
   if (V.it) goOn(nxt); else select(nxt, true);
 }
 // "Agree with all" (owner 2026-12-04): a checklist of the waiting cards I have an answer for. Each row shows the picture,
-// my call and what I'd fix; untick any you want to look at yourself. Nothing is saved until "Save".
+// my call and what I'd fix; untick any you want to look at yourself. Nothing is saved until "Save". A card holding your
+// own draft (saved, or words typed on this page) starts unticked: saving my answer there would replace yours.
 const callLine = it => { const o = it.extra.opinion; return o.fix || (o.why || "").split(/(?<=\.)\s/)[0]; };
 function agreeAll(list) {
+  const J = JSON.stringify;
   const rows = list.map(it => {
-    const box = el("input", {type: "checkbox", checked: true}), f = it.files[0];
+    const mineToo = !!recOf(it) || localDraft(it), box = el("input", {type: "checkbox", checked: !mineToo}), f = it.files[0];
     const pic = f && !isVid(f) && !isAud(f) ? el("img", {src: f, alt: "", loading: "lazy"}) : el("span", {className: "noimg", textContent: isAud(f || "") ? "♪" : "▶"});
-    return {it, box, row: el("label", {className: "brow"}, box, pic, el("span", {},
+    return {it, box, seen: J(verdicts[it.id] ?? null), row: el("label", {className: "brow"}, box, pic, el("span", {},
       el("b", {textContent: it.title}), el("small", {className: `take lean-${it.extra.opinion.lean}`, textContent: LEAN[it.extra.opinion.lean]}),
+      mineToo ? el("small", {className: "bline", textContent: "has your draft"}) : "",
       el("span", {className: "bline", textContent: callLine(it)})))};
   });
   const dlg = el("dialog", {className: "bulk"});
-  const go = el("button", {className: "keep", textContent: `Save ${rows.length} answers`});
+  const go = el("button", {className: "keep", textContent: ""});
   const sync = () => { const n = rows.filter(r => r.box.checked).length; go.textContent = `Save ${n} answer${n === 1 ? "" : "s"}`; go.disabled = !n; };
-  rows.forEach(r => r.box.onchange = sync);
+  rows.forEach(r => r.box.onchange = sync); sync();
   go.onclick = async () => {
-    go.disabled = true; let ok = 0;
-    for (const r of rows.filter(r => r.box.checked)) { if (await saveAgree(r.it)) ok++; }
-    const n = rows.filter(r => r.box.checked).length;
-    dlg.close(); dlg.remove(); render(); say(ok === n ? `Saved ${ok} answers` : `Not saved: ${n - ok} of ${n} (the rest are saved)`);
+    go.disabled = true;
+    // the store now, not the page's copy: a card answered elsewhere since the list opened is left alone (as agreeQuick)
+    try { verdicts = await freshVerdicts(); } catch { sync(); return say("Not saved: couldn't check, nothing saved"); }
+    const ticked = rows.filter(r => r.box.checked), list = ticked.filter(r => J(verdicts[r.it.id] ?? null) === r.seen);
+    const skipped = ticked.length - list.length, gone = skipped ? ` · ${skipped} changed since, skipped` : "";
+    let ok = 0;
+    for (const r of list) { if (await saveAgree(r.it)) ok++; }
+    dlg.close(); dlg.remove(); render();
+    say(!list.length ? `Nothing saved${gone}` : ok === list.length ? `Saved ${ok} answer${ok === 1 ? "" : "s"}${gone}` : `Not saved: ${list.length - ok} of ${list.length} (the rest are saved)${gone}`);
   };
   dlg.append(el("h2", {textContent: "Agree with Claude"}),
     el("p", {className: "sec-note", textContent: "My answer on each card below. Untick any you want to look at yourself first; the rest are saved as your answers. Undo works on each card as usual."}),
@@ -700,10 +717,12 @@ function agreeAll(list) {
 const typed = ps => Object.values(ps || {}).some(p => p.verdict !== "keep" || p.note || p.marks?.length);  // more than plain keeps
 const localDraft = it => !!N[it.id]?.trim() || typed(P[it.id]);
 const quickOk = it => isQuickAgree(it, recOf(it)) && !localDraft(it) && !!claudeAnswer(it);
+// card kinds in plain words for the trust line (an unknown kind shows its id)
+const KIND_WORDS = {character: "character sheets", render: "still checks", "still-check": "still checks", test: "tests", music: "music", board: "boards", pick: "picks"};
 function quickLane(list) {
   const m = merged(), now = Date.now();
   const trust = [...new Set(list.map(i => i.kind))].map(k => ({k, ...agreement(items.filter(i => i.kind === k), m, now, 30)})).filter(x => x.total)
-    .map(x => el("p", {className: "trust", textContent: `You agreed with Claude on ${x.same} of ${x.total} ${x.k} cards this month`}));
+    .map(x => el("p", {className: "trust", textContent: `You agreed with Claude on ${x.same} of ${x.total} ${KIND_WORDS[x.k] || x.k} this month`}));
   const tile = it => el("button", {type: "button", className: "fx" + (it.id === cur ? " cur" : ""), "data-id": it.id, title: "Open this card on its own", onclick: () => openCard(it.id)},
     it.files[0] ? thumb(it.files[0]) : el("span", {className: "anote", textContent: "?"}),
     el("span", {}, el("b", {textContent: it.title}), el("span", {className: "bline", textContent: `Claude: keep · sure · ${headlineOf(it.extra.opinion)}`})));
@@ -808,6 +827,7 @@ function drawView() {
   const v = verdicts[it.id];
   const left = el("div", {});
   if (v) left.append(answerLine(it, v));
+  if (tab(it) === "inuse" && (V.side || installedOf(it)[f?.url])) left.append(inUseLine());  // one at a time: on the installed picture only
   left.append(take(it), newsLine(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
   left.append(el("p", {className: "keys", innerHTML: caps(V.side
@@ -848,10 +868,16 @@ function toggleLegend(on = legend.hidden) {
   legend.hidden = !on;
 }
 // Reference rail (spec 5.4.5): on character and still-check cards, up to 3 sheets not asked about (turnaround, portrait,
-// kept still). Clicking one compares against it; C compares against the chosen one, else the first.
+// kept still), after the version an installed picture replaced ("Before (replaced)", spec 5.5c). Clicking one compares
+// against it; C compares against the chosen one, else the picture's own before, else the first sheet.
 const RAIL = /turnaround|portrait|kept still/i;
-const railOf = it => it.kind === "character" || it.id.startsWith("still-check--") ? it.compare.filter(c => !c.judge && RAIL.test(c.label)).slice(0, 3) : [];
-const refOf = (it, f) => { const r = railOf(it).filter(c => c.url !== f.url); return r.find(c => c.url === V.ref) || r[0] || null; };
+const railOf = it => {
+  const inst = Object.entries(installedOf(it)), lab = u => frames(it).find(g => g.url === u)?.label;
+  const before = inst.map(([u, b]) => ({url: b, of: u, label: "Before (replaced)" + (inst.length > 1 && lab(u) ? ` · ${lab(u)}` : "")}));
+  return [...before, ...(it.kind === "character" || it.id.startsWith("still-check--") ? it.compare.filter(c => !c.judge && RAIL.test(c.label)).slice(0, 3) : [])];
+};
+const refOf = (it, f) => { const r = railOf(it).filter(c => c.url !== f.url);
+  return r.find(c => c.url === V.ref) || r.find(c => c.of === f.url) || r.find(c => !c.of) || r[0] || null; };
 const still = f => f && !isVid(f.url) && !isAud(f.url);
 function compare() {  // C: the picture and its reference side by side; C or Esc leaves
   if (!V.it) return;
@@ -1002,6 +1028,7 @@ function card(it) {
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
   if (v) body.append(answerLine(it, v));
+  if (tab(it) === "inuse") body.append(inUseLine());
   body.append(take(it), newsLine(it));
   if (it.context) {  // same-size cards: a 4-line preview here, the whole text beside the pictures in the viewer
     const lines = it.context.split("\n").length, bible = ["bible", "character"].includes(it.kind);
