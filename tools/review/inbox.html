@@ -99,6 +99,19 @@ dialog.bulk::backdrop{background:#000a} .blist{overflow:auto;max-height:60vh;dis
 .take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
 .take.lean-keep{color:var(--ans-keep);border-color:var(--ans-keep)} .take.lean-fix{color:var(--ans-fix);border-color:var(--ans-fix)} .take.lean-reject{color:var(--ans-reject);border-color:var(--ans-reject)} .take.lean-redo{color:var(--ans-redo);border-color:var(--ans-redo)} .take.lean-pick{color:var(--label);border-color:var(--label)}
 .take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
+/* my top line: lean chip, confidence word, headline; the whole line opens the why (spec 2026-12-05 5.4.1) */
+.tl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:44px;padding:4px 0;border:0;background:none;color:var(--fg);text-align:left;cursor:pointer;font:500 .85rem/1.35 Inter,sans-serif}
+.tl .take::after{content:" ▸"} .tl[aria-expanded=true] .take::after{content:" ▾"}
+.tl .conf{color:var(--dim);font-size:.8rem} .tl .hl{flex:1 1 12rem;min-width:0}
+.why .agree{min-height:44px}
+.news{margin:0;font-size:.82em;color:var(--label)}
+/* my view of each picture: green dot fine, amber ring look closely, red diamond needs fixing (shape and title, not colour alone) */
+.dot{display:inline-block;flex:none;width:10px;height:10px;margin-right:6px;vertical-align:middle;box-sizing:border-box}
+.dot.fine{background:var(--ok);border-radius:50%} .dot.look{border:3px solid var(--fix);border-radius:50%} .dot.fix{background:var(--no);transform:rotate(45deg)}
+.strip .dot{position:absolute;top:4px;left:4px;box-shadow:0 0 0 2px #000}
+.strip button.more-c{align-items:center;justify-content:center;min-width:72px;padding:0 10px;border-color:var(--line);color:var(--label);font:600 .8rem Inter,sans-serif}
+.miss{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--dim);font-size:.85em}
+.miss button{min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--line);color:var(--fg);font-weight:600;cursor:pointer}
 .why p,.why ul{margin:2px 0} .why ul{padding-left:18px} .why li{margin:3px 0}
 .why{margin:2px 0 0;font-size:.82em;color:var(--fg);background:#ffffff08;border-left:3px solid var(--line);padding:4px 8px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
@@ -179,7 +192,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 <div id="view" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1"></div>
 <div id="legend" class="legend" role="dialog" aria-label="Keys" hidden></div>
 <script type="module">
-import { isDone, tabOf, fixTicket, pickVerdicts } from '/studio-ui/model.js';
+import { isDone, tabOf, fixTicket, pickVerdicts, headlineOf, confidenceWord, partView, whatsNew, agreement } from '/studio-ui/model.js';
 import { mountTopBar } from '/studio-ui/topbar.js';
 mountTopBar('review');
 // sticky bits sit under the top bar, whose height changes as it wraps
@@ -240,6 +253,19 @@ const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i),
 // The pictures a card asks about. The rest are references (a turnaround, a "before", a kept still): answered only if you
 // choose to, never by Keep all / Redo all / Reject all, so a rejected still does not send its turnaround to be redrawn.
 const asked = it => frames(it).filter(f => f.ask);
+// Pictures carried over from your keeps (extra.carried is {url: "keep"}; whatsNew counts from a list of urls)
+const carriedOf = it => new Set(Object.keys(it.extra?.carried || {}));
+const newsLine = it => {
+  const n = whatsNew({...it, extra: {...it.extra, carried: [...carriedOf(it)]}});
+  if (done(it) || !n.carried && n.fresh < 2) return "";  // one picture, nothing carried: nothing to say
+  return el("p", {className: "news", textContent: `${n.fresh} new to check` + (n.carried ? ` · ${n.carried} carried from your keeps` : "")});
+};
+// my view of one picture (opinions.json parts: a string, or {text, lean})
+const PLEAN = {fine: "fine", look: "look closely", fix: "needs fixing"};
+const dot = (it, url) => { const p = partView(it.extra?.opinion, url);
+  return p ? el("span", {className: `dot ${p.lean}`, title: `Claude: ${PLEAN[p.lean]}`, role: "img", "aria-label": `Claude: ${PLEAN[p.lean]}`}) : ""; };
+// the words I'd put in a Fix note for this picture: only where I said look closely or needs fixing
+const myFix = (it, url) => { const o = it.extra?.opinion, p = partView(o, url); return p && p.lean !== "fine" ? p.text || o.fix || "" : ""; };
 
 async function load() {
   const [a, b, c, d] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
@@ -278,6 +304,9 @@ function controls(it, after) {
     if (after) after(nxt); else if (done(it)) select(nxt, true);  // on the list: straight on to the next card waiting
   };
   note.onkeydown = e => { if (e.key === "Enter") box.querySelector(".fix,.reroll")?.click(); };
+  // Fix (button or F) on an empty note: my fix text goes in, editable; nothing is saved until Enter or Fix again
+  note.fill = () => { const qs = asked(it), t = !note.value.trim() && it.kind !== "pick" && qs.length === 1 ? myFix(it, qs[0].url) : "";
+                      if (t) { note.value = N[it.id] = t; say("My fix is in the note: change it if you like, Enter saves."); } return !!t; };
   if (it.kind === "pick") {
     it.extra.n.forEach((n, i) => box.append(el("button", {className: "pick", textContent: `Pick ${i + 1}`, onclick: () => act(async () => {
       picks = await send(`${PICKS}/${it.extra.slug}`, "PUT", {action: "pick", n, round: it.extra.round}); }, "Saved")})));
@@ -291,12 +320,13 @@ function controls(it, after) {
     const per = perPicCard(it);
     const put = v => {
       if (per && Object.values(partsOf(it)).some(p => p.verdict !== "keep")) { openView(it); return say("This card has answers on single pictures. Finish it here: Done with this card saves them."); }
-      act(async () => { verdicts = await send(`${API}/${it.id}`, "PUT", per && !(v === "fix" || v === "redo" && note.value.trim())
+      act(async () => { const body = per && !(v === "fix" || v === "redo" && note.value.trim())
         ? {parts: Object.fromEntries(asked(it).map(f => [f.url, {verdict: v, note: "", marks: []}])), save: true}
-        : v === "fix" || v === "redo" ? {verdict: v, note: note.value} : {verdict: v}); }, "Saved");
+        : v === "fix" || v === "redo" ? {verdict: v, note: note.value} : {verdict: v};
+        verdicts = await send(`${API}/${it.id}`, "PUT", body); offerMiss(it, body); }, "Saved");
     };
     box.append(el("button", {className: "keep", textContent: "Keep", onclick: () => put("keep")}), note,
-               el("button", {className: "fix", textContent: "Needs a fix", onclick: () => { if (!note.value.trim()) { say("Say what to fix first."); note.focus(); return; } put("fix"); }}),
+               el("button", {className: "fix", textContent: "Needs a fix", onclick: () => { if (!note.value.trim()) { if (!note.fill()) say("Say what to fix first."); note.focus(); return; } put("fix"); }}),
                el("button", {className: "redo", textContent: "Redo", title: "Make it again from scratch; a note is optional (R)", onclick: () => put("redo")}),
                el("button", {className: "reject", textContent: "Reject", onclick: () => put("reject")}));
   }
@@ -326,7 +356,7 @@ function answerLine(it, v) {
 // the answer's word on its colour (colour is never the only cue)
 const WORD = {keep: "Keep", fix: "Fix", redo: "Redo", reject: "Reject"};
 const verdictBadge = v => WORD[v] ? el("b", {className: `vb a-${v}`, textContent: WORD[v]}) : null;
-let saving = Promise.resolve();
+let saving = Promise.resolve(), lastBody = null;
 const saveParts = (it, save = false) => (saving = saving.then(() => putParts(it, save)));
 async function putParts(it, save) {
   const ps = partsOf(it), fs = frames(it);
@@ -337,7 +367,8 @@ async function putParts(it, save) {
   if (save && fs.some(f => f.ask && !ps[f.url])) return say("Answer every picture first, or press Done with this card."), false;
   if (save && Object.keys(ready).length < fs.filter(f => ps[f.url]).length) return say("Say what to fix: a note, or a box with words."), false;
   if (!Object.keys(ready).length) return false;  // a fix with no words yet: kept on the page until it has some
-  try { verdicts = await send(`${API}/${it.id}`, "PUT", save ? {parts: ready, save: true} : {parts: ready}); }
+  lastBody = save ? {parts: ready, save: true} : {parts: ready};
+  try { verdicts = await send(`${API}/${it.id}`, "PUT", lastBody); }
   catch (e) { say("Not saved: " + e.message); return false; }
   say(save ? "Card saved" : "Draft saved"); return true;
 }
@@ -348,6 +379,7 @@ async function finishCard(it) {
   const j = unsaid(it); if (j >= 0) return askWords(it, j);
   asked(it).forEach(f => { partsOf(it)[f.url] ??= {verdict: "keep", note: "", marks: []}; });
   if (!await saveParts(it, true)) return drawView();
+  offerMiss(it, lastBody);
   const nxt = nextTodo(it.id, 1); render(); goOn(nxt);
 }
 // After an answer in the viewer: on to the card that followed it on the page. Worked out before the page is redrawn,
@@ -356,7 +388,7 @@ function goOn(nxt) { if (!V.it) return; if (!done(V.it)) return drawView(); nxt 
 function pictureRow(it) {
   const f = frames(it)[V.i], ps = partsOf(it), p = ps[f.url];
   const set = v => { const q = ps[f.url];  // now, not when the row was drawn: a note typed just before the click stays
-                     ps[f.url] = {verdict: v, note: q?.note || "", marks: v === "fix" ? (q?.marks || []) : []};
+                     ps[f.url] = {verdict: v, note: q?.note || (v === "fix" ? myFix(it, f.url) : ""), marks: v === "fix" ? (q?.marks || []) : []};  // my fix text, editable
                      const saved = saveParts(it);
                      if (v === "fix") { drawView(); return view.querySelector(".prow .pnote")?.focus(); }
                      const fs = frames(it), j = fs.findIndex((g, k) => k > V.i && g.ask && !ps[g.url]), w = j < 0 ? fs.findIndex(g => g.ask && !ps[g.url]) : j;
@@ -472,13 +504,16 @@ const view = document.getElementById("view");
 const canSide = it => frames(it).length > 1;
 const drafting = it => !verdicts[it.id]?.verdict && Object.keys(partsOf(it)).length > 0;
 const behind = on => document.querySelectorAll("main,.topbar").forEach(x => { x.inert = on; });
-function openView(it, i = 0, one = false) { V.it = it; V.i = i;
-  if (!one && !i && drafting(it)) V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url]));  // first one still to answer
+function openView(it, i = 0, one = false) { V.it = it; V.i = i; V.carriedOpen = false;
+  if (!one && !i) { const fs = frames(it), c = carriedOf(it);  // a half-answered card: the first still to answer; else the first new one
+    V.i = Math.max(0, drafting(it) ? fs.findIndex(f => !partsOf(it)[f.url]) : fs.findIndex(f => f.ask && !c.has(f.url))); }
   V.side = !one && canSide(it) && !drafting(it); V.text = !matchMedia("(max-width:900px)").matches; V.warned = false;  // a phone: pictures first
   behind(true); view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function leaving() { const j = V.it && !V.warned ? unsaid(V.it) : -1; if (j < 0) return false; V.warned = true; askWords(V.it, j); return true; }
 function closeView() { if (leaving()) return; behind(false); view.blur(); document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
-function step(d) { const n = frames(V.it).length; V.i = (V.i + d + n) % n; drawView(); }
+// the strip's order: carried asked pictures (already answered from your keeps) last
+const stripOrder = it => { const fs = frames(it), c = carriedOf(it), late = j => +(fs[j].ask && c.has(fs[j].url)); return [...fs.keys()].sort((a, b) => late(a) - late(b)); };
+function step(d) { const o = stripOrder(V.it), n = o.length; V.i = o[(o.indexOf(V.i) + d + n) % n]; drawView(); }
 function nextCard(d) {  // move to the next card of this tab, in page order
   if (leaving()) return;
   const id = nextTodo(V.it.id, d); id ? go(id) : closeView();
@@ -492,6 +527,7 @@ function big(f, j) {
   const n = V.it ? suggested(V.it, f.url).length : 0;
   if (V.side && n) cap.append(el("small", {className: "sgn", textContent: ` · Claude marked ${n} spot${n > 1 ? "s" : ""}`}));
   if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
+  if (V.side && V.it) cap.prepend(dot(V.it, f.url));
   if (V.side && !f.ask) cap.prepend(el("span", {className: "ref", textContent: "reference"}));  // not asked about: answered only if you choose
   const fig = el("figure", {className: V.side && f.ask ? "asked" : ""}, m, cap);
   if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
@@ -507,15 +543,46 @@ function take(it) {  // my suggestion and why; the reason opens on click so the 
   if (!o || !LEAN[o.lean]) return "";
   // the why, then a line per picture I looked at (opinions.json "parts": {url: words}; owner 2026-12-04 wanted detail)
   const why = el("div", {className: "why", hidden: true}, el("p", {textContent: o.why}));
-  const per = frames(it).filter(f => o.parts?.[f.url]);
-  if (per.length) why.append(el("ul", {}, ...per.map(f => el("li", {}, el("b", {textContent: `${f.name || f.label}: `}), o.parts[f.url]))));
+  const per = frames(it).filter(f => partView(o, f.url)?.text);
+  if (per.length) why.append(el("ul", {}, ...per.map(f => el("li", {}, dot(it, f.url), el("b", {textContent: `${f.name || f.label}: `}), partView(o, f.url).text))));
   if (o.fix) why.prepend(el("p", {className: "fixline"}, el("b", {textContent: "What I'd fix: "}), o.fix));
   if (!done(it) && claudeAnswer(it)) why.append(el("button", {type: "button", className: "agree", textContent: `Agree: ${LEAN[o.lean]}` + (o.fix ? " as written" : ""),
     title: "Answer this card the way I suggest, and save it (A). Undo works as usual.", onclick: e => { e.stopPropagation(); agree(it); }}));
-  const b = el("button", {type: "button", className: `take lean-${o.lean}`, "aria-expanded": "false", textContent: o.lean === "pick" ? `Claude picks: #${o.pick}` : `Claude suggests: ${LEAN[o.lean]}`,
+  // top line (spec 5.4.1): my lean as a chip, how sure I am, and a one-line headline (old opinions: the why's first sentence)
+  const conf = confidenceWord(o), hl = headlineOf(o);
+  const b = el("button", {type: "button", className: "tl", "aria-expanded": "false",
     title: "My suggestion. Click for why; your answer is the only one that counts.",
-    onclick: e => { e.stopPropagation(); why.hidden = !why.hidden; b.setAttribute("aria-expanded", String(!why.hidden)); }});
+    onclick: e => { e.stopPropagation(); why.hidden = !why.hidden; b.setAttribute("aria-expanded", String(!why.hidden)); }},
+    el("span", {className: `take lean-${o.lean}`, textContent: o.lean === "pick" ? `Claude picks: #${o.pick}` : `Claude: ${LEAN[o.lean]}`}),
+    conf ? el("span", {className: "conf", textContent: conf}) : "", hl ? el("span", {className: "hl", textContent: hl}) : "");
   return el("div", {}, b, why);
+}
+// When you disagree (spec 5.4.7): after a saved answer on the other side of my lean (agreement()'s keep vs needs-work
+// rule), "What did I miss?" shows for 3 s in the viewer footer. It never blocks J or the move on. A tap re-sends the body
+// just saved with "<word>: " before the note, and only while that save is still the card's record.
+const MISS = ["face", "outfit", "body", "style", "other"];
+let miss = null, missT;
+function offerMiss(it, body) {
+  const at = verdicts[it.id]?.at;
+  if (!V.it || !body || !at || !agreement([it], {[it.id]: verdicts[it.id]}).off.length) return;
+  miss = {it, body, at}; clearTimeout(missT);
+  missT = setTimeout(() => { miss = null; view.querySelector(".miss")?.remove(); }, 3000);
+}
+const missRow = () => el("div", {className: "miss", role: "group", "aria-label": "What did I miss?"}, el("span", {textContent: "What did I miss?"}),
+  ...MISS.map(w => el("button", {type: "button", textContent: w, onclick: () => sendMiss(w)})));
+async function sendMiss(w) {
+  const m = miss; miss = null; clearTimeout(missT); view.querySelector(".miss")?.remove();
+  if (!m || verdicts[m.it.id]?.at !== m.at) return;  // answered again since: leave it alone
+  const body = structuredClone(m.body), pre = n => `${w}: ${n || ""}`;
+  if (body.parts) {  // the first asked picture you answered against my view of it, else the first asked picture
+    const o = m.it.extra?.opinion, qs = asked(m.it).filter(f => body.parts[f.url]);
+    const off = f => { const p = partView(o, f.url); return p && (body.parts[f.url].verdict === "keep") !== (p.lean === "fine"); };
+    const u = (qs.find(off) || qs[0])?.url; if (!u) return;
+    body.parts[u].note = pre(body.parts[u].note);
+    if (P[m.it.id]?.[u]) P[m.it.id][u].note = body.parts[u].note;  // the page's copy says the same
+  } else body.note = pre(body.note);
+  try { verdicts = await send(`${API}/${m.it.id}`, "PUT", body); say(`Noted: ${w}. Thanks.`); } catch (e) { return say("Not saved: " + e.message); }
+  render(); if (V.it?.id === m.it.id) drawView();
 }
 // "Agree" (owner 2026-12-04: "a button ... to go with what you think needs fixing"): my suggestion as the card's answer.
 // opinions.json "answer": {url: {verdict, note}} names the pictures to change; every other asked picture is a keep. Without
@@ -613,21 +680,29 @@ function drawView() {
     if (fs.length > 1) stage.append(el("button", {className: "nav prev", textContent: "‹", "aria-label": "Previous", onclick: () => step(-1)}),
                                     el("button", {className: "nav next", textContent: "›", "aria-label": "Next", onclick: () => step(1)}));
   }
-  const strip = el("div", {className: "strip"});
-  fs.forEach((g, j) => { const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {textContent: g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label}));
+  const strip = el("div", {className: "strip"}), ord = stripOrder(it), c = carriedOf(it);
+  const nc = ord.filter(j => fs[j].ask && c.has(fs[j].url)).length, from = ord.length - nc;  // carried pictures: a closed group at the end
+  if (!V.side && f && ord.indexOf(V.i) >= from) V.carriedOpen = true;  // the picture on screen is never hidden
+  ord.forEach((j, k) => { const g = fs[j];
+    if (nc && k === from) strip.append(el("button", {type: "button", className: "more-c", "aria-expanded": String(!!V.carriedOpen), title: "Pictures carried from your keeps, already answered Keep",
+      textContent: `${nc} carried ${V.carriedOpen ? "▾" : "▸"}`, onclick: () => { V.carriedOpen = !V.carriedOpen; drawView(); }}));
+    if (k >= from && !V.carriedOpen) return;
+    const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {textContent: g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label}));
     const pa = partsOf(it)[g.url];
     if (pa) b.append(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
+    b.append(dot(it, g.url));
     if (!V.side && j === V.i) b.setAttribute("aria-current", "true"); strip.append(b); });
   const v = verdicts[it.id];
   const left = el("div", {});
   if (v) left.append(answerLine(it, v));
-  left.append(take(it));
+  left.append(take(it), newsLine(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
   left.append(el("p", {className: "keys", innerHTML: caps(V.side
     ? "Whole card: {A} agree with Claude · {K} keep all (Done if some are answered) · {F} needs a fix (go to the picture) · {R} redo all · {X} reject all · click a picture to answer it on its own · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} one at a time · {T} text · {Shift+F} full screen · {?} every key · {Esc} close"
     : "{A} agree with Claude (whole card) · This picture: {K} keep · {F} needs a fix (drag boxes on it) · {R} redo (make it again) · {X} reject · {Shift+K} done (the rest count as Keep) · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} side by side · {T} text · {Shift+F} full screen · click a picture to zoom · {?} every key · {Esc} close")}));
   const perPic = !V.side && perPicCard(it);
   const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
+  if (miss) foot.append(missRow());
   const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
   if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
     el("pre", {textContent: it.context})));
@@ -661,7 +736,7 @@ function verdictKey(k, box, e) {
   if (k === "k") box.querySelector(".keep")?.click();
   else if (k === "x") box.querySelector(".reject")?.click();
   else if (k === "r" || k === "d") box.querySelector(".redo")?.click();
-  else if (k === "f") { e.preventDefault(); const fx = box.querySelector(".fix[data-pic]"); if (fx) fx.click(); else box.querySelector("input")?.focus(); }  // preventDefault: no "f" typed into the note
+  else if (k === "f") { e.preventDefault(); const fx = box.querySelector(".fix[data-pic]"); if (fx) fx.click(); else { const n = box.querySelector("input"); n?.fill?.(); n?.focus(); } }  // preventDefault: no "f" typed into the note
   else return false;
   return true;
 }
@@ -777,9 +852,7 @@ function card(it) {
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
   if (v) body.append(answerLine(it, v));
-  else if (Object.keys(it.extra?.carried || {}).length) body.append(el("p", {className: "answer",
-    textContent: `Redrawn: ${it.compare.filter(c => c.label.includes("(redrawn for:")).length || fs.length - Object.keys(it.extra.carried).length} to check (${Object.keys(it.extra.carried).length} you kept last time are already answered)`}));
-  body.append(take(it));
+  body.append(take(it), newsLine(it));
   if (it.context) {  // same-size cards: a 4-line preview here, the whole text beside the pictures in the viewer
     const lines = it.context.split("\n").length, bible = ["bible", "character"].includes(it.kind);
     body.append(el("p", {className: "ctx", textContent: it.context}));
