@@ -380,9 +380,12 @@ async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, 
         if nearly_same(small, png) and "low-angle" not in view:  # the head did not turn (broad men, hats): once more, stronger.
             # Not for from-below: its bare prompt turns at 1.0, and the measure calls a gentle chin-up a copy.
             png = fit_panel(await draw(strength + 0.3))
-        if "low-angle" in view and not plain_ground(png):  # the bare prompt put a sky or ceiling behind the head: name the ground
-            # (naming it tilts some heads less, so it is only the second try)
-            png = fit_panel(await backend.run_workflow(edit_workflow(source, head_angle_edit_prompt(view) + ", plain grey background", seed, angles=strength)))
+        if "low-angle" in view and not plain_ground(png):  # the bare prompt put a sky or ceiling behind the head
+            # Another seed cleared it and kept the tilt (Old Hara, 2026-12-06); naming the ground can hold the head still, so it comes last.
+            for prompt, s in ((head_angle_edit_prompt(view), seed + 1), (head_angle_edit_prompt(view) + ", plain grey background", seed)):
+                png = fit_panel(await backend.run_workflow(edit_workflow(source, prompt, s, angles=strength)))
+                if plain_ground(png):
+                    break
         panels.append(png)
         target.write_bytes(png)
     return panels
