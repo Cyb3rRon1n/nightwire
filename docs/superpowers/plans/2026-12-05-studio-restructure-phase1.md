@@ -27,6 +27,10 @@ bullets, 7, 7b).
   "unsure". Part leans exactly: `fine` (green), `look` (amber, "look closely"), `fix` (red, "needs fixing").
 - Keys (legend text, spec 5.3): K keep, F fix, R redo, X reject, A agree with Claude, ←/→ pictures, J/↓ next card,
   C compare, ? legend. D stays as a silent alias for redo.
+- Answer colours (owner, 2026-12-05), one CSS token each in `studio-ui/tokens.css` (or the page's `:root` if that file
+  does not exist): keep = green, fix = yellow, redo = orange, reject = red, agree with Claude = blue. Use the same
+  colour on the answer button, its key cap in the legend and `.keys` lines, the verdict badge/dot on a card, and the
+  Claude lean chip. Colour is never the only cue: every button and badge keeps its word. Text on yellow/orange is dark.
 - Host files: `ls -la` and copy to `<file>.bak-20261205` before overwriting anything on 192.168.10.41; never `>` over
   a file; `nginx -t` before reload.
 - Before any `python -m tools.review build`: list `design-data/review/experiments/` and ask nightwire-aa about any
