@@ -1,9 +1,12 @@
 import json
+import os
 from types import SimpleNamespace
 
 from PIL import Image
 
 from tools.review import producers as P
+
+EARLY = 1796461200  # 2026-12-05T09:00:00Z
 
 
 def png(path, size=(64, 64)):
@@ -643,6 +646,8 @@ def _carry_setup(tmp_path, same=True):
     xu, cu = "/review/media/exp/x.jpg", "/review/media/cast/a/signature/expressions.jpg"
     test = Item("test--exp--1", "test", "designs", "exp", "t", [xu])
     chart = Item("character--a--1", "character", "designs", "a", "c", [], [{"url": cu, "judge": True}], extra={"carried": {}})
+    for f in (a, b):  # written before the keeps below (at 10:00 UTC)
+        os.utime(f, (EARLY, EARLY))
     return test, chart, {xu: str(a), cu: str(b)}, xu, cu
 
 
@@ -674,7 +679,27 @@ def test_a_kept_part_carries_but_a_fixed_part_does_not(tmp_path):
     chart.compare.append({"url": "/review/media/cast/a/y.jpg", "judge": True})
     (tmp_path / "y.jpg").write_bytes(b"fixed")
     sources["/review/media/exp/y.jpg"] = sources["/review/media/cast/a/y.jpg"] = str(tmp_path / "y.jpg")
-    images = {test.id: {"verdict": None, "at": "2026-12-05T10:00:00+00:00",
+    images = {test.id: {"verdict": "fix", "at": "2026-12-05T10:00:00+00:00",
                         "parts": {xu: {"verdict": "keep"}, "/review/media/exp/y.jpg": {"verdict": "fix"}}}}
     assert P.carry_identical([test, chart], images, sources) == 1
     assert chart.extra["carried"] == {cu: "keep"}
+
+
+def test_a_kept_file_changed_after_the_keep_is_not_carried(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path)
+    os.utime(sources[xu], (EARLY + 7200, EARLY + 7200))  # regenerated at 11:00, after the keep
+    images = {test.id: {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"}}
+    assert P.carry_identical([test, chart], images, sources) == 0
+
+
+def test_a_draft_keep_part_is_not_carried(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path)
+    images = {test.id: {"verdict": None, "at": "2026-12-05T10:00:00+00:00", "parts": {xu: {"verdict": "keep"}}}}
+    assert P.carry_identical([test, chart], images, sources) == 0
+
+
+def test_a_missing_source_file_is_skipped(tmp_path):
+    test, chart, sources, xu, cu = _carry_setup(tmp_path)
+    os.remove(sources[cu])
+    images = {test.id: {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"}}
+    assert P.carry_identical([test, chart], images, sources) == 0

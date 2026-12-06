@@ -385,10 +385,16 @@ def carry_identical(items: list, images: dict, sources: dict) -> int:
     for it in items:
         rec = images.get(it.id) or {}
         parts = rec.get("parts") or {}
+        if not rec.get("verdict"):  # drafts are not decisions
+            continue
         urls = [u for u, p in parts.items() if p.get("verdict") == "keep"] if parts else (
-            asked(it) if rec.get("verdict") == "keep" else [])
+            asked(it) if rec["verdict"] == "keep" else [])
         for u in urls:
-            if h := digest(u):
+            try:  # the keep was on what the owner saw then: a file regenerated since doesn't count
+                fresh = u in sources and not _changed_since(Path(sources[u]), rec.get("at") or "")
+            except OSError:
+                fresh = False
+            if fresh and (h := digest(u)):
                 kept.setdefault(h, set()).add(it.id)
     n = 0
     for it in items:
