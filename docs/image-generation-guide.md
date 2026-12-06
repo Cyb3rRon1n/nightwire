@@ -177,6 +177,10 @@ the profile's direction is not controlled, a one-sided mark can vanish when the 
 it afterwards, don't redraw), and a wrong front head is copied into every angle, so correct the front first (Hachi's
 white shoulders and blue tie). Without a front head the five are drawn from words as before.
 
+Looking up (from below) uses the exact angle phrase alone at strength 1.0; any sentence after it holds the head still. Looking down keeps its sentence at 1.2 (the bare phrase gives a bird's-eye view). The add-on's makers recommend 0.8 to 1.0; sources and tests are in `docs/superpowers/research/2026-12-05-head-angle-edits-and-lora-sets.md`.
+
+A long chain must wait for the server before each job: Watchtower restarts ComfyUI and Ollama on gpu-box every Sunday at 05:00 UTC, and a chain that does not wait fails through everything left in seconds.
+
 ## Natural shots
 
 `python -m tools.design_studio scene SLUG "PLACE AND ACTION TAGS" --name NAME --place WALLPAPER.png` puts a character in a location doing something. This is the default recipe: no skeleton, a start from the empty location at 0.8 so the figure takes the room's light, and the turnaround as reference from 35% to 75% of the steps at 0.7. `--standing` keeps the old full-body recipe. Without `--place` it starts from nothing, for rooms with no wallpaper yet.

@@ -871,3 +871,17 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   outfit; the sheets in use had three different-looking panels. The recipe holds for non-signature outfits.
 - **Owner asked for Studio auto-refresh and sections opening in a new tab:** handed to the Studio-redesign session,
   which holds those files; it ships with phase 1 (Home and Review re-read every 60 s; links leaving Home open a new tab).
+
+
+## Midnight server restart, research, from-below recipe (2026-12-06, 00:30)
+
+- **The overnight batch lost 36 of 39 outfits.** Watchtower on gpu-box restarts ComfyUI and Ollama on its weekly run
+  (Sundays 05:00 UTC; next 2026-12-13). The chain did not wait for the server, so every remaining outfit failed in
+  seconds and the log still said "drawn". Drawn for real: Akira off-duty and work, Asuka work.
+  `chain_others3.sh` reruns the 36 after the corrected-front outfits; it waits up to 30 minutes for the server before
+  each outfit and reports INCOMPLETE honestly. Expect it to finish around 10:00 local.
+- **Research while waiting** (owner asked): `docs/superpowers/research/2026-12-05-head-angle-edits-and-lora-sets.md`.
+- **From-below heads now use the exact angle phrase alone at strength 1.0** (commit 4debd36); the appended sentence was
+  what held them still. From-above is unchanged (the bare phrase overshoots to a bird's-eye view).
+- **LoRA pilot plan, owner: "do what you think is best":** the first retrain runs two ways (as now, and with close-ups
+  at fewer repeats via `FACE_REPEATS`), compared with `lora_ab.py`.
