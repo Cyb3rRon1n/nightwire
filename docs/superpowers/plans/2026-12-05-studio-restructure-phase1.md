@@ -371,6 +371,33 @@ Changes:
 - [ ] **Step 2:** pytest → PASS.
 - [ ] **Step 3:** commit `Review: quick agrees lane with undo and a trust line; reference rail and side-by-side compare`.
 
+### Task 9b: Auto-refresh and new tabs (owner request 2026-12-05, relayed by nightwire-aa)
+
+**Files:**
+- Modify: `homelab-ops/gpubox/dashboard/index.html` (Home), `nightwire/tools/review/inbox.html` (Review)
+
+Owner's words: "can you have nightwire studio auto refresh page after certain amounts of time? also when i click
+section can it open new tab?"
+
+- Home: every 60 s while `document.visibilityState === 'visible'` (and once on becoming visible again), re-run the
+  data load and re-render the Next up button, counters, banner and Recent decisions in place (no page reload). Failed
+  fetches keep the last good numbers.
+- Home: every link that leaves Home (top bar rooms, Next up, counters, Recent decisions, footer links) opens in a new
+  tab: `target="_blank" rel="noopener"`. `mountTopBar` gains an optional second argument `{newTab: true}` used only by
+  Home (other pages keep same-tab navigation).
+- Review: every 60 s while visible, re-fetch `items.json`, verdicts and picks; when anything changed, re-draw the
+  current tab (counts, sections) only when the owner is not mid-answer: viewer closed, no input/textarea focused, no
+  box being drawn, no dialog open, and no key or pointer input for 60 s. Otherwise wait for the next tick. Keep tab,
+  filters and scroll position. Show a small "updated hh:mm" note in the tabs row after a re-draw. Never PUT or DELETE
+  from the refresh path.
+- Interval is one constant per page (`REFRESH_MS = 60000`).
+
+- [ ] **Step 1:** implement both pages.
+- [ ] **Step 2:** node --test (homelab-ops) and pytest review tests PASS; headless check: Home re-renders on a forced
+  tick; Review re-draws on a changed items.json only when idle, never while the viewer is open; no PUT/DELETE.
+- [ ] **Step 3:** commit each repo: `Studio home refreshes itself every minute; its links open in a new tab` and
+  `Review refreshes itself every minute when you are not mid-answer`.
+
 ### Task 10: Opinions backfill, staging, live checks, promotion (spec 6, 7, 7b.5, 7b.8)
 
 **Files:**
