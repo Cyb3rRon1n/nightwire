@@ -121,7 +121,9 @@ def test_head_angle_edits_cover_the_four_other_heads_and_looking_up_or_down_runs
     assert [n for n, _, _ in ds.HEAD_ANGLE_EDITS] == names  # same file names as the heads drawn from words
     strength = {n: s for n, _, s in ds.HEAD_ANGLE_EDITS}
     assert strength["from-below"] > strength["profile"] and strength["from-above"] > strength["three-quarter"]
-    assert all(ds.head_angle_edit_prompt(v).startswith(f"<sks> {v} close-up.") for _, v, _ in ds.HEAD_ANGLE_EDITS)
+    assert all(ds.head_angle_edit_prompt(v).startswith(f"<sks> {v} close-up") for _, v, _ in ds.HEAD_ANGLE_EDITS)
+    below = ds.head_angle_edit_prompt("front view low-angle shot")
+    assert below == "<sks> front view low-angle shot close-up" and strength["from-below"] == 1.0  # looking up: the exact trigger only
 
 
 def test_a_head_that_came_back_as_the_front_is_told_from_one_that_turned():
@@ -131,3 +133,17 @@ def test_a_head_that_came_back_as_the_front_is_told_from_one_that_turned():
         im.save(out, "PNG")
         return out.getvalue()
     assert ds.nearly_same(head(100), head(104)) and not ds.nearly_same(head(100), head(260))
+
+
+def test_a_head_with_a_place_behind_it_is_told_from_one_on_the_flat_ground():
+    def head(ground):
+        im, out = ground.copy(), io.BytesIO()
+        im.paste((20, 20, 20), (312, 200, 712, 1024))
+        im.save(out, "PNG")
+        return out.getvalue()
+    flat = Image.new("RGB", (1024, 1024), (230, 230, 230))
+    sky = Image.new("RGB", (1024, 1024), (120, 170, 230))
+    ceiling = flat.copy()
+    for x in range(0, 1024, 24):
+        ceiling.paste((60, 60, 60), (x, 0, x + 3, 600))
+    assert ds.plain_ground(head(flat)) and not ds.plain_ground(head(sky)) and not ds.plain_ground(head(ceiling))

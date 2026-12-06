@@ -844,3 +844,97 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   design-data: it is in `~/.cache/nightwire-heads-2026-12-05/others/<who>/wardrobe/<state>/` (log `others.log` there;
   `touch STOP` in that folder stops it between outfits). Nothing from it is installed or carded until each sheet has
   had its full-size check. The scripts and the earlier scratch work are backed up in the same `~/.cache` folder.
+- **Late evening result: head angles are installed for 23 of the 24 main outfits** (23 entries in `installed.json`).
+  Added after the redraws: Ayame, Captain Ide (cap named in the from-above prompt), Daichi, Goro, Hachi (with her
+  corrected front head), Wataru (from-below needed strength 1.8), Rin.
+  - **Rin's shaved side does not show in the new heads**: the kept front does not show it, and naming it drew half her
+    head shaved. Her turnaround and her older heads also disagree about which side it is on. Card says so; an area fix
+    on the profile is the way to add it if the owner wants it.
+  - **Mama Sato is cards only** (expressions and head angles from the front head matched to her portrait: silver hair
+    pulled back, gold pins). Not installed: it changes her look, so the owner chooses between that and the darker hair
+    with a fringe. Hachi's expression sheet from the corrected front is also a card only (she had a kept sheet).
+  - **Strength ladder that worked for from-below/from-above:** 1.2, then 1.5, then 1.8 (1.8 can add a white glow behind
+    the head: Mama Sato's 1.5 was clean, her 1.8 was not). Tomo's from-below barely lifts even at 1.5; left as is.
+  - One-off redraws ran through `q_one.py` (scratch, backed up in `~/.cache/nightwire-heads-2026-12-05/`).
+- **Flagged front heads, corrected in scratch (not installed; they go on cards with the sheets drawn from them):**
+  - Shinji off-duty: grey eye recoloured (this iris is a paler yellow, so the saturation threshold was lowered).
+  - Ryo off-duty: yellow tag at the mouth removed by edit, only the mouth area pasted back.
+  - Old Hara off-duty and work: editing those fronts failed (lighter skin went chalk white with side hair; a darker
+    lens became an eyepatch). What worked: start from his KEPT signature front head and change only the clothes
+    ("Change his clothes to a brown knit cardigan over a grey collared shirt. Remove the surgical mask…"; "Recolour the
+    white surgical mask under his chin to black: the same pulled-down mask…"). Same face in every outfit. Use this
+    for any outfit whose front head drifted from the signature one.
+  - Asuka off-duty needs no correction (hood and hand match her off-duty portrait).
+  - Mama Sato off-duty and work wait for the owner's answer on her two signature cards (same hair question).
+  - These five draw after the overnight batch (`chain_others2.sh`, fronts in `~/.cache/nightwire-heads-2026-12-05/flag/`).
+- **First overnight outfit checked early (Akira off-duty):** the six expressions and five heads are one person in one
+  outfit; the sheets in use had three different-looking panels. The recipe holds for non-signature outfits.
+- **Owner asked for Studio auto-refresh and sections opening in a new tab:** handed to the Studio-redesign session,
+  which holds those files; it ships with phase 1 (Home and Review re-read every 60 s; links leaving Home open a new tab).
+
+
+## Midnight server restart, research, from-below recipe (2026-12-06, 00:30)
+
+- **The overnight batch lost 36 of 39 outfits.** Watchtower on gpu-box restarts ComfyUI and Ollama on its weekly run
+  (Sundays 05:00 UTC; next 2026-12-13). The chain did not wait for the server, so every remaining outfit failed in
+  seconds and the log still said "drawn". Drawn for real: Akira off-duty and work, Asuka work.
+  `chain_others3.sh` reruns the 36 after the corrected-front outfits; it waits up to 30 minutes for the server before
+  each outfit and reports INCOMPLETE honestly. Expect it to finish around 10:00 local.
+- **Research while waiting** (owner asked): `docs/superpowers/research/2026-12-05-head-angle-edits-and-lora-sets.md`.
+- **From-below heads now use the exact angle phrase alone at strength 1.0** (commit 4debd36); the appended sentence was
+  what held them still. From-above is unchanged (the bare phrase overshoots to a bird's-eye view).
+- **LoRA pilot plan, owner: "do what you think is best":** the first retrain runs two ways (as now, and with close-ups
+  at fewer repeats via `FACE_REPEATS`), compared with `lora_ab.py`.
+- **Owner kept every head-angle and expression card (2026-12-06).** Installed on that: Mama Sato signature heads and
+  expressions (silver, pulled-back hair is her look), Hachi's and Shinji's corrected expression sheets. Shinji's
+  signature set is marked checked again (every sheet in it is owner-kept).
+- **Tomo and Daichi: looking-up head swapped** for the one drawn with the new recipe; a card each, old head in
+  `before/headangles/from-below.kept-1.2.png`.
+- **Mama Sato off-duty and work front heads** were a different, younger woman (dark hair, fringe). Remade from the kept
+  signature head with a clothes-only edit (indigo kimono + black cardigan; gold floral embroidery + black apron). Their
+  sheets draw last, after the rerun (`chain_others4.sh`).
+
+## Other outfits: expressions and heads from the kept front (2026-12-06, from 01:00)
+
+- **Each outfit gets one card** (`sheets-from-kept-front-<who>-<state>`: in use beside new, expressions and heads) and
+  is installed when it passes my full-size check; old sheets in `before/`, Reject puts them back.
+- **In use so far (14):** Akira off-duty and work, Asuka work and off-duty, Shinji off-duty, Ryo off-duty, Old Hara
+  off-duty and work, Ayame work, Captain Ide off-duty, Daichi off-duty and work, Goro off-duty. The rest of the 36 lost
+  in the server restart are being redrawn (`chain_others3.sh`), Mama Sato's two after that.
+- **Corrected fronts** (wrong front head is copied into every angle, so it was fixed first): Asuka, Shinji, Ryo, Old
+  Hara off-duty and work.
+- **Looking-up head on an invented background** (sky, ceiling): the tool now tests the border and redraws with the
+  next seed, then with the ground named (commits ab13be5, f2d9a23). Naming the ground first held Tomo's and Old Hara's
+  heads still, so the seed comes first.
+- **Shinji off-duty:** the edits turned his grey eye yellow in five expressions and two heads; recoloured afterwards.
+- **Old Hara off-duty "Sad":** came back with black eyebrows and a clear lens; that one panel was redrawn with another
+  seed and the sheet rebuilt.
+- **Asuka off-duty profile:** the hood reads charcoal in three draws; the darkest was kept and the card says so.
+- **Old Hara work's `checked` mark was already stale** before this work and is left unmarked (turnaround not re-checked).
+- **Noticed, not changed:** Daichi's skin is clearly darker on his off-duty front than on his work front (both kept).
+  Goro's off-duty hoodie has yellow lettering on the chest in the kept front.
+
+## Other outfits, batches two and three (2026-12-06, 03:00–05:40)
+
+- **In use now (26 of 46):** the fourteen above plus Ayame off-duty, Hachi work, Rei evening and slumming, Tadamori
+  off-duty and work, Jun off-duty and work, Kaede off-duty and work, Kenji off-duty and work. One card each.
+- **Hachi off-duty is not installed:** her kept front has grey-tan skin instead of porcelain white, and every new
+  panel copied it. The front was remade from her kept signature head with a clothes-only edit; the pink side pieces
+  were then removed because none of her three body views has them. Her set redraws last (`chain_others5.sh`).
+- **Rei evening** had no `checked` mark before and still has none.
+- **Panels redrawn or mended before install:** Ayame off-duty looking-up head (sky; next seed), Kaede off-duty side
+  head (faded out on the right; next seed), Kaede's two looking-down heads (barely tilted at 1.2; redrawn at 1.4,
+  still gentle), Kenji off-duty turned head (showed the side with no shaving; redrawn with `front-left quarter view`),
+  Jun work side head (chain earring on the wrong ear; painted out from the pixels either side, no redraw).
+- **A front that is already a little turned comes back unchanged from the three-quarter edit** (Kenji work, five
+  tries: 0.9 to 1.3, both directions, one mirrored the front). What worked: the same trigger at 1.1 with the sentence
+  "The head is turned 45 degrees to the side so the far ear is hidden behind the face." One case, so not in the tool.
+- **Asking the edit model to remove a small thing from a finished head damaged the rest** (Jun's chain: blocky cheek,
+  greyer hair). For a thin object on flat colour, paint it out instead.
+- **Tadamori's looking-up heads** look grey at thumbnail size; at full size the face is white with shadow under the
+  jaw. Redraws were no better, so the first draws stayed.
+- **`ds.plain_ground` only means something for looking-up heads:** an ordinary front head fails it because hair and
+  clothes reach the border.
+- **Noticed, not changed:** Kaede's design text says a yellow-lime streak; both kept fronts have it white, and the
+  new panels follow the fronts. Hachi's hair is brighter cyan on her signature sheets than on her work front (teal).
+  Kenji's "Surprised" shows two fangs where his fronts show one.

@@ -718,10 +718,12 @@ def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> di
 # Looking up or down comes back as a copy of the front at 0.9, so those two run stronger. Plain words on top ("the camera
 # looks up at the face from below") overshoot: a bird's-eye view, Old Hara's mask moved over his mouth.
 HEAD_ANGLE_EDITS = (("three-quarter", "front-right quarter view eye-level shot", 0.9), ("profile", "right side view eye-level shot", 0.9),
-                    ("from-below", "front view low-angle shot", 1.2), ("from-above", "front view high-angle shot", 1.2))
+                    ("from-below", "front view low-angle shot", 1.0), ("from-above", "front view high-angle shot", 1.2))
 
 
 def head_angle_edit_prompt(view: str) -> str:
+    if "low-angle" in view:  # the exact trigger alone, at the add-on's documented strength: the sentence below held these heads still (test 2026-12-06)
+        return f"<sks> {view} close-up"
     return f"<sks> {view} close-up. Same character, same face, hair and colours, head and shoulders, plain grey background."
 
 
@@ -731,6 +733,19 @@ def nearly_same(a: bytes, b: bytes, limit: float = 33.0) -> bool:
     from PIL import Image, ImageChops, ImageStat
     small = [Image.open(io.BytesIO(x)).convert("L").resize((256, 256)) for x in (a, b)]
     return ImageStat.Stat(ImageChops.difference(*small)).mean[0] < limit
+
+
+def plain_ground(png: bytes) -> bool:
+    """False when an edited head came back with a place behind it (sky, ceiling) instead of the flat ground: the bare
+    low-angle prompt does that for some heads. Read off the border (top strip, upper sides) at 256 px: share of edge
+    pixels and mean colourfulness. Plain grounds measured up to 3.2% and 2.6, invented ones 10 to 16% or 27 (2026-12-06)."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(io.BytesIO(png)).convert("RGB").resize((256, 256))).astype(float)
+    g, ring = a.mean(2), np.zeros((256, 256), bool)
+    ring[:140, :16] = ring[:140, -16:] = ring[:12, :] = True
+    edges = (np.abs(np.diff(g, axis=0, prepend=g[:1])) + np.abs(np.diff(g, axis=1, prepend=g[:, :1]))) > 12
+    return edges[ring].mean() < 0.06 and (a.max(2) - a.min(2))[ring].mean() < 8
 
 
 def angle_prompt(view: str) -> str:
