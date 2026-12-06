@@ -898,7 +898,7 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 
 - **Each outfit gets one card** (`sheets-from-kept-front-<who>-<state>`: in use beside new, expressions and heads) and
   is installed when it passes my full-size check; old sheets in `before/`, Reject puts them back.
-- **In use so far (14):** Akira off-duty and work, Asuka work and off-duty, Shinji off-duty, Ryo off-duty, Old Hara
+- **In use so far (13):** Akira off-duty and work, Asuka work and off-duty, Shinji off-duty, Ryo off-duty, Old Hara
   off-duty and work, Ayame work, Captain Ide off-duty, Daichi off-duty and work, Goro off-duty. The rest of the 36 lost
   in the server restart are being redrawn (`chain_others3.sh`), Mama Sato's two after that.
 - **Corrected fronts** (wrong front head is copied into every angle, so it was fixed first): Asuka, Shinji, Ryo, Old
@@ -916,7 +916,7 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 
 ## Other outfits, batches two and three (2026-12-06, 03:00–05:40)
 
-- **In use now (26 of 46):** the fourteen above plus Ayame off-duty, Hachi work, Rei evening and slumming, Tadamori
+- **In use now (25 of 46):** the thirteen above plus Ayame off-duty, Hachi work, Rei evening and slumming, Tadamori
   off-duty and work, Jun off-duty and work, Kaede off-duty and work, Kenji off-duty and work. One card each.
 - **Hachi off-duty is not installed:** her kept front has grey-tan skin instead of porcelain white, and every new
   panel copied it. The front was remade from her kept signature head with a clothes-only edit; the pink side pieces
@@ -938,3 +938,34 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **Noticed, not changed:** Kaede's design text says a yellow-lime streak; both kept fronts have it white, and the
   new panels follow the fronts. Hachi's hair is brighter cyan on her signature sheets than on her work front (teal).
   Kenji's "Surprised" shows two fangs where his fronts show one.
+
+## Other outfits, batches four to six (2026-12-06, 05:40–09:20)
+
+- **In use now (41 of 46):** the 25 above plus Mei Lan off-duty and work, Mitsu off-duty and stage, Nagi off-duty and
+  work, Rin off-duty and work, Ryo work, Saeko off-duty and work, Shinji work, Wataru off-duty and work, Yuki off-duty
+  and work. One card each. Left: Mama Sato off-duty and work, Hachi off-duty, Tomo off-duty and work, all four of whose
+  fronts were remade from the signature head first. (The two earlier counts in this file were one too high; corrected.)
+- **Tomo's kept fronts had drifted from the signature head** (no shaved side, tanner skin, a much younger face), so
+  every head and expression copied the drift. Both fronts were remade from the signature front with a clothes-only
+  edit, then the sets redrawn. A skin tone difference alone (Wataru work, Rin work, Daichi) is noted on the card and
+  left; a different haircut or face is remade.
+- **"Surprised" drops marks inside the eye** (Mitsu's swirl, Mei Lan's glowing rings): the panel is redrawn with the
+  mark named in a "Keep ..." sentence after the standard expression words. Of two seeds one usually overdoes it.
+- **An expression can pale the skin** (Mei Lan off-duty "Angry"): two plain redraws stayed pale; naming the skin tone
+  ("even grey-tan skin tone across the whole face, no pale or white areas") fixed it.
+- **Eye colour drifts are recoloured, not redrawn:** Rin work came back with a teal tint in five expressions
+  (desaturated in the eye band); Shinji work's grey right eye came back yellow in five expressions and three heads
+  (the left yellow blob in the eye band is turned grey). The search has to be limited to the eye band: his gold
+  shoulder pieces count as yellow blobs otherwise.
+- **A looking-down head that barely tilts** (the front already looks slightly down) is redrawn at strength 1.4
+  instead of 1.2: Kaede twice, Mei Lan, Nagi, Wataru work, Yuki twice.
+- **A lost accessory comes back when named:** Wataru off-duty's side head lost his ear cable; redrawn with "Keep the
+  black earbud in his ear with its thin black cable ...". That redraw faced right, as did Yuki off-duty's side head;
+  both were mirrored so every side head faces left (neither has a one-sided mark).
+- **Naming a look can overdo it:** Nagi off-duty's three-quarter head is less heavy-lidded than the front; a redraw
+  naming her tired eyes shaded them too hard, so the first draw stayed and the card says so.
+- **Review page:** every comparison picture now says which part is old and which is new. A card folder carries
+  `layout.json` ({file: "old-top" | "old-left" | {"dir", "parts"}}, plus "swap": "done" once the new one is in use);
+  every sheet comparison card has one and the install script writes it for new ones. Keys on the page: R = redo, X = reject.
+- **Noticed, not changed:** Mei Lan's skin is grey-tan on both kept fronts (design says light skin). Wataru's work
+  front is lighter than his tan signature head. Shinji's work front has a dull yellow-grey right eye rather than grey.
