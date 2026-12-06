@@ -1107,3 +1107,16 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   edge (background, mask strap), leaving the two brows only. **Check for a pasted region: view the join at full size,
   and judge a front by the turned heads drawn from it, not by the front alone.** Old Hara's three sets are redrawn
   from the corrected fronts. Card added: `kenji-work-sleeveless-face-set`.
+- **House line, first block of main outfits (19:00): two things the pilot did not show.**
+  - **It moves colours toward the design words in small patches, mostly irises.** Kaede's green came back duller;
+    Shinji's grey eye picked up yellow-brown in Angry and Neutral (I had only looked at Surprised in the pilot);
+    Asuka's salmon-orange eyes became gold. Scratch pass `chroma_fix.py`: the drawing stays in register, so the
+    lined picture's lightness is kept and the old picture's a/b colour is put back where colour moved by more than 14
+    while lightness moved by less than 22 (an iris changes colour, not lightness; an edge that shifted a pixel changes
+    lightness, and colour restored there would fringe). A first version used a width test instead and lost narrowed
+    eyes. Applied to every lined outfit after a look, except where the lined colour is nearer the design: Asuka
+    (design: yellow eyes; portrait: amber) keeps the gold. Undo per outfit: `before/line/prechroma/`.
+  - **Hachi's cyan hair breaks:** green blotches all over the hair in every panel. Restoring colour leaves the
+    blotches as mottled lightness, so her main outfit is back as it was (`before/line-undone/`) and her three outfits
+    are left out of the pass. Her drawing is the house look's own reference, so nothing is lost. After each block:
+    any outfit whose restored patches cover more than 2% of a panel is viewed at full size.
