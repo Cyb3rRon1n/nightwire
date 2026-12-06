@@ -885,3 +885,11 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   what held them still. From-above is unchanged (the bare phrase overshoots to a bird's-eye view).
 - **LoRA pilot plan, owner: "do what you think is best":** the first retrain runs two ways (as now, and with close-ups
   at fewer repeats via `FACE_REPEATS`), compared with `lora_ab.py`.
+- **Owner kept every head-angle and expression card (2026-12-06).** Installed on that: Mama Sato signature heads and
+  expressions (silver, pulled-back hair is her look), Hachi's and Shinji's corrected expression sheets. Shinji's
+  signature set is marked checked again (every sheet in it is owner-kept).
+- **Tomo and Daichi: looking-up head swapped** for the one drawn with the new recipe; a card each, old head in
+  `before/headangles/from-below.kept-1.2.png`.
+- **Mama Sato off-duty and work front heads** were a different, younger woman (dark hair, fringe). Remade from the kept
+  signature head with a clothes-only edit (indigo kimono + black cardigan; gold floral embroidery + black apron). Their
+  sheets draw last, after the rerun (`chain_others4.sh`).
