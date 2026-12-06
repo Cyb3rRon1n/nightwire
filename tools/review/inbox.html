@@ -565,7 +565,7 @@ let miss = null, missT;
 function offerMiss(it, body) {
   const at = verdicts[it.id]?.at;
   if (!V.it || !body || !at || !agreement([it], {[it.id]: verdicts[it.id]}).off.length) return;
-  miss = {it, body, at}; clearTimeout(missT);
+  miss = {it, body: structuredClone(body), at}; clearTimeout(missT);  // frozen: later edits on the page never ride along
   missT = setTimeout(() => { miss = null; view.querySelector(".miss")?.remove(); }, 3000);
 }
 const missRow = () => el("div", {className: "miss", role: "group", "aria-label": "What did I miss?"}, el("span", {textContent: "What did I miss?"}),
@@ -573,13 +573,14 @@ const missRow = () => el("div", {className: "miss", role: "group", "aria-label":
 async function sendMiss(w) {
   const m = miss; miss = null; clearTimeout(missT); view.querySelector(".miss")?.remove();
   if (!m || verdicts[m.it.id]?.at !== m.at) return;  // answered again since: leave it alone
-  const body = structuredClone(m.body), pre = n => `${w}: ${n || ""}`;
+  const body = m.body, pre = n => `${w}: ${n || ""}`;  // cloned when offered
   if (body.parts) {  // the first asked picture you answered against my view of it, else the first asked picture
     const o = m.it.extra?.opinion, qs = asked(m.it).filter(f => body.parts[f.url]);
     const off = f => { const p = partView(o, f.url); return p && (body.parts[f.url].verdict === "keep") !== (p.lean === "fine"); };
     const u = (qs.find(off) || qs[0])?.url; if (!u) return;
-    body.parts[u].note = pre(body.parts[u].note);
-    if (P[m.it.id]?.[u]) P[m.it.id][u].note = body.parts[u].note;  // the page's copy says the same
+    const was = body.parts[u].note || "", live = P[m.it.id]?.[u];
+    body.parts[u].note = pre(was);
+    if (live && (live.note || "") === was) live.note = body.parts[u].note;  // the page's copy follows only if you haven't typed there since
   } else body.note = pre(body.note);
   try { verdicts = await send(`${API}/${m.it.id}`, "PUT", body); say(`Noted: ${w}. Thanks.`); } catch (e) { return say("Not saved: " + e.message); }
   render(); if (V.it?.id === m.it.id) drawView();
