@@ -248,6 +248,7 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
     if ref:  # house drawing style (owner 2026-12-01: Hachi's and Kaede's linework), style only, not content
         ref = await backend.upload_image(f"style-{ref.name}", ref.read_bytes())
     styled = lambda wf: kept_style_workflow(wf, ref, args.style_weight) if ref else wf
+    edited = {}  # sheet -> its edit-model panels, which get the house line once every edit is done
     for sheet in STATE_SHEETS:
         if getattr(args, "only", None) not in (None, sheet):
             continue
@@ -255,7 +256,8 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
         if target.exists() and not getattr(args, "redo", False):
             continue
         if sheet == "expressions" and (face := next((f for f in (out / "headangles" / "front.png", out / "portrait.png") if f.exists()), None)):
-            png = expression_grid(await _expressions_from_face(d, state, face, seed, backend))
+            edited[sheet] = await _expressions_from_face(d, state, face, seed, backend)
+            png = expression_grid(edited[sheet])
         elif sheet == "expressions":  # no face picture to edit yet: drawn from words
             panels = []
             for label, pos, neg in expression_prompts(d, state):
@@ -264,7 +266,8 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
                 panels.append((label, await backend.run_workflow(styled(wf))))
             png = expression_grid(panels)
         elif sheet == "headangles" and (front := out / "headangles" / "front.png").exists():
-            png = join_strip(await _headangles_from_front(d, state, front, seed, backend))
+            edited[sheet] = await _headangles_from_front(d, state, front, seed, backend)
+            png = join_strip(edited[sheet])
         elif sheet in _SINGLES:  # single images (the face model trains on these) plus a strip for review
             prompts, size = _SINGLES[sheet]
             (out / sheet).mkdir(exist_ok=True)
@@ -299,6 +302,31 @@ async def _one_state(slug: str, d: Design, state: str, seed: int, args, backend)
             shutil.copy(target, out / "before" / target.name)  # dated now: the page copy must refresh
         target.write_bytes(png)
         print(f"{slug}/{state}: {sheet}", flush=True)
+    if not getattr(args, "house_line", True):
+        return
+    line = lambda png, prompt: _house_line(png, prompt, seed, styled, backend)
+    if heads := edited.get("headangles"):
+        heads = [await line(p, prompt) for p, prompt in zip(heads, head_angle_prompts(d, state))]
+        for (name, _, _), png in zip(HEAD_ANGLE_EDITS, heads[1:]):  # front.png is the kept source and stays as kept
+            (out / "headangles" / f"{name}.png").write_bytes(png)
+        (out / "headangles.png").write_bytes(join_strip(heads))
+    if faces := edited.get("expressions"):
+        prompts = expression_prompts(d, state)
+        (out / "expressions.png").write_bytes(expression_grid([(label, await line(p, prompt)) for (label, p), prompt in zip(faces, prompts)]))
+
+
+HOUSE_LINE_DENOISE = 0.25  # owner kept 2026-12-06 (Mama Sato off-duty heads); 0.55 made faces other people
+
+
+async def _house_line(png: bytes, prompt: tuple[str, str, str], seed: int, styled, backend) -> bytes:
+    """The turnaround's light refine on one edit-model panel: the house ink line, crisp lips and hair strands, with the
+    face, eyes and clothes kept. `prompt` is the panel's (label, positive, negative). Compare eyes before and after on
+    sets with hand recolours (Shinji's grey eye): the character tags can pull them back."""
+    _, pos, neg = prompt
+    up = await backend.upload_image("nightwire_house_line.png", png)
+    wf = pasted_views_workflow(styled(sheet_workflow(pos, neg, seed)), up)
+    wf["34"]["inputs"]["denoise"] = HOUSE_LINE_DENOISE
+    return fit_panel(await backend.run_workflow(wf))
 
 
 async def _turnaround_around_view(d: Design, state: str, seed: int, front: Path, styled, backend) -> bytes:
@@ -752,6 +780,8 @@ def _parser() -> argparse.ArgumentParser:
                    help="with --state: an image whose drawing style the sheets follow (IPAdapter style transfer); "
                         "default: the house style, Kaede's head angle in greyscale so no colour leaks")
     s.add_argument("--style-weight", type=float, default=0.4, help="strength of --style-ref; 0 turns it off")
+    s.add_argument("--house-line", action=argparse.BooleanOptionalAction, default=True,
+                   help="with --state: give edit-model head angles and expressions the house line (light refine at 0.25)")
     s.add_argument("--portrait-ref", type=Path, help="with --look kept: use this portrait's look instead of the kept still")
     s.add_argument("--look", choices=("grey", "kept"), default="grey",
                    help="with --state: kept = the portrait in the kept library stills' look (the other sheets stay grey)")

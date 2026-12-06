@@ -332,10 +332,11 @@ async def test_state_sheets_go_to_wardrobe_folder_never_the_originals(studio):
     out = data / "mama-sato" / "wardrobe" / "work"
     assert sorted(p.name for p in out.glob("*.png")) == ["colorguide.png", "expressions.png", "headangles.png", "portrait.png", "props.png", "turnaround.png", "views.png"]
     assert {p.name: p.read_bytes() for p in (data / "mama-sato").glob("*.png")} == orig
-    # turnaround, portrait, expressions (5 edits of the portrait, which is the neutral panel), props, head angles, views
-    assert len(backend.workflows) == 1 + 1 + 5 + 1 + 5 + 2
+    # turnaround, portrait, expressions (5 edits of the front head, which is the neutral panel), props, head angles, views,
+    # then the house line on the six expression panels
+    assert len(backend.workflows) == 1 + 1 + 5 + 1 + 5 + 2 + 6
     edits = [wf for wf in backend.workflows if any(n["class_type"] == "TextEncodeQwenImageEditPlus" for n in wf.values())]
-    assert len(edits) == 5 and backend.workflows[-5:] == edits  # last, so the edit model loads once
+    assert len(edits) == 5 and backend.workflows[-11:-6] == edits  # together, so the edit model loads once
     assert sorted(p.name for p in (out / "headangles").glob("*.png")) == ["from-above.png", "from-below.png", "front.png", "profile.png", "three-quarter.png"]
     backend.workflows.clear()
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force"), backend=backend)
@@ -444,3 +445,26 @@ async def test_before_copy_is_dated_now_so_the_review_page_refreshes_it(studio):
     os.utime(out / "turnaround.png", (1e9, 1e9))  # an old sheet
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "turnaround"), backend=backend)
     assert (out / "before" / "turnaround.png").stat().st_mtime > 1e9 + 1
+
+
+async def test_edited_heads_and_expressions_get_the_house_line_pass_after_the_edits(studio):
+    """Owner kept 2026-12-06 (card house-line-pass-mama-sato-offduty-heads): edit-model panels get the turnaround's light
+    house-line refine, at 0.25 so the face stays; after every edit, so the edit model loads once."""
+    designs, data, backend = await _warded_studio(studio)
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force", "--only", "headangles"), backend=backend)
+    out = data / "mama-sato" / "wardrobe" / "work"
+    front = (out / "headangles" / "front.png").read_bytes()
+    backend.workflows.clear()
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles"), backend=backend)
+    lined = [wf for wf in backend.workflows if "70" in wf]
+    assert len(lined) == 5 and backend.workflows[-5:] == lined
+    assert {wf["34"]["inputs"]["denoise"] for wf in lined} == {0.25}
+    assert "front view" in lined[0]["6"]["inputs"]["text"] and "from side" in lined[2]["6"]["inputs"]["text"]
+    assert (out / "headangles" / "front.png").read_bytes() == front  # the kept source stays as kept
+    backend.workflows.clear()
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "expressions"), backend=backend)
+    assert len(backend.workflows) == 5 + 6 and all("70" in wf for wf in backend.workflows[-6:])
+    backend.workflows.clear()
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
+                        "--no-house-line"), backend=backend)
+    assert backend.workflows and not any("70" in wf for wf in backend.workflows)
