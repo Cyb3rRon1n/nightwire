@@ -844,3 +844,15 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   design-data: it is in `~/.cache/nightwire-heads-2026-12-05/others/<who>/wardrobe/<state>/` (log `others.log` there;
   `touch STOP` in that folder stops it between outfits). Nothing from it is installed or carded until each sheet has
   had its full-size check. The scripts and the earlier scratch work are backed up in the same `~/.cache` folder.
+- **Late evening result: head angles are installed for 23 of the 24 main outfits** (23 entries in `installed.json`).
+  Added after the redraws: Ayame, Captain Ide (cap named in the from-above prompt), Daichi, Goro, Hachi (with her
+  corrected front head), Wataru (from-below needed strength 1.8), Rin.
+  - **Rin's shaved side does not show in the new heads**: the kept front does not show it, and naming it drew half her
+    head shaved. Her turnaround and her older heads also disagree about which side it is on. Card says so; an area fix
+    on the profile is the way to add it if the owner wants it.
+  - **Mama Sato is cards only** (expressions and head angles from the front head matched to her portrait: silver hair
+    pulled back, gold pins). Not installed: it changes her look, so the owner chooses between that and the darker hair
+    with a fringe. Hachi's expression sheet from the corrected front is also a card only (she had a kept sheet).
+  - **Strength ladder that worked for from-below/from-above:** 1.2, then 1.5, then 1.8 (1.8 can add a white glow behind
+    the head: Mama Sato's 1.5 was clean, her 1.8 was not). Tomo's from-below barely lifts even at 1.5; left as is.
+  - One-off redraws ran through `q_one.py` (scratch, backed up in `~/.cache/nightwire-heads-2026-12-05/`).
