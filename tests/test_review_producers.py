@@ -599,3 +599,37 @@ def test_a_redo_answer_also_brings_the_before_picture(tmp_path):
                    "parts": {url: {"verdict": "redo", "note": "", "marks": []}}}}
     labels = [x["label"] for x in P.characters(c)[0].compare]
     assert "Work: Turnaround (redrawn for: your Redo)" in labels and "Work: Turnaround before" in labels
+
+
+def _installed_card(tmp_path, entries):
+    from narrator.designs import WardrobeState
+    d = warded()
+    d.wardrobe["signature"] = WardrobeState(text="look", tags="apron", props=[])
+    c = ctx(tmp_path, {"mama": d})
+    _state(c, "mama", "work")
+    _state(c, "mama", "signature")
+    sig = c["design_dir"] / "mama" / "wardrobe" / "signature"
+    png(sig / "before" / "headangles.png")
+    if entries is not None:
+        (c["design_dir"] / "review").mkdir(parents=True)
+        (c["design_dir"] / "review" / "installed.json").write_text(json.dumps(entries))
+    return c
+
+
+def test_character_card_marks_installed_sheet_with_its_before(tmp_path):
+    base = "design-data/mama/wardrobe/signature/"
+    c = _installed_card(tmp_path, [{"src": base + "headangles.png", "before": base + "before/headangles.png", "at": "x", "note": "n"}])
+    (item,) = P.characters(c)
+    url = "/review/media/cast/mama/signature/headangles.jpg"
+    assert item.extra["installed"] == {url: "/review/media/cast/mama/signature/installed-before-headangles.jpg"}
+
+
+def test_character_card_without_installed_has_no_key(tmp_path):
+    (item,) = P.characters(_installed_card(tmp_path, None))
+    assert "installed" not in item.extra
+
+
+def test_installed_entry_for_a_missing_file_is_ignored(tmp_path):
+    c = _installed_card(tmp_path, [{"src": "design-data/mama/wardrobe/signature/nope.png", "before": "design-data/x.png"}])
+    (item,) = P.characters(c)
+    assert "installed" not in item.extra

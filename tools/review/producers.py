@@ -208,6 +208,24 @@ def character_id(slug: str, d, folders: dict[str, Path], sids: dict[str, str]) -
     return f"character--{slug}--{bh}--{h.hexdigest()[:10]}"
 
 
+def _installed(design_dir: Path, src: dict[str, Path], site: Path, rel: str) -> dict[str, str]:
+    """{picture url: its before url} for sheets another session installed (review/installed.json, paths start
+    "design-data/"); entries for files not on this card are skipped."""
+    try:
+        entries = json.loads((design_dir / "review" / "installed.json").read_text())
+        by_path = {p.resolve(): u for u, p in src.items()}
+        out = {}
+        for e in entries:
+            rest = lambda k: design_dir / str(e[k]).removeprefix("design-data/")
+            url, before = by_path.get(rest("src").resolve()), rest("before")
+            if url and before.exists():
+                name = Path(url).stem
+                out[url] = web_copy(before, site, f"{rel}/{Path(url).parent.name}/installed-before-{name}.jpg")
+        return out
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
 def characters(ctx) -> list[Item]:
     """One card per approved character (owner 2026-12-01): every state's portrait to judge, its sheets and the kept
     library stills to compare, the bible text and canon to read. Shown once every state with a portrait is checked."""
@@ -255,6 +273,8 @@ def characters(ctx) -> list[Item]:
         out.append(Item(character_id(slug, d, folders, sids), "character", "designs", slug,
                         f"{d.name}: bible and sheets",  # Keep approves the bible, the canon and every state's sheets
                         files, compare, context=text, extra={"labels": [s.capitalize() for s in folders], "carried": _carried(v, src, f"character--{slug}--")}))
+        if inst := _installed(ctx["design_dir"], src, site, rel):
+            out[-1].extra["installed"] = inst
     return out
 
 
