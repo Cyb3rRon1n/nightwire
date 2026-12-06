@@ -34,6 +34,7 @@ a{color:var(--label)}
 .tabs a{display:inline-flex;align-items:center;gap:.45em;min-height:44px;padding:0 14px;text-decoration:none;color:var(--dim);font:700 1rem var(--display);letter-spacing:.12em;text-transform:uppercase;border-bottom:2px solid transparent}
 .tabs a:hover,.tabs a:focus-visible{color:var(--fg);outline:none} .tabs a[aria-current=page]{color:var(--fg);border-bottom-color:var(--accent)}
 .tabs b{font:600 .85rem Inter,sans-serif;color:var(--you)} .tabs .cast{margin-left:auto;text-transform:none;letter-spacing:0;font:500 .9rem Inter,sans-serif;color:var(--label)}
+.tabs .upd{align-self:center;color:var(--faint);font-size:.8rem}
 .filter summary{padding:10px 0;min-height:44px}
 .bar .plain,.legend .plain{min-height:44px;padding:0 14px;border:0;border-radius:6px;font-weight:600;cursor:pointer} #agreeall .agree{min-height:44px;margin:0}
 /* key caps and answer badges carry the answer colour; text on yellow and orange is dark */
@@ -290,11 +291,7 @@ async function load() {
                                           fetch("fixes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).catch(() => [])]);  // /review/fixes.json; missing = no fixes
   items = a.items; verdicts = b; picks = c;
   FIXES = (Array.isArray(d) ? d : []).filter(f => f && typeof f === "object");  // Home's exact filter, so the counts agree
-  for (const id of ["kind", "project", "lean"]) {
-    const s = document.getElementById(id);
-    for (const v of [...new Set(items.map(FILTER[id]))].sort()) s.append(el("option", {value: v, textContent: id === "lean" ? LEAN[v] || "nothing yet" : v}));
-    s.value = q.get(id) || ""; s.onchange = () => { q.set(id, s.value); history.replaceState(null, "", "?" + q); render(); };
-  }
+  fillFilters();
   document.getElementById("keys").innerHTML = caps("{K} keep · {F} needs a fix (type the note, Enter saves) · {R} redo (make it again) · {X} reject · {A} agree with Claude · {J} or {↓} next card · {←} {→} previous / next card · {Enter} open big · {?} every key");
   document.getElementById("legend-btn").onclick = () => toggleLegend();
   render();
@@ -304,6 +301,45 @@ async function load() {
   if (id) openCard(id, pic);
   else if (open === "next") { const n = nextTodo(null, 1); if (n) go(n); else say("Nothing waiting here."); }
 }
+
+function fillFilters() {  // the options come from the cards, so a refresh adds a new kind or project
+  for (const id of ["kind", "project", "lean"]) {
+    const s = document.getElementById(id);
+    s.replaceChildren(s.options[0], ...[...new Set(items.map(FILTER[id]))].sort().map(v => el("option", {value: v, textContent: id === "lean" ? LEAN[v] || "nothing yet" : v})));
+    s.value = q.get(id) || ""; s.onchange = () => { q.set(id, s.value); history.replaceState(null, "", "?" + q); render(); };
+  }
+}
+
+/* ---------- refresh (owner 2026-12-05): every minute while the page is visible, read the cards and answers again ---------- */
+// The list is redrawn only when something changed and you are not mid-answer: viewer closed, no field focused, no dialog,
+// no quick-agree batch or undo window, and no key or pointer input for a minute. Otherwise the next tick tries again.
+// Only GETs here: nothing is ever saved or deleted by a refresh.
+const REFRESH_MS = 60000;
+let lastInput = Date.now(), refreshing = false, updated = "";
+for (const t of ["keydown", "pointerdown", "pointermove", "wheel"]) addEventListener(t, () => { lastInput = Date.now(); }, {capture: true, passive: true});
+const idle = () => !V.it && !document.activeElement?.matches("input,textarea") && !document.querySelector("dialog[open]") && legend.hidden
+  && !quickBusy && !document.getElementById("undo") && Date.now() - lastInput >= REFRESH_MS;
+const getJson = (u, missing) => fetch(u, {cache: "no-store"}).then(r => r.ok ? r.json() : r.status === 404 && missing !== undefined ? missing : Promise.reject(new Error(`${u} ${r.status}`)));
+async function tick() {
+  if (refreshing || document.visibilityState !== "visible" || !idle()) return;
+  refreshing = true;
+  try {
+    const [a, b, c, d] = await Promise.all([getJson("items.json"), getJson(API), getJson(PICKS), getJson("fixes.json", [])]);
+    if (!Array.isArray(a?.items) || !b || typeof b !== "object" || !c || typeof c !== "object") return;  // odd answer: keep the page as it is
+    const fx = (Array.isArray(d) ? d : []).filter(f => f && typeof f === "object"), J = JSON.stringify;
+    if (J(a.items) === J(items) && J(b) === J(verdicts) && J(c) === J(picks) && J(fx) === J(FIXES)) return;
+    if (!idle()) return;  // you started something while the fetch ran
+    // P holds each card's per-picture answers as the page last drew them; a copy still equal to the old record is only a
+    // cache and goes, so the card is drawn from the new record. A copy holding words you typed stays exactly as it is.
+    for (const id of Object.keys(P)) { const it = items.find(i => i.id === id), r = verdicts[id];
+      if (J(P[id]) === J(r?.parts || (r || !it ? {} : seeded(it)))) delete P[id]; }
+    items = a.items; verdicts = b; picks = c; FIXES = fx;
+    const t = new Date(), y = scrollY; updated = `updated ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    fillFilters(); render(); scrollTo(0, y);  // same tab, filters and place on the page; render() puts the note in the tabs row
+  } catch { /* offline for a minute: keep what is on screen */ } finally { refreshing = false; }
+}
+setInterval(tick, REFRESH_MS);
+document.addEventListener("visibilitychange", tick);
 
 async function send(url, method, body) {
   const r = await fetch(url, {method, headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
@@ -1033,7 +1069,7 @@ function render() {
     const a = el("a", {href: `?tab=${id}`, onclick: e => { e.preventDefault(); setTab(id); }}, name, el("b", {textContent: n[id]}));
     if (id === TAB) a.setAttribute("aria-current", "page");
     return a;
-  }), el("a", {className: "cast", href: "cast/", textContent: "Cast"}));
+  }), el("a", {className: "cast", href: "cast/", textContent: "Cast"}), updated ? el("span", {className: "upd", textContent: updated}) : "");
   const filtered = Object.keys(FILTER).some(k => q.get(k));
   document.querySelector("#filter summary").textContent = filtered ? "Filter · on" : "Filter";
   order = []; FIXURL = {};
