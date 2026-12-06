@@ -997,3 +997,33 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   panel, then the grid and strip rebuilt.
 - **Rule from now on:** before anything is drawn from a front head, tick that front against the design's `required`
   list and its portrait; and compare one new panel with the portrait for finish, not only for content.
+
+## Other outfits: turnarounds redrawn from the body view (2026-12-06, 10:40–13:00)
+
+- **Audit:** with expressions and head angles in use for all 46 other outfits, their turnarounds were compared with
+  each main sheet. 22 disagree: no back view or a wrong figure count (Ayame both, Ide off-duty, Rei slumming, Mei Lan
+  both, Nagi both), or another person's build, hair or skin (Daichi, Goro, Hachi, Jun both, Old Hara, Wataru both,
+  Shinji both, Tomo both, Tadamori both). Asuka is left as the owner decided earlier; Mitsu off-duty, Akira off-duty,
+  Kenji work and Saeko work looked acceptable and were not redone.
+- **Method:** the one the owner kept for six main outfits on 2026-12-05 (`_turnaround_edited_views`), called from a
+  scratch script for these outfits: front body view, its side and back from the edit model, pasted, light refine.
+  All 22 are compare cards (`turnaround-from-edited-views-<who>-<state>`: body view, turnaround in use, new), nothing
+  installed; keep swaps the turnaround.
+- **A clothes swap with the old outfit picture as second reference copies that picture's person** (face and hair, not
+  only the clothes): Tomo both outfits and Shinji off-duty came back as the wrong person. Words only, from the
+  signature body view, kept the person. A second reference is safe only when it shows the same person (Shinji work,
+  Mama Sato's ear piece). Tomo's and Shinji's body views in use still show the old person; they are redone from the
+  same remade fronts if the owner keeps the turnarounds.
+- **A long hanging cable on the body view becomes cables down the side and back** (Wataru off-duty; the design says
+  to the collar). Painted out below the collar on the front, side and back views before pasting; the redraw is clean.
+- **Words can be added after the angle trigger:** Nagi's work back view lost her bun; the back view redrawn with
+  "hair tied in a single small round bun at the back of her head" after the trigger sentence has it.
+- **Rei's slumming coat was beige on the body view; the design says white fur.** A colour-only edit of the front
+  ("change only the colour of the long coat") gave a white fur coat with the same person, and the turnaround is
+  drawn from that. The body view in use is still beige.
+- **Noticed on the new turnarounds, written on the cards:** Old Hara's arms are still too muscular (body view);
+  Tadamori's work hair has a short tail the main sheet lacks; Mei Lan off-duty has slim cropped trousers and heels
+  where the design says wide trousers and flats; Jun's work build is broader than the main sheet; scrambled lettering
+  on Ide's jacket and Daichi's and Goro's hoodies; Tomo's work jacket is half open.
+- **Checks that caught these:** each new turnaround beside its body view and the main sheet, then the three heads at
+  near full size. The refine pass did not change eye colours here (Shinji's two eyes stayed different).
