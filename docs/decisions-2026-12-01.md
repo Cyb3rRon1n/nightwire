@@ -941,7 +941,7 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 
 ## Other outfits, batches four to six (2026-12-06, 05:40–09:20)
 
-- **In use now (41 of 46):** the 25 above plus Mei Lan off-duty and work, Mitsu off-duty and stage, Nagi off-duty and
+- **In use at 09:20 (41 of 46):** the 25 above plus Mei Lan off-duty and work, Mitsu off-duty and stage, Nagi off-duty and
   work, Rin off-duty and work, Ryo work, Saeko off-duty and work, Shinji work, Wataru off-duty and work, Yuki off-duty
   and work. One card each. Left: Mama Sato off-duty and work, Hachi off-duty, Tomo off-duty and work, all four of whose
   fronts were remade from the signature head first. (The two earlier counts in this file were one too high; corrected.)
@@ -969,3 +969,31 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   every sheet comparison card has one and the install script writes it for new ones. Keys on the page: R = redo, X = reject.
 - **Noticed, not changed:** Mei Lan's skin is grey-tan on both kept fronts (design says light skin). Wataru's work
   front is lighter than his tan signature head. Shinji's work front has a dull yellow-grey right eye rather than grey.
+
+## Other outfits finished; what the owner caught (2026-12-06, 09:20–10:40)
+
+- **All 46 other outfits are in use**, one card each (`sheets-from-kept-front-<who>-<state>`), with Mama Sato off-duty
+  and work, Hachi off-duty and Tomo off-duty and work added. All five came from a front remade from the signature
+  head with a clothes-only edit.
+- **Owner, through the Studio session:** the sheets made from a kept front look lower quality than the portraits and
+  turnarounds (thin even lines, flat shading: the edit model's look), and Mama Sato's gold ear piece is missing. Both
+  true. My checks compared each new panel with the front head it came from, never the front head with the design's
+  required marks or with the house look. My lean on her two outfit cards is changed from keep to redo.
+- **Mama Sato's ear piece is missing upstream:** her signature front, three-quarter and profile heads (kept) have plain
+  ears; only her portrait has the piece. An edit with the portrait as a second reference picture (`image2` on the
+  edit node) adds it cleanly. Card `mama-sato-front-ear-piece` shows one ear and both ears, not installed; her three
+  outfits are redrawn from whichever front is kept. My lean is both ears, because one-sided marks drift.
+- **Audit of all 24 main front heads against required marks and portraits:** Mama Sato's ear piece is the only
+  required mark the portrait has and the front lacks. Noticed, not changed: Mei Lan's beauty mark is on the other
+  cheek from her portrait and her gold hair ornament is much smaller; Nagi's grey streak and Wataru's grey temples
+  are in the design words but on neither portrait nor front.
+- **House-line refine pass:** the Studio session is testing a low-strength redraw in the house style on each panel
+  (Mama Sato off-duty first, 0.2 and 0.25). If the owner keeps it, it runs over every set made from a kept front
+  (46 other outfits and 24 main ones), with the eye and mark checks repeated after it.
+- **Mama Sato's Angry eyes came back bright red** on all three outfits; recoloured to her brown on the two new ones
+  before installing. The signature sheet was already kept, so its recolour is a card (`mama-sato-angry-eyes-brown`),
+  not installed.
+- **A clothes-only edit can leave a blotchy wall behind the head** (Hachi off-duty): `ds.flatten_background` on each
+  panel, then the grid and strip rebuilt.
+- **Rule from now on:** before anything is drawn from a front head, tick that front against the design's `required`
+  list and its portrait; and compare one new panel with the portrait for finish, not only for content.
