@@ -130,7 +130,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 @media (max-width:900px){.mid.withtext{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.vtext{max-height:34vh;border-left:0;border-top:1px solid var(--line)}}
 #view.on{display:grid} #view:focus{outline:none}
 .vbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
-.vbar .t{flex:1 1 20rem;min-width:0}
+.vbar .t{flex:1 1 20rem;min-width:0} .vbar button{min-height:44px}
 .vbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vbar .t small{color:var(--label);font-size:.8em;letter-spacing:.1em;text-transform:uppercase}
 .stage{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;gap:8px}
@@ -178,6 +178,23 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .strip .pa{position:absolute;top:2px;right:2px;font:700 .7rem Inter,sans-serif;color:#000;border-radius:3px;padding:0 4px;font-style:normal}
 .stage .pa{color:#000;border-radius:3px;padding:0 5px;margin-right:6px;font-style:normal}
 .pa.keep{background:var(--ans-keep)} .pa.fix{background:var(--ans-fix)} .pa.reject{background:var(--ans-reject);color:#fff} .pa.redo{background:var(--ans-redo)}
+/* Quick agrees (spec 5.4.4): sure keeps answered with one button, undo for 10 s */
+.qbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 .6em} .qbar .agree{min-height:44px;margin:0}
+.trust{margin:0;color:var(--dim);font-size:.85em}
+#undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:8px;background:#1b1e2b;color:var(--fg);box-shadow:0 4px 18px #000a}
+#undo button{min-height:44px;padding:0 16px;border:0;border-radius:6px;font-weight:600;cursor:pointer}
+/* reference rail and compare (spec 5.4.5-6): the sheets beside the picture; C puts one next to it, zoom and pan move both */
+.pane{min-height:0;display:flex} .pane>.stage{flex:1 1 0;min-width:0;min-height:0}
+.rail{flex:none;width:112px;display:flex;flex-direction:column;gap:6px;padding:8px 8px 8px 0;overflow:auto}
+.rail button{flex:none;position:relative;display:flex;align-items:flex-end;height:84px;min-height:44px;padding:0;border:2px solid transparent;border-radius:4px;background:#000;cursor:pointer;overflow:hidden}
+.rail button[aria-pressed=true]{border-color:var(--label)} .rail button:hover,.rail button:focus-visible{border-color:var(--accent);outline:none}
+.rail img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rail i{position:relative;flex:1;min-width:0;font:600 11px Inter;font-style:normal;background:#000b;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;text-align:left}
+.stage.cmp{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);place-items:stretch;touch-action:none}
+.stage.cmp figure{height:auto;overflow:hidden;cursor:grab}
+.stage.cmp img{width:100%;height:calc(100% - 1.8em);max-height:none;object-fit:contain;transform-origin:center;cursor:grab;user-select:none}
+.stage.cmp figcaption{position:relative;z-index:1;width:100%;background:#05060a}
+@media (max-width:760px){.pane{flex-direction:column}.rail{width:auto;flex-direction:row;padding:0 8px 6px;overflow-x:auto}.rail button{width:96px;height:56px}}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.vfoot>.ctl{order:-1}.nav{width:36px;height:52px}.keys{display:none}}
 </style></head><body><main>
 <nav class="tabs" id="tabs" aria-label="Review queue"></nav>
@@ -192,7 +209,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 <div id="view" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1"></div>
 <div id="legend" class="legend" role="dialog" aria-label="Keys" hidden></div>
 <script type="module">
-import { isDone, tabOf, fixTicket, pickVerdicts, headlineOf, confidenceWord, partView, whatsNew, agreement } from '/studio-ui/model.js';
+import { isDone, tabOf, fixTicket, pickVerdicts, headlineOf, confidenceWord, partView, whatsNew, agreement, isQuickAgree, undoable } from '/studio-ui/model.js';
 import { mountTopBar } from '/studio-ui/topbar.js';
 mountTopBar('review');
 // sticky bits sit under the top bar, whose height changes as it wraps
@@ -504,7 +521,7 @@ const view = document.getElementById("view");
 const canSide = it => frames(it).length > 1;
 const drafting = it => !verdicts[it.id]?.verdict && Object.keys(partsOf(it)).length > 0;
 const behind = on => document.querySelectorAll("main,.topbar").forEach(x => { x.inert = on; });
-function openView(it, i = 0, one = false) { V.it = it; V.i = i; V.carriedOpen = false;
+function openView(it, i = 0, one = false) { V.it = it; V.i = i; V.carriedOpen = false; V.cmp = false; V.ref = null; V.z = null;
   if (!one && !i) { const fs = frames(it), c = carriedOf(it);  // a half-answered card: the first still to answer; else the first new one
     V.i = Math.max(0, drafting(it) ? fs.findIndex(f => !partsOf(it)[f.url]) : fs.findIndex(f => f.ask && !c.has(f.url))); }
   V.side = !one && canSide(it) && !drafting(it); V.text = !matchMedia("(max-width:900px)").matches; V.warned = false;  // a phone: pictures first
@@ -513,7 +530,7 @@ function leaving() { const j = V.it && !V.warned ? unsaid(V.it) : -1; if (j < 0)
 function closeView() { if (leaving()) return; behind(false); view.blur(); document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
 // the strip's order: carried asked pictures (already answered from your keeps) last
 const stripOrder = it => { const fs = frames(it), c = carriedOf(it), late = j => +(fs[j].ask && c.has(fs[j].url)); return [...fs.keys()].sort((a, b) => late(a) - late(b)); };
-function step(d) { const o = stripOrder(V.it), n = o.length; V.i = o[(o.indexOf(V.i) + d + n) % n]; drawView(); }
+function step(d) { const o = stripOrder(V.it), n = o.length; V.i = o[(o.indexOf(V.i) + d + n) % n]; V.z = null; drawView(); }
 function nextCard(d) {  // move to the next card of this tab, in page order
   if (leaving()) return;
   const id = nextTodo(V.it.id, d); id ? go(id) : closeView();
@@ -641,6 +658,53 @@ function agreeAll(list) {
     el("div", {className: "ctl"}, go, el("button", {className: "plain", textContent: "Cancel", onclick: () => { dlg.close(); dlg.remove(); }})));
   document.body.append(dlg); dlg.showModal();
 }
+// Quick agrees (spec 5.4.4): New cards I'm sure are keeps (isQuickAgree: no record at all, so no draft) answered with one
+// button. Each is a single PUT through saveAgree; Undo for 10 s deletes only the records still exactly as written.
+// Words typed on this page and not saved yet (a fix waiting for its note) keep a card out of the batch too.
+const localDraft = it => !!N[it.id]?.trim() || Object.values(P[it.id] || {}).some(p => p.verdict !== "keep" || p.note || p.marks?.length);
+const quickOk = it => isQuickAgree(it, recOf(it)) && !localDraft(it) && !!claudeAnswer(it);
+function quickLane(list) {
+  const m = merged(), now = Date.now();
+  const trust = [...new Set(list.map(i => i.kind))].map(k => ({k, ...agreement(items.filter(i => i.kind === k), m, now, 30)})).filter(x => x.total)
+    .map(x => el("p", {className: "trust", textContent: `You agreed with Claude on ${x.same} of ${x.total} ${x.k} cards this month`}));
+  const tile = it => el("button", {type: "button", className: "fx", title: "Open this card on its own", onclick: () => openCard(it.id)},
+    it.files[0] ? thumb(it.files[0]) : el("span", {className: "anote", textContent: "?"}),
+    el("span", {}, el("b", {textContent: it.title}), el("span", {className: "bline", textContent: `Claude: keep · sure · ${headlineOf(it.extra.opinion)}`})));
+  return el("section", {className: "quick", id: "sec-quick"},
+    el("h2", {textContent: `Quick agrees · ${list.length}`}),
+    el("p", {className: "sec-note", textContent: "I'm sure these are keeps and see nothing to fix. Open any to look first."}),
+    el("div", {className: "qbar"}, el("button", {type: "button", className: "agree", textContent: `Agree with these ${list.length}`,
+      title: "Save my keep on each card below; Undo for 10 seconds", onclick: e => agreeQuick(list, e.currentTarget)}), el("span", {}, ...trust)),
+    el("div", {className: "grid"}, ...list.map(tile)));
+}
+async function agreeQuick(list, btn) {
+  btn.disabled = true;
+  const written = []; let bad = 0;
+  for (const it of list) {  // in order, one PUT each; a failure stops nothing else
+    if (await saveAgree(it)) written.push({id: it.id, at: verdicts[it.id]?.at});
+    else { bad++; delete P[it.id]; }  // only seeded keeps were there (localDraft): they come back as before
+  }
+  render();
+  say(bad ? `Not saved: ${bad} of ${list.length} (the rest are saved)` : "");
+  if (written.length) undoToast(written, `Saved ${written.length} ·`);
+}
+let undoT;
+function undoToast(written, msg) {
+  clearTimeout(undoT); document.getElementById("undo")?.remove();
+  const t = el("div", {id: "undo", role: "status"}, el("span", {textContent: msg}),
+    el("button", {type: "button", className: "plain", textContent: "Undo", onclick: () => { clearTimeout(undoT); t.remove(); undoQuick(written); }}));
+  document.body.append(t); undoT = setTimeout(() => t.remove(), 10000);
+}
+const freshVerdicts = () => fetch(API, {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(`verdicts ${r.status}`); return r.json(); });
+async function undoQuick(written) {
+  try { verdicts = await freshVerdicts(); } catch (e) { return say("Not saved: " + e.message); }  // the store's records now, changes made elsewhere too
+  const ids = undoable(written, verdicts); let bad = 0;
+  for (const id of ids) { try { await send(`${API}/${id}`, "DELETE"); delete P[id]; } catch { bad++; } }
+  try { verdicts = await freshVerdicts(); } catch {}
+  render(); if (V.it) drawView();
+  const left = written.length - ids.length;
+  say(bad ? `Not saved: ${bad} of ${ids.length} undos` : `Undone ${ids.length}` + (left ? ` · ${left} changed since, left as they are` : ""));
+}
 const stepTag = it => STEP[it.extra?.step] ? el("span", {className: `step ${it.extra.step}`, textContent: it.extra.step, title: STEP[it.extra.step]}) : "";
 
 // Side by side: the arrangement that draws the pictures tallest for their shapes. One row gives each picture a column
@@ -665,14 +729,18 @@ function drawView() {
   const bar = el("div", {className: "vbar"},
     el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : fs.length ? `${V.i + 1} of ${fs.length}` : "text"}`}, stepTag(it)), el("b", {textContent: it.title})),
     btn("‹ Card", () => nextCard(-1), "Previous card waiting (P)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
-  if (canSide(it)) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; drawView(); }, "Toggle side by side (S)"));
+  if (canSide(it)) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; V.cmp = false; drawView(); }, "Toggle side by side (S)"));
+  const rails = railOf(it), ref = !V.side && V.cmp && still(f) ? refOf(it, f) : null; V.cmp = !!ref;
+  if (rails.length) bar.append(btn(V.cmp ? "Leave compare" : "Compare", compare, "This picture beside a reference sheet (C)"));
   if (it.context && f) bar.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
   bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
-  const n = fs.length, stage = el("div", {className: V.side ? `stage side${n > 8 ? " many" : ""}` : "stage"});
+  const n = fs.length, stage = ref ? cmpStage(f, ref) : el("div", {className: V.side ? `stage side${n > 8 ? " many" : ""}` : "stage"});
   if (V.side && n <= 8) stage.style.cssText = `--cols:${n > 3 ? Math.ceil(n / 2) : n};--rows:${n > 3 ? 2 : 1}`;
   if (V.side && n <= 8) stage.addEventListener("load", () => fitSide(stage), true);  // load does not bubble: capture it
   if (V.side) stage.append(...fs.map((g, j) => big(g, j)));
   else if (!f) stage.append(el("pre", {textContent: it.context || "This card has nothing to show."}));
+  else if (ref) { if (fs.length > 1) stage.append(el("button", {className: "nav prev", textContent: "‹", "aria-label": "Previous", onclick: () => step(-1)}),
+                                                  el("button", {className: "nav next", textContent: "›", "aria-label": "Next", onclick: () => step(1)})); }
   else {
     stage.append(big(f));
     const pa = partsOf(it)[f.url];
@@ -704,7 +772,11 @@ function drawView() {
   const perPic = !V.side && perPicCard(it);
   const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
   if (miss) foot.append(missRow());
-  const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
+  // the rail beside the picture (a row under it on phones); a click compares against that sheet
+  const rail = !V.side && f && rails.length ? el("div", {className: "rail", role: "group", "aria-label": "References"}, ...rails.map(c =>
+    el("button", {type: "button", title: `Compare with ${c.label} (C)`, "aria-pressed": String(ref?.url === c.url),
+                  onclick: () => { V.ref = c.url; if (V.cmp) drawView(); else compare(); }}, thumb(c.url), el("i", {textContent: c.label})))) : null;
+  const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, rail ? el("div", {className: "pane"}, stage, rail) : stage);
   if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
     el("pre", {textContent: it.context})));
   view.append(bar, mid, fs.length > 1 ? strip : el("div"), foot);
@@ -731,7 +803,39 @@ function toggleLegend(on = legend.hidden) {
     el("button", {type: "button", className: "plain", textContent: "Close", onclick: () => toggleLegend(false)}));
   legend.hidden = !on;
 }
-function compare() {}  // C: filled in by the compare view (studio phase 1, Task 9); a no-op until then
+// Reference rail (spec 5.4.5): on character and still-check cards, up to 3 sheets not asked about (turnaround, portrait,
+// kept still). Clicking one compares against it; C compares against the chosen one, else the first.
+const RAIL = /turnaround|portrait|kept still/i;
+const railOf = it => it.kind === "character" || it.id.startsWith("still-check--") ? it.compare.filter(c => !c.judge && RAIL.test(c.label)).slice(0, 3) : [];
+const refOf = (it, f) => { const r = railOf(it).filter(c => c.url !== f.url); return r.find(c => c.url === V.ref) || r[0] || null; };
+const still = f => f && !isVid(f.url) && !isAud(f.url);
+function compare() {  // C: the picture and its reference side by side; C or Esc leaves
+  if (!V.it) return;
+  if (V.cmp) { V.cmp = false; return drawView(); }
+  const f = frames(V.it)[V.i];
+  if (!still(f) || !refOf(V.it, f)) return say("Nothing to compare this picture with.");
+  V.cmp = true; V.side = false; V.z = null; drawView();
+}
+// Compare stage: same height side by side (columns in proportion to each picture's shape); wheel or pinch zooms, drag pans,
+// one transform for both, so the same spot stays lined up.
+function cmpStage(f, ref) {
+  const z = V.z ||= {s: 1, x: 0, y: 0};
+  const figs = [f, ref].map(g => el("figure", {}, el("img", {src: g.url, alt: g.label || "", draggable: false}), el("figcaption", {textContent: g.label})));
+  const stage = el("div", {className: "stage cmp", title: "Wheel or pinch to zoom, drag to pan (C or Esc leaves)"}, ...figs), imgs = figs.map(x => x.firstChild);
+  const apply = () => imgs.forEach(m => { m.style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s})`; });
+  const fit = () => { if (imgs.every(m => m.naturalWidth)) stage.style.gridTemplateColumns = imgs.map(m => `minmax(0,${(m.naturalWidth / m.naturalHeight).toFixed(3)}fr)`).join(" "); };
+  imgs.forEach(m => m.complete ? fit() : m.addEventListener("load", fit));
+  const zoom = k => { z.s = Math.min(8, Math.max(1, z.s * k)); if (z.s === 1) z.x = z.y = 0; apply(); };
+  stage.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.002)); }, {passive: false});
+  const pts = new Map(); let pinch = 0;
+  stage.onpointerdown = e => { if (!e.target.closest("figure")) return; pts.set(e.pointerId, [e.clientX, e.clientY]); stage.setPointerCapture(e.pointerId); e.preventDefault(); };
+  stage.onpointermove = e => { const p = pts.get(e.pointerId); if (!p) return;
+    if (pts.size === 1 && z.s > 1) { z.x += e.clientX - p[0]; z.y += e.clientY - p[1]; apply(); }
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch); pinch = d; } };
+  stage.onpointerup = stage.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
+  apply(); return stage;
+}
 function verdictKey(k, box, e) {
   if (!box) return false;
   if (k === "k") box.querySelector(".keep")?.click();
@@ -750,6 +854,7 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (k === "?") { toggleLegend(); return; }
   if (k === "Escape" && !legend.hidden) { toggleLegend(false); return; }
+  if (V.it && V.cmp && (k === "Escape" || k === "c")) { compare(); return; }  // leaves compare only, never the viewer on the same press
   if (!V.it) {  // the list: a current card, moved with J / arrows
     if (verdictKey(k, cardEl(cur)?.querySelector(".ctl"), e)) return;
     if (k === "a") { cardEl(cur)?.querySelector(".agree")?.click(); return; }
@@ -936,10 +1041,12 @@ function render() {
     if (old.length) app.append(el("details", {id: "sec-archive", open: openA}, el("summary", {textContent: `Older answers · ${old.length}`}), grid(old)));
     return;
   }
-  const todo = shown.filter(i => tab(i) === TAB);
-  const mine = todo.filter(i => i.kind !== "pick" && claudeAnswer(i));
-  if (mine.length > 1) document.getElementById("agreeall").append(el("button", {className: "agree", textContent: `Agree with Claude on ${mine.length}…`,
-    title: "See my answer on each waiting card, untick any, then save the rest", onclick: () => agreeAll(mine)}));
+  const all = shown.filter(i => tab(i) === TAB), quick = TAB === "new" ? all.filter(quickOk) : [];
+  const todo = quick.length ? all.filter(i => !quick.includes(i)) : all;  // New: Quick agrees, then Needs your eye
+  const mine = todo.filter(i => i.kind !== "pick" && claudeAnswer(i)), eye = el("div", {className: "qbar"});
+  if (quick.length) app.append(quickLane(quick), el("h2", {id: "sec-eye", textContent: `Needs your eye · ${todo.length}`}), eye);
+  if (mine.length > 1) (quick.length ? eye : document.getElementById("agreeall")).append(el("button", {className: "agree", textContent: `Agree with Claude on ${mine.length}…`,
+    title: "See my answer on each waiting card, untick any, then save the rest", onclick: () => agreeAll(mine)}));  // the checklist covers this lane only
   const jump = el("nav", {className: "jump", "aria-label": "Sections"});
   const parts = [];
   for (const sec of SECTIONS) {
@@ -951,7 +1058,7 @@ function render() {
     parts.push(grid(list));
   }
   if (parts.length) app.append(jump, ...parts);
-  else app.append(empty(TAB === "new" ? "Nothing new waiting." : "No changes in use waiting for you."));
+  else app.append(empty(TAB === "new" ? quick.length ? "Nothing else waiting." : "Nothing new waiting." : "No changes in use waiting for you."));
 }
 load().catch(e => { document.getElementById("app").textContent = "Couldn't load the inbox: " + e.message; });
 </script></body></html>
