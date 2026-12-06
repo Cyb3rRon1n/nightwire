@@ -856,3 +856,18 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   - **Strength ladder that worked for from-below/from-above:** 1.2, then 1.5, then 1.8 (1.8 can add a white glow behind
     the head: Mama Sato's 1.5 was clean, her 1.8 was not). Tomo's from-below barely lifts even at 1.5; left as is.
   - One-off redraws ran through `q_one.py` (scratch, backed up in `~/.cache/nightwire-heads-2026-12-05/`).
+- **Flagged front heads, corrected in scratch (not installed; they go on cards with the sheets drawn from them):**
+  - Shinji off-duty: grey eye recoloured (this iris is a paler yellow, so the saturation threshold was lowered).
+  - Ryo off-duty: yellow tag at the mouth removed by edit, only the mouth area pasted back.
+  - Old Hara off-duty and work: editing those fronts failed (lighter skin went chalk white with side hair; a darker
+    lens became an eyepatch). What worked: start from his KEPT signature front head and change only the clothes
+    ("Change his clothes to a brown knit cardigan over a grey collared shirt. Remove the surgical mask…"; "Recolour the
+    white surgical mask under his chin to black: the same pulled-down mask…"). Same face in every outfit. Use this
+    for any outfit whose front head drifted from the signature one.
+  - Asuka off-duty needs no correction (hood and hand match her off-duty portrait).
+  - Mama Sato off-duty and work wait for the owner's answer on her two signature cards (same hair question).
+  - These five draw after the overnight batch (`chain_others2.sh`, fronts in `~/.cache/nightwire-heads-2026-12-05/flag/`).
+- **First overnight outfit checked early (Akira off-duty):** the six expressions and five heads are one person in one
+  outfit; the sheets in use had three different-looking panels. The recipe holds for non-signature outfits.
+- **Owner asked for Studio auto-refresh and sections opening in a new tab:** handed to the Studio-redesign session,
+  which holds those files; it ships with phase 1 (Home and Review re-read every 60 s; links leaving Home open a new tab).
