@@ -1100,3 +1100,10 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   appear. About 14 minutes an outfit, so the 60 outfits run in blocks of eight with a check page after each.
   Outfits with a fix card open (Old Hara ×3, Mama Sato ×3, Rin work, Kenji work, Mitsu stage, Captain Ide off-duty)
   are skipped; their new sets are lined as they are drawn.
+- **The eyebrow paste, second try (17:20):** the first mask took every near-white pixel in a band across the brows, and
+  the band reached past the head, so the background beside it counted as "white" and the old temple hair came back
+  with it. On the front it was a faint shadow and I passed it; the three-quarter and side heads drawn from that front
+  grew hair again, which is the fault the whole fix was for. The mask now drops any white patch that touches the band's
+  edge (background, mask strap), leaving the two brows only. **Check for a pasted region: view the join at full size,
+  and judge a front by the turned heads drawn from it, not by the front alone.** Old Hara's three sets are redrawn
+  from the corrected fronts. Card added: `kenji-work-sleeveless-face-set`.
