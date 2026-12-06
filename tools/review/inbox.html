@@ -246,7 +246,7 @@ async function load() {
                                           fetch(PICKS).then(r => r.json()),
                                           fetch("fixes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).catch(() => [])]);  // /review/fixes.json; missing = no fixes
   items = a.items; verdicts = b; picks = c;
-  FIXES = (Array.isArray(d) ? d : []).filter(f => f && typeof f === "object" && f.url);
+  FIXES = (Array.isArray(d) ? d : []).filter(f => f && typeof f === "object");  // Home's exact filter, so the counts agree
   for (const id of ["kind", "project", "lean"]) {
     const s = document.getElementById(id);
     for (const v of [...new Set(items.map(FILTER[id]))].sort()) s.append(el("option", {value: v, textContent: id === "lean" ? LEAN[v] || "nothing yet" : v}));
@@ -691,7 +691,8 @@ document.addEventListener("keydown", e => {
   else if (k === "F") toggleFs();
   else if ((k === "s" || k === "S") && canSide(V.it)) { V.side = !V.side; drawView(); }
   else if (k === "t" && V.it.context) { V.text = !V.text; drawView(); }
-  else if (k === "j" || k === "ArrowDown" && !e.target.closest?.(".vtext")) { e.preventDefault(); nextCard(1); }  // ↓ still scrolls the text else if (k === "p") nextCard(-1);
+  else if (k === "j" || k === "ArrowDown" && !e.target.closest?.(".vtext")) { e.preventDefault(); nextCard(1); }  // ↓ still scrolls the text
+  else if (k === "p") nextCard(-1);
   else if (k === "c") compare();
   else if (k === " ") { const vid = view.querySelector(".stage video"); if (vid) { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); } }
 });
@@ -809,16 +810,16 @@ function fixTile({f, t}) {
   const g = groupOf(t), name = [f.title, f.label].filter(Boolean).join(" · ") || "Picture";
   return el("button", {type: "button", className: "fx", title: t.card ? "Open the card at this picture" : "Open the picture",
                        onclick: () => t.card ? openCard(t.card, t.url) : showPic(f, t.url, g)},
-    thumb(t.url), el("span", {}, el("b", {textContent: name}), f.note ? el("span", {className: "bline", textContent: f.note}) : "",
+    t.url ? thumb(t.url) : el("span", {className: "anote", textContent: "?"}), el("span", {}, el("b", {textContent: name}), f.note ? el("span", {className: "bline", textContent: f.note}) : "",
       el("span", {className: "prow"}, verdictBadge(f.verdict) || "", el("span", {className: `fst g-${g}`, textContent: GROUPS[g].toLowerCase()}))));
 }
 function showPic(f, url, g) {  // a ticket no current card shows: the picture big, with the note
-  const dlg = el("dialog", {className: "bulk pic"}), close = () => dlg.close();
+  const dlg = el("dialog", {className: "bulk pic"}), close = () => { dlg.close(); dlg.remove(); };
   dlg.onclose = () => dlg.remove();
   dlg.append(el("h2", {textContent: [f.title, f.label].filter(Boolean).join(" · ") || "Picture"}),
-    isAud(url) ? el("audio", {src: url, controls: true}) : isVid(url) ? el("video", {src: url, controls: true, muted: true, loop: true, playsInline: true}) : el("img", {src: url, alt: f.label || ""}),
+    !url ? "" : isAud(url) ? el("audio", {src: url, controls: true}) : isVid(url) ? el("video", {src: url, controls: true, muted: true, loop: true, playsInline: true}) : el("img", {src: url, alt: f.label || ""}),
     el("p", {className: "answer"}, "Your answer: ", verdictBadge(f.verdict) || (f.verdict || "note"), f.note ? " — " + f.note : ""),
-    el("p", {className: "sec-note", textContent: `${GROUPS[g]}. No card shows this picture right now.`}),
+    el("p", {className: "sec-note", textContent: `${GROUPS[g]}. ${url ? "No card shows this picture right now." : "This fix names no picture."}`}),
     el("div", {className: "ctl"}, el("button", {className: "plain", textContent: "Close", onclick: close})));
   document.body.append(dlg); dlg.showModal();
 }
