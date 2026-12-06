@@ -171,13 +171,13 @@ for several outfits in one batch.
 **The other head angles are edits of the kept front head too** (owner, 2026-12-05): `sheets WHO --state STATE --only
 headangles --redo` keeps `headangles/front.png` and has the edit model's angles add-on turn it for the three-quarter,
 profile, from-below and from-above heads, so all five are one drawing of the character (drawn from words they were five:
-Old Hara had a white mask in one and a black one in the next). The replaced heads go to `before/headangles/`. Looking up
-or down needs the add-on at 1.2; at 0.9 it returns a copy of the front. Plain words on top overshoot. Check each set:
+Old Hara had a white mask in one and a black one in the next). The replaced heads go to `before/headangles/`. Looking
+down needs the add-on at 1.2; at 0.9 it returns a copy of the front. Plain words on top overshoot. Check each set:
 the profile's direction is not controlled, a one-sided mark can vanish when the head turns (Shinji's grey eye; recolour
 it afterwards, don't redraw), and a wrong front head is copied into every angle, so correct the front first (Hachi's
 white shoulders and blue tie). Without a front head the five are drawn from words as before.
 
-Looking up (from below) uses the exact angle phrase alone at strength 1.0; any sentence after it holds the head still. Looking down keeps its sentence at 1.2 (the bare phrase gives a bird's-eye view). The add-on's makers recommend 0.8 to 1.0; sources and tests are in `docs/superpowers/research/2026-12-05-head-angle-edits-and-lora-sets.md`.
+Looking up (from below) uses the exact angle phrase alone at strength 1.0; any sentence after it holds the head still. Looking down keeps its sentence at 1.2 (the bare phrase gives a bird's-eye view). The bare looking-up phrase sometimes invents a sky or ceiling behind the head: the tool tests the border (`ds.plain_ground`) and redraws with the next seed, then with `, plain grey background` added (naming the ground can hold the head still, so it comes second). Look at the result either way. The add-on's makers recommend 0.8 to 1.0; sources and tests are in `docs/superpowers/research/2026-12-05-head-angle-edits-and-lora-sets.md`.
 
 A long chain must wait for the server before each job: Watchtower restarts ComfyUI and Ollama on gpu-box every Sunday at 05:00 UTC, and a chain that does not wait fails through everything left in seconds.
 

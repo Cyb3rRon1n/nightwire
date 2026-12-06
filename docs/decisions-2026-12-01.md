@@ -893,3 +893,23 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **Mama Sato off-duty and work front heads** were a different, younger woman (dark hair, fringe). Remade from the kept
   signature head with a clothes-only edit (indigo kimono + black cardigan; gold floral embroidery + black apron). Their
   sheets draw last, after the rerun (`chain_others4.sh`).
+
+## Other outfits: expressions and heads from the kept front (2026-12-06, from 01:00)
+
+- **Each outfit gets one card** (`sheets-from-kept-front-<who>-<state>`: in use beside new, expressions and heads) and
+  is installed when it passes my full-size check; old sheets in `before/`, Reject puts them back.
+- **In use so far (14):** Akira off-duty and work, Asuka work and off-duty, Shinji off-duty, Ryo off-duty, Old Hara
+  off-duty and work, Ayame work, Captain Ide off-duty, Daichi off-duty and work, Goro off-duty. The rest of the 36 lost
+  in the server restart are being redrawn (`chain_others3.sh`), Mama Sato's two after that.
+- **Corrected fronts** (wrong front head is copied into every angle, so it was fixed first): Asuka, Shinji, Ryo, Old
+  Hara off-duty and work.
+- **Looking-up head on an invented background** (sky, ceiling): the tool now tests the border and redraws with the
+  next seed, then with the ground named (commits ab13be5, f2d9a23). Naming the ground first held Tomo's and Old Hara's
+  heads still, so the seed comes first.
+- **Shinji off-duty:** the edits turned his grey eye yellow in five expressions and two heads; recoloured afterwards.
+- **Old Hara off-duty "Sad":** came back with black eyebrows and a clear lens; that one panel was redrawn with another
+  seed and the sheet rebuilt.
+- **Asuka off-duty profile:** the hood reads charcoal in three draws; the darkest was kept and the card says so.
+- **Old Hara work's `checked` mark was already stale** before this work and is left unmarked (turnaround not re-checked).
+- **Noticed, not changed:** Daichi's skin is clearly darker on his off-duty front than on his work front (both kept).
+  Goro's off-duty hoodie has yellow lettering on the chest in the kept front.
