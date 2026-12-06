@@ -121,7 +121,9 @@ def test_head_angle_edits_cover_the_four_other_heads_and_looking_up_or_down_runs
     assert [n for n, _, _ in ds.HEAD_ANGLE_EDITS] == names  # same file names as the heads drawn from words
     strength = {n: s for n, _, s in ds.HEAD_ANGLE_EDITS}
     assert strength["from-below"] > strength["profile"] and strength["from-above"] > strength["three-quarter"]
-    assert all(ds.head_angle_edit_prompt(v).startswith(f"<sks> {v} close-up.") for _, v, _ in ds.HEAD_ANGLE_EDITS)
+    assert all(ds.head_angle_edit_prompt(v).startswith(f"<sks> {v} close-up") for _, v, _ in ds.HEAD_ANGLE_EDITS)
+    below = ds.head_angle_edit_prompt("front view low-angle shot")
+    assert below == "<sks> front view low-angle shot close-up" and strength["from-below"] == 1.0  # looking up: the exact trigger only
 
 
 def test_a_head_that_came_back_as_the_front_is_told_from_one_that_turned():

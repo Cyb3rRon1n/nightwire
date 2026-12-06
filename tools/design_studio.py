@@ -377,7 +377,8 @@ async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, 
             shutil.copy(target, before / target.name)
         draw = lambda s: backend.run_workflow(edit_workflow(source, head_angle_edit_prompt(view), seed, angles=s))
         png = fit_panel(await draw(strength))
-        if nearly_same(small, png):  # the head did not turn (broad men, hats): once more, stronger
+        if nearly_same(small, png) and "low-angle" not in view:  # the head did not turn (broad men, hats): once more, stronger.
+            # Not for from-below: its bare prompt turns at 1.0, and the measure calls a gentle chin-up a copy.
             png = fit_panel(await draw(strength + 0.3))
         panels.append(png)
         target.write_bytes(png)
