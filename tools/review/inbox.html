@@ -589,8 +589,8 @@ function big(f, j) {
   if (V.side && n) cap.append(el("small", {className: "sgn", textContent: ` · Claude marked ${n} spot${n > 1 ? "s" : ""}`}));
   if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
   if (V.side && V.it) cap.prepend(dot(V.it, f.url));
-  if (V.side && !f.ask) cap.prepend(el("span", {className: "ref", textContent: "reference"}));
-  if (V.side && V.it && installedOf(V.it)[f.url]) cap.prepend(el("span", {className: "ref", textContent: "in use now"}));  // not asked about: answered only if you choose
+  if (V.side && !f.ask) cap.prepend(el("span", {className: "ref", textContent: "reference"}));  // not asked about: answered only if you choose
+  if (V.side && V.it && installedOf(V.it)[f.url]) cap.prepend(el("span", {className: "ref", textContent: "in use now"}));
   const fig = el("figure", {className: V.side && f.ask ? "asked" : ""}, m, cap);
   if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
     fig.onclick = e => { if (e.target === fig || e.target === cap) one(j); }; }  // a video or player keeps its own clicks
