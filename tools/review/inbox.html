@@ -1,24 +1,64 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dailies</title>
+<title>Review</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0a0b11;--card:#14161f;--fg:#e9e8f0;--dim:#a3a7b6;--faint:#7d8292;--ok:#3fb27f;--fix:#d9a03a;--no:#d0565b;--redo:#8a6bff;--line:#262a36;--accent:#ff3d8b;--label:#5fd3ff;
+:root{color-scheme:dark;--bg:#0a0b11;--card:#14161f;--fg:#e9e8f0;--dim:#a3a7b6;--faint:#7d8292;--ok:#3fb27f;--fix:#d9a03a;--no:#d0565b;--line:#262a36;--accent:#ff3d8b;--label:#5fd3ff;
+  --ink:#ecebf2;--edge:rgba(255,255,255,.10);--you:#ffb02e;--prog:#4fb3e8;
+  /* answer colours (owner 2026-12-05), same as studio-ui/studio.css */
+  --ans-keep:#3fb27f;--ans-fix:#f2c94c;--ans-redo:#ff8c3a;--ans-reject:#d0565b;--ans-agree:#4fb3e8;
   --display:"Rajdhani","Arial Narrow",system-ui,sans-serif}
-*{box-sizing:border-box}
+*{box-sizing:border-box} [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif}
 main{max-width:2400px;margin:0 auto;padding:12px 16px 24px}
 a{color:var(--label)}
-header{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:baseline}
-h1{margin:.1em 0;font:700 1.8rem/1 var(--display);letter-spacing:.2em;text-transform:uppercase}
-h2{scroll-margin-top:56px;margin:1.2em 0 .5em;font:700 1rem var(--display);color:var(--label);text-transform:uppercase;letter-spacing:.16em}
+/* the studio top bar (studio-ui/topbar.js; this block copied from studio.css, which this page does not load) */
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem;
+  padding: .4rem max(16px, env(safe-area-inset-right, 0px)) .4rem max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(7, 7, 13, .92); border-bottom: 1px solid var(--edge); backdrop-filter: blur(6px); }
+.tb-logo { font: 700 1.2rem/1 var(--display); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
+.tb-tabs { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1 1 auto; }
+.tb-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .75rem; text-decoration: none; color: var(--dim);
+  font: 600 .9rem var(--display); letter-spacing: .14em; text-transform: uppercase; border-bottom: 2px solid transparent; }
+.tb-tabs a:hover, .tb-tabs a:focus-visible { color: var(--ink); }
+.tb-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tb-light { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; text-decoration: none; color: var(--dim); font-size: .85rem; max-width: 100%; }
+.tb-light span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-light i { flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--no); }
+.tb-light[data-state="idle"] i { background: var(--ok); }
+.tb-light[data-state="busy"] i { background: var(--you); }
+.tb-light[data-state="in use"] i { background: var(--prog); }
+@media (max-width: 600px) { .tb-tabs { order: 3; flex-basis: 100%; } .tb-light { margin-left: auto; } }
+/* one queue: New · Fixes · In use · Done */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
+.tabs a{display:inline-flex;align-items:center;gap:.45em;min-height:44px;padding:0 14px;text-decoration:none;color:var(--dim);font:700 1rem var(--display);letter-spacing:.12em;text-transform:uppercase;border-bottom:2px solid transparent}
+.tabs a:hover,.tabs a:focus-visible{color:var(--fg);outline:none} .tabs a[aria-current=page]{color:var(--fg);border-bottom-color:var(--accent)}
+.tabs b{font:600 .85rem Inter,sans-serif;color:var(--you)} .tabs .cast{margin-left:auto;text-transform:none;letter-spacing:0;font:500 .9rem Inter,sans-serif;color:var(--label)}
+.filter summary{padding:10px 0;min-height:44px}
+.bar .plain,.legend .plain{min-height:44px;padding:0 14px;border:0;border-radius:6px;font-weight:600;cursor:pointer} #agreeall .agree{min-height:44px;margin:0}
+/* key caps and answer badges carry the answer colour; text on yellow and orange is dark */
+.kc{display:inline-block;min-width:1.6em;padding:0 .35em;border:1px solid var(--line);border-radius:4px;background:#ffffff12;color:var(--fg);font:600 .78rem/1.5 Inter,sans-serif;text-align:center}
+.a-keep{background:var(--ans-keep);color:#fff} .a-fix{background:var(--ans-fix);color:#16130a} .a-redo{background:var(--ans-redo);color:#1a0e04}
+.a-reject{background:var(--ans-reject);color:#fff} .a-agree{background:var(--ans-agree);color:#06121a}
+.vb{display:inline-block;padding:0 7px;border-radius:4px;font:700 .78rem/1.6 Inter,sans-serif}
+.legend{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;box-shadow:0 8px 30px #000c}
+.legend h2{margin:.2em 0 .6em} .legend dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 10px;align-items:center} .legend dt{text-align:right} .legend dd{margin:0}
+/* Fixes: one tile per picture you asked to fix */
+.fx{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;min-height:44px;padding:6px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--fg);cursor:pointer}
+.fx:hover,.fx:focus-visible{border-color:var(--accent);outline:none}
+.fx img,.fx video,.fx .anote{width:96px;height:72px;object-fit:cover;border-radius:6px;background:#000}
+.fx>span{display:flex;flex-direction:column;gap:3px;min-width:0} .fx b{overflow-wrap:anywhere}
+.fst{align-self:flex-start;padding:1px 7px;border-radius:4px;font:600 .75rem Inter,sans-serif;border:1px solid var(--line);color:var(--dim)}
+.fst.g-redrawn{border-color:var(--label);color:var(--label)} .fst.g-restore{border-color:var(--ans-reject);color:#ffb4b7} .fst.g-done{border-color:var(--ans-keep);color:var(--ans-keep)}
+dialog.pic img,dialog.pic video{display:block;max-width:100%;max-height:60vh;margin:auto;background:#000}
+h2{scroll-margin-top:calc(var(--tb,0px) + 56px);margin:1.2em 0 .5em;font:700 1rem var(--display);color:var(--label);text-transform:uppercase;letter-spacing:.16em}
 h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;letter-spacing:.04em}
 .bar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:.6rem;color:var(--dim);font-size:.9em}
 .bar select{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px}
 .state{font-size:.85em;color:var(--dim)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;grid-auto-flow:dense}
 .card.wide{grid-column:span 2} @media (max-width:640px){.card.wide{grid-column:auto}}
-.jump{position:sticky;top:0;z-index:2;display:flex;gap:6px;flex-wrap:wrap;padding:8px 0;margin-top:.5rem;background:var(--bg);border-bottom:1px solid var(--line)}
+.jump{position:sticky;top:var(--tb,0px);z-index:2;display:flex;gap:6px;flex-wrap:wrap;padding:8px 0;margin-top:.5rem;background:var(--bg);border-bottom:1px solid var(--line)}
 .jump a{padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--fg);font-size:.85em;white-space:nowrap}
 .jump a:hover,.jump a:focus-visible{border-color:var(--accent);outline:none} .jump b{color:var(--you,#ffb02e);font-weight:600;margin-left:.3em}
 .sec-note{margin:-.3em 0 .6em;color:var(--faint);font-size:.82em}
@@ -49,8 +89,7 @@ h3.proj{margin:1em 0 .4em;font-size:.85em;color:var(--dim);font-weight:500;lette
 .more{align-self:flex-start;background:none;border:1px solid var(--line);border-radius:6px;color:var(--label);padding:3px 9px;font-size:.8em;cursor:pointer}
 .more:hover,.more:focus-visible{border-color:var(--label);outline:none}
 /* my suggestion: labelled, coloured, reason behind a click; it never pre-selects a button (spec 2026-12-02-review-cards) */
-.agree{margin:4px 0 2px;padding:4px 10px;border-radius:6px;border:0;font:600 .8rem Inter,sans-serif;cursor:pointer;color:#fff}
-.agree.lean-keep{background:var(--ok)} .agree.lean-fix{background:var(--fix)} .agree.lean-redo{background:var(--redo)} .agree.lean-reject{background:var(--no)}
+.agree{margin:4px 0 2px;padding:4px 10px;border-radius:6px;border:0;font:600 .8rem Inter,sans-serif;cursor:pointer;background:var(--ans-agree);color:#06121a}
 .why .fixline{color:var(--fg)}
 dialog.bulk{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;width:min(900px,calc(100vw - 32px));max-height:85vh;padding:16px}
 dialog.bulk::backdrop{background:#000a} .blist{overflow:auto;max-height:60vh;display:grid;gap:6px;margin:8px 0}
@@ -58,19 +97,20 @@ dialog.bulk::backdrop{background:#000a} .blist{overflow:auto;max-height:60vh;dis
 .brow img,.brow .noimg{width:72px;height:72px;object-fit:cover;border-radius:6px;background:#0003;display:grid;place-items:center;font-size:1.6em}
 .brow b{display:block} .brow .take{display:inline-block;margin:2px 0} .bline{display:block;color:var(--dim);font-size:.85em}
 .take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
-.take.lean-keep{color:var(--ok);border-color:var(--ok)} .take.lean-fix{color:var(--fix);border-color:var(--fix)} .take.lean-reject{color:var(--no);border-color:var(--no)} .take.lean-redo{color:var(--redo);border-color:var(--redo)} .take.lean-pick{color:var(--label);border-color:var(--label)}
+.take.lean-keep{color:var(--ans-keep);border-color:var(--ans-keep)} .take.lean-fix{color:var(--ans-fix);border-color:var(--ans-fix)} .take.lean-reject{color:var(--ans-reject);border-color:var(--ans-reject)} .take.lean-redo{color:var(--ans-redo);border-color:var(--ans-redo)} .take.lean-pick{color:var(--label);border-color:var(--label)}
 .take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
 .why p,.why ul{margin:2px 0} .why ul{padding-left:18px} .why li{margin:3px 0}
 .why{margin:2px 0 0;font-size:.82em;color:var(--fg);background:#ffffff08;border-left:3px solid var(--line);padding:4px 8px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px} .ctl input{flex:1 1 140px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 button{font:inherit}
 .ctl button,.vbar button{border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;color:#fff}
-.keep,.pick{background:var(--ok)} .fix,.reroll{background:var(--fix)} .reject,.skip{background:var(--no)} .redo{background:var(--redo);color:#fff} .undo,.plain{background:var(--line);color:var(--fg)}
+.keep,.pick{background:var(--ans-keep)} .fix,.reroll{background:var(--ans-fix)} .reject,.skip{background:var(--ans-reject)} .redo{background:var(--ans-redo)} .undo,.plain{background:var(--line);color:var(--fg)}
+button.fix,button.reroll,button.redo{color:#16130a}  /* dark text on yellow and orange */
 .answer{font-size:.85em;color:var(--fg);background:#ffffff0d;border-left:3px solid var(--ok);padding:4px 8px}
 details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:inherit;font-size:.85em;color:var(--dim);margin:.4em 0}
 
 /* viewer */
-#view{position:fixed;inset:0;z-index:9;background:#05060a;display:none;grid-template-rows:auto minmax(0,1fr) auto auto;color:var(--fg)}
+#view{position:fixed;inset:0;z-index:25;background:#05060a;display:none;grid-template-rows:auto minmax(0,1fr) auto auto;color:var(--fg)}
 .mid{min-height:0;display:grid;grid-template-columns:minmax(0,1fr)} .mid.withtext{grid-template-columns:minmax(0,1fr) minmax(300px,32rem)}
 .vtext{min-height:0;overflow:auto;border-left:1px solid var(--line);padding:10px 14px;background:#0b0c13}
 .vtext:focus-visible{outline:2px solid var(--label);outline-offset:-2px} .vtext pre{margin:0;color:var(--fg);font-size:.88em}
@@ -100,7 +140,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .vfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:8px 12px 12px;border-top:1px solid var(--line);max-height:30vh;overflow:auto}
 .vfoot pre{margin:0} .vfoot .ctl{margin:0;padding:0;align-self:start;max-width:34rem}
 .keys{color:var(--dim);font-size:.8rem}
-#status{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:20;max-width:min(92vw,46rem);padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#1b1e2b;color:var(--fg);font-size:.9rem;pointer-events:none;box-shadow:0 4px 18px #000a}
+#status{position:fixed;left:50%;top:calc(var(--tb,44px) + 8px);transform:translateX(-50%);z-index:30;max-width:min(92vw,46rem);padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#1b1e2b;color:var(--fg);font-size:.9rem;pointer-events:none;box-shadow:0 4px 18px #000a}
 #status:empty{display:none} #status.bad{border-color:var(--no);color:#ffb4b7}
 .stage pre{align-self:start;max-width:60rem;max-height:100%;overflow:auto;color:var(--fg);font-size:1em;padding:12px}
 .card.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -124,19 +164,26 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .counts{color:var(--dim);font-size:.85em;width:100%}
 .strip .pa{position:absolute;top:2px;right:2px;font:700 .7rem Inter,sans-serif;color:#000;border-radius:3px;padding:0 4px;font-style:normal}
 .stage .pa{color:#000;border-radius:3px;padding:0 5px;margin-right:6px;font-style:normal}
-.pa.keep{background:var(--ok)} .pa.fix{background:var(--fix)} .pa.reject{background:var(--no);color:#fff} .pa.redo{background:var(--redo);color:#fff}
+.pa.keep{background:var(--ans-keep)} .pa.fix{background:var(--ans-fix)} .pa.reject{background:var(--ans-reject);color:#fff} .pa.redo{background:var(--ans-redo)}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.vfoot>.ctl{order:-1}.nav{width:36px;height:52px}.keys{display:none}}
 </style></head><body><main>
-<header><h1>Dailies</h1><a href="/">← Nightwire Studio</a><a href="cast/">Cast</a></header>
-<p class="state">Everything waiting on you, in pipeline order. Click any picture or video to open it big: arrows step through it and what it must match, Shift+F goes full screen, and you can decide right there.</p>
-<p class="keys">Keys: A agree with Claude's suggestion · K keep · F needs a fix (type the note, Enter saves) · D redo (make it again) · R reject · J or → next card · ← previous card · Enter open big</p>
-<div class="bar"><label>Kind <select id="kind"><option value="">all</option></select></label>
+<nav class="tabs" id="tabs" aria-label="Review queue"></nav>
+<p class="state">New: cards waiting on you, in pipeline order. Fixes: pictures you asked to fix. In use: changed pictures already in use. Done: your answers. Click any picture or video to open it big and decide right there.</p>
+<p class="keys" id="keys"></p>
+<div class="bar"><span id="agreeall"></span><button type="button" class="plain" id="legend-btn" title="Every key (?)">Keys ?</button><span id="status" role="status"></span></div>
+<details class="filter" id="filter"><summary>Filter</summary><div class="bar"><label>Kind <select id="kind"><option value="">all</option></select></label>
 <label>Project <select id="project"><option value="">all</option></select></label>
-<label>Claude suggests <select id="lean"><option value="">all</option></select></label><span id="count"></span><span id="agreeall"></span><span id="status" role="status"></span></div>
+<label>Claude suggests <select id="lean"><option value="">all</option></select></label></div></details>
 <div id="app"></div>
 </main>
 <div id="view" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1"></div>
-<script>
+<div id="legend" class="legend" role="dialog" aria-label="Keys" hidden></div>
+<script type="module">
+import { isDone, tabOf, fixTicket, pickVerdicts } from '/studio-ui/model.js';
+import { mountTopBar } from '/studio-ui/topbar.js';
+mountTopBar('review');
+// sticky bits sit under the top bar, whose height changes as it wraps
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--tb", e.target.offsetHeight + "px")).observe(document.querySelector(".topbar"));
 const API = "/designs/api/images", PICKS = "/designs/api/picks";
 const STAGES = ["designs", "pre-production", "production", "finished"];
 const NAMES = {"designs": "Designs", "pre-production": "Pre-production", "production": "Production", "finished": "Finished"};
@@ -149,7 +196,14 @@ const el = (t, a = {}, ...kids) => {
 };
 const isVid = u => /\.(mp4|webm)$/i.test(u), isAud = u => /\.(ogg|opus|mp3|wav|flac|m4a)$/i.test(u);  // music takes play in place
 const thumb = u => isAud(u) ? el("span", {className: "anote", textContent: "♪"}) : isVid(u) ? el("video", {src: u + "#t=0.5", muted: true, preload: "metadata", playsInline: true}) : el("img", {src: u, loading: "lazy", alt: ""});
-const done = it => it.kind === "pick" ? !!picks[it.extra.slug] && (picks[it.extra.slug].action !== "pick" || picks[it.extra.slug].round === it.extra.round) : !!(verdicts[it.id]?.verdict || (verdicts[it.id] && !verdicts[it.id].parts && verdicts[it.id].note));
+// Home's counting rule: merged = {...verdicts, ...pickVerdicts(items, picks)}; recOf(it) is merged[it.id] for one card
+const merged = () => ({...verdicts, ...pickVerdicts(items, picks)});
+const recOf = it => pickVerdicts([it], picks)[it.id] || verdicts[it.id];
+const done = it => isDone(recOf(it));
+const tab = it => tabOf(it, recOf(it));  // new | inuse | done | archive
+const TABS = {new: "New", fixes: "Fixes", inuse: "In use", done: "Done"};
+let TAB = Object.hasOwn(TABS, q.get("tab")) ? q.get("tab") : "new";
+let FIXES = [], FIXURL = {};  // fixes.json entries; the picture each redrawn ticket's card opens at
 // A toast: seen when the list is scrolled and in the big viewer (it moves inside the viewer, so full screen shows it too).
 // A failed save stays until the next message; the rest clear themselves.
 const statusEl = document.getElementById("status"); let sayT;
@@ -188,15 +242,24 @@ const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i),
 const asked = it => frames(it).filter(f => f.ask);
 
 async function load() {
-  const [a, b, c] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
-                                       fetch(PICKS).then(r => r.json())]);
+  const [a, b, c, d] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
+                                          fetch(PICKS).then(r => r.json()),
+                                          fetch("fixes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).catch(() => [])]);  // /review/fixes.json; missing = no fixes
   items = a.items; verdicts = b; picks = c;
+  FIXES = (Array.isArray(d) ? d : []).filter(f => f && typeof f === "object" && f.url);
   for (const id of ["kind", "project", "lean"]) {
     const s = document.getElementById(id);
     for (const v of [...new Set(items.map(FILTER[id]))].sort()) s.append(el("option", {value: v, textContent: id === "lean" ? LEAN[v] || "nothing yet" : v}));
     s.value = q.get(id) || ""; s.onchange = () => { q.set(id, s.value); history.replaceState(null, "", "?" + q); render(); };
   }
+  document.getElementById("keys").innerHTML = caps("{K} keep · {F} needs a fix (type the note, Enter saves) · {R} redo (make it again) · {X} reject · {A} agree with Claude · {J} or {↓} next card · {←} {→} previous / next card · {Enter} open big · {?} every key");
+  document.getElementById("legend-btn").onclick = () => toggleLegend();
   render();
+  // deep links (Home's Next up and recent decisions): ?card=<id>[&pic=<url>], ?open=next. Used once, then dropped from the URL.
+  const id = q.get("card"), pic = q.get("pic"), open = q.get("open");
+  if (id || open) { ["card", "pic", "open"].forEach(k => q.delete(k)); history.replaceState(null, "", q.size ? "?" + q : location.pathname); }
+  if (id) openCard(id, pic);
+  else if (open === "next") { const n = nextTodo(null, 1); if (n) go(n); else say("Nothing waiting here."); }
 }
 
 async function send(url, method, body) {
@@ -234,7 +297,7 @@ function controls(it, after) {
     };
     box.append(el("button", {className: "keep", textContent: "Keep", onclick: () => put("keep")}), note,
                el("button", {className: "fix", textContent: "Needs a fix", onclick: () => { if (!note.value.trim()) { say("Say what to fix first."); note.focus(); return; } put("fix"); }}),
-               el("button", {className: "redo", textContent: "Redo", title: "Make it again from scratch; a note is optional (D)", onclick: () => put("redo")}),
+               el("button", {className: "redo", textContent: "Redo", title: "Make it again from scratch; a note is optional (R)", onclick: () => put("redo")}),
                el("button", {className: "reject", textContent: "Reject", onclick: () => put("reject")}));
   }
   if (done(it)) box.append(el("button", {className: "undo", textContent: "Undo", onclick: () => act(async () => {
@@ -258,8 +321,11 @@ function tally(it) {
 }
 function answerLine(it, v) {
   if (!v.verdict && v.parts) return el("p", {className: "answer", textContent: `Draft: ${tally(it)}`});
-  return el("p", {className: "answer", textContent: `Your answer: ${v.verdict ?? "note"}${v.note ? " — " + v.note : ""}`});
+  return el("p", {className: "answer"}, "Your answer: ", verdictBadge(v.verdict) || (v.verdict ?? "note"), v.note ? " — " + v.note : "");
 }
+// the answer's word on its colour (colour is never the only cue)
+const WORD = {keep: "Keep", fix: "Fix", redo: "Redo", reject: "Reject"};
+const verdictBadge = v => WORD[v] ? el("b", {className: `vb a-${v}`, textContent: WORD[v]}) : null;
 let saving = Promise.resolve();
 const saveParts = (it, save = false) => (saving = saving.then(() => putParts(it, save)));
 async function putParts(it, save) {
@@ -286,7 +352,7 @@ async function finishCard(it) {
 }
 // After an answer in the viewer: on to the card that followed it on the page. Worked out before the page is redrawn,
 // because redrawing moves the answered card down to Reviewed and "next" would wrap round to the top.
-function goOn(nxt) { if (!V.it) return; if (!done(V.it)) return drawView(); const c = items.find(i => i.id === nxt); c ? openView(c) : closeView(); }
+function goOn(nxt) { if (!V.it) return; if (!done(V.it)) return drawView(); nxt && items.some(i => i.id === nxt) ? go(nxt) : closeView(); }
 function pictureRow(it) {
   const f = frames(it)[V.i], ps = partsOf(it), p = ps[f.url];
   const set = v => { const q = ps[f.url];  // now, not when the row was drawn: a note typed just before the click stays
@@ -336,8 +402,8 @@ function sideRow(it) {
     el("button", {className: "keep rest", textContent: Object.keys(partsOf(it)).length ? "Done with this card" : "Keep all",
                   title: "Every picture not answered yet = keep, then save (K)", onclick: () => finishCard(it)}),
     el("button", {className: "fix", "data-pic": "1", textContent: "Needs a fix…", title: "Go to one picture and say what's wrong (F)", onclick: toOne}),
-    el("button", {className: "redo", textContent: "Redo all", title: "Make every picture again from scratch (D)", onclick: all("redo")}),
-    el("button", {className: "reject", textContent: "Reject all", title: "Every picture rejected (R)", onclick: all("reject")}),
+    el("button", {className: "redo", textContent: "Redo all", title: "Make every picture again from scratch (R)", onclick: all("redo")}),
+    el("button", {className: "reject", textContent: "Reject all", title: "Every picture rejected (X)", onclick: all("reject")}),
     el("span", {className: "counts", textContent: tally(it)}));
   if (verdicts[it.id]) row.append(undoBtn(it));
   return row;
@@ -405,18 +471,17 @@ const view = document.getElementById("view");
 // Side by side first (owner 2026-12-03); a clicked picture, or a half-answered card, opens one at a time
 const canSide = it => frames(it).length > 1;
 const drafting = it => !verdicts[it.id]?.verdict && Object.keys(partsOf(it)).length > 0;
+const behind = on => document.querySelectorAll("main,.topbar").forEach(x => { x.inert = on; });
 function openView(it, i = 0, one = false) { V.it = it; V.i = i;
   if (!one && !i && drafting(it)) V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url]));  // first one still to answer
   V.side = !one && canSide(it) && !drafting(it); V.text = !matchMedia("(max-width:900px)").matches; V.warned = false;  // a phone: pictures first
-  document.querySelector("main").inert = true; view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
+  behind(true); view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function leaving() { const j = V.it && !V.warned ? unsaid(V.it) : -1; if (j < 0) return false; V.warned = true; askWords(V.it, j); return true; }
-function closeView() { if (leaving()) return; document.querySelector("main").inert = false; view.blur(); document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
+function closeView() { if (leaving()) return; behind(false); view.blur(); document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
 function step(d) { const n = frames(V.it).length; V.i = (V.i + d + n) % n; drawView(); }
-function nextCard(d) {  // move to the next card still waiting, in page order
+function nextCard(d) {  // move to the next card of this tab, in page order
   if (leaving()) return;
-  const k = order.indexOf(V.it.id), list = order.map(id => items.find(i => i.id === id));
-  for (let j = 1; j <= list.length; j++) { const c = list[(k + d * j + list.length * j) % list.length]; if (c && !done(c)) return openView(c); }
-  closeView();
+  const id = nextTodo(V.it.id, d); id ? go(id) : closeView();
 }
 function big(f, j) {
   const m = isAud(f.url) ? el("audio", {src: f.url, controls: true, autoplay: true})
@@ -445,7 +510,7 @@ function take(it) {  // my suggestion and why; the reason opens on click so the 
   const per = frames(it).filter(f => o.parts?.[f.url]);
   if (per.length) why.append(el("ul", {}, ...per.map(f => el("li", {}, el("b", {textContent: `${f.name || f.label}: `}), o.parts[f.url]))));
   if (o.fix) why.prepend(el("p", {className: "fixline"}, el("b", {textContent: "What I'd fix: "}), o.fix));
-  if (!done(it) && claudeAnswer(it)) why.append(el("button", {type: "button", className: `agree lean-${o.lean}`, textContent: `Agree: ${LEAN[o.lean]}` + (o.fix ? " as written" : ""),
+  if (!done(it) && claudeAnswer(it)) why.append(el("button", {type: "button", className: "agree", textContent: `Agree: ${LEAN[o.lean]}` + (o.fix ? " as written" : ""),
     title: "Answer this card the way I suggest, and save it (A). Undo works as usual.", onclick: e => { e.stopPropagation(); agree(it); }}));
   const b = el("button", {type: "button", className: `take lean-${o.lean}`, "aria-expanded": "false", textContent: o.lean === "pick" ? `Claude picks: #${o.pick}` : `Claude suggests: ${LEAN[o.lean]}`,
     title: "My suggestion. Click for why; your answer is the only one that counts.",
@@ -558,7 +623,9 @@ function drawView() {
   if (v) left.append(answerLine(it, v));
   left.append(take(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  left.append(el("p", {className: "keys", textContent: V.side ? "Whole card: A agree with Claude · K keep all (Done if some are answered) · F needs a fix (go to the picture) · D redo all · R reject all · click a picture to answer it on its own · S one at a time · J / P next / previous card · T text · Shift+F full screen · Esc close" : "A agree with Claude (whole card) · This picture: K keep · F needs a fix (drag boxes on it) · D redo (make it again) · R reject · Shift+K done (the rest count as Keep) · ← → step · J / P next / previous card · S side by side · T text · Shift+F full screen · click a picture to zoom · Esc close"}));
+  left.append(el("p", {className: "keys", innerHTML: caps(V.side
+    ? "Whole card: {A} agree with Claude · {K} keep all (Done if some are answered) · {F} needs a fix (go to the picture) · {R} redo all · {X} reject all · click a picture to answer it on its own · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} one at a time · {T} text · {Shift+F} full screen · {?} every key · {Esc} close"
+    : "{A} agree with Claude (whole card) · This picture: {K} keep · {F} needs a fix (drag boxes on it) · {R} redo (make it again) · {X} reject · {Shift+K} done (the rest count as Keep) · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} side by side · {T} text · {Shift+F} full screen · click a picture to zoom · {?} every key · {Esc} close")}));
   const perPic = !V.side && perPicCard(it);
   const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
   const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, stage);
@@ -572,12 +639,28 @@ function drawView() {
 }
 function toggleFs() { (document.fullscreenElement ? document.exitFullscreen() : view.requestFullscreen()).catch(() => {}); }
 document.addEventListener("fullscreenchange", () => { if (V.it) drawView(); });
-// K keep, F needs a fix (focus the note; Enter saves), R reject: the same on the list (current card) and in the viewer
+// Keys (owner 2026-12-05): K keep, F fix, R redo, X reject, A agree; D stays a silent alias for redo. Each answer key's cap
+// carries that answer's colour, in the legend and the keys lines.
+const CAP = {K: "keep", "Shift+K": "keep", F: "fix", R: "redo", X: "reject", A: "agree"};
+const kbd = k => `<kbd class="kc${CAP[k] ? " a-" + CAP[k] : ""}">${k}</kbd>`;
+const caps = s => s.replace(/\{([^}]+)\}/g, (_, k) => kbd(k));  // "{K} keep" -> a coloured key cap; constant strings only
+const LEGEND = [["K", "keep"], ["F", "needs a fix"], ["R", "redo (make it again)"], ["X", "reject"], ["A", "agree with Claude"],
+  ["← →", "pictures (on the list: previous / next card)"], ["J ↓", "next card"], ["P", "previous card"], ["C", "compare"],
+  ["Shift+K", "done with this card (the rest count as Keep)"], ["S", "side by side or one at a time"], ["T", "show or hide the text"],
+  ["Shift+F", "full screen"], ["Space", "play or pause a video"], ["Enter", "open the current card big"], ["Esc", "close"], ["?", "this list"]];
+const legend = document.getElementById("legend");
+function toggleLegend(on = legend.hidden) {
+  if (!legend.firstChild) legend.append(el("h2", {textContent: "Keys"}),
+    el("dl", {innerHTML: LEGEND.map(([k, w]) => `<dt>${k.split(" ").map(kbd).join(" ")}</dt><dd>${w}</dd>`).join("")}),
+    el("button", {type: "button", className: "plain", textContent: "Close", onclick: () => toggleLegend(false)}));
+  legend.hidden = !on;
+}
+function compare() {}  // C: filled in by the compare view (studio phase 1, Task 9); a no-op until then
 function verdictKey(k, box, e) {
   if (!box) return false;
   if (k === "k") box.querySelector(".keep")?.click();
-  else if (k === "r") box.querySelector(".reject")?.click();
-  else if (k === "d") box.querySelector(".redo")?.click();
+  else if (k === "x") box.querySelector(".reject")?.click();
+  else if (k === "r" || k === "d") box.querySelector(".redo")?.click();
   else if (k === "f") { e.preventDefault(); const fx = box.querySelector(".fix[data-pic]"); if (fx) fx.click(); else box.querySelector("input")?.focus(); }  // preventDefault: no "f" typed into the note
   else return false;
   return true;
@@ -589,10 +672,12 @@ document.addEventListener("keydown", e => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
+  if (k === "?") { toggleLegend(); return; }
+  if (k === "Escape" && !legend.hidden) { toggleLegend(false); return; }
   if (!V.it) {  // the list: a current card, moved with J / arrows
     if (verdictKey(k, cardEl(cur)?.querySelector(".ctl"), e)) return;
     if (k === "a") { cardEl(cur)?.querySelector(".agree")?.click(); return; }
-    if (k === "j" || k === "ArrowRight") { e.preventDefault(); select(nextTodo(cur, 1), true); }
+    if (k === "j" || k === "ArrowDown" || k === "ArrowRight") { e.preventDefault(); select(nextTodo(cur, 1), true); }
     else if (k === "ArrowLeft") { e.preventDefault(); select(nextTodo(cur, -1), true); }
     else if (k === "Enter" && cur && e.target === document.body) { const it = items.find(i => i.id === cur); if (it) openView(it); }
     return;
@@ -606,20 +691,46 @@ document.addEventListener("keydown", e => {
   else if (k === "F") toggleFs();
   else if ((k === "s" || k === "S") && canSide(V.it)) { V.side = !V.side; drawView(); }
   else if (k === "t" && V.it.context) { V.text = !V.text; drawView(); }
-  else if (k === "j") nextCard(1); else if (k === "p") nextCard(-1);
+  else if (k === "j" || k === "ArrowDown" && !e.target.closest?.(".vtext")) { e.preventDefault(); nextCard(1); }  // ↓ still scrolls the text else if (k === "p") nextCard(-1);
+  else if (k === "c") compare();
   else if (k === " ") { const vid = view.querySelector(".stage video"); if (vid) { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); } }
 });
 
 /* ---------- current card on the list ---------- */
 let cur = null;
 const cardEl = id => id && document.querySelector(`.card[data-id="${id}"]`);
-function nextTodo(id, d) {  // the next card still waiting after id, in page order (wraps); null when nothing waits
-  const k = order.indexOf(id), n = order.length;
+// What "next" walks in each tab: New / In use = cards still in that tab, Done = answered cards, Fixes = redrawn tickets' cards
+function inTab() {
+  if (TAB === "fixes") {  // skips a card answered after the fix was asked (a whole-card answer saves no per-picture part, so its ticket stays "redrawn")
+    const since = ({f, t}) => { const r = recOf(items.find(i => i.id === t.card) || {}); return isDone(r) && String(r.at || "") > String(f.at || ""); };
+    const s = new Set(ticketsOf(merged()).filter(x => x.t.status === "redrawn" && x.t.card && !since(x)).map(x => x.t.card));
+    return c => s.has(c.id);
+  }
+  return TAB === "done" ? done : c => tab(c) === TAB;
+}
+function nextTodo(id, d) {  // the next card of this tab after id, in page order (wraps); null when nothing is left
+  const ok = inTab(), k = order.indexOf(id), n = order.length;
   for (let j = 1; j <= n; j++) {
     const c = items.find(i => i.id === order[((k < 0 && d < 0 ? 0 : k) + d * j + n * j) % n]);
-    if (c && !done(c)) return c.id;
+    if (c && ok(c)) return c.id;
   }
   return null;
+}
+// open a card from the queue: in Fixes at the picture its ticket points to
+const go = id => TAB === "fixes" ? openCard(id, FIXURL[id]) : openView(items.find(i => i.id === id));
+// Open card id in the viewer at picture url, switching to the card's tab (Fixes stays on Fixes: its "next" walks the tickets).
+function openCard(id, url) {
+  const it = items.find(i => i.id === id);
+  if (!it) { say("That card is gone"); return false; }
+  const t = tab(it) === "archive" ? "done" : tab(it);
+  if (TAB !== "fixes" && t !== TAB) setTab(t);
+  const i = url ? frames(it).findIndex(f => f.url === url) : -1;
+  openView(it, Math.max(i, 0), i >= 0);
+  return true;
+}
+function setTab(t) {
+  TAB = Object.hasOwn(TABS, t) ? t : "new"; cur = null;
+  q.set("tab", TAB); history.replaceState(null, "", "?" + q); render(); scrollTo(0, 0);
 }
 function select(id, scroll) {
   document.querySelectorAll(".card.cur").forEach(c => c.classList.remove("cur"));
@@ -689,42 +800,83 @@ const SECTIONS = [
 ];
 const sectionOf = i => SECTIONS.find(s => s.has(i));
 
+// Fixes (fixes.json through fixTicket; "again" tickets drop out, their newer fix is listed itself). A redraw to check comes
+// first; a rejected picture still in use asks to put the old one back.
+const ticketsOf = m => FIXES.map(f => ({f, t: fixTicket(f, items, m)})).filter(x => x.t.status !== "again");
+const groupOf = t => t.status === "done" ? "done" : t.status === "redrawn" ? "redrawn" : t.restore ? "restore" : "waiting";
+const GROUPS = {redrawn: "Redrawn, check it", waiting: "Waiting for redraw", restore: "Put the old one back", done: "Done"};
+function fixTile({f, t}) {
+  const g = groupOf(t), name = [f.title, f.label].filter(Boolean).join(" · ") || "Picture";
+  return el("button", {type: "button", className: "fx", title: t.card ? "Open the card at this picture" : "Open the picture",
+                       onclick: () => t.card ? openCard(t.card, t.url) : showPic(f, t.url, g)},
+    thumb(t.url), el("span", {}, el("b", {textContent: name}), f.note ? el("span", {className: "bline", textContent: f.note}) : "",
+      el("span", {className: "prow"}, verdictBadge(f.verdict) || "", el("span", {className: `fst g-${g}`, textContent: GROUPS[g].toLowerCase()}))));
+}
+function showPic(f, url, g) {  // a ticket no current card shows: the picture big, with the note
+  const dlg = el("dialog", {className: "bulk pic"}), close = () => dlg.close();
+  dlg.onclose = () => dlg.remove();
+  dlg.append(el("h2", {textContent: [f.title, f.label].filter(Boolean).join(" · ") || "Picture"}),
+    isAud(url) ? el("audio", {src: url, controls: true}) : isVid(url) ? el("video", {src: url, controls: true, muted: true, loop: true, playsInline: true}) : el("img", {src: url, alt: f.label || ""}),
+    el("p", {className: "answer"}, "Your answer: ", verdictBadge(f.verdict) || (f.verdict || "note"), f.note ? " — " + f.note : ""),
+    el("p", {className: "sec-note", textContent: `${GROUPS[g]}. No card shows this picture right now.`}),
+    el("div", {className: "ctl"}, el("button", {className: "plain", textContent: "Close", onclick: close})));
+  document.body.append(dlg); dlg.showModal();
+}
+function drawFixes(app, T, openD) {
+  if (!T.length) return app.append(el("p", {className: "state", textContent: "No fixes asked for yet."}));
+  const newest = (a, b) => String(b.f.at || "").localeCompare(String(a.f.at || ""));
+  for (const [g, name] of Object.entries(GROUPS)) {
+    const list = T.filter(x => groupOf(x.t) === g).sort(newest);
+    if (!list.length) continue;
+    if (g === "redrawn") list.forEach(x => { if (x.t.card && !(x.t.card in FIXURL)) { order.push(x.t.card); FIXURL[x.t.card] = x.t.url; } });
+    const grid = el("div", {className: "grid"}, ...list.map(fixTile));
+    if (g === "done") app.append(el("details", {id: "fix-done", open: openD}, el("summary", {textContent: `${name} · ${list.length}`}), grid));
+    else app.append(el("h2", {textContent: `${name} · ${list.length}`}), grid);
+  }
+}
+
 function render() {
   const app = document.getElementById("app"), wasOpen = id => !!document.getElementById(id)?.open;  // before the redraw drops them
-  const openR = wasOpen("sec-reviewed"), openA = wasOpen("sec-archive"); app.textContent = "";
+  const openA = wasOpen("sec-archive"), openD = wasOpen("fix-done"); app.textContent = "";
+  // the tab counts, by the same rule as Home's counters (all cards, whatever the filter)
+  const m = merged(), T = ticketsOf(m), count = t => items.filter(it => tabOf(it, m[it.id]) === t).length;
+  const n = {new: count("new"), fixes: T.filter(x => x.t.status !== "done").length, inuse: count("inuse"), done: count("done")};
+  document.getElementById("tabs").replaceChildren(...Object.entries(TABS).map(([id, name]) => {
+    const a = el("a", {href: `?tab=${id}`, onclick: e => { e.preventDefault(); setTab(id); }}, name, el("b", {textContent: n[id]}));
+    if (id === TAB) a.setAttribute("aria-current", "page");
+    return a;
+  }), el("a", {className: "cast", href: "cast/", textContent: "Cast"}));
+  const filtered = Object.keys(FILTER).some(k => q.get(k));
+  document.querySelector("#filter summary").textContent = filtered ? "Filter · on" : "Filter";
+  order = []; FIXURL = {};
+  document.getElementById("agreeall").replaceChildren();
+  if (TAB === "fixes") return drawFixes(app, T, openD);
   const shown = items.filter(i => Object.keys(FILTER).every(k => !q.get(k) || FILTER[k](i) === q.get(k)));
-  const todo = shown.filter(i => !done(i));
-  order = [];
-  document.getElementById("count").textContent = `${todo.length} waiting on you`;
+  const grid = list => { const g = el("div", {className: "grid"}); list.forEach(i => { order.push(i.id); g.append(card(i)); }); return g; };
+  const empty = text => el("p", {className: "state", textContent: text + (filtered ? " (with this filter)" : "")});
+  if (TAB === "done") {  // newest answer first; answers over 14 days old under Older answers
+    const newest = (a, b) => String(recOf(b)?.at || "").localeCompare(String(recOf(a)?.at || ""));
+    const recent = shown.filter(i => tab(i) === "done").sort(newest), old = shown.filter(i => tab(i) === "archive").sort(newest);
+    app.append(recent.length ? grid(recent) : empty("No answers in the last 14 days."));
+    if (old.length) app.append(el("details", {id: "sec-archive", open: openA}, el("summary", {textContent: `Older answers · ${old.length}`}), grid(old)));
+    return;
+  }
+  const todo = shown.filter(i => tab(i) === TAB);
   const mine = todo.filter(i => i.kind !== "pick" && claudeAnswer(i));
-  document.getElementById("agreeall").replaceChildren(...(mine.length > 1 ? [el("button", {className: "agree lean-keep", textContent: `Agree with Claude on ${mine.length}…`,
-    title: "See my answer on each waiting card, untick any, then save the rest", onclick: () => agreeAll(mine)})] : []));
+  if (mine.length > 1) document.getElementById("agreeall").append(el("button", {className: "agree", textContent: `Agree with Claude on ${mine.length}…`,
+    title: "See my answer on each waiting card, untick any, then save the rest", onclick: () => agreeAll(mine)}));
   const jump = el("nav", {className: "jump", "aria-label": "Sections"});
   const parts = [];
   for (const sec of SECTIONS) {
-    const mine = todo.filter(i => sectionOf(i) === sec).sort((a, b) => a.project.localeCompare(b.project));
-    if (!mine.length) continue;
-    jump.append(el("a", {href: `#sec-${sec.id}`}, sec.name, el("b", {textContent: mine.length})));
-    const grid = el("div", {className: "grid"}); mine.forEach(i => { order.push(i.id); grid.append(card(i)); });
-    parts.push(el("h2", {id: `sec-${sec.id}`, textContent: `${sec.name} · ${mine.length}`}));
+    const list = todo.filter(i => sectionOf(i) === sec).sort((a, b) => a.project.localeCompare(b.project));
+    if (!list.length) continue;
+    jump.append(el("a", {href: `#sec-${sec.id}`}, sec.name, el("b", {textContent: list.length})));
+    parts.push(el("h2", {id: `sec-${sec.id}`, textContent: `${sec.name} · ${list.length}`}));
     if (sec.note) parts.push(el("p", {className: "sec-note", textContent: sec.note}));
-    parts.push(grid);
+    parts.push(grid(list));
   }
-  // lab tests answered more than 14 days ago go to a collapsed Archive at the bottom (nothing is deleted or retired)
-  const archived = i => i.kind === "test" && Date.now() - Date.parse(verdicts[i.id]?.at) > 14 * 864e5;
-  const old = shown.filter(i => done(i) && !archived(i)), arch = shown.filter(i => done(i) && archived(i));
-  if (old.length) jump.append(el("a", {href: "#sec-reviewed"}, "Reviewed", el("b", {textContent: old.length})));
-  if (arch.length) jump.append(el("a", {href: "#sec-archive"}, "Archive", el("b", {textContent: arch.length})));
-  app.append(jump, ...parts);
-  if (!todo.length) app.append(el("p", {className: "state", textContent: "Nothing waiting. Earlier answers are below."}));
-  if (old.length) {
-    const grid = el("div", {className: "grid"}); old.forEach(i => { order.push(i.id); grid.append(card(i)); });
-    app.append(el("details", {id: "sec-reviewed", open: openR}, el("summary", {textContent: `Reviewed · ${old.length}`}), grid));
-  }
-  if (arch.length) {
-    const grid = el("div", {className: "grid"}); arch.forEach(i => { order.push(i.id); grid.append(card(i)); });
-    app.append(el("details", {id: "sec-archive", open: openA}, el("summary", {textContent: `Archive · ${arch.length} lab tests answered over 14 days ago`}), grid));
-  }
+  if (parts.length) app.append(jump, ...parts);
+  else app.append(empty(TAB === "new" ? "Nothing new waiting." : "No changes in use waiting for you."));
 }
 load().catch(e => { document.getElementById("app").textContent = "Couldn't load the inbox: " + e.message; });
 </script></body></html>
