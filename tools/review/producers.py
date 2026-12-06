@@ -611,6 +611,19 @@ def _file_label(name: str) -> str:
     return re.sub(r"[-_]+", " ", stem).capitalize()
 
 
+def _panels(v) -> dict | None:
+    """layout.json value for one picture -> {"dir": "rows"|"cols", "parts": [[age, size], ...]}, age old/new/ref, size a
+    relative width or height. "old-top" and "old-left" are two equal halves. Anything else -> None (no tags)."""
+    if v in ("old-top", "old-left"):
+        return {"dir": "rows" if v == "old-top" else "cols", "parts": [["old", 1.0], ["new", 1.0]]}
+    try:
+        parts = [[a, float(s)] for a, s in v["parts"]]
+        ok = v["dir"] in ("rows", "cols") and len(parts) >= 2 and all(a in ("old", "new", "ref") and s > 0 for a, s in parts)
+        return {"dir": v["dir"], "parts": parts} if ok else None
+    except (TypeError, KeyError, ValueError):
+        return None
+
+
 def _extra(folder: Path, d: dict) -> dict:
     out = {"step": _step(folder), "versus": _versus(folder, d), "labels": [_file_label(f) for f in d["files"]]}
     pick = (folder / "pick").read_text().strip() if (folder / "pick").exists() else ""
@@ -621,8 +634,10 @@ def _extra(folder: Path, d: dict) -> dict:
     if any(Path(f).name in ft for f in d["files"]):  # identity marks yes/no per take, from tools.feature_check (hero_card --features)
         out["features"] = [ft.get(Path(f).name, {}).get("checks") for f in d["files"]]
     lay = json.loads((folder / "layout.json").read_text()) if (folder / "layout.json").exists() else {}
-    if any(Path(f).name in lay for f in d["files"]):  # old and new in one picture: where the old half sits (owner 2026-12-06)
-        out["layout"] = [lay.get(Path(f).name) if lay.get(Path(f).name) in ("old-top", "old-left") else None for f in d["files"]]
+    if any(Path(f).name in lay for f in d["files"]):  # old and new in one picture: which panel is which (owner 2026-12-06)
+        out["layout"] = [_panels(lay.get(Path(f).name)) for f in d["files"]]
+    if lay.get("swap") in ("done", "on-keep"):  # the new one is already in use (Reject puts the old back), or Keep puts it in use
+        out["swap"] = lay["swap"]
     if pick in d["files"]:  # the take I think is best (owner 2026-11-29: "include a tag that states what seed you think is best")
         out["pick"] = d["files"].index(pick)
     return {k: v for k, v in out.items() if v or k == "pick"}
@@ -631,7 +646,7 @@ def _extra(folder: Path, d: dict) -> dict:
 def experiments(ctx) -> list[Item]:
     """Method tests the owner decides on: design-data/review/experiments/<name>/manifest.json
     {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder.
-    Optional `step`, `versus` and `layout.json` ({file: "old-top" or "old-left"} for a picture holding old and new) beside it.
+    Optional `step`, `versus` and `layout.json` (a picture holding old and new: {file: panels, "swap": ...}, see _panels) beside it.
     The `step` file ("rough" or "finished") labels stills so the owner sees which is which
     (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""
     out = []

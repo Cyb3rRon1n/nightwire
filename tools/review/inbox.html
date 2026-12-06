@@ -171,8 +171,8 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .stage:is(.side,.cmp) figure.new{border-top:4px solid #fff} .stage:is(.side,.cmp) figure.old{border-top:4px solid #5b6070} .stage:is(.side,.cmp) figure.ref{border-top:4px dashed #9aa0ae}
 .over{position:absolute;pointer-events:none;z-index:2} .over>.age,.halves>div>.age{position:absolute;top:8px;left:8px;font-size:1rem;padding:5px 12px;box-shadow:0 1px 6px #000c}
 .halves>div>.age{left:50%;transform:translateX(-50%)}  /* centred: sheet panels put their own labels top left */
-.halves{display:grid} .halves.old-top{grid-template-rows:1fr 1fr} .halves.old-left{grid-template-columns:1fr 1fr} .halves>div{position:relative}
-.halves.old-top>div+div{border-top:3px dashed #fff} .halves.old-left>div+div{border-left:3px dashed #fff}
+.halves{display:grid} .halves>div{position:relative}  /* drawView sets the rows or columns from extra.layout */
+.halves[data-dir=rows]>div+div{border-top:3px dashed #fff} .halves[data-dir=cols]>div+div{border-left:3px dashed #fff}
 .strip i .age,.thumbs i .age,.rail i .age{font-size:.62rem;padding:0 4px;margin-right:4px}
 .sg{position:absolute;pointer-events:none} .sg .sbox{position:absolute;border:2px dashed #7cc4ff;box-sizing:border-box}
 .sg .sbox span{position:absolute;left:-2px;bottom:100%;display:flex;gap:4px;align-items:center;pointer-events:auto;background:#0b1622e6;color:#cfe8ff;font:600 .75rem Inter,sans-serif;padding:2px 4px;border-radius:3px;white-space:nowrap}
@@ -294,9 +294,19 @@ const AGE = {new: "NEW", old: "OLD", ref: "REFERENCE"};
 // A still-check card is the other way round: the kept still you judge is the old picture, the sheets "now" are new.
 const ageOf = (g, it) => it?.id.startsWith("still-check--") ? (g.ask ? "old" : /\bnow\b/i.test(g.label || "") ? "new" : "ref")
   : g.ask ? "new" : /before|replaced|\bnow\b|kept still|in use|until now/i.test(g.label || "") ? "old" : "ref";
-const ageTag = (g, it) => el("span", {className: `age ${ageOf(g, it)}`, textContent: AGE[ageOf(g, it)]});
+// ...and whether it is replacing anything (owner 2026-12-06: "if any are being replaced as well can you label them"):
+// from a reference's label (before / replaced, or in use now), an installed picture (extra.installed), or the card's
+// swap (layout.json): "done" = the new one is in use and Reject puts the old back, "on-keep" = Keep puts the new one in use
+const SWAP = {done: {old: "replaced", new: "in use now"}, "on-keep": {old: "in use now", new: "Keep to use it"}};
+const ageWord = (g, it) => {
+  const a = ageOf(g, it), l = g.own ? "" : g.label || "", sw = SWAP[it?.extra?.swap] || {};  // a card's own label is its title: never read
+  const more = a === "old" ? (/before|replaced/i.test(l) ? "replaced" : /\bnow\b|in use/i.test(l) ? "in use now" : sw.old)
+    : a === "new" ? ((it && installedOf(it)[g.url]) || /\bnow\b/i.test(l) ? "in use now" : sw.new) : "";
+  return AGE[a] + (more ? ` · ${more}` : "");
+};
+const ageTag = (g, it, short) => el("span", {className: `age ${ageOf(g, it)}`, textContent: short ? AGE[ageOf(g, it)] : ageWord(g, it)});
 const mixed = it => frames(it).some(g => !g.ask) || railOf(it).length > 0;
-const tagged = (it, g, text) => mixed(it) ? [ageTag(g, it), text] : [text];
+const tagged = (it, g, text) => mixed(it) ? [ageTag(g, it, true), text] : [text];  // thumbnails: the word alone
 function overImg(fig, layer) {  // a layer over the drawn picture (object-fit: contain can letterbox it)
   const img = fig.querySelector("img"); if (!img) return;
   const place = () => { const W = img.offsetWidth, H = img.offsetHeight, a = img.naturalWidth / img.naturalHeight || W / H;
@@ -307,12 +317,15 @@ function overImg(fig, layer) {  // a layer over the drawn picture (object-fit: c
   const ro = new ResizeObserver(place); ro.observe(img); ro.observe(fig);
 }
 function ageLayer(fig, it, f) {
-  const lay = it.extra?.layout?.[it.files.indexOf(f.url)];
-  if (lay) return overImg(fig, el("div", {className: `over halves ${lay}`},
-    el("div", {}, el("span", {className: "age old", textContent: "OLD · used until now"})), el("div", {}, el("span", {className: "age new", textContent: "NEW"}))));
+  const lay = it.extra?.layout?.[it.files.indexOf(f.url)], sw = SWAP[it.extra?.swap] || {old: "used until now"};
+  if (lay?.parts) return overImg(fig, el("div", {className: "over halves", "data-dir": lay.dir,
+      style: `grid-template-${lay.dir === "rows" ? "rows" : "columns"}:${lay.parts.map(p => p[1] + "fr").join(" ")}`},
+    ...lay.parts.map(([a]) => el("div", {}, el("span", {className: `age ${a}`, textContent: AGE[a] + (sw[a] ? ` · ${sw[a]}` : "")})))));
   if (mixed(it)) { fig.classList.add(ageOf(f, it)); overImg(fig, el("div", {className: "over"}, ageTag(f, it))); }
 }
-const layoutWords = {"old-top": "top = old · bottom = new", "old-left": "left = old · right = new"};
+const PLACE = {rows: ["top", "middle", "bottom"], cols: ["left", "middle", "right"]};
+const layoutWords = lay => !lay?.parts || lay.parts.length > 3 ? "" :
+  lay.parts.map(([a], k) => `${PLACE[lay.dir][lay.parts.length === 2 && k ? 2 : k]} = ${AGE[a].toLowerCase()}`).join(" · ");
 const newsLine = it => {
   const n = whatsNew({...it, extra: {...it.extra, carried: [...carriedOf(it)]}});
   if (done(it) || !n.carried && n.fresh < 2) return "";  // one picture, nothing carried: nothing to say
@@ -874,7 +887,7 @@ function drawView() {
   // the rail beside the picture (a row under it on phones); a click compares against that sheet
   const rail = !V.side && f && rails.length ? el("div", {className: "rail", role: "group", "aria-label": "References"}, ...rails.map(c =>
     el("button", {type: "button", title: `Compare with ${c.label} (C)`, "aria-pressed": String(ref?.url === c.url),
-                  onclick: () => { V.ref = c.url; if (V.cmp) drawView(); else compare(); }}, thumb(c.url), el("i", {}, ageTag(c, it), c.label)))) : null;
+                  onclick: () => { V.ref = c.url; if (V.cmp) drawView(); else compare(); }}, thumb(c.url), el("i", {}, ageTag(c, it, true), c.label)))) : null;
   const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, rail ? el("div", {className: "pane"}, stage, rail) : stage);
   if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
     el("pre", {textContent: it.context})));
@@ -1042,7 +1055,7 @@ function card(it) {
       hero.append(vid, el("span", {className: "play", textContent: "▶"}));
     } else hero.append(el("img", {src: first, loading: "lazy", alt: ""}));
     const vids = it.files.filter(isVid).length;
-    hero.append(el("span", {className: "badge", textContent: [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : "", layoutWords[it.extra?.layout?.[0]]].filter(Boolean).join(" · ")}));
+    hero.append(el("span", {className: "badge", textContent: [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : "", layoutWords(it.extra?.layout?.[0])].filter(Boolean).join(" · ")}));
   }
   const f0 = face(it, 0);
   if (f0 && first) hero.append(el("span", {className: `score ${f0.cls}`, title: "Face similarity to the approved sheet (CCIP); best of N = closest of the whole cast", textContent: f0.text}));

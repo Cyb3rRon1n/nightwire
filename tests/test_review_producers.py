@@ -769,5 +769,25 @@ def test_experiments_carry_where_the_old_half_sits_in_a_composite_and_keep_the_c
     before = P.experiments(c)[0].id
     (f / "layout.json").write_text(json.dumps({"expressions.jpg": "old-left", "heads.jpg": "old-top", "plain.jpg": "sideways"}))
     it = P.experiments(c)[0]
-    assert it.extra["layout"] == ["old-left", "old-top", None]  # an unknown value shows no halves
+    halves = lambda d: {"dir": d, "parts": [["old", 1.0], ["new", 1.0]]}
+    assert it.extra["layout"] == [halves("cols"), halves("rows"), None]  # an unknown value shows no halves
+    assert "swap" not in it.extra
     assert it.id == before  # a side file, not the manifest: the verdict stays on the card
+
+
+def test_experiments_carry_panels_of_any_width_and_whether_the_new_one_is_already_in_use(tmp_path):
+    c = ctx(tmp_path)
+    f = tmp_path / "dd" / "review" / "experiments" / "a"
+    f.mkdir(parents=True)
+    for n in ("turn.jpg", "bad.jpg", "worse.jpg"):
+        Image.new("RGB", (8, 8)).save(f / n)
+    (f / "manifest.json").write_text(json.dumps({"title": "a", "files": ["turn.jpg", "bad.jpg", "worse.jpg"]}))
+    three = {"dir": "cols", "parts": [["ref", 0.2], ["old", 0.4], ["new", 0.4]]}
+    (f / "layout.json").write_text(json.dumps({"swap": "on-keep", "turn.jpg": three,
+                                               "bad.jpg": {"dir": "cols", "parts": [["old", 1], ["mystery", 1]]},
+                                               "worse.jpg": {"dir": "diagonal", "parts": [["old", 1], ["new", 1]]}}))
+    it = P.experiments(c)[0]
+    assert it.extra["layout"] == [three, None, None]  # a part that is not old/new/ref, or a direction not rows/cols: no tags
+    assert it.extra["swap"] == "on-keep"
+    (f / "layout.json").write_text(json.dumps({"swap": "later", "turn.jpg": "old-top"}))
+    assert "swap" not in P.experiments(c)[0].extra  # only "done" (already in use) or "on-keep" (Keep puts it in use)
