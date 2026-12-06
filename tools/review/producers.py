@@ -620,6 +620,9 @@ def _extra(folder: Path, d: dict) -> dict:
     ft = json.loads((folder / "features.json").read_text()) if (folder / "features.json").exists() else {}
     if any(Path(f).name in ft for f in d["files"]):  # identity marks yes/no per take, from tools.feature_check (hero_card --features)
         out["features"] = [ft.get(Path(f).name, {}).get("checks") for f in d["files"]]
+    lay = json.loads((folder / "layout.json").read_text()) if (folder / "layout.json").exists() else {}
+    if any(Path(f).name in lay for f in d["files"]):  # old and new in one picture: where the old half sits (owner 2026-12-06)
+        out["layout"] = [lay.get(Path(f).name) if lay.get(Path(f).name) in ("old-top", "old-left") else None for f in d["files"]]
     if pick in d["files"]:  # the take I think is best (owner 2026-11-29: "include a tag that states what seed you think is best")
         out["pick"] = d["files"].index(pick)
     return {k: v for k, v in out.items() if v or k == "pick"}
@@ -628,7 +631,7 @@ def _extra(folder: Path, d: dict) -> dict:
 def experiments(ctx) -> list[Item]:
     """Method tests the owner decides on: design-data/review/experiments/<name>/manifest.json
     {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder.
-    Optional `step` and `versus` files beside it (see _versus).
+    Optional `step`, `versus` and `layout.json` ({file: "old-top" or "old-left"} for a picture holding old and new) beside it.
     The `step` file ("rough" or "finished") labels stills so the owner sees which is which
     (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""
     out = []

@@ -759,3 +759,15 @@ def test_installed_key_goes_when_every_installed_picture_is_carried(tmp_path):
     chart.extra["installed"] = {cu: "/before-cu.jpg"}
     P.carry_identical([test, chart], {}, sources)
     assert "installed" not in chart.extra
+def test_experiments_carry_where_the_old_half_sits_in_a_composite_and_keep_the_card_id(tmp_path):
+    c = ctx(tmp_path)
+    f = tmp_path / "dd" / "review" / "experiments" / "a"
+    f.mkdir(parents=True)
+    for n in ("expressions.jpg", "heads.jpg", "plain.jpg"):
+        Image.new("RGB", (8, 8)).save(f / n)
+    (f / "manifest.json").write_text(json.dumps({"title": "a", "files": ["expressions.jpg", "heads.jpg", "plain.jpg"]}))
+    before = P.experiments(c)[0].id
+    (f / "layout.json").write_text(json.dumps({"expressions.jpg": "old-left", "heads.jpg": "old-top", "plain.jpg": "sideways"}))
+    it = P.experiments(c)[0]
+    assert it.extra["layout"] == ["old-left", "old-top", None]  # an unknown value shows no halves
+    assert it.id == before  # a side file, not the manifest: the verdict stays on the card

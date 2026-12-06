@@ -165,6 +165,15 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .chip.open::after{content:" " attr(data-mark);font-weight:500}
 /* an answer per picture, and boxes on the problem spot (spec 2026-12-03-review-per-picture-marks) */
 .stage figure{position:relative}
+/* new or old (owner 2026-12-06): white NEW = the picture you judge, grey OLD = in use until now or replaced, outline = a reference */
+.age{display:inline-block;font:700 .78rem Inter,sans-serif;letter-spacing:.06em;padding:2px 7px;border-radius:4px;margin-right:6px;vertical-align:middle;white-space:nowrap;font-style:normal}
+.age.new{background:#fff;color:#000} .age.old{background:#5b6070;color:#fff} .age.ref{border:1px solid #9aa0ae;color:#e9e8f0;background:#000b}
+.stage:is(.side,.cmp) figure.new{border-top:4px solid #fff} .stage:is(.side,.cmp) figure.old{border-top:4px solid #5b6070} .stage:is(.side,.cmp) figure.ref{border-top:4px dashed #9aa0ae}
+.over{position:absolute;pointer-events:none;z-index:2} .over>.age,.halves>div>.age{position:absolute;top:8px;left:8px;font-size:1rem;padding:5px 12px;box-shadow:0 1px 6px #000c}
+.halves>div>.age{left:50%;transform:translateX(-50%)}  /* centred: sheet panels put their own labels top left */
+.halves{display:grid} .halves.old-top{grid-template-rows:1fr 1fr} .halves.old-left{grid-template-columns:1fr 1fr} .halves>div{position:relative}
+.halves.old-top>div+div{border-top:3px dashed #fff} .halves.old-left>div+div{border-left:3px dashed #fff}
+.strip i .age,.thumbs i .age,.rail i .age{font-size:.62rem;padding:0 4px;margin-right:4px}
 .sg{position:absolute;pointer-events:none} .sg .sbox{position:absolute;border:2px dashed #7cc4ff;box-sizing:border-box}
 .sg .sbox span{position:absolute;left:-2px;bottom:100%;display:flex;gap:4px;align-items:center;pointer-events:auto;background:#0b1622e6;color:#cfe8ff;font:600 .75rem Inter,sans-serif;padding:2px 4px;border-radius:3px;white-space:nowrap}
 .sg .sbox i{font-style:normal} .sg .sbox button{font:700 .75rem Inter,sans-serif;padding:1px 6px;border-radius:3px;border:0;cursor:pointer}
@@ -278,6 +287,32 @@ const carriedOf = it => new Set(Object.keys(it.extra?.carried || {}));
 // A changed picture already in use (spec 5.5c, extra.installed is {url: before url}): a Reject puts the old one back
 const installedOf = it => it.extra?.installed || {};
 const inUseLine = () => el("p", {className: "inuse", textContent: "In use now · Reject puts the old one back"});
+// New or old (owner 2026-12-06: "more evident which is the new and old"): on a card that shows anything besides the
+// pictures it asks about, every picture says NEW (judge this), OLD (in use until now, or the version it replaced) or
+// REFERENCE (an input such as a plate). A picture holding both (extra.layout per file, from layout.json) gets a tag per half.
+const AGE = {new: "NEW", old: "OLD", ref: "REFERENCE"};
+// A still-check card is the other way round: the kept still you judge is the old picture, the sheets "now" are new.
+const ageOf = (g, it) => it?.id.startsWith("still-check--") ? (g.ask ? "old" : /\bnow\b/i.test(g.label || "") ? "new" : "ref")
+  : g.ask ? "new" : /before|replaced|\bnow\b|kept still|in use|until now/i.test(g.label || "") ? "old" : "ref";
+const ageTag = (g, it) => el("span", {className: `age ${ageOf(g, it)}`, textContent: AGE[ageOf(g, it)]});
+const mixed = it => frames(it).some(g => !g.ask) || railOf(it).length > 0;
+const tagged = (it, g, text) => mixed(it) ? [ageTag(g, it), text] : [text];
+function overImg(fig, layer) {  // a layer over the drawn picture (object-fit: contain can letterbox it)
+  const img = fig.querySelector("img"); if (!img) return;
+  const place = () => { const W = img.offsetWidth, H = img.offsetHeight, a = img.naturalWidth / img.naturalHeight || W / H;
+    const w = Math.min(W, H * a), h = Math.min(H, W / a);
+    Object.assign(layer.style, {left: img.offsetLeft + (W - w) / 2 + "px", top: img.offsetTop + (H - h) / 2 + "px", width: w + "px", height: h + "px"}); };
+  fig.append(layer);
+  if (img.complete) place(); else img.addEventListener("load", place, {once: true});
+  const ro = new ResizeObserver(place); ro.observe(img); ro.observe(fig);
+}
+function ageLayer(fig, it, f) {
+  const lay = it.extra?.layout?.[it.files.indexOf(f.url)];
+  if (lay) return overImg(fig, el("div", {className: `over halves ${lay}`},
+    el("div", {}, el("span", {className: "age old", textContent: "OLD · used until now"})), el("div", {}, el("span", {className: "age new", textContent: "NEW"}))));
+  if (mixed(it)) { fig.classList.add(ageOf(f, it)); overImg(fig, el("div", {className: "over"}, ageTag(f, it))); }
+}
+const layoutWords = {"old-top": "top = old · bottom = new", "old-left": "left = old · right = new"};
 const newsLine = it => {
   const n = whatsNew({...it, extra: {...it.extra, carried: [...carriedOf(it)]}});
   if (done(it) || !n.carried && n.fresh < 2) return "";  // one picture, nothing carried: nothing to say
@@ -589,9 +624,9 @@ function big(f, j) {
   if (V.side && n) cap.append(el("small", {className: "sgn", textContent: ` · Claude marked ${n} spot${n > 1 ? "s" : ""}`}));
   if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
   if (V.side && V.it) cap.prepend(dot(V.it, f.url));
-  if (V.side && !f.ask) cap.prepend(el("span", {className: "ref", textContent: "reference"}));  // not asked about: answered only if you choose
   if (V.side && V.it && installedOf(V.it)[f.url]) cap.prepend(el("span", {className: "ref", textContent: "in use now"}));
-  const fig = el("figure", {className: V.side && f.ask ? "asked" : ""}, m, cap);
+  const fig = el("figure", {className: V.side && f.ask && !(V.it && mixed(V.it)) ? "asked" : ""}, m, cap);
+  if (V.it && still(f)) ageLayer(fig, V.it, f);  // not asked about (OLD / REFERENCE): answered only if you choose
   if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
     fig.onclick = e => { if (e.target === fig || e.target === cap) one(j); }; }  // a video or player keeps its own clicks
   return fig;
@@ -819,7 +854,7 @@ function drawView() {
     if (nc && k === from) strip.append(el("button", {type: "button", className: "more-c", "aria-expanded": String(!!V.carriedOpen), title: "Pictures carried from your keeps, already answered Keep",
       textContent: `${nc} carried ${V.carriedOpen ? "▾" : "▸"}`, onclick: () => { V.carriedOpen = !V.carriedOpen; drawView(); }}));
     if (k >= from && !V.carriedOpen) return;
-    const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {textContent: g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label}));
+    const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {}, ...tagged(it, g, g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label)));
     const pa = partsOf(it)[g.url];
     if (pa) b.append(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
     b.append(dot(it, g.url));
@@ -839,7 +874,7 @@ function drawView() {
   // the rail beside the picture (a row under it on phones); a click compares against that sheet
   const rail = !V.side && f && rails.length ? el("div", {className: "rail", role: "group", "aria-label": "References"}, ...rails.map(c =>
     el("button", {type: "button", title: `Compare with ${c.label} (C)`, "aria-pressed": String(ref?.url === c.url),
-                  onclick: () => { V.ref = c.url; if (V.cmp) drawView(); else compare(); }}, thumb(c.url), el("i", {textContent: c.label})))) : null;
+                  onclick: () => { V.ref = c.url; if (V.cmp) drawView(); else compare(); }}, thumb(c.url), el("i", {}, ageTag(c, it), c.label)))) : null;
   const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, rail ? el("div", {className: "pane"}, stage, rail) : stage);
   if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
     el("pre", {textContent: it.context})));
@@ -891,6 +926,7 @@ function compare() {  // C: the picture and its reference side by side; C or Esc
 function cmpStage(f, ref) {
   const z = V.z ||= {s: 1, x: 0, y: 0};
   const figs = [f, ref].map(g => el("figure", {}, el("img", {src: g.url, alt: g.label || "", draggable: false}), el("figcaption", {textContent: g.label})));
+  figs.forEach((x, k) => ageLayer(x, V.it, [f, ref][k]));  // NEW / OLD stay put while the pictures zoom and pan
   const stage = el("div", {className: "stage cmp", title: "Wheel or pinch to zoom, drag to pan (C or Esc leaves)"}, ...figs), imgs = figs.map(x => x.firstChild);
   const apply = () => imgs.forEach(m => { m.style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s})`; });
   const fit = () => { if (imgs.every(m => m.naturalWidth)) stage.style.gridTemplateColumns = imgs.map(m => `minmax(0,${(m.naturalWidth / m.naturalHeight).toFixed(3)}fr)`).join(" "); };
@@ -1006,7 +1042,7 @@ function card(it) {
       hero.append(vid, el("span", {className: "play", textContent: "▶"}));
     } else hero.append(el("img", {src: first, loading: "lazy", alt: ""}));
     const vids = it.files.filter(isVid).length;
-    hero.append(el("span", {className: "badge", textContent: [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : ""].filter(Boolean).join(" · ")}));
+    hero.append(el("span", {className: "badge", textContent: [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : "", layoutWords[it.extra?.layout?.[0]]].filter(Boolean).join(" · ")}));
   }
   const f0 = face(it, 0);
   if (f0 && first) hero.append(el("span", {className: `score ${f0.cls}`, title: "Face similarity to the approved sheet (CCIP); best of N = closest of the whole cast", textContent: f0.text}));
@@ -1014,8 +1050,8 @@ function card(it) {
   let c;
   if (vi >= 0 && first && !isVid(first)) {  // comparison: this version and the one it's judged against, side by side
     const other = el("button", {className: "hero", type: "button", "aria-label": `Open ${it.extra.versus}`, onclick: () => openView(it, it.files.length + vi, true)},
-      el("img", {src: it.compare[vi].url, loading: "lazy", alt: ""}), el("span", {className: "side", textContent: it.extra.versus}));
-    hero.append(el("span", {className: "side", textContent: nameOf(it, 0) || "This one"}));
+      el("img", {src: it.compare[vi].url, loading: "lazy", alt: ""}), el("span", {className: "side"}, ageTag({label: it.extra.versus}), it.extra.versus));
+    hero.append(el("span", {className: "side"}, ageTag({ask: true}), nameOf(it, 0) || "This one"));
     c = el("div", {className: "card wide"}, el("div", {className: "vs"}, hero, other));
   } else c = el("div", {className: "card"}, hero);
   c.setAttribute("data-id", it.id);
@@ -1023,7 +1059,7 @@ function card(it) {
   c.addEventListener("click", () => select(it.id));
   if (fs.length > 1) {
     const t = el("div", {className: "thumbs"});
-    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j, true)}, thumb(g.url), (g.own ? g.name : g.label) ? el("i", {textContent: g.own ? g.name : g.label}) : "")); });
+    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j, true)}, thumb(g.url), (g.own ? g.name : g.label) || mixed(it) ? el("i", {}, ...tagged(it, g, (g.own ? g.name : g.label) || "")) : "")); });
     c.append(t);
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
