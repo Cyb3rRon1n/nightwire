@@ -1213,3 +1213,9 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   unlined picture had none within a few pixels. Drift after: 3.2–3.8. Undo: `before/line/precast/`.
   **Check after every block: any outfit whose drift is above 4.5 on most panels gets `cast_fix.py`, then a look.**
   Expect it again on Saeko's work and off-duty outfits.
+- **House line, fourth block (03:55, 2026-12-07):** Asuka off-duty; Ayame work and off-duty; Daichi work and off-duty;
+  Goro off-duty; Rei evening and slumming. All eight pass as drawn (drift 2.1–4.4, `chroma_fix.py --dry` 0–0.02%,
+  no overall a/b shift). Rei sits at the top of the range (3.3–4.4) because the pass redraws her fine silver hair
+  strands, not from a cast; checked at full size (Rei evening Surprised, Ayame work Angry). `despeck.py` run on all.
+  Blocks E, F and G (the last 23 outfits) are queued behind it; Hachi, Mama Sato, Old Hara work/off-duty and Tomo
+  off-duty stay out until their cards are answered.
