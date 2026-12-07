@@ -354,7 +354,8 @@ const PLEAN = {fine: "fine", look: "look closely", fix: "needs fixing"};
 const REVEALED = new Set();
 const viewOpen = (answered, revealed, id) => !!answered || revealed.has(id);
 const opened = it => viewOpen(done(it), REVEALED, it.id);
-function reveal(id) { REVEALED.add(id); render(); if (V.it) drawView(); }
+function reveal(id) { REVEALED.add(id); render(); if (V.it) drawView();
+  (V.it ? view : cardEl(id))?.querySelector(".tl")?.focus(); }  // render() rebuilt the button: focus its replacement
 const dot = (it, url) => { const p = opened(it) && partView(it.extra?.opinion, url);
   return p ? el("span", {className: `dot ${p.lean}`, title: `Claude: ${PLEAN[p.lean]}`, role: "img", "aria-label": `Claude: ${PLEAN[p.lean]}`}) : ""; };
 // the words I'd put in a Fix note for this picture: my note on it where I said look closely or needs fixing, else my
@@ -754,6 +755,7 @@ async function agree(it) {
 // own draft (saved, or words typed on this page) starts unticked: saving my answer there would replace yours.
 const callLine = it => { const o = it.extra.opinion; return o.fix || (o.why || "").split(/(?<=\.)\s/)[0]; };
 function agreeAll(list) {
+  list.forEach(it => REVEALED.add(it.id));  // the dialog shows my call on each
   const J = JSON.stringify;
   const rows = list.map(it => {
     const mineToo = !!recOf(it) || localDraft(it), box = el("input", {type: "checkbox", checked: !mineToo}), f = it.files[0];
@@ -808,6 +810,7 @@ function quickLane(list) {
 }
 // One batch at a time: busy from the press until its undo window closes (a second press can't start a parallel batch)
 let quickBusy = false;
+let QOPEN = false;  // the quick list is collapsed behind a neutral button until opened (no lean shown by its mere presence)
 const freeQuick = () => { quickBusy = false; const b = document.querySelector("#sec-quick .agree"); if (b) b.disabled = false; };
 async function agreeQuick(shown) {
   if (quickBusy) return;
@@ -1216,7 +1219,8 @@ function drawTab() {
     if (old.length) app.append(el("details", {id: "sec-archive", open: openA}, el("summary", {textContent: `Older answers · ${old.length}`}), grid(old)));
     return;
   }
-  const all = shown.filter(i => tab(i) === TAB), quick = TAB === "new" ? all.filter(quickOk) : [];
+  const all = shown.filter(i => tab(i) === TAB), qAll = TAB === "new" ? all.filter(quickOk) : [];
+  const quick = QOPEN ? qAll : [];  // closed: those cards sit in the normal sections with their lean hidden
   const todo = quick.length ? all.filter(i => !quick.includes(i)) : all;  // New: Quick agrees, then Needs your eye
   const mine = todo.filter(i => i.kind !== "pick" && claudeAnswer(i)), eye = el("div", {className: "qbar"});
   if (quick.length) { order.push(...quick.map(i => i.id)); app.append(quickLane(quick), el("h2", {id: "sec-eye", textContent: `Needs your eye · ${todo.length}`}), eye); }
@@ -1233,7 +1237,9 @@ function drawTab() {
     parts.push(grid(list));
   }
   if (parts.length) app.append(jump, ...parts);
-  else app.append(empty(TAB === "new" ? quick.length ? "Nothing else waiting." : "Nothing new waiting." : "No changes in use waiting for you."));
+  else if (!qAll.length || QOPEN) app.append(empty(TAB === "new" ? quick.length ? "Nothing else waiting." : "Nothing new waiting." : "No changes in use waiting for you."));
+  if (TAB === "new" && qAll.length && !QOPEN) app.append(el("button", {type: "button", className: "plain qopen", textContent: `Claude's quick list · ${qAll.length}`,
+    title: "Cards I have a one-click answer for; opens the list", onclick: () => { QOPEN = true; render(); }}));
 }
 load().catch(e => { document.getElementById("app").textContent = "Couldn't load the inbox: " + e.message; });
 </script></body></html>
