@@ -1312,3 +1312,23 @@ use ones but applying the new character sheet references to maintain character a
   For the batch: run this repair after every refine, or try the refine at a lower denoise.
 - Carded as `test--rin-signature-portrait-old-look-new-character--e53695c179` (kept head | old | new), lean keep, not
   installed. GPU freed.
+
+### Portrait redo recipe, pilot on Rin's other two outfits (2026-12-07, 11:05–11:35 local)
+
+- **General wording fails.** "Copy the haircut, eyes, lips and piercings of picture 2" with no description (g0, g1) and
+  a short one-sentence template (h0, h1) both left the old portrait almost unchanged; "pale grey eyes" under cyan light
+  came back as blank white eyes. Do not use either.
+- **What works** (k0 on work and off-duty, c0–c2 on signature): four separate sentences — "Redraw the woman in picture
+  1 as the character shown in picture 2." / "Copy the haircut of picture 2 exactly: <cut, fringe, colours>." / "Copy the
+  face of picture 2: <eyes with dark pupils, lips, ear jewellery>." / "Keep the lighting of picture 1 exactly: <its
+  light, shadow side, ground>. Keep the <garment>, the pose, the framing and the painted style of picture 1 unchanged."
+  It is seed-dependent: one try in two changes enough, so draw two or three and pick the one that differs from the old.
+- Steps per portrait: `q_port2.py edit` ×2–3 → pick → `q_port2.py refine` → `portfix.py` (colour-spot repair, no GPU;
+  0.01–0.69 % of the picture on Rin's three).
+- Carded, not installed: `test--rin-work-portrait-old-look-new-character--9dce49f178`,
+  `test--rin-offduty-portrait-old-look-new-character--cd9e4225df`. Off-duty changes little (rings, pink ends) because
+  the old portrait was already close; its eyes stay narrow as in the old picture, flagged on the card.
+- **For the batch (step 3):** the hair and face sentences are written per outfit by me from the kept front heads; the
+  runs, picks by difference and cards go to a subagent. Waiting on the owner's answer to the three Rin cards first.
+- Seen in passing: Rin's three kept front heads do not share one haircut (signature: side-swept bob; off-duty: wispy
+  pixie; work: tousled with streaks). Not changed; the owner kept each set.
