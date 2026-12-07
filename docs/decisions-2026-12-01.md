@@ -1197,3 +1197,7 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **Asuka's off-duty body views** are redrawn from the turnaround's front figure and carded, not installed. Her
   turnaround disagrees with itself (front: hood down; back: hood up); the new back view follows the front and the card
   asks the owner.
+- **Small repairs (00:15):** Hachi's sneaker mark is gone at `fix_area` 0.8 (0.65 left a glowing blob in its place); her
+  off-duty back view is in use and carded, exclusions 77 → 76. Old Hara's off-duty sad face is redrawn with the dark
+  lens and pasted into the cached set; the first off-duty card is retired (no verdict on it) and replaced by
+  `old-hara-offduty-bald-face-set-2`. Tomo's off-duty face set from the higher-neck front is carded, not installed.
