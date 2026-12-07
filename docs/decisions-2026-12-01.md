@@ -1332,3 +1332,31 @@ use ones but applying the new character sheet references to maintain character a
   runs, picks by difference and cards go to a subagent. Waiting on the owner's answer to the three Rin cards first.
 - Seen in passing: Rin's three kept front heads do not share one haircut (signature: side-swept bob; off-duty: wispy
   pixie; work: tousled with streaks). Not changed; the owner kept each set.
+
+### 2026-12-07 (evening) — Rin's three portraits in use; triage of the other 67 portraits
+
+- **Owner kept all three "old look, new character" Rin cards (18:33 UTC).** Installed as `portrait.png` for signature, work
+  and off-duty; the old portraits are at `<outfit>/before/portrait-2026-12-07.png` (also what `q_port2.py` reads as the
+  source from now on). Cards marked done. The play-screen icons (`tools/export_character_art.py`) are not re-exported yet;
+  do that once, after the portrait pass.
+- **Owner asked whether the other portraits need the same redo, and what happens to the ones in a different style.**
+  Compared every in-use portrait with its kept front head (contact sheets, scratch only). Result for the 67 non-Rin
+  portraits:
+  - **Clear character differences, redo with the Rin recipe (30):** Ayame ×3 (hair, face), Goro ×2 (hair, beard, age),
+    Rei ×3 (curls vs smooth hair with fringe, skin shade, evening neckline), Kaede ×3 (hair up vs down, streak colour, small
+    framing), Mama Sato ×3 (bun, pins, ear line, kimono; off-duty clothes wrong), Nagi ×3 (short wavy bob vs sleek bun,
+    skin), Old Hara ×3, Shinji ×3 (grey-streaked hair), Wataru ×3, Daichi ×3 (chain colour, framing), Hachi off-duty
+    (cardigan).
+  - **Already close (28), full-size check before deciding, redo only where a real difference shows:** Akira ×3,
+    Captain Ide ×2, Hachi signature and work, Jun ×3, Kenji ×3, Mei Lan ×3, Mitsu ×3, Saeko ×3, Tadamori ×3, Yuki ×3.
+  - **Not in the dark look at all (9):** Asuka ×3, Ryo ×3, Tomo ×3, the new cast, who never had a night portrait (white
+    ground, sheet look, uneven framing). Plan: a new night portrait from the kept head (`q_port.py`, the night-colour
+    method the owner kept on Rin's earlier card), with the cast's old portraits as the look to match; pilot one and card
+    it. Tomo waits for the open "looks like a guy" fix on the off-duty sheet.
+  - Waiting on earlier open questions before their redo: Wataru and Daichi (skin tone), Shinji (off-duty hair), Kaede
+    (streak colour).
+- **Where the design text and the kept head disagree, the kept head leads and the card says so** (Ayame's text says
+  slicked-back hair and a mature hard face; her kept head has a side-swept parting and a softer face. Rei's text says gold
+  drop earrings; her kept heads show silver or pearl. The prompts keep Ayame's stern look and Rei's gold earrings).
+- **Batch 1 running:** Ayame ×3, Rei ×3, Nagi ×3, Goro ×2, two seeds each (`prompts1.py`, `chainP1.sh` in the scratch
+  cache). Next: pick per outfit, refine, repair colour spots, one card per portrait with the old one beside it.
