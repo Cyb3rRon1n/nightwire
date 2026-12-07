@@ -208,7 +208,22 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .stage.cmp figcaption{position:relative;z-index:1;width:100%;background:#05060a}
 @media (max-width:760px){.pane{flex-direction:column}.rail{width:auto;flex-direction:row;padding:0 8px 6px;overflow-x:auto}.rail button{width:96px;height:56px}}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.vfoot>.ctl{order:-1}.nav{width:36px;height:52px}.keys{display:none}}
+#sess{position:sticky;top:var(--tb,0px);z-index:3;display:flex;align-items:center;gap:12px;min-height:28px;padding:4px 0;background:var(--bg)}
+#sess[hidden]{display:none}
+#sess .track{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#sess .track i{display:block;height:100%;background:var(--ans-keep,#3fb27f)}
+#sess span{font:600 .85rem Inter,sans-serif;color:var(--dim);white-space:nowrap}
+#doneday{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#05060acc;padding:16px}
+#doneday[hidden]{display:none}
+#doneday>div{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 8px 30px #000c;text-align:center}
+#doneday h2{margin:0 0 12px;font:700 1.6rem var(--display);letter-spacing:.08em;text-transform:uppercase}
+#doneday .cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+#doneday .cnt b{display:block;font:700 1.6rem var(--display)}
+#doneday .cnt span{font-size:.8rem;color:var(--dim)}
+#doneday .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#doneday .row>*{min-height:44px;min-width:120px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#ffffff0d;color:var(--fg);font:600 1rem Inter,sans-serif;text-decoration:none;cursor:pointer}
 </style></head><body><main>
+<div id="sess" hidden></div>
 <nav class="tabs" id="tabs" aria-label="Review queue"></nav>
 <p class="state">New: cards waiting on you, in pipeline order. Fixes: pictures you asked to fix. In use: changed pictures already in use. Done: your answers. Click any picture or video to open it big and decide right there.</p>
 <p class="keys" id="keys"></p>
@@ -219,6 +234,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 <div id="app"></div>
 </main>
 <div id="view" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1"></div>
+<div id="doneday" role="dialog" aria-modal="true" aria-label="Done for today" hidden></div>
 <div id="legend" class="legend" role="dialog" aria-label="Keys" hidden></div>
 <script type="module">
 import { isDone, tabOf, fixTicket, pickVerdicts, headlineOf, confidenceWord, partView, whatsNew, agreement, isQuickAgree, undoable } from '/studio-ui/model.js';
@@ -351,6 +367,7 @@ async function load() {
   document.getElementById("keys").innerHTML = caps("{K} keep · {F} needs a fix (type the note, Enter saves) · {R} redo (make it again) · {X} reject · {A} agree with Claude · {J} or {↓} next card · {←} {→} previous / next card · {Enter} open big · {?} every key");
   document.getElementById("legend-btn").onclick = () => toggleLegend();
   render();
+  BASE = new Set(items.filter(i => tab(i) === "new").map(i => i.id));
   // deep links (Home's Next up and recent decisions): ?card=<id>[&pic=<url>], ?open=next. Used once, then dropped from the URL.
   const id = q.get("card"), pic = q.get("pic"), open = q.get("open");
   if (id || open) { ["card", "pic", "open"].forEach(k => q.delete(k)); history.replaceState(null, "", q.size ? "?" + q : location.pathname); }
@@ -965,6 +982,7 @@ function verdictKey(k, box, e) {
   return true;
 }
 document.addEventListener("keydown", e => {
+  if (!document.getElementById("doneday").hidden) return;  // the done screen has the floor
   if (e.target.matches?.("input,textarea,select")) {  // Esc leaves the field; a second Esc closes the viewer
     if (e.key === "Escape") { e.target.blur(); if (V.it) view.focus({preventScroll: true}); }
     return;
@@ -1135,7 +1153,35 @@ function drawFixes(app, T, openD) {
   }
 }
 
-function render() {
+/* ---------- a sitting: progress strip + done screen (from page load) ---------- */
+// base = ids waiting (New tab) at load. answered = those that now hold an answer (an undo takes it back off).
+const verdictOf = r => r?.verdict || (r?.parts ? ["reject", "redo", "fix", "keep"].find(v => Object.values(r.parts).some(p => p.verdict === v)) : null);
+function sittingOf(base, recs) {
+  const counts = {keep: 0, fix: 0, redo: 0, reject: 0}; let n = 0;
+  for (const id of base) { const r = recs[id]; if (!isDone(r)) continue; n++; const v = verdictOf(r); if (v in counts) counts[v]++; }
+  return {n, counts};
+}
+const showDone = (n, from, waiting) => n > 0 && (waiting === 0 || n - from >= 20);
+let BASE = null, SITM = null, SFROM = 0;  // SITM: waiting cards when the first answer was given
+function session() {
+  if (!BASE) return;
+  const m = merged(), waiting = items.filter(i => tabOf(i, m[i.id]) === "new").length, {n, counts} = sittingOf(BASE, m);
+  if (!n) SITM = null; else SITM ??= waiting + n;
+  const strip = document.getElementById("sess"), dd = document.getElementById("doneday"), wasShown = !dd.hidden;
+  strip.hidden = !n;
+  if (n) strip.replaceChildren(el("span", {textContent: `${n} of ${SITM}`}), el("div", {className: "track"}, el("i", {style: `width:${Math.min(100, 100 * n / SITM)}%`})));
+  if (!showDone(n, SFROM, waiting)) { dd.hidden = true; if (wasShown && !V.it) behind(false); return; }
+  const stat = (k, w) => el("div", {}, el("b", {textContent: counts[k], style: `color:var(--ans-${k})`}), el("span", {textContent: w}));
+  dd.replaceChildren(el("div", {}, el("h2", {textContent: "Done for today"}),
+    el("div", {className: "cnt"}, stat("keep", "kept"), stat("fix", "fix"), stat("redo", "redo"), stat("reject", "rejected")),
+    el("div", {className: "row"}, waiting ? el("button", {type: "button", id: "keepgoing", textContent: "Keep going", onclick: () => { SFROM = n; session(); }}) : "",
+      el("a", {href: "/", textContent: "Home"}))));
+  dd.hidden = false; behind(true);
+  if (!wasShown) (dd.querySelector("#keepgoing") || dd.querySelector("a")).focus();
+}
+function render() { drawTab(); session(); }
+
+function drawTab() {
   const app = document.getElementById("app"), wasOpen = id => !!document.getElementById(id)?.open;  // before the redraw drops them
   const openA = wasOpen("sec-archive"), openD = wasOpen("fix-done"); app.textContent = "";
   // the tab counts, by the same rule as Home's counters (all cards, whatever the filter)
