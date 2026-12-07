@@ -98,6 +98,7 @@ dialog.bulk::backdrop{background:#000a} .blist{overflow:auto;max-height:60vh;dis
 .brow{display:grid;grid-template-columns:auto 72px 1fr;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
 .brow img,.brow .noimg{width:72px;height:72px;object-fit:cover;border-radius:6px;background:#0003;display:grid;place-items:center;font-size:1.6em}
 .brow b{display:block} .brow .take{display:inline-block;margin:2px 0} .bline{display:block;color:var(--dim);font-size:.85em}
+.reveal{min-height:44px;margin:2px 0;padding:0 14px;border:0;border-radius:6px;font:600 .8rem Inter,sans-serif;cursor:pointer}
 .take{align-self:flex-start;border:1px solid;border-radius:6px;padding:2px 8px;font:600 .76rem Inter,sans-serif;background:#0000;cursor:pointer}
 .take.lean-keep{color:var(--ans-keep);border-color:var(--ans-keep)} .take.lean-fix{color:var(--ans-fix);border-color:var(--ans-fix)} .take.lean-reject{color:var(--ans-reject);border-color:var(--ans-reject)} .take.lean-redo{color:var(--ans-redo);border-color:var(--ans-redo)} .take.lean-pick{color:var(--label);border-color:var(--label)}
 .take::after{content:" ▸"} .take[aria-expanded=true]::after{content:" ▾"}
@@ -349,7 +350,12 @@ const newsLine = it => {
 };
 // my view of one picture (opinions.json parts: a string, or {text, lean})
 const PLEAN = {fine: "fine", look: "look closely", fix: "needs fixing"};
-const dot = (it, url) => { const p = partView(it.extra?.opinion, url);
+// Hidden-until-answered (owner 2026-12-06, no anchoring): my view shows once the card has an owner verdict, or after a reveal this page load.
+const REVEALED = new Set();
+const viewOpen = (answered, revealed, id) => !!answered || revealed.has(id);
+const opened = it => viewOpen(done(it), REVEALED, it.id);
+function reveal(id) { REVEALED.add(id); render(); if (V.it) drawView(); }
+const dot = (it, url) => { const p = opened(it) && partView(it.extra?.opinion, url);
   return p ? el("span", {className: `dot ${p.lean}`, title: `Claude: ${PLEAN[p.lean]}`, role: "img", "aria-label": `Claude: ${PLEAN[p.lean]}`}) : ""; };
 // the words I'd put in a Fix note for this picture: my note on it where I said look closely or needs fixing, else my
 // "What I'd fix". An old plain-string note describes the picture (it isn't an instruction for fix_area), so it never goes in.
@@ -603,7 +609,7 @@ function markLayer(fig, p, it) {
 // My suggested boxes (opinions.json "boxes"; spec 2026-12-03-review-redo-loop): dashed until you Use or hide them
 const HIDDEN = (() => { try { return new Set(JSON.parse(localStorage.getItem("nw-hidden-boxes") || "[]")); } catch { return new Set(); } })();
 const boxKey = (it, b) => `${it.id}|${b.url}|${b.x},${b.y}`;
-const suggested = (it, url) => (it.extra?.opinion?.boxes || []).filter(b => b.url === url && !HIDDEN.has(boxKey(it, b))
+const suggested = (it, url) => !opened(it) ? [] : (it.extra?.opinion?.boxes || []).filter(b => b.url === url && !HIDDEN.has(boxKey(it, b))
   && !(partsOf(it)[url]?.marks || []).some(m => m.x === b.x && m.y === b.y));
 function suggestLayer(fig, it, url) {
   const img = fig.querySelector("img"), layer = el("div", {className: "sg"});
@@ -668,6 +674,8 @@ const LEAN = {keep: "keep", fix: "needs a fix", redo: "redo", reject: "reject", 
 function take(it) {  // my suggestion and why; the reason opens on click so the owner's own look comes first
   const o = it.extra?.opinion;
   if (!o || !LEAN[o.lean]) return "";
+  if (!opened(it)) return el("div", {}, el("button", {type: "button", className: "reveal plain", textContent: "Claude's view",
+    title: "Show my suggestion (A). It stays hidden until you answer so it doesn't sway you.", onclick: e => { e.stopPropagation(); reveal(it.id); }}));
   // the why, then a line per picture I looked at (opinions.json "parts": {url: words}; owner 2026-12-04 wanted detail)
   const why = el("div", {className: "why", hidden: true}, el("p", {textContent: o.why}));
   const per = frames(it).filter(f => partView(o, f.url)?.text);
@@ -790,11 +798,11 @@ function quickLane(list) {
     .map(x => el("p", {className: "trust", textContent: `You agreed with Claude on ${x.same} of ${x.total} ${KIND_WORDS[x.k] || x.k} this month`}));
   const tile = it => el("button", {type: "button", className: "fx" + (it.id === cur ? " cur" : ""), "data-id": it.id, title: "Open this card on its own", onclick: () => openCard(it.id)},
     it.files[0] ? thumb(it.files[0]) : el("span", {className: "anote", textContent: "?"}),
-    el("span", {}, el("b", {textContent: it.title}), el("span", {className: "bline", textContent: `Claude: keep · sure · ${headlineOf(it.extra.opinion)}`})));
+    el("span", {}, el("b", {textContent: it.title}), opened(it) ? el("span", {className: "bline", textContent: `Claude: keep · sure · ${headlineOf(it.extra.opinion)}`}) : ""));
   return el("section", {className: "quick", id: "sec-quick"},
     el("h2", {textContent: `Quick agrees · ${list.length}`}),
-    el("p", {className: "sec-note", textContent: "I'm sure these are keeps and see nothing to fix. Open any to look first."}),
-    el("div", {className: "qbar"}, el("button", {type: "button", className: "agree", textContent: `Agree with these ${list.length}`, disabled: quickBusy,
+    el("p", {className: "sec-note", textContent: "I'm sure these are keeps and see nothing to fix. My view stays hidden until you answer; the button shows it as it saves. Open any to look first."}),
+    el("div", {className: "qbar"}, el("button", {type: "button", className: "agree", textContent: `Show Claude's view and agree · ${list.length}`, disabled: quickBusy,
       title: "Save my keep on each card below; Undo for 10 seconds", onclick: () => agreeQuick(list)}), el("span", {}, ...trust)),
     el("div", {className: "grid"}, ...list.map(tile)));
 }
@@ -803,6 +811,7 @@ let quickBusy = false;
 const freeQuick = () => { quickBusy = false; const b = document.querySelector("#sec-quick .agree"); if (b) b.disabled = false; };
 async function agreeQuick(shown) {
   if (quickBusy) return;
+  shown.forEach(it => REVEALED.add(it.id));
   quickBusy = true; document.querySelector("#sec-quick .agree")?.setAttribute("disabled", "");
   // the store now, not the page's copy from load: a card answered in another tab or on the phone since is left alone
   try { verdicts = await freshVerdicts(); } catch { freeQuick(); return say("Not saved: couldn't check, nothing saved"); }
@@ -994,13 +1003,13 @@ document.addEventListener("keydown", e => {
   if (V.it && V.cmp && (k === "Escape" || k === "c")) { compare(); return; }  // leaves compare only, never the viewer on the same press
   if (!V.it) {  // the list: a current card, moved with J / arrows
     if (verdictKey(k, cardEl(cur)?.querySelector(".ctl"), e)) return;
-    if (k === "a") { cardEl(cur)?.querySelector(".agree")?.click(); return; }
+    if (k === "a") { cardEl(cur)?.querySelector(".agree, .reveal")?.click(); return; }
     if (k === "j" || k === "ArrowDown" || k === "ArrowRight") { e.preventDefault(); select(nextTodo(cur, 1), true); }
     else if (k === "ArrowLeft") { e.preventDefault(); select(nextTodo(cur, -1), true); }
     else if (k === "Enter" && cur && e.target === document.body) { const it = items.find(i => i.id === cur); if (it) openView(it); }
     return;
   }
-  if (k === "a") { const ag = view.querySelector(".agree"); if (ag) { ag.click(); return; } }
+  if (k === "a") { const ag = view.querySelector(".agree, .reveal"); if (ag) { ag.click(); return; } }
   const row = view.querySelector(".prow");
   if (row && k === "K") { row.querySelector(".rest")?.click(); return; }
   if (verdictKey(k, row || view.querySelector(".vfoot .ctl"), e)) return;
@@ -1211,7 +1220,7 @@ function drawTab() {
   const todo = quick.length ? all.filter(i => !quick.includes(i)) : all;  // New: Quick agrees, then Needs your eye
   const mine = todo.filter(i => i.kind !== "pick" && claudeAnswer(i)), eye = el("div", {className: "qbar"});
   if (quick.length) { order.push(...quick.map(i => i.id)); app.append(quickLane(quick), el("h2", {id: "sec-eye", textContent: `Needs your eye · ${todo.length}`}), eye); }
-  if (mine.length > 1) (quick.length ? eye : document.getElementById("agreeall")).append(el("button", {className: "agree", textContent: `Agree with Claude on ${mine.length}…`,
+  if (mine.length > 1) (quick.length ? eye : document.getElementById("agreeall")).append(el("button", {className: "agree", textContent: `Show Claude's view and agree on ${mine.length}…`,
     title: "See my answer on each waiting card, untick any, then save the rest", onclick: () => agreeAll(mine)}));  // the checklist covers this lane only
   const jump = el("nav", {className: "jump", "aria-label": "Sections"});
   const parts = [];
