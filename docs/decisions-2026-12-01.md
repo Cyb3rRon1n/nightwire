@@ -1298,3 +1298,17 @@ use ones but applying the new character sheet references to maintain character a
 - **The house line pass is complete:** every outfit carries the line except Hachi's three (her drawing is the look's
   own reference). Mama Sato's three carry it through the sets installed today.
 - Still open for the owner: Wataru's skin is light on his work sheet and dark on his off-duty sheet.
+
+### Rin signature portrait redone from the old portrait (2026-12-07, 10:48–11:10 local)
+
+- `q_port2.py`, seven edit tries. Wording that only says "replace the hair and face" changed almost nothing (b0, b1).
+  Wording that describes the kept cut changed the hair but dropped the fringe over one eye (a0, a1). Wording that says
+  the fringe ends above the eyebrows "so both eyes and both eyebrows stay fully visible" gave three usable tries
+  (c0–c2); c2 is nearest the kept head (pink strands both sides, rings, black lips). All seven kept the old portrait's
+  ground, cyan light, hoodie and pose untouched.
+- Full-size refine (style reference = the old portrait, 0.4; denoise 0.25) left a small green spot in the brightest
+  cyan (c2: hair; c0: a blotch on the cheek). Removed on c2 without the GPU by taking colour and lightness from the
+  upscaled edit where the two differ by more than 20 in a/b (0.09 % of the picture): `port2/…-c2-final.png`.
+  For the batch: run this repair after every refine, or try the refine at a lower denoise.
+- Carded as `test--rin-signature-portrait-old-look-new-character--e53695c179` (kept head | old | new), lean keep, not
+  installed. GPU freed.
