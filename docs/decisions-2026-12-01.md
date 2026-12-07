@@ -1201,3 +1201,15 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   off-duty back view is in use and carded, exclusions 77 → 76. Old Hara's off-duty sad face is redrawn with the dark
   lens and pasted into the cached set; the first off-duty card is retired (no verdict on it) and replaced by
   `old-hara-offduty-bald-face-set-2`. Tomo's off-duty face set from the higher-neck front is carded, not installed.
+- **House line, third block (02:05–02:40, 2026-12-07):** Saeko, Tomo, Wataru and Yuki signature; Shinji work; Akira
+  work and off-duty; Asuka work. Seven pass as drawn (colour drift 2.1–3.6, `chroma_fix.py --dry` 0%).
+  **Saeko's signature set came back with a whole-picture cast:** blacks turned blue-grey, the ground lavender with a
+  pale halo round the figure, the grey ground of the turned heads darker and blotchy, one green strand in the side-on
+  hair (drift 6.2–9.2 against 2.5–4.0 elsewhere). `keep_colour` and `chroma_fix.py` do not see it: each pixel moved by
+  less than their threshold, and they look for patches. A black-on-black character has nothing coloured to anchor the
+  pass. Repaired without the GPU (scratch `cast_fix.py`, copy in `~/.cache/nightwire-heads-2026-12-05/`): the lined
+  lightness stays; the unlined a/b comes back wherever lightness held; the flat ground (found by the top corners'
+  lightness, head strip handled head by head) goes back to the unlined ground; and colour is removed wherever the
+  unlined picture had none within a few pixels. Drift after: 3.2–3.8. Undo: `before/line/precast/`.
+  **Check after every block: any outfit whose drift is above 4.5 on most panels gets `cast_fix.py`, then a look.**
+  Expect it again on Saeko's work and off-duty outfits.
