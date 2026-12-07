@@ -1254,3 +1254,7 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   with bright red irises a third time (`eye_brown.py` again). Card `mama-sato-signature-thin-ear-line-face-set`, not
   installed because the owner kept both ear options and the thin line is my pick. Off-duty and work sets are drawing;
   blocks F and G follow them.
+- **Mama Sato's off-duty and work sets with the thin ear line (07:20):** the line is on both ears in all eleven of
+  each; clothes unchanged. Angry irises came back red on both and are recoloured (`eye_brown.py`; off-duty needed the
+  finer mask, opening 2, because its irises are narrower). Cards `mama-sato-offduty-thin-ear-line-face-set` and
+  `mama-sato-work-thin-ear-line-face-set`, not installed. Blocks F and G are running.
