@@ -1189,3 +1189,11 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **Fix tickets:** the other session's change (`a768aa5`, owner-approved) closes a ticket when the same picture is
   kept on a later card. It also closes Asuka's off-duty body views, which were never redrawn after her 12-04 note;
   that redraw stays queued and goes on its own card.
+- **Hachi's green hair spots (her note on both grey-ground portraits):** `tools/fix_area.py` on the hue-corrected copy at
+  0.65 is clean; 0.5 left white flecks and a rainbow streak. A 7-pixel median on the light hair fill only (lines,
+  shade and skin untouched) removes the last speckle. Carded, not installed (`hachi-green/{work,offduty}-final.png`).
+- **Tomo's off-duty front:** of two tries, the one that keeps the hood and raises the neckline is picked (the other
+  turned the hoodie into a roll-neck). Her off-duty face set is being drawn from it for a card.
+- **Asuka's off-duty body views** are redrawn from the turnaround's front figure and carded, not installed. Her
+  turnaround disagrees with itself (front: hood down; back: hood up); the new back view follows the front and the card
+  asks the owner.
