@@ -132,6 +132,12 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .vtext{min-height:0;overflow:auto;border-left:1px solid var(--line);padding:10px 14px;background:#0b0c13}
 .vtext:focus-visible{outline:2px solid var(--label);outline-offset:-2px} .vtext pre{margin:0;color:var(--fg);font-size:.88em}
 @media (max-width:900px){.mid.withtext{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.vtext{max-height:34vh;border-left:0;border-top:1px solid var(--line)}}
+#pair{position:fixed;inset:0;z-index:40;background:#05060a;color:var(--fg);display:none;grid-template-rows:auto minmax(0,1fr) auto}
+#pair.on{display:grid} #pair:focus{outline:none} #pair .ph,#pair .pf{padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#pair .pp{display:flex;gap:8px;padding:0 8px;min-height:0} #pair .pp button{flex:1;min-width:0;min-height:0;background:none;border:2px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}
+#pair .pp button:hover,#pair .pp button:focus-visible{border-color:var(--fg)}
+#pair .pp img,#pair .pp video{flex:1;min-height:0;max-width:100%;object-fit:contain} #pair .pp b{font-size:1.1em}
+@media(max-width:700px){#pair .pp{flex-direction:column}}
 #view.on{display:grid} #view:focus{outline:none}
 .vbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .vbar .t{flex:1 1 20rem;min-width:0} .vbar button{min-height:44px}
@@ -235,6 +241,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 <label>Claude suggests <select id="lean"><option value="">all</option></select></label></div></details>
 <div id="app"></div>
 </main>
+<div id="pair" role="dialog" aria-modal="true" aria-label="Pick the better of two" tabindex="-1"></div>
 <div id="view" role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1"></div>
 <div id="doneday" role="dialog" aria-modal="true" aria-label="Done for today" hidden></div>
 <div id="legend" class="legend" role="dialog" aria-label="Keys" hidden></div>
@@ -428,6 +435,62 @@ async function send(url, method, body) {
   return r.json();
 }
 
+/* ---------- pick the better of two: a knockout (pure part first; the page part below it) ---------- */
+// pairBegin
+// state: {queue: ids still to meet this round, next: this round's winners, cur: the two now facing, made: choices so far, winner}
+const pairNext = s => {
+  let {queue, next} = s;
+  for (;;) {
+    if (queue.length >= 2) return {...s, queue: queue.slice(2), next, cur: [queue[0], queue[1]], winner: null};
+    if (queue.length === 1) { next = [...next, queue[0]]; queue = []; }  // an odd one out goes through (a bye)
+    if (next.length <= 1) return {...s, queue: [], next: [], cur: null, winner: next[0] ?? null};
+    queue = next; next = [];
+  }
+};
+const knockout = ids => pairNext({queue: [...ids], next: [], made: 0});
+const pairStep = (s, w) => s.cur && s.cur.includes(w) ? pairNext({...s, next: [...s.next, w], made: s.made + 1}) : s;  // cancel = drop the state
+const pairLine = (labels, winner, pick) => pick ? `Save: pick ${labels[winner]}`
+  : `Save: keep ${labels[winner]}, reject ${labels.filter((_, i) => i !== winner).join(" ")}`;
+// pairEnd
+const PAIR = {s: null, it: null, urls: [], labels: [], go: null};
+const pairEl = document.getElementById("pair");
+function canPair(it) {
+  if (done(it)) return false;
+  if (it.kind === "pick") return (it.extra?.n || []).length >= 2;
+  return perPicCard(it) && asked(it).length >= 2 && Object.values(partsOf(it)).every(p => p.verdict === "keep" && !p.note);  // no answers on single pictures to overwrite
+}
+function pairClose() { PAIR.s = null; pairEl.classList.remove("on"); pairEl.textContent = ""; (V.it ? view : document.body).focus?.({preventScroll: true}); }
+function pairDraw() {
+  const s = PAIR.s, urls = PAIR.urls, total = urls.length - 1, btn = (t, fn, c) => el("button", {className: c || "plain", textContent: t, onclick: fn});
+  const show = u => isVid(u) ? el("video", {src: u, muted: true, loop: true, autoplay: true, playsInline: true}) : el("img", {src: u, alt: ""});
+  pairEl.textContent = "";
+  if (s.winner != null) {
+    pairEl.append(el("div", {className: "ph"}, el("b", {textContent: pairLine(PAIR.labels, s.winner, PAIR.it.kind === "pick")})),
+      el("div", {className: "pp"}, el("button", {type: "button", onclick: () => PAIR.go(), "aria-label": "Save"}, show(urls[s.winner]), el("b", {textContent: PAIR.labels[s.winner]}))),
+      el("div", {className: "pf"}, el("span", {className: "counts", textContent: "Enter saves · Esc changes nothing"}), btn("Cancel", pairClose), btn("Save", () => PAIR.go(), "keep")));
+  } else {
+    pairEl.append(el("div", {className: "ph"}, el("b", {textContent: `${PAIR.it.title}: pick the better one`}), el("span", {className: "counts", textContent: `${s.made + 1} of ${total}`}), btn("Cancel (Esc)", pairClose)),
+      el("div", {className: "pp"}, ...s.cur.map((id, k) => el("button", {type: "button", onclick: () => pairPick(id), "aria-label": `Pick ${k + 1}`},
+        show(urls[id]), el("b", {textContent: `${k + 1} · ${PAIR.labels[id]}`})))),
+      el("div", {className: "pf"}, el("span", {className: "counts", textContent: "Press 1 or 2, or tap the better picture"})));
+  }
+  pairEl.classList.add("on"); pairEl.focus({preventScroll: true});
+}
+function pairPick(id) { PAIR.s = pairStep(PAIR.s, id); pairDraw(); }
+function pairKey(e) {
+  const k = e.key, s = PAIR.s; e.preventDefault();
+  if (k === "Escape") pairClose();
+  else if (s.winner != null) { if (k === "Enter") PAIR.go(); }
+  else if (k === "1" || k === "2") pairPick(s.cur[+k - 1]);
+}
+function startPair(it, save) {  // save(winner index, urls) is the card's own act(): the same saved answer as a button press
+  const pick = it.kind === "pick", L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  PAIR.it = it; PAIR.urls = pick ? it.files : asked(it).map(f => f.url);
+  PAIR.labels = PAIR.urls.map((_, i) => pick ? String(it.extra.n[i]) : L[i] || String(i + 1));
+  PAIR.go = () => { const w = PAIR.s.winner; pairClose(); save(w, PAIR.urls); };
+  PAIR.s = knockout(PAIR.urls.map((_, i) => i)); pairDraw();
+}
+
 function controls(it, after) {
   const note = el("input", {type: "text", maxLength: 500, value: N[it.id] || "", placeholder: it.kind === "pick" ? "Note for a reroll" : "What needs fixing?"});
   note.oninput = () => { N[it.id] = note.value; };  // every answer redraws every card: the words wait here until this card is saved
@@ -464,6 +527,10 @@ function controls(it, after) {
                el("button", {className: "redo", textContent: "Redo", title: "Make it again from scratch; a note is optional (R)", onclick: () => put("redo")}),
                el("button", {className: "reject", textContent: "Reject", onclick: () => put("reject")}));
   }
+  if (canPair(it)) box.append(el("button", {className: "pair", textContent: "Pick the better", title: "Two pictures at a time; the winner is kept, the rest rejected (or the pick)", onclick: () => startPair(it, (w, urls) => act(async () => {
+    if (it.kind === "pick") picks = await send(`${PICKS}/${it.extra.slug}`, "PUT", {action: "pick", n: it.extra.n[w], round: it.extra.round});
+    else { const body = {parts: Object.fromEntries(urls.map((u, i) => [u, {verdict: i === w ? "keep" : "reject", note: "", marks: []}])), save: true};
+           verdicts = await send(`${API}/${it.id}`, "PUT", body); offerMiss(it, body); } }, "Saved"))}));
   if (done(it)) box.append(el("button", {className: "undo", textContent: "Undo", onclick: () => act(async () => {
     if (it.kind === "pick") picks = await send(`${PICKS}/${it.extra.slug}`, "DELETE"); else verdicts = await send(`${API}/${it.id}`, "DELETE"); }, "Undone")}));
   return box;
@@ -1015,6 +1082,7 @@ document.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.target.blur(); if (V.it) view.focus({preventScroll: true}); }
     return;
   }
+  if (PAIR.s) { if (!e.ctrlKey && !e.metaKey && !e.altKey) pairKey(e); return; }  // the knockout has the floor
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (k === "?") { toggleLegend(); return; }
