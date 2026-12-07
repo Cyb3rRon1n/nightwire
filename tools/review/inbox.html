@@ -137,6 +137,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 #pair .pp{display:flex;gap:8px;padding:0 8px;min-height:0} #pair .pp .won{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);border-radius:8px;padding:4px}
 #pair .pp button{flex:1;min-width:0;min-height:0;background:none;border:2px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}
 #pair .pp button:hover,#pair .pp button:focus-visible{border-color:var(--fg)}
+#pair .lost{display:flex;flex-direction:column;gap:6px;width:min(28%,160px);overflow:auto} #pair .lost figure{margin:0;font-size:.8rem;text-align:center} #pair .lost img,#pair .lost video{width:100%;max-height:120px;object-fit:contain}
 #pair .pp img,#pair .pp video{flex:1;min-height:0;max-width:100%;object-fit:contain} #pair .pp b{font-size:1.1em}
 @media(max-width:700px){#pair .pp{flex-direction:column}}
 #view.on{display:grid} #view:focus{outline:none}
@@ -201,7 +202,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 /* Quick agrees (spec 5.4.4): sure keeps answered with one button, undo for 10 s */
 .qbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 .6em} .qbar .agree{min-height:44px;margin:0}
 .trust{margin:0;color:var(--dim);font-size:.85em}
-#undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:8px;background:#1b1e2b;color:var(--fg);box-shadow:0 4px 18px #000a}
+#undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:8px;background:#1b1e2b;color:var(--fg);box-shadow:0 4px 18px #000a}
 #undo button{min-height:44px;padding:0 16px;border:0;border-radius:6px;font-weight:600;cursor:pointer}
 /* reference rail and compare (spec 5.4.5-6): the sheets beside the picture; C puts one next to it, zoom and pan move both */
 .pane{min-height:0;display:flex} .pane>.stage{flex:1 1 0;min-width:0;min-height:0}
@@ -452,13 +453,15 @@ const knockout = ids => pairNext({queue: [...ids], next: [], made: 0});
 const pairStep = (s, w) => s.cur && s.cur.includes(w) ? pairNext({...s, next: [...s.next, w], made: s.made + 1}) : s;  // cancel = drop the state
 const pairLine = (labels, winner, pick) => pick ? `Save: pick ${labels[winner]}`
   : `Save: keep ${labels[winner]}, reject ${labels.filter((_, i) => i !== winner).join(" ")}`;
+// Who may enter the knockout: pictures with no answer of the owner's yet (carried keeps stay out), never on a character card.
+const pairPool = (kind, urls, carried) => kind === "character" ? [] : urls.filter(u => !carried.has(u));
 // pairEnd
 const PAIR = {s: null, it: null, urls: [], labels: [], go: null};
 const pairEl = document.getElementById("pair");
 function canPair(it) {
   if (done(it)) return false;
   if (it.kind === "pick") return (it.extra?.n || []).length >= 2;
-  return perPicCard(it) && asked(it).length >= 2 && Object.values(partsOf(it)).every(p => p.verdict === "keep" && !p.note);  // no answers on single pictures to overwrite
+  return perPicCard(it) && pairPool(it.kind, asked(it).map(f => f.url), carriedOf(it)).length >= 2 && Object.values(partsOf(it)).every(p => p.verdict === "keep" && !p.note);  // no answers on single pictures to overwrite
 }
 function pairClose() { PAIR.s = null; pairEl.classList.remove("on"); pairEl.textContent = ""; (V.it ? view : document.body).focus?.({preventScroll: true}); }
 function pairDraw() {
@@ -467,7 +470,8 @@ function pairDraw() {
   pairEl.textContent = "";
   if (s.winner != null) {
     pairEl.append(el("div", {className: "ph"}, el("b", {textContent: pairLine(PAIR.labels, s.winner, PAIR.it.kind === "pick")})),
-      el("div", {className: "pp"}, el("div", {className: "won"}, show(urls[s.winner]), el("b", {textContent: PAIR.labels[s.winner]}))),
+      el("div", {className: "pp"}, el("div", {className: "won"}, show(urls[s.winner]), el("b", {textContent: PAIR.labels[s.winner]})),
+        PAIR.it.kind === "pick" ? "" : el("div", {className: "lost"}, ...urls.map((u, i) => i === s.winner ? "" : el("figure", {}, show(u), el("figcaption", {textContent: `${PAIR.labels[i]} rejected`}))))),
       el("div", {className: "pf"}, el("span", {className: "counts", textContent: "Enter saves · Esc changes nothing"}), btn("Cancel", pairClose), btn("Save", () => PAIR.go(), "keep")));
   } else {
     pairEl.append(el("div", {className: "ph"}, el("b", {textContent: `${PAIR.it.title}: pick the better one`}), el("span", {className: "counts", textContent: `${s.made + 1} of ${total}`}), btn("Cancel (Esc)", pairClose)),
@@ -486,7 +490,7 @@ function pairKey(e) {
 }
 function startPair(it, save) {  // save(winner index, urls) is the card's own act(): the same saved answer as a button press
   const pick = it.kind === "pick", L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  PAIR.it = it; PAIR.urls = pick ? it.files : asked(it).map(f => f.url);
+  PAIR.it = it; PAIR.urls = pick ? it.files : pairPool(it.kind, asked(it).map(f => f.url), carriedOf(it));
   PAIR.labels = PAIR.urls.map((_, i) => pick ? String(it.extra.n[i]) : L[i] || String(i + 1));
   PAIR.go = () => { const w = PAIR.s.winner; pairClose();
     const cur = items.find(i => i.id === it.id); if (!cur || !canPair(cur)) return say("This card was answered meanwhile. Nothing saved.");
@@ -532,7 +536,8 @@ function controls(it, after) {
   }
   if (canPair(it)) box.append(el("button", {className: "pair", textContent: "Pick the better", title: "Two pictures at a time; the winner is kept, the rest rejected (or the pick)", onclick: () => startPair(it, (w, urls) => act(async () => {
     if (it.kind === "pick") picks = await send(`${PICKS}/${it.extra.slug}`, "PUT", {action: "pick", n: it.extra.n[w], round: it.extra.round});
-    else { const body = {parts: Object.fromEntries(urls.map((u, i) => [u, {verdict: i === w ? "keep" : "reject", note: "", marks: []}])), save: true};
+    else { const body = {parts: {...Object.fromEntries([...carriedOf(it)].map(u => [u, partsOf(it)[u] || {verdict: "keep", note: "", marks: []}])),  // carried keeps go back as they are
+             ...Object.fromEntries(urls.map((u, i) => [u, {verdict: i === w ? "keep" : "reject", note: "", marks: []}]))}, save: true};
            verdicts = await send(`${API}/${it.id}`, "PUT", body); offerMiss(it, body); } }, "Saved"))}));
   if (done(it)) box.append(el("button", {className: "undo", textContent: "Undo", onclick: () => act(async () => {
     if (it.kind === "pick") picks = await send(`${PICKS}/${it.extra.slug}`, "DELETE"); else verdicts = await send(`${API}/${it.id}`, "DELETE"); }, "Undone")}));
@@ -1080,7 +1085,7 @@ function verdictKey(k, box, e) {
   return true;
 }
 document.addEventListener("keydown", e => {
-  if (!document.getElementById("doneday").hidden) return;  // the done screen has the floor
+  if (!document.getElementById("doneday").hidden) { if (e.key === "Escape") closeDone(); return; }  // the done screen has the floor; Esc closes it
   if (e.target.matches?.("input,textarea,select")) {  // Esc leaves the field; a second Esc closes the viewer
     if (e.key === "Escape") { e.target.blur(); if (V.it) view.focus({preventScroll: true}); }
     return;
@@ -1260,23 +1265,26 @@ function sittingOf(base, recs) {
   for (const id of base) { const r = recs[id]; if (!isDone(r)) continue; n++; const v = verdictOf(r); if (v in counts) counts[v]++; }
   return {n, counts};
 }
-const showDone = (n, from, waiting) => n > 0 && (waiting === 0 || n - from >= 20);
-let BASE = null, SITM = null, SFROM = 0;  // SITM: waiting cards when the first answer was given
+const showDone = (n, from, waiting) => n > 0 && (waiting === 0 ? n > from : n - from >= 20);
+let BASE = null, SITM = null, SFROM = 0, DONE_N = 0;  // SITM: waiting cards when the first answer was given
+function closeDone() { SFROM = DONE_N; session(); }
 function session() {
   if (!BASE) return;
   const m = merged(), waiting = items.filter(i => tabOf(i, m[i.id]) === "new").length, {n, counts} = sittingOf(BASE, m);
   if (!n) SITM = null; else SITM ??= waiting + n;
+  SFROM = Math.min(SFROM, n);  // an undo after closing the done screen lets the next answer show it again
   const strip = document.getElementById("sess"), dd = document.getElementById("doneday"), wasShown = !dd.hidden;
   strip.hidden = !n;
   if (n) strip.replaceChildren(el("span", {textContent: `${n} of ${SITM}`}), el("div", {className: "track"}, el("i", {style: `width:${Math.min(100, 100 * n / SITM)}%`})));
   if (!showDone(n, SFROM, waiting)) { dd.hidden = true; if (wasShown && !V.it) behind(false); return; }
   const stat = (k, w) => el("div", {}, el("b", {textContent: counts[k], style: `color:var(--ans-${k})`}), el("span", {textContent: w}));
+  DONE_N = n;
   dd.replaceChildren(el("div", {}, el("h2", {textContent: "Done for today"}),
     el("div", {className: "cnt"}, stat("keep", "kept"), stat("fix", "fix"), stat("redo", "redo"), stat("reject", "rejected")),
-    el("div", {className: "row"}, waiting ? el("button", {type: "button", id: "keepgoing", textContent: "Keep going", onclick: () => { SFROM = n; session(); }}) : "",
+    el("div", {className: "row"}, waiting ? el("button", {type: "button", id: "keepgoing", textContent: "Keep going", onclick: closeDone}) : el("button", {type: "button", id: "backreview", textContent: "Back to Review", onclick: closeDone}),
       el("a", {href: "/", textContent: "Home"}))));
   dd.hidden = false; behind(true);
-  if (!wasShown) (dd.querySelector("#keepgoing") || dd.querySelector("a")).focus();
+  if (!wasShown) (dd.querySelector("#keepgoing, #backreview") || dd.querySelector("a")).focus();
 }
 function render() { drawTab(); session(); }
 

@@ -17,7 +17,7 @@ const swipeOf = new Function(src.slice(src.indexOf("const swipeOf"), src.indexOf
 assert(swipeOf(90, 10) === "keep" && swipeOf(-90, -10) === "reject" && swipeOf(79, 0) === null && swipeOf(100, 60) === null && swipeOf(100, 50) === null && swipeOf(0, 200) === null && swipeOf(80, 39) === "keep");
 console.log("ok swipe");
 // pick the better of two: knockout / pairStep
-const {knockout, pairStep, pairLine} = new Function(src.slice(src.indexOf("const pairNext"), src.indexOf("// pairEnd")) + "; return {knockout, pairStep, pairLine};")();
+const {knockout, pairStep, pairLine, pairPool} = new Function(src.slice(src.indexOf("const pairNext"), src.indexOf("// pairEnd")) + "; return {knockout, pairStep, pairLine, pairPool};")();
 const run = (ids, pick = c => c[0], cancelAt = -1) => { let s = knockout(ids), seen = []; while (s.cur) { if (seen.length === cancelAt) return {cancelled: true, seen}; seen.push([...s.cur]); s = pairStep(s, pick(s.cur)); } return {seen, winner: s.winner, made: s.made}; };
 let r2 = run([0, 1], c => c[1]); assert.deepEqual(r2.seen, [[0, 1]]); assert(r2.winner === 1 && r2.made === 1);
 let r3 = run([0, 1, 2]); assert.deepEqual(r3.seen, [[0, 1], [0, 2]]); assert(r3.winner === 0);  // 2 has a bye into the final
@@ -30,3 +30,11 @@ const s0 = knockout([0, 1, 2]), s1 = pairStep(s0, 0); assert(s0.cur[1] === 1 && 
 assert(pairStep(s0, 9) === s0);  // not one of the pair: no change
 assert(pairLine(["A", "B", "C", "D"], 1) === "Save: keep B, reject A C D" && pairLine(["1", "2"], 0, true) === "Save: pick 1");
 console.log("ok pairs");
+// who may enter the knockout: pictures with no owner answer (carried keeps out), never on character cards; under 2 = no button
+const car = new Set(["c1", "c2"]);
+assert.deepEqual(pairPool("still", ["a", "c1", "b", "c2"], car), ["a", "b"]);  // carried keeps excluded
+assert.deepEqual(pairPool("character", ["a", "b", "d"], new Set()), []);  // character cards: no button
+assert(pairPool("still", ["a", "c1", "c2"], car).length < 2);  // one eligible: no button
+assert(pairPool("still", ["a", "b"], new Set()).length >= 2);
+assert(!showDone(3, 3, 0) && showDone(4, 3, 0));  // closed with nothing left: stays closed until another answer
+console.log("ok pool");
