@@ -134,7 +134,8 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 @media (max-width:900px){.mid.withtext{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.vtext{max-height:34vh;border-left:0;border-top:1px solid var(--line)}}
 #pair{position:fixed;inset:0;z-index:40;background:#05060a;color:var(--fg);display:none;grid-template-rows:auto minmax(0,1fr) auto}
 #pair.on{display:grid} #pair:focus{outline:none} #pair .ph,#pair .pf{padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-#pair .pp{display:flex;gap:8px;padding:0 8px;min-height:0} #pair .pp button{flex:1;min-width:0;min-height:0;background:none;border:2px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}
+#pair .pp{display:flex;gap:8px;padding:0 8px;min-height:0} #pair .pp .won{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);border-radius:8px;padding:4px}
+#pair .pp button{flex:1;min-width:0;min-height:0;background:none;border:2px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}
 #pair .pp button:hover,#pair .pp button:focus-visible{border-color:var(--fg)}
 #pair .pp img,#pair .pp video{flex:1;min-height:0;max-width:100%;object-fit:contain} #pair .pp b{font-size:1.1em}
 @media(max-width:700px){#pair .pp{flex-direction:column}}
@@ -405,7 +406,7 @@ function fillFilters() {  // the options come from the cards, so a refresh adds 
 const REFRESH_MS = 60000;
 let lastInput = Date.now(), refreshing = false, updated = "";
 for (const t of ["keydown", "pointerdown", "pointermove", "wheel"]) addEventListener(t, () => { lastInput = Date.now(); }, {capture: true, passive: true});
-const idle = () => !V.it && !document.activeElement?.matches("input,textarea") && !document.querySelector("dialog[open]") && legend.hidden
+const idle = () => !V.it && !PAIR.s && !document.activeElement?.matches("input,textarea") && !document.querySelector("dialog[open]") && legend.hidden
   && !quickBusy && !document.getElementById("undo") && Date.now() - lastInput >= REFRESH_MS;
 const getJson = (u, missing) => fetch(u, {cache: "no-store"}).then(r => r.ok ? r.json() : r.status === 404 && missing !== undefined ? missing : Promise.reject(new Error(`${u} ${r.status}`)));
 async function tick() {
@@ -466,7 +467,7 @@ function pairDraw() {
   pairEl.textContent = "";
   if (s.winner != null) {
     pairEl.append(el("div", {className: "ph"}, el("b", {textContent: pairLine(PAIR.labels, s.winner, PAIR.it.kind === "pick")})),
-      el("div", {className: "pp"}, el("button", {type: "button", onclick: () => PAIR.go(), "aria-label": "Save"}, show(urls[s.winner]), el("b", {textContent: PAIR.labels[s.winner]}))),
+      el("div", {className: "pp"}, el("div", {className: "won"}, show(urls[s.winner]), el("b", {textContent: PAIR.labels[s.winner]}))),
       el("div", {className: "pf"}, el("span", {className: "counts", textContent: "Enter saves · Esc changes nothing"}), btn("Cancel", pairClose), btn("Save", () => PAIR.go(), "keep")));
   } else {
     pairEl.append(el("div", {className: "ph"}, el("b", {textContent: `${PAIR.it.title}: pick the better one`}), el("span", {className: "counts", textContent: `${s.made + 1} of ${total}`}), btn("Cancel (Esc)", pairClose)),
@@ -480,14 +481,16 @@ function pairPick(id) { PAIR.s = pairStep(PAIR.s, id); pairDraw(); }
 function pairKey(e) {
   const k = e.key, s = PAIR.s; e.preventDefault();
   if (k === "Escape") pairClose();
-  else if (s.winner != null) { if (k === "Enter") PAIR.go(); }
+  else if (s.winner != null) { if (k === "Enter") (document.activeElement?.closest("#pair button") || pairEl.querySelector(".keep")).click(); }
   else if (k === "1" || k === "2") pairPick(s.cur[+k - 1]);
 }
 function startPair(it, save) {  // save(winner index, urls) is the card's own act(): the same saved answer as a button press
   const pick = it.kind === "pick", L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   PAIR.it = it; PAIR.urls = pick ? it.files : asked(it).map(f => f.url);
   PAIR.labels = PAIR.urls.map((_, i) => pick ? String(it.extra.n[i]) : L[i] || String(i + 1));
-  PAIR.go = () => { const w = PAIR.s.winner; pairClose(); save(w, PAIR.urls); };
+  PAIR.go = () => { const w = PAIR.s.winner; pairClose();
+    const cur = items.find(i => i.id === it.id); if (!cur || !canPair(cur)) return say("This card was answered meanwhile. Nothing saved.");
+    save(w, PAIR.urls); };
   PAIR.s = knockout(PAIR.urls.map((_, i) => i)); pairDraw();
 }
 
