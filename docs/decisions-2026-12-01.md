@@ -1155,3 +1155,15 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **LoRA exclusions:** 92 → 83. Dropped what the kept cards resolved (Rin and Kenji work faces, Hachi off-duty front
   view and turnaround, Nagi work turnaround, Rei slumming front view and turnaround front); Hachi's off-duty back view
   stays excluded until redrawn.
+- **Old Hara's signature bald face set kept (21:00) and in use**; his three signature head exclusions dropped (83 → 80).
+  Undo in `old-hara/wardrobe/signature/before/kept-2026-12-06/`.
+- **Older fix notes checked against the store** (prompted by the other session's "redrawn tickets without a card"):
+  five of those tickets were already answered by later kept cards, so no new cards. Three were still open and are queued
+  ahead of the remaining line blocks:
+  - Hachi's off-duty and work portraits (the grey-ground copies): green spots in the hair. Painting over from the
+    neighbouring hair (cv2 inpaint) smeared; a hue-only recolour left grey mottling. Queued: `tools/fix_area.py` on the
+    hue-corrected copy, at 0.5 and 0.65.
+  - Tomo's off-duty faces, "looks like a guy" (the same faces were kept in the coat and the jacket, where the high collar
+    hides the neck): two front tries, slimmer neck and narrower shoulders, one also with a slightly softer jaw.
+  - Asuka's off-duty body views (note of 12-04) were never redrawn after her turnaround was fixed: both views as edits
+    of the turnaround's front figure, two tries each (`q_view3.py` in the scratchpad).
