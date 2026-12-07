@@ -1120,3 +1120,18 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
     blotches as mottled lightness, so her main outfit is back as it was (`before/line-undone/`) and her three outfits
     are left out of the pass. Her drawing is the house look's own reference, so nothing is lost. After each block:
     any outfit whose restored patches cover more than 2% of a panel is viewed at full size.
+- **Old Hara's sets redrawn from the corrected fronts (20:20):** bald from every angle on all three outfits. Three
+  panel faults, each a different kind:
+  - **A ceiling behind two looking-up heads** (signature, work): thin grey lines on light grey, which `plain_ground`
+    passes, so the sheet code's retry never ran. Fixed without the GPU: `flatten_background` with the grey set to the
+    median of the panel's top corners keeps the head and replaces the ground (scratch `flat_ground.py`).
+  - **Hair at the nape on the work side-on head:** the black mask strap round the ear reads as hair to the turn edit.
+    Redone as a clean-up edit of that one panel.
+  - **Black eyebrows and a darker face on off-duty Angry:** redone with the eyebrows, skin tone and monocle named.
+  Card: `old-hara-signature-bald-face-set`; work and off-duty follow when those two panels pass.
+- **Coloured specks inside black areas:** the line pass leaves green dots in ear shadows, dark hair and coats. They are
+  too small and too dark for `keep_colour`. Scratch `despeck.py`: where the unlined pixel was dark and neutral
+  (L<90, chroma<8) and the lined one is dark (L<110) with chroma>12, the unlined colour comes back. Run on the nine
+  lined outfits and the four cached sets; to be run after every block.
+- **`keep_colour` is in `_house_line` since `9874757`** (the other session folded the restore rule in), so blocks from
+  the second on keep their colours in the pass itself; `chroma_fix.py` stays as the check.
