@@ -1289,3 +1289,12 @@ use ones but applying the new character sheet references to maintain character a
   line block (`chainR.sh`). This is the pilot for step 3 (one portrait per outfit) and the same rule goes for step 4
   stills.
 - Yuki still ed-61: kept, nothing to do.
+
+### House line, seventh and last block (2026-12-07, 10:47–10:55 local)
+
+- Lined: Saeko off-duty, Tomo work, Wataru work and off-duty, Yuki work and off-duty, Shinji off-duty.
+- Six outfits read 2.1–3.5 (normal). Saeko off-duty came back with her usual blue-violet cast (6.8–10.6); repaired
+  with `cast_fix.py`, now 3.4–4.1, undo in `wardrobe/offduty/before/line/precast/`. Colour-patch check 0.00–0.01 %.
+- **The house line pass is complete:** every outfit carries the line except Hachi's three (her drawing is the look's
+  own reference). Mama Sato's three carry it through the sets installed today.
+- Still open for the owner: Wataru's skin is light on his work sheet and dark on his off-duty sheet.
