@@ -34,7 +34,7 @@ from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
     AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
-    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, nearly_same, plain_ground, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, pasted_views_workflow, three_view_canvas,
+    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, nearly_same, plain_ground, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, keep_colour, pasted_views_workflow, three_view_canvas,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -321,12 +321,13 @@ HOUSE_LINE_DENOISE = 0.25  # owner kept 2026-12-06 (Mama Sato off-duty heads); 0
 async def _house_line(png: bytes, prompt: tuple[str, str, str], seed: int, styled, backend) -> bytes:
     """The turnaround's light refine on one edit-model panel: the house ink line, crisp lips and hair strands, with the
     face, eyes and clothes kept. `prompt` is the panel's (label, positive, negative). Compare eyes before and after on
-    sets with hand recolours (Shinji's grey eye): the character tags can pull them back."""
+    sets with hand recolours (Shinji's grey eye): the character tags can pull them back, so keep_colour puts the
+    panel's own colour back where the pass recoloured a patch."""
     _, pos, neg = prompt
     up = await backend.upload_image("nightwire_house_line.png", png)
     wf = pasted_views_workflow(styled(sheet_workflow(pos, neg, seed)), up)
     wf["34"]["inputs"]["denoise"] = HOUSE_LINE_DENOISE
-    return fit_panel(await backend.run_workflow(wf))
+    return keep_colour(png, fit_panel(await backend.run_workflow(wf)))
 
 
 async def _turnaround_around_view(d: Design, state: str, seed: int, front: Path, styled, backend) -> bytes:

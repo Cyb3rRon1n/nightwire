@@ -561,3 +561,30 @@ def test_keep_skeleton_figures_keeps_two_figures_joined_by_a_shadow():
     out = np.array(Image.open(io.BytesIO(ds.keep_skeleton_figures(buf.getvalue(), spans))))
     assert (out[5:35, 20:40] == 20).all() and (out[5:35, 90:110] == 20).all()
     assert (out[10:20, 185:195] == 128).all()
+
+
+def _array_png(arr) -> bytes:
+    import numpy as np
+    out = io.BytesIO()
+    Image.fromarray(np.asarray(arr, dtype="uint8")).save(out, "PNG")
+    return out.getvalue()
+
+
+def test_keep_colour_puts_a_recoloured_iris_back_but_leaves_new_lines_alone():
+    import numpy as np
+    before = np.full((128, 128, 3), 200, "uint8")
+    before[40:60, 40:60] = (60, 160, 70)        # a green iris
+    after = before.copy()
+    after[40:60, 40:60] = (150, 120, 40)        # the line pass turned it gold-brown at about the same lightness
+    after[90:94, 10:120] = 20                   # and drew a new dark line (lightness change: must stay)
+    out = np.array(Image.open(io.BytesIO(ds.keep_colour(_array_png(before), _array_png(after)))).convert("RGB")).astype(int)
+    iris = out[45:55, 45:55].mean((0, 1))
+    assert iris[1] > iris[0] + 50 and iris[1] > iris[2] + 50     # green again
+    assert out[91, 20:110].max() < 40                            # the new line is untouched
+    assert abs(out[10, 10] - 200).max() <= 2                     # unchanged ground stays as it was
+
+
+def test_keep_colour_matches_sizes():
+    import numpy as np
+    small, big = np.full((64, 64, 3), 128, "uint8"), np.full((128, 128, 3), 128, "uint8")
+    assert Image.open(io.BytesIO(ds.keep_colour(_array_png(small), _array_png(big)))).size == (128, 128)

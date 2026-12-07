@@ -784,6 +784,34 @@ def fit_panel(png: bytes, size: tuple[int, int] = EXPRESSION_SIZE) -> bytes:
     return out.getvalue()
 
 
+KEEP_COLOUR_MOVE, KEEP_COLOUR_LIGHT = 14, 22  # nightwire-aa's chroma_fix.py, 2026-12-06 (decisions-2026-12-01)
+
+
+def keep_colour(before: bytes, after: bytes) -> bytes:
+    """`after` (a house-line panel) with `before`'s colour put back in the small patches where the line pass moved the
+    colour toward the design words, mostly irises (Kaede's green dulled, Shinji's grey eye went yellow-brown). The pass
+    keeps the drawing in register, so `after`'s lightness (the new line) stays and Lab a/b comes back where colour moved
+    more than 14 while lightness moved less than 22: an iris changes colour, not lightness; an edge that shifted a pixel
+    changes lightness, and colour restored there would fringe. It cannot save Hachi's cyan hair (blotches stay as
+    mottled lightness): draw her sheets with --no-house-line."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+    a = np.array(Image.open(io.BytesIO(after)).convert("RGB"))
+    b = np.array(Image.open(io.BytesIO(before)).convert("RGB").resize((a.shape[1], a.shape[0]), Image.LANCZOS))
+    lb, la = (cv2.cvtColor(x, cv2.COLOR_RGB2LAB).astype(np.float32) for x in (b, a))
+    moved = cv2.GaussianBlur(np.hypot(lb[..., 1] - la[..., 1], lb[..., 2] - la[..., 2]), (0, 0), 1.5) > KEEP_COLOUR_MOVE
+    same_light = np.abs(cv2.GaussianBlur(lb[..., 0] - la[..., 0], (0, 0), 1.5)) < KEEP_COLOUR_LIGHT
+    m = (moved & same_light).astype(np.uint8) * 255
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+    w = cv2.GaussianBlur(m, (0, 0), 2.5)[..., None] / 255.0
+    la[..., 1:] = lb[..., 1:] * w + la[..., 1:] * (1 - w)
+    out = io.BytesIO()
+    Image.fromarray(cv2.cvtColor(la.round().clip(0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)).save(out, "PNG")
+    return out.getvalue()
+
+
 def three_view_canvas(figures: list[bytes], pose: bytes, grey: int = 128, gap: int = 24) -> tuple[bytes, list[tuple[float, float]]]:
     """(canvas, each figure's x range) for a turnaround pasted from finished views: the kept front body view and the
     edit model's side and back, each on the flat grey (flatten_background). All get the height the skeleton's figures
