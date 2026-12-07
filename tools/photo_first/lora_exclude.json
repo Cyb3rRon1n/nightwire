@@ -17,9 +17,7 @@
   "still/ed-kenji-moro-71": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
   "still/ed-kenji-moro-72": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
   "still/ed-kenji-moro-72-up-plain": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
-  "still/life-kenji-moro-1": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
-  "work/expressions": "black sleeves on the shoulders; his work vest is sleeveless with bare shoulders",
-  "work/headangles": "black sleeves on the shoulders; his work vest is sleeveless with bare shoulders"
+  "still/life-kenji-moro-1": "old design: face markings, yellow eyes, sleeve tattoos or bare chest"
  },
  "mama-sato": {
   "signature/turnaround": "garbled lettering on the kimono; mechanical limbs and armour; the back view faces front",
@@ -47,8 +45,7 @@
  },
  "nagi-sumida": {
   "signature/portrait": "tan skin, loose bob with no bun, fur collar",
-  "offduty/portrait": "brown skin, blue sweater instead of grey, lace collar",
-  "work/turnaround": "brown coat with flag patches and badges instead of the plain dark coat"
+  "offduty/portrait": "brown skin, blue sweater instead of grey, lace collar"
  },
  "old-hara": {
   "still/ed-old-hara-82": "spiky dark hair on a man who is bald",
@@ -68,9 +65,7 @@
  },
  "rin-kageyama": {
   "still/ed-rin-kageyama-91": "old look: bob with no undercut or pink tips, purple streak",
-  "still/ed-rin-kageyama-92": "old look: bob with no undercut or pink tips, purple streak",
-  "work/expressions": "black jacket with a white hood lining; her work outfit is a white hoodie",
-  "work/headangles": "black jacket with a white hood lining; her work outfit is a white hoodie"
+  "still/ed-rin-kageyama-92": "old look: bob with no undercut or pink tips, purple streak"
  },
  "saeko-kirigaya": {
   "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch",
@@ -113,18 +108,14 @@
  },
  "hachi": {
   "work/turnaround": "white jacket instead of black; sheer tights; garbled text on the back",
-  "offduty/views/three-quarter-front": "short white open jacket instead of the long cream cardigan; exposed core on the stomach",
   "signature/views/three-quarter-back": "captioned from behind but faces front",
   "work/views/three-quarter-back": "captioned from behind but faces front",
   "signature/headangles/three-quarter": "pink headphones; her portrait and body views have none",
   "signature/headangles/profile": "pink headphones; her portrait and body views have none",
-  "offduty/turnaround": "short white jacket and an exposed core where the outfit is a long cream cardigan over a black turtleneck",
-  "offduty/views": "short white jacket and an exposed core where the outfit is a long cream cardigan over a black turtleneck"
+  "offduty/views/three-quarter-back": "short white jacket and an exposed core where the outfit is a long cream cardigan; redraw from the new front pending"
  },
  "hoshikawa-rei": {
-  "slumming/views/three-quarter-front": "beige trench coat instead of white fur; sheer tights; 030 faces front",
   "slumming/views/three-quarter-back": "beige trench coat instead of white fur; sheer tights; 030 faces front",
-  "slumming/turnaround/front": "sheer see-through tights and a mini dress instead of knee length",
   "signature/views/three-quarter-back": "captioned from behind but faces front"
  }
 }

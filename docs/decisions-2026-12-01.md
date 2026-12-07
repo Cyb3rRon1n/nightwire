@@ -1135,3 +1135,23 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   lined outfits and the four cached sets; to be run after every block.
 - **`keep_colour` is in `_house_line` since `9874757`** (the other session folded the restore rule in), so blocks from
   the second on keep their colours in the pass itself; `chroma_fix.py` stays as the check.
+
+## Owner's second round of verdicts acted on (2026-12-06, 21:00–)
+
+- **Read late:** the owner decided these at 16:03 and 18:07 local; I read the store at 21:00, on a publish the other
+  session asked for. From here the store is read at every publish and every time a GPU step reports.
+- **Kept, now in use** (everything replaced is in `<outfit>/before/kept-2026-12-06/`; turnarounds also in
+  `before/turnaround.png`):
+  - Face sets: Rin work (white hoodie), Kenji work (sleeveless), Mitsu stage (cyan collar; not lined yet, queued).
+  - Body view + turnaround: Hachi off-duty (cream cardigan), Daichi work (black fur collar).
+  - The last five turnaround cards: Rei slumming, Nagi work, Shinji off-duty, Tomo work, Tomo off-duty. For the four
+    built on a remade front figure (all but Nagi) that figure is now the outfit's front body view too.
+  - Captain Ide off-duty front (hair up): his set is being drawn from it.
+- **Three-quarter back views:** the body views were two separate drawings from words, so six outfits whose front body
+  view changed (Hachi off-duty, Daichi work, Tomo ×2, Shinji off-duty, Rei slumming) still have the old back view.
+  Being redrawn as edits of the new front (`back-right quarter view`, strength 0.9, two tries each).
+- **Mama Sato's ear rim: redo, no note.** Three more tries queued for one card: an ear-sized black plate with a thin
+  gold edge (nearest her portrait), a rim half as thick with no black line, and a small clip on the upper ear only.
+- **LoRA exclusions:** 92 → 83. Dropped what the kept cards resolved (Rin and Kenji work faces, Hachi off-duty front
+  view and turnaround, Nagi work turnaround, Rei slumming front view and turnaround front); Hachi's off-duty back view
+  stays excluded until redrawn.
