@@ -13,12 +13,15 @@ import io
 import json
 import os
 import re
+import sys
 import urllib.request
 from pathlib import Path
 
 from narrator.designs import load_design
 
-OLLAMA = os.environ.get("NW_OLLAMA", "http://192.168.10.41:11434") + "/api/chat"  # gpu-box (seconds); this laptop CPU takes 8+ min
+# NUC Arc iGPU first (~75 s an image, keeps the 4070 free), then gpu-box's 4070 (seconds) if the NUC can't answer;
+# NW_OLLAMA pins one host. This laptop's CPU takes 8+ min.
+HOSTS = [os.environ["NW_OLLAMA"]] if os.environ.get("NW_OLLAMA") else ["http://192.168.10.21:11434", "http://192.168.10.41:11434"]
 PROMPT = ("This is an anime-style picture of one character. The head is shown again, enlarged, in the second picture. "
           "Light can be coloured, so judge shapes and how dark or light a colour is, not the hue. For each numbered "
           "description answer \"yes\" if the picture matches it, \"no\" if it clearly does not, or \"unclear\" if it "
@@ -52,12 +55,20 @@ def ask(path: Path, questions: list[str], model: str) -> dict[str, dict]:
         pad = (x1 - x0) // 2
         images.append(_jpeg(im.crop((max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, im.width), min(y1 + pad, im.height))), 768))
     text = PROMPT + "\n".join(f"{i}. {q}" for i, q in enumerate(questions, 1))
-    body = {"model": model, "stream": False, "think": False, "keep_alive": 0, "options": {"temperature": 0},
+    # no "temperature": 0: with it qwen3-vl loops until num_predict and leaves content empty (2026-12-06, both hosts)
+    body = {"model": model, "stream": False, "think": False, "keep_alive": 0, "options": {"num_predict": 1500},
             "messages": [{"role": "user", "content": text, "images": images}]}
-    req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    # no "format": "json": with it qwen3-vl puts the whole answer in the thinking field and leaves content empty
-    content = json.loads(urllib.request.urlopen(req, timeout=900).read())["message"]["content"]
-    reply = json.loads(re.search(r"\{.*\}", content.split("</think>")[-1], re.S)[0])
+    for host in HOSTS:
+        try:
+            req = urllib.request.Request(host + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
+            # no "format": "json": with it qwen3-vl puts the whole answer in the thinking field and leaves content empty
+            content = json.loads(urllib.request.urlopen(req, timeout=300).read())["message"]["content"]
+            reply = json.loads(re.search(r"\{.*\}", content.split("</think>")[-1], re.S)[0])
+            break
+        except (OSError, ValueError, TypeError, KeyError) as e:  # down, timed out, or no JSON in the reply
+            print(f"feature_check: {host} gave no answer ({e!r:.120})", file=sys.stderr)
+    else:
+        raise RuntimeError(f"no vision host answered: {HOSTS}")
     return {q: reply.get(str(i), {"answer": "unclear", "why": "no answer"}) for i, q in enumerate(questions, 1)}
 
 
