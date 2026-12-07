@@ -1360,3 +1360,42 @@ use ones but applying the new character sheet references to maintain character a
   drop earrings; her kept heads show silver or pearl. The prompts keep Ayame's stern look and Rei's gold earrings).
 - **Batch 1 running:** Ayame ×3, Rei ×3, Nagi ×3, Goro ×2, two seeds each (`prompts1.py`, `chainP1.sh` in the scratch
   cache). Next: pick per outfit, refine, repair colour spots, one card per portrait with the old one beside it.
+
+## 2026-12-07 (night): the old portrait recipe is not lost; redos go back to it; choice cards
+
+- **Owner, on the Rei and Ayame redo cards:** the old in-use portraits are better, "more refined and the character looks
+  more mature". Asked whether the model, seed or workflow for that style was lost, asked for a refined workflow that
+  gives the same output, and asked that review cards say more directly which picture the reviewer prefers.
+- **The recipe is not lost.** Every old portrait PNG stores its whole ComfyUI workflow in its `prompt` text chunk:
+  NoobAI-XL Vpred 1.0 with Smooth_Booster 0.6, the dark "kept look" words, the character's kept library still as the
+  style picture (IPAdapter, style transfer, 0.55), the seed, and the two-pass upscale to 3072. It is the
+  `design_studio sheets --state <state> --look kept` path. Re-running Ayame's signature recipe unchanged gave the same
+  portrait back (mean pixel difference under 2 of 255).
+- **Why the redos looked less refined:** the old portraits are painted from the written description. The redos went
+  through the edit model, which copied the sheet head (a rounder, younger face) and was only lightly repainted after.
+- **Redo method from now on:** run the portrait's own stored recipe again with the same seed and style picture, and
+  change only the words that are wrong for the character. A detail words cannot pin is repainted on its own
+  (`tools/fix_area.py`). The edit-model redraw queue is stopped. Scratch scripts: `q_old.py` (re-run a stored recipe
+  with word changes) and `q_new.py` (the kept-look recipe for a character who never had one), copies in
+  `~/.cache/nightwire-heads-2026-12-05/`.
+- **Rei and Ayame keep their old portraits.** Nothing from the ten redo cards of this afternoon was installed, and the
+  ten cards are retired. The owner had pressed Keep on all ten and then said in chat that the old ones were better, so
+  those Keeps cannot be read as "install the new one".
+- **Rin's three portraits** installed earlier today were made the edit-model way. They stay unless the owner asks;
+  the old ones are at `wardrobe/<outfit>/before/portrait-2026-12-07.png`.
+- **Stored style picture that could not be traced:** Goro's and Nagi's old recipes name `portrait-ref-portrait.png`
+  (another cast member's portrait, name not recorded). Their re-runs use their own old portrait as the style picture.
+- **Choice cards:** a card that compares old and new now shows each as its own picture, with the kept sheet head
+  small beside it, and the title asks the owner to click Keep on the one they prefer. The review page already stores
+  one answer per picture, so the page did not change. Nothing is installed from a choice card until the choice is
+  clear. A dedicated "prefer" button, or feeding these choices into Train's judge, is proposed, not built.
+- **First choice cards (old recipe, corrected words):** Mama Sato x3 (indigo off-duty kimono, gold ear cuff instead
+  of the headset, bun and hairsticks), Goro work and off-duty (older, grey stubble, no glowing eyes), Nagi x3 (pale
+  skin and bun; the face came out more realistic, so I lean to the old one), Old Hara work (mask off his mouth),
+  Hachi off-duty (turtleneck instead of the machine neck), Kenji work (no chin mark, sleeveless vest).
+- **New cast:** Ryo and Asuka only ever had the grey sheet-style portrait. They get night portraits from the same
+  kept-look recipe, styled from Yuki's and Jun's portraits, on grey-or-night choice cards. Tomo waits: his test came
+  out with teal hair, and his off-duty sheet is still open.
+- **Published:** 17 choice cards (`…-portrait-choose-old-or-new`, `…-portrait-choose-grey-or-night`), 242 items live.
+  Nagi's three and Goro's off-duty card also carry the afternoon's edit-model redraw as a third picture, so the
+  owner's click says which of the three they want. GPU freed.
