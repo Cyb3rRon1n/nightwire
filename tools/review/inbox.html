@@ -209,6 +209,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .stage.cmp figcaption{position:relative;z-index:1;width:100%;background:#05060a}
 @media (max-width:760px){.pane{flex-direction:column}.rail{width:auto;flex-direction:row;padding:0 8px 6px;overflow-x:auto}.rail button{width:96px;height:56px}}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.vfoot>.ctl{order:-1}.nav{width:36px;height:52px}.keys{display:none}}
+#view.flash-keep{box-shadow:inset 0 0 0 6px var(--ans-keep,#3fb27f)} #view.flash-reject{box-shadow:inset 0 0 0 6px var(--ans-reject,#d9534f)}
 #sess{position:sticky;top:var(--tb,0px);z-index:3;display:flex;align-items:center;gap:12px;min-height:28px;padding:4px 0;background:var(--bg)}
 #sess[hidden]{display:none}
 #sess .track{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
@@ -889,6 +890,7 @@ function drawView() {
     if (fs.length > 1) stage.append(el("button", {className: "nav prev", textContent: "‹", "aria-label": "Previous", onclick: () => step(-1)}),
                                     el("button", {className: "nav next", textContent: "›", "aria-label": "Next", onclick: () => step(1)}));
   }
+  if (!V.side && !ref && f) swipeOn(stage);
   const strip = el("div", {className: "strip"}), ord = stripOrder(it), c = carriedOf(it);
   const nc = ord.filter(j => fs[j].ask && c.has(fs[j].url)).length, from = ord.length - nc;  // carried pictures: a closed group at the end
   if (!V.side && f && ord.indexOf(V.i) >= from) V.carriedOpen = true;  // the picture on screen is never hidden
@@ -909,7 +911,7 @@ function drawView() {
   if (V.i < it.files.length) left.append(feats(it, V.i));
   left.append(el("p", {className: "keys", innerHTML: caps(V.side
     ? "Whole card: {A} agree with Claude · {K} keep all (Done if some are answered) · {F} needs a fix (go to the picture) · {R} redo all · {X} reject all · click a picture to answer it on its own · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} one at a time · {T} text · {Shift+F} full screen · {?} every key · {Esc} close"
-    : "{A} agree with Claude (whole card) · This picture: {K} keep · {F} needs a fix (drag boxes on it) · {R} redo (make it again) · {X} reject · {Shift+K} done (the rest count as Keep) · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} side by side · {T} text · {Shift+F} full screen · click a picture to zoom · {?} every key · {Esc} close")}));
+    : "{A} agree with Claude (whole card) · This picture: {K} keep · {F} needs a fix (drag boxes on it) · {R} redo (make it again) · {X} reject · {Shift+K} done (the rest count as Keep) · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} side by side · phone: swipe the picture right = keep, left = reject · {T} text · {Shift+F} full screen · click a picture to zoom · {?} every key · {Esc} close")}));
   const perPic = !V.side && perPicCard(it);
   const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
   if (miss) foot.append(missRow());
@@ -936,7 +938,7 @@ const caps = s => s.replace(/\{([^}]+)\}/g, (_, k) => kbd(k));  // "{K} keep" ->
 const LEGEND = [["K", "keep"], ["F", "needs a fix"], ["R", "redo (make it again)"], ["X", "reject"], ["A", "agree with Claude"],
   ["← →", "pictures (on the list: previous / next card)"], ["J ↓", "next card"], ["P", "previous card"], ["C", "compare"],
   ["Shift+K", "done with this card (the rest count as Keep)"], ["S", "side by side or one at a time"], ["T", "show or hide the text"],
-  ["Shift+F", "full screen"], ["Space", "play or pause a video"], ["Enter", "open the current card big"], ["Esc", "close"], ["?", "this list"]];
+  ["Shift+F", "full screen"], ["Swipe", "phone, one picture at a time: right = keep, left = reject"], ["Space", "play or pause a video"], ["Enter", "open the current card big"], ["Esc", "close"], ["?", "this list"]];
 const legend = document.getElementById("legend");
 function toggleLegend(on = legend.hidden) {
   if (!legend.firstChild) legend.append(el("h2", {textContent: "Keys"}),
@@ -983,6 +985,20 @@ function cmpStage(f, ref) {
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch); pinch = d; } };
   stage.onpointerup = stage.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
   apply(); return stage;
+}
+// Phone swipe (task 9): right = keep, left = reject; 80px and mostly horizontal, so vertical scrolling is untouched.
+const swipeOf = (dx, dy) => Math.abs(dx) >= 80 && Math.abs(dx) > 2 * Math.abs(dy) ? (dx > 0 ? "keep" : "reject") : null;
+// One touch on the one-at-a-time picture answers it exactly as K / X would (same button, same Undo). Side by side and
+// compare are left alone (which picture would a swipe mean?), as are boxes, buttons, video controls and a zoomed picture.
+function swipeOn(stage) {
+  let p = null;
+  stage.addEventListener("touchstart", e => { p = e.touches.length === 1 && !e.target.closest(".mk,button,video,audio") && !stage.classList.contains("zoom")
+    ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
+  stage.addEventListener("touchend", e => { const t = e.changedTouches[0]; if (!p || !t) return;
+    const w = swipeOf(t.clientX - p[0], t.clientY - p[1]); p = null; if (!w) return;
+    if (verdictKey(w === "keep" ? "k" : "x", view.querySelector(".prow") || view.querySelector(".vfoot .ctl"), e)) {
+      view.classList.add("flash-" + w); setTimeout(() => view.classList.remove("flash-" + w), 400); } }, {passive: true});
+  stage.addEventListener("touchcancel", () => { p = null; }, {passive: true});
 }
 function verdictKey(k, box, e) {
   if (!box) return false;
