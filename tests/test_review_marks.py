@@ -93,7 +93,7 @@ def test_fix_list_for_the_home_tracker(tmp_path):
     assert [f["url"] for f in out] == [url_a, url_b]  # drafts and keeps left out
     assert out[0] == {"card": "character--ryo-hanazawa--x--1", "title": "Ryo Hanazawa: bible and sheets", "url": url_a,
                       "label": "Offduty: Turnaround", "verdict": "fix", "note": "too big",
-                      "at": "2026-12-03T22:51:21+00:00", "changed": out[0]["changed"], "project": None}
+                      "at": "2026-12-03T22:51:21+00:00", "changed": out[0]["changed"], "project": None, "superseded": None}
     assert out[1]["note"] == "arms" and out[1]["label"] == "Work: Views" and out[1]["changed"].startswith("2033-")
     assert marks.fix_list(store, {}, {})[0]["title"] == "Ryo Hanazawa" and marks.fix_list(store, {}, {})[0]["changed"] is None
 
@@ -111,3 +111,22 @@ def test_fix_list_carries_the_card_project(tmp_path):
     store = {"still-check--ed-kaede-mori-82--abc": rec, "character--gone--x--1": rec}
     out = marks.fix_list(store, {url: str(a)}, {}, {"still-check--ed-kaede-mori-82--abc": "kaede-mori"})
     assert {f["card"]: f["project"] for f in out} == {"still-check--ed-kaede-mori-82--abc": "kaede-mori", "character--gone--x--1": None}
+
+
+def test_a_fix_is_superseded_once_the_same_picture_is_kept_on_a_later_card(tmp_path):
+    """Owner 2026-12-07: five redraws showed as "check it" with no card to open; each picture had already been kept on a
+    later card (cards are rebuilt with new ids). A later keep of the same source file closes the ticket; a fix marked on
+    the "before" copy counts the outfit's current file."""
+    src = {"/review/media/cast/ryo/work/before-turnaround.jpg": "design-data/ryo/wardrobe/work/before/turnaround.png",
+           "/review/media/cast/ryo/work/turnaround.jpg": "design-data/ryo/wardrobe/work/turnaround.png",
+           "/review/media/cast/ryo/work/views.jpg": "design-data/ryo/wardrobe/work/views.png"}
+    fix = {"verdict": "fix", "note": "", "marks": []}
+    store = {"character--ryo--old--1": {"verdict": "fix", "at": "2026-12-04T14:27:47+00:00", "parts": {
+                 "/review/media/cast/ryo/work/before-turnaround.jpg": fix, "/review/media/cast/ryo/work/views.jpg": fix}},
+             "character--ryo--new--2": {"verdict": "keep", "at": "2026-12-06T13:56:37+00:00", "parts": {
+                 "/review/media/cast/ryo/work/turnaround.jpg": {"verdict": "keep", "note": "", "marks": []}}},
+             "character--ryo--older--3": {"verdict": "keep", "at": "2026-12-01T00:00:00+00:00", "parts": {
+                 "/review/media/cast/ryo/work/views.jpg": {"verdict": "keep", "note": "", "marks": []}}}}
+    out = {f["url"].rsplit("/", 1)[1]: f["superseded"] for f in marks.fix_list(store, src, {})}
+    assert out == {"before-turnaround.jpg": "2026-12-06T13:56:37+00:00",  # kept later, on its current file
+                   "views.jpg": None}                                    # only kept before the fix was asked

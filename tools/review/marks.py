@@ -92,6 +92,13 @@ def report(ms: list[Mark]) -> str:
 def fix_list(store: dict, sources: dict, titles: dict, projects: dict[str, str] | None = None) -> list[dict]:
     """Every per-picture fix or reject on a saved card, newest first, for the studio home's Fixes panel (spec
     2026-12-03-review-redo-loop). The page compares `changed` (the source file's time) and newer answers with `at`."""
+    def current(url):  # the outfit's file a picture stands for: a "before" copy counts as the file it was copied from
+        return sources[url].replace("/before/", "/") if url in sources else None
+    kept = {}  # current file -> times it was kept as a picture on a saved card
+    for rec in store.values():
+        for url, p in (rec.get("parts") or {}).items():
+            if rec.get("verdict") and p.get("verdict") == "keep" and current(url):
+                kept.setdefault(current(url), []).append(rec.get("at") or "")
     out = []
     for card, rec in store.items():
         if not rec.get("verdict"):
@@ -99,13 +106,17 @@ def fix_list(store: dict, sources: dict, titles: dict, projects: dict[str, str] 
         for url, p in (rec.get("parts") or {}).items():
             if p.get("verdict") not in REDRAW:
                 continue
+            # Superseded (owner 2026-12-07): the same picture was kept on a later card, so there is nothing left to check.
+            # ponytail: any later keep counts, even of a version the file has since replaced; per-version needs file hashes.
+            later = [t for t in kept.get(current(url), []) if t > (rec.get("at") or "")]
             src = Path(sources[url]) if url in sources else None
             changed = dt.datetime.fromtimestamp(src.stat().st_mtime, dt.timezone.utc).isoformat(timespec="seconds") \
                 if src and src.exists() else None
             words = "; ".join(w for w in [p.get("note", ""), *(m.get("note", "") for m in p.get("marks", []))] if w)
             out.append({"card": card, "title": titles.get(card) or card.split("--")[1].replace("-", " ").title(), "url": url,
                         "label": _label(url), "verdict": p["verdict"], "note": words, "at": rec.get("at"), "changed": changed,
-                        "project": (projects or {}).get(card)})  # None once the card is no longer built
+                        "project": (projects or {}).get(card),  # None once the card is no longer built
+                        "superseded": max(later) if later else None})
     return sorted(out, key=lambda f: f["at"] or "", reverse=True)
 
 
