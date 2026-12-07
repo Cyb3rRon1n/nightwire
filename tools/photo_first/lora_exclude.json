@@ -86,8 +86,7 @@
  "captain-ide": {
   "work/views/three-quarter-front": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
   "work/views/three-quarter-back": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
-  "offduty/views/three-quarter-front": "garbled lettering on the jacket chest",
-  "offduty/headangles/from-above": "heavy fringe over the forehead; his hair is swept up on every other sheet"
+  "offduty/views/three-quarter-front": "garbled lettering on the jacket chest"
  },
  "daichi-tanabe": {
   "signature/portrait": "the chrome arm is on his left; it is his right arm",
@@ -96,7 +95,6 @@
   "offduty/views/three-quarter-front": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
   "offduty/views/three-quarter-back": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
   "signature/views/three-quarter-back": "captioned from behind but faces front",
-  "work/views/three-quarter-back": "captioned from behind but faces front",
   "still/life-daichi-tanabe-late-1": "pink marking on the bare chest that reads as a tattoo"
  },
  "goro-bessho": {
@@ -112,7 +110,6 @@
   "offduty/views/three-quarter-back": "short white jacket and an exposed core where the outfit is a long cream cardigan; redraw from the new front pending"
  },
  "hoshikawa-rei": {
-  "slumming/views/three-quarter-back": "beige trench coat instead of white fur; sheer tights; 030 faces front",
   "signature/views/three-quarter-back": "captioned from behind but faces front"
  }
 }

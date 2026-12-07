@@ -1167,3 +1167,25 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
     hides the neck): two front tries, slimmer neck and narrower shoulders, one also with a slightly softer jaw.
   - Asuka's off-duty body views (note of 12-04) were never redrawn after her turnaround was fixed: both views as edits
     of the turnaround's front figure, two tries each (`q_view3.py` in the scratchpad).
+
+## Follow-ups to the kept cards, in use and carded (2026-12-06, 22:00–23:30)
+
+- **House-line block B passed** (Tadamori, Jun, Kenji, Mei Lan, Mitsu, Nagi, Rin, Ryo signature): crisper lines, colours
+  held (drift 2.5–4.0), nothing for the colour repair to do since `ea0f42f`. Mitsu's stage set lined after her keep
+  (drift max 3.7). Undo in each outfit's `before/line/`.
+- **Old Hara's work and off-duty bald face sets are carded, not installed.** One panel redrawn in each (work: side-on
+  head had dark hair behind the ear; off-duty: angry face had black eyebrows). Known flaw on the off-duty card: the sad
+  face's monocle lens is see-through; that panel is queued for a redraw.
+- **Back views drawn from the kept fronts are in use** for Daichi work, Rei slumming, Shinji off-duty, Tomo work and
+  off-duty (one of two tries each, picked at full size; `views.png` rebuilt). Each has its own card marked as in use,
+  so the owner sees it and can send it back; undo in `before/kept-2026-12-06/`. Hachi's off-duty back view is held:
+  both tries drew a brand-like tick on her sneaker (one also a red patch), and painting it out by hand left the
+  outline. Queued for `tools/fix_area.py`.
+- **Captain Ide's off-duty face set (from the kept hair-up front) is in use** and carded the same way. The old set had
+  the fringe and a chin beard; the new one follows the kept front (hair up, light stubble).
+- **Mama Sato's ears, third card:** a thin gold line along the ear's edge, or a small gold pin; the ear-sized black
+  plate came out larger than the ears and was left off the card.
+- **LoRA exclusions:** 80 → 77 (Daichi work and Rei slumming back views, Captain Ide's off-duty from-above head).
+- **Fix tickets:** the other session's change (`a768aa5`, owner-approved) closes a ticket when the same picture is
+  kept on a later card. It also closes Asuka's off-duty body views, which were never redrawn after her 12-04 note;
+  that redraw stays queued and goes on its own card.
