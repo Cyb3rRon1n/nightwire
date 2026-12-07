@@ -27,7 +27,7 @@ class FakeBackend:
 
 @pytest.fixture(autouse=True)
 def no_segmentation_models(monkeypatch):
-    monkeypatch.setattr(ds, "flatten_background", lambda png: png)
+    monkeypatch.setattr(ds, "flatten_background", lambda png, grey=128: png)
     monkeypatch.setattr(ds, "_front_head", lambda png: None)
 
 
@@ -468,3 +468,28 @@ async def test_edited_heads_and_expressions_get_the_house_line_pass_after_the_ed
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
                         "--no-house-line"), backend=backend)
     assert backend.workflows and not any("70" in wf for wf in backend.workflows)
+
+
+async def test_the_from_below_head_is_put_on_its_own_ground_colour(studio, monkeypatch):
+    """A faint tiled ceiling passed plain_ground on Old Hara's from-below heads (2026-12-06): that head is always
+    flattened onto the grey of its own top corners, so a ceiling that slips through is painted out."""
+    designs, data, backend = await _warded_studio(studio)
+    calls = []
+    monkeypatch.setattr(ds, "flatten_background", lambda png, grey=128: calls.append(grey) or png)
+    monkeypatch.setattr(ds, "corner_grey", lambda png: 211)
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force", "--only", "headangles"), backend=backend)
+    calls.clear()
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
+                        "--no-house-line"), backend=backend)
+    assert calls == [211]  # only the from-below head, on its corner grey
+
+
+async def test_a_from_below_head_the_segmenter_cannot_find_is_kept_as_drawn(studio, monkeypatch):
+    designs, data, backend = await _warded_studio(studio)
+    def no_figure(png, grey=128):
+        raise ValueError("no figure found to keep; refusing to write a blank sheet")
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force", "--only", "headangles"), backend=backend)
+    monkeypatch.setattr(ds, "flatten_background", no_figure)
+    await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
+                        "--no-house-line"), backend=backend)
+    assert (data / "mama-sato" / "wardrobe" / "work" / "headangles" / "from-below.png").exists()

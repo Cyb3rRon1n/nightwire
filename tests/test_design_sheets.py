@@ -588,3 +588,25 @@ def test_keep_colour_matches_sizes():
     import numpy as np
     small, big = np.full((64, 64, 3), 128, "uint8"), np.full((128, 128, 3), 128, "uint8")
     assert Image.open(io.BytesIO(ds.keep_colour(_array_png(small), _array_png(big)))).size == (128, 128)
+
+
+def test_keep_colour_clears_coloured_specks_the_line_pass_puts_in_black_areas():
+    import numpy as np
+    before = np.full((128, 128, 3), 200, "uint8")
+    before[20:100, 20:100] = (18, 18, 20)        # black coat / dark hair
+    before[30:40, 70:80] = (20, 30, 90)          # a dark blue patch that really is blue
+    after = before.copy()
+    after[50:53, 50:53] = (20, 70, 25)           # a 3 px green speck (too small and too dark for the patch rule)
+    out = np.array(Image.open(io.BytesIO(ds.keep_colour(_array_png(before), _array_png(after)))).convert("RGB")).astype(int)
+    speck = out[51, 51]
+    assert max(speck) - min(speck) < 12                          # neutral again
+    blue = out[35, 75]
+    assert blue[2] > blue[0] + 40                                # the real dark blue stays blue
+
+
+def test_corner_grey_reads_the_ground_from_the_top_corners():
+    import numpy as np
+    a = np.full((256, 256, 3), 214, "uint8")
+    a[60:256, 60:200] = 40                       # the head
+    a[0:6, :] = 190                              # a faint ceiling line across the top
+    assert abs(ds.corner_grey(_array_png(a)) - 214) <= 2

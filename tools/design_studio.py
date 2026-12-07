@@ -34,7 +34,7 @@ from tools.batch_status import Batch, batch_url
 from narrator.design_sheets import (
     CHARACTER_SHEETS, EXPRESSION_SIZE, LOCATION_SHEETS, MOOD_SUFFIXES, candidate_prompt, candidate_workflow,
     AROUND_VIEW_NEGATIVE, around_view_canvas, around_view_pose, around_view_workflow,
-    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, nearly_same, plain_ground, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, keep_colour, pasted_views_workflow, three_view_canvas,
+    ANGLE_VIEWS, HEAD_ANGLE_EDITS, angle_prompt, head_angle_edit_prompt, nearly_same, plain_ground, corner_grey, edit_marks, edit_workflow, expression_edit_prompt, expressions_for, fit_panel, keep_colour, pasted_views_workflow, three_view_canvas,
     face_workflow, front_figure, head_angle_prompts, body_view_prompts, kept_portrait_prompt, kept_style_workflow, height_pose, lift_blacks, natural_scene_workflow, portrait_prompt, scene_prompt, scene_workflow, upscale_workflow, SCENE_MOOD, SCENE_SIZE, _join,
     height_lineup, colour_guide, figure_spans, keep_skeleton_figures, state_props_prompt, expression_grid, expression_prompts, extract_palette, flatten_background, join_strip, sheet_prompt, sheet_workflow,
 )
@@ -415,6 +415,11 @@ async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, 
                 png = fit_panel(await backend.run_workflow(edit_workflow(source, prompt, s, angles=strength)))
                 if plain_ground(png):
                     break
+        if "low-angle" in view:  # a faint tiled ceiling can pass plain_ground (Old Hara, 2026-12-06): paint the ground flat
+            try:
+                png = fit_panel(flatten_background(png, grey=corner_grey(png)))
+            except ValueError:  # no head found: keep the drawing rather than a blank panel
+                pass
         panels.append(png)
         target.write_bytes(png)
     return panels

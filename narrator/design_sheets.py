@@ -735,6 +735,15 @@ def nearly_same(a: bytes, b: bytes, limit: float = 33.0) -> bool:
     return ImageStat.Stat(ImageChops.difference(*small)).mean[0] < limit
 
 
+def corner_grey(png: bytes) -> int:
+    """The ground's grey, read as the median of the two top corners (24 px at 256): the colour a from-below head is
+    flattened onto, so a faint ceiling that passed plain_ground is painted out in the ground's own tone."""
+    import numpy as np
+    from PIL import Image
+    g = np.asarray(Image.open(io.BytesIO(png)).convert("L").resize((256, 256)))
+    return int(np.median(np.concatenate([g[:24, :24].ravel(), g[:24, -24:].ravel()])))
+
+
 def plain_ground(png: bytes) -> bool:
     """False when an edited head came back with a place behind it (sky, ceiling) instead of the flat ground: the bare
     low-angle prompt does that for some heads. Read off the border (top strip, upper sides) at 256 px: share of edge
@@ -807,6 +816,12 @@ def keep_colour(before: bytes, after: bytes) -> bytes:
     m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
     w = cv2.GaussianBlur(m, (0, 0), 2.5)[..., None] / 255.0
     la[..., 1:] = lb[..., 1:] * w + la[..., 1:] * (1 - w)
+    # Specks: the pass also leaves tiny coloured dots inside black (green in ear shadows, dark hair, coats), too small and
+    # too dark for the patch rule. Where the panel was dark and neutral and the lined pixel is dark and coloured, the
+    # neutral comes back (nightwire-aa's despeck, 2026-12-06). Dark areas that were coloured (a navy coat) keep their colour.
+    chroma = lambda lab: np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+    speck = (lb[..., 0] < 90) & (chroma(lb) < 8) & (la[..., 0] < 110) & (chroma(la) > 12)
+    la[speck, 1:] = lb[speck, 1:]
     out = io.BytesIO()
     Image.fromarray(cv2.cvtColor(la.round().clip(0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)).save(out, "PNG")
     return out.getvalue()
