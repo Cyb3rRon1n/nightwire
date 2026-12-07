@@ -1219,3 +1219,25 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   strands, not from a cast; checked at full size (Rei evening Surprised, Ayame work Angry). `despeck.py` run on all.
   Blocks E, F and G (the last 23 outfits) are queued behind it; Hachi, Mama Sato, Old Hara work/off-duty and Tomo
   off-duty stay out until their cards are answered.
+
+## Owner's third round of verdicts acted on (2026-12-07, 05:40–)
+- **Read at 05:38 after the owner wrote "reviewed" (answers at 10:37 UTC):** keep on all seven "in use" cards (Captain
+  Ide's off-duty faces, six back views), on Old Hara work and off-duty-2, Tomo's higher-neck off-duty faces, Asuka's
+  off-duty body views (hood down from behind stands), Hachi's two repaired portraits, and on **both** pictures of the
+  Mama Sato ear card. On the Rin still card `life-rin-kageyama-1`: still keep, turnaround keep, **portrait redo**.
+- **Installed (scratch `install16.py`, undo in each outfit's `before/kept-2026-12-06/`):** Old Hara's work and
+  off-duty face sets and Tomo's off-duty set (each with the `house-line` marker), Asuka's off-duty front and back
+  views with `views.png` rebuilt, Hachi's work and off-duty `portrait-grey.png`. LoRA exclusions 76 → 70 (Old Hara's
+  six work/off-duty head angles are bald now).
+- **Mama Sato's ear: both options kept, so the thin gold line is used** (my lean on the card; it is the one that still
+  reads as the ear piece in her portrait). Her off-duty and work fronts are remade from the thin-line signature head
+  with the same clothes-only edits as before, then all three face sets are redrawn, each on its own card.
+- **Rin's portrait, and the recipe for step 3:** her three portraits were drawn from words in the dark look on
+  2026-12-01. They are washed cyan (face and white hoodie both cyan) and the hair is a bowl cut, unlike the front head
+  the owner kept. The redo is made FROM the kept grey head: the edit model relights it as a night scene (neutral light
+  on the face, colour only behind, per the hero-still rule), then the house refine upscales it to 3072. Two lighting
+  wordings on the signature head and one on the off-duty grey portrait are drawn (scratch `q_port.py`); nothing is
+  installed before a card.
+- **House line, fifth block (05:44):** Tadamori, Jun and Kaede work and off-duty, Kenji off-duty, Mei Lan work. All
+  pass as drawn (drift 1.9–4.6, no overall shift; Kaede work is highest because her saturated orange hair is redrawn
+  strand by strand). Blocks F and G are held until the Rin and Mama Sato follow-ups have had the GPU.
