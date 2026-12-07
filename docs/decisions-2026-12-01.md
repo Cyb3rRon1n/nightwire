@@ -1241,3 +1241,16 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - **House line, fifth block (05:44):** Tadamori, Jun and Kaede work and off-duty, Kenji off-duty, Mei Lan work. All
   pass as drawn (drift 1.9–4.6, no overall shift; Kaede work is highest because her saturated orange hair is redrawn
   strand by strand). Blocks F and G are held until the Rin and Mama Sato follow-ups have had the GPU.
+- **Rin's portrait tries (06:25):** the relight edit keeps the kept head exactly (face, hair, pink streaks, piercings,
+  black lips) and the 0.25 refine gives a clean 3072 picture. Wording "a" (neon room, cool rim light) turns skin and
+  hoodie violet; wording "b" (near-black, teal glow behind, one soft warm-white light) keeps skin, eyes and streaks in
+  their own colours but the white hoodie reads dark khaki. Both are on one card,
+  `rin-signature-portrait-from-kept-head`, not installed; my lean is "b". The owner's pick sets the recipe for step 3
+  (one portrait per outfit, source = the outfit's kept front head or grey portrait). The same edit from her off-duty
+  grey portrait also held (`port/rin-kageyama-offduty-a.png`, not carded).
+- **Mama Sato, thin gold ear line:** off-duty and work fronts from the thin-line signature head with the earlier
+  clothes-only wording plus "the thin gold line along the edge of each ear" in the keep list; the line held in all four
+  tries (seed offset 0 used for both). Signature set drawn: the line is on both ears in all eleven; Angry came back
+  with bright red irises a third time (`eye_brown.py` again). Card `mama-sato-signature-thin-ear-line-face-set`, not
+  installed because the owner kept both ear options and the thin line is my pick. Off-duty and work sets are drawing;
+  blocks F and G follow them.
