@@ -1270,3 +1270,22 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
 - Colour-patch check 0.00–0.02 % on every file. Speck clean-up applied to all eight.
 - Store read at 09:10: no answers newer than 10:39 UTC. Seventh (last) block started by itself at 09:10: Saeko off-duty
   (expect the same cast repair), Tomo work, Wataru work and off-duty, Yuki work and off-duty, Shinji off-duty.
+
+## Owner's fourth round of verdicts acted on (2026-12-07, 10:30 local)
+
+Answers at 15:30–15:32 UTC, plus the owner in chat: "i would really love for the art style to remain like that old in
+use ones but applying the new character sheet references to maintain character accuracy."
+
+- **Mama Sato, thin ear line, all three face sets: kept.** Installed (`install17.py`, undo in each outfit's
+  `before/kept-2026-12-06/`), `house-line` marker written, cards marked in use. No LoRA exclusion changes.
+- **Rin signature portrait:** night-colour try kept; the plain-light try (my lean) marked fix: "redo portrait to look
+  like old in use one, but updated using the new reference images for character". I read the first Redo wrongly: the
+  old portrait's look (near-black ground, hard cyan light, deep shadow, wider chest-up framing) is wanted; only the
+  character was off. Nothing installed yet; the kept night-colour picture stays as the fallback.
+- **New portrait direction (replaces the kept-head relight recipe, `q_port.py`):** start from the old in-use portrait,
+  correct the character from the new sheet. First test `q_port2.py`: the edit model gets the old portrait as picture 1
+  and the kept front head as picture 2 (the edit node takes up to three pictures); the refine pass takes its style from
+  the old portrait, with the colour-wash negatives dropped. Four edit tries on Rin signature queued behind the last
+  line block (`chainR.sh`). This is the pilot for step 3 (one portrait per outfit) and the same rule goes for step 4
+  stills.
+- Yuki still ed-61: kept, nothing to do.
