@@ -1258,3 +1258,15 @@ misses. Nothing installed: each good one is a compare card (kept view, current, 
   each; clothes unchanged. Angry irises came back red on both and are recoloured (`eye_brown.py`; off-duty needed the
   finer mask, opening 2, because its irises are narrower). Cards `mama-sato-offduty-thin-ear-line-face-set` and
   `mama-sato-work-thin-ear-line-face-set`, not installed. Blocks F and G are running.
+
+### House line, sixth block (2026-12-07, 09:10–09:25 local)
+
+- Lined: Mei Lan off-duty, Mitsu off-duty, Nagi work and off-duty, Rin off-duty, Ryo work and off-duty, Saeko work.
+- Drift numbers 2.0–3.7 for six outfits (normal range). Ryo work reads 3.8–5.0 with no overall colour shift (a/b 0–1):
+  checked at full size, it is the holographic jacket's busy pattern being redrawn, colours hold. Passes.
+- Saeko work came back with the same blue-violet cast as her signature outfit (6.0–9.6, a/b shift up to 2/−4), as
+  expected. Repaired with the scratch `cast_fix.py` (no GPU); now 2.9–3.5. Undo in `wardrobe/work/before/line/precast/`.
+  Profile checked at full size: grey ground flat, hair neutral, chrome hand and red cuff unchanged.
+- Colour-patch check 0.00–0.02 % on every file. Speck clean-up applied to all eight.
+- Store read at 09:10: no answers newer than 10:39 UTC. Seventh (last) block started by itself at 09:10: Saeko off-duty
+  (expect the same cast repair), Tomo work, Wataru work and off-duty, Yuki work and off-duty, Shinji off-duty.
