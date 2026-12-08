@@ -638,6 +638,11 @@ def _extra(folder: Path, d: dict) -> dict:
         out["layout"] = [_panels(lay.get(Path(f).name)) for f in d["files"]]
     if lay.get("swap") in ("done", "on-keep"):  # the new one is already in use (Reject puts the old back), or Keep puts it in use
         out["swap"] = lay["swap"]
+    if (folder / "judge").exists():  # one plain sentence: what this card asks (owner 2026-12-08: "what exactly am i judging")
+        out["judge"] = (folder / "judge").read_text().strip()
+    nx = json.loads((folder / "next.json").read_text()) if (folder / "next.json").exists() else {}
+    if isinstance(nx, dict):  # {"keep", "fix", "redo", "reject"}: what happens after each answer, shown at the buttons
+        out["next"] = {k: v.strip() for k, v in nx.items() if k in ("keep", "fix", "redo", "reject") and isinstance(v, str) and v.strip()}
     if pick in d["files"]:  # the take I think is best (owner 2026-11-29: "include a tag that states what seed you think is best")
         out["pick"] = d["files"].index(pick)
     return {k: v for k, v in out.items() if v or k == "pick"}
@@ -646,6 +651,8 @@ def _extra(folder: Path, d: dict) -> dict:
 def experiments(ctx) -> list[Item]:
     """Method tests the owner decides on: design-data/review/experiments/<name>/manifest.json
     {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder.
+    Optional `judge` (one sentence: what the owner is judging) and `next.json` ({"keep"|"fix"|"redo"|"reject": what happens next})
+    beside it, shown at the answer buttons; like `step`, outside the manifest so the card id stays.
     Optional `step`, `versus` and `layout.json` (a picture holding old and new: {file: panels, "swap": ...}, see _panels) beside it.
     The `step` file ("rough" or "finished") labels stills so the owner sees which is which
     (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""

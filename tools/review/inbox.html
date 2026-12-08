@@ -180,6 +180,19 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .stage:is(.side,.cmp) figure.new{border-top:4px solid #fff} .stage:is(.side,.cmp) figure.old{border-top:4px solid #5b6070} .stage:is(.side,.cmp) figure.ref{border-top:4px dashed #9aa0ae}
 .over{position:absolute;pointer-events:none;z-index:2} .over>.age,.halves>div>.age{position:absolute;top:8px;left:8px;font-size:1rem;padding:5px 12px;box-shadow:0 1px 6px #000c}
 .halves>div>.age{left:50%;transform:translateX(-50%)}  /* centred: sheet panels put their own labels top left */
+/* picture letters (owner 2026-12-08: "a tag ... on top corner of images so i know what is being mentioned"): A, B, C in card
+   order (compare pictures carry on), the same letter on the picture, in its caption and in front of my per-picture lines */
+.ltr{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 4px;box-sizing:border-box;border-radius:4px;background:#ffd23f;color:#000;font:800 1rem Inter,sans-serif;font-style:normal;box-shadow:0 1px 6px #000c;vertical-align:middle}
+.over>.tags,.vtags{position:absolute;top:8px;left:8px;display:flex;gap:6px;align-items:center;z-index:2;pointer-events:none}
+.over>.tags>.age,.vtags>.age{font-size:1rem;padding:5px 12px;box-shadow:0 1px 6px #000c;margin:0}
+.over.halves>.ltr{position:absolute;top:8px;right:8px}  /* sheet panels put their own labels top left */
+.strip .ltr,.thumbs .ltr{position:absolute;top:3px;left:3px;font-size:.72rem;min-width:1.5em;height:1.5em;z-index:1}
+.strip .ltr~.dot{left:30px}
+.hero .ltr,.why li .ltr,figcaption .ltr{font-size:.75rem;min-width:1.5em;height:1.5em;margin-right:6px;box-shadow:none}
+.brief{border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:.85em;background:#ffffff08}
+.brief p{margin:0 0 4px} .brief dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0}
+.brief dt{font:700 .72rem Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:1px 6px;border-radius:3px;align-self:start}
+.brief dd{margin:0;color:var(--dim)}
 .halves{display:grid} .halves>div{position:relative}  /* drawView sets the rows or columns from extra.layout */
 .halves[data-dir=rows]>div+div{border-top:3px dashed #fff} .halves[data-dir=cols]>div+div{border-left:3px dashed #fff}
 .strip i .age,.thumbs i .age,.rail i .age{font-size:.62rem;padding:0 4px;margin-right:4px}
@@ -306,6 +319,18 @@ const feats = (it, i) => {
 };
 const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), face(it, i)?.text, it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true, ask: true})),
                       ...it.compare.map(c => ({url: c.url, label: c.label, own: false, ask: !!c.judge}))];
+// The letter of a picture in card order (A, B, ... compare pictures carry on); none on a card with one picture
+const ltr = (it, url) => { const fs = frames(it), i = fs.length > 1 ? fs.findIndex(g => g.url === url) : -1;
+  return i < 0 ? "" : i < 26 ? String.fromCharCode(65 + i) : String(i + 1); };
+const ltrTag = (it, url) => { const l = ltr(it, url); return l ? el("span", {className: "ltr", textContent: l, title: `Picture ${l}`}) : ""; };
+// What the card asks and what each answer leads to (experiments folder: `judge` and next.json, owner 2026-12-08)
+const NEXT = [["keep", "Keep"], ["fix", "Fix"], ["redo", "Redo"], ["reject", "Reject"]];
+function brief(it) {
+  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]);
+  if (!j && !rows.length) return "";
+  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "",
+    rows.length ? el("dl", {}, ...rows.flatMap(([k, w]) => [el("dt", {className: `a-${k}`, textContent: `${w} →`}), el("dd", {textContent: n[k]})])) : "");
+}
 // The pictures a card asks about. The rest are references (a turnaround, a "before", a kept still): answered only if you
 // choose to, never by Keep all / Redo all / Reject all, so a rejected still does not send its turnaround to be redrawn.
 const asked = it => frames(it).filter(f => f.ask);
@@ -347,8 +372,9 @@ function ageLayer(fig, it, f) {
   const lay = it.extra?.layout?.[it.files.indexOf(f.url)], sw = SWAP[it.extra?.swap] || {old: "used until now"};
   if (lay?.parts) return overImg(fig, el("div", {className: "over halves", "data-dir": lay.dir,
       style: `grid-template-${lay.dir === "rows" ? "rows" : "columns"}:${lay.parts.map(p => p[1] + "fr").join(" ")}`},
-    ...lay.parts.map(([a]) => el("div", {}, el("span", {className: `age ${a}`, textContent: AGE[a] + (sw[a] ? ` · ${sw[a]}` : "")})))));
-  if (mixed(it)) { fig.classList.add(ageOf(f, it)); overImg(fig, el("div", {className: "over"}, ageTag(f, it))); }
+    ...lay.parts.map(([a]) => el("div", {}, el("span", {className: `age ${a}`, textContent: AGE[a] + (sw[a] ? ` · ${sw[a]}` : "")}))), ltrTag(it, f.url)));
+  if (mixed(it)) fig.classList.add(ageOf(f, it));
+  if (mixed(it) || ltr(it, f.url)) overImg(fig, el("div", {className: "over"}, el("div", {className: "tags"}, ltrTag(it, f.url), mixed(it) ? ageTag(f, it) : "")));
 }
 const PLACE = {rows: ["top", "middle", "bottom"], cols: ["left", "middle", "right"]};
 const layoutWords = lay => !lay?.parts || lay.parts.length > 3 ? "" :
@@ -733,7 +759,7 @@ function big(f, j) {
     : isVid(f.url)
     ? el("video", {src: f.url, controls: true, autoplay: true, muted: true, loop: true, playsInline: true})
     : el("img", {src: f.url, alt: f.label, onclick: e => V.side ? one(j) : e.target.closest(".stage").classList.toggle("zoom")});
-  const pa = V.it && partsOf(V.it)[f.url], cap = el("figcaption", {textContent: f.label});
+  const pa = V.it && partsOf(V.it)[f.url], cap = el("figcaption", {}, V.it ? ltrTag(V.it, f.url) : "", f.label);
   const n = V.it ? suggested(V.it, f.url).length : 0;
   if (V.side && n) cap.append(el("small", {className: "sgn", textContent: ` · Claude marked ${n} spot${n > 1 ? "s" : ""}`}));
   if (V.side && pa) cap.prepend(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
@@ -741,6 +767,7 @@ function big(f, j) {
   if (V.side && V.it && installedOf(V.it)[f.url]) cap.prepend(el("span", {className: "ref", textContent: "in use now"}));
   const fig = el("figure", {className: V.side && f.ask && !(V.it && mixed(V.it)) ? "asked" : ""}, m, cap);
   if (V.it && still(f)) ageLayer(fig, V.it, f);  // not asked about (OLD / REFERENCE): answered only if you choose
+  else if (V.it && (ltr(V.it, f.url) || mixed(V.it))) fig.append(el("div", {className: "vtags"}, ltrTag(V.it, f.url), mixed(V.it) ? ageTag(f, V.it) : ""));
   if (V.side && j != null) { fig.title = "Click to answer this picture on its own"; fig.style.cursor = "pointer";
     fig.onclick = e => { if (e.target === fig || e.target === cap) one(j); }; }  // a video or player keeps its own clicks
   return fig;
@@ -757,7 +784,7 @@ function take(it) {  // my suggestion and why; the reason opens on click so the 
   // the why, then a line per picture I looked at (opinions.json "parts": {url: words}; owner 2026-12-04 wanted detail)
   const why = el("div", {className: "why", hidden: true}, el("p", {textContent: o.why}));
   const per = frames(it).filter(f => partView(o, f.url)?.text);
-  if (per.length) why.append(el("ul", {}, ...per.map(f => el("li", {}, dot(it, f.url), el("b", {textContent: `${f.name || f.label}: `}), partView(o, f.url).text))));
+  if (per.length) why.append(el("ul", {}, ...per.map(f => el("li", {}, dot(it, f.url), ltrTag(it, f.url), el("b", {textContent: `${f.name || f.label}: `}), partView(o, f.url).text))));
   if (o.fix) why.prepend(el("p", {className: "fixline"}, el("b", {textContent: "What I'd fix: "}), o.fix));
   if (!done(it) && claudeAnswer(it)) why.append(el("button", {type: "button", className: "agree", textContent: `Agree: ${LEAN[o.lean]}` + (o.fix ? " as written" : ""),
     title: "Answer this card the way I suggest, and save it (A). Undo works as usual.", onclick: e => { e.stopPropagation(); agree(it); }}));
@@ -974,7 +1001,7 @@ function drawView() {
     if (nc && k === from) strip.append(el("button", {type: "button", className: "more-c", "aria-expanded": String(!!V.carriedOpen), title: "Pictures carried from your keeps, already answered Keep",
       textContent: `${nc} carried ${V.carriedOpen ? "▾" : "▸"}`, onclick: () => { V.carriedOpen = !V.carriedOpen; drawView(); }}));
     if (k >= from && !V.carriedOpen) return;
-    const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), el("i", {}, ...tagged(it, g, g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label)));
+    const b = el("button", {title: g.label, onclick: () => { V.side = false; V.i = j; drawView(); }}, thumb(g.url), ltrTag(it, g.url), el("i", {}, ...tagged(it, g, g.own ? (isVid(g.url) ? "▶ " : "") + (g.name || "this") : g.label)));
     const pa = partsOf(it)[g.url];
     if (pa) b.append(el("b", {className: `pa ${pa.verdict}`, textContent: MARKS[pa.verdict], title: pa.verdict}));
     b.append(dot(it, g.url));
@@ -983,7 +1010,7 @@ function drawView() {
   const left = el("div", {});
   if (v) left.append(answerLine(it, v));
   if (tab(it) === "inuse" && (V.side || installedOf(it)[f?.url])) left.append(inUseLine());  // one at a time: on the installed picture only
-  left.append(take(it), newsLine(it));
+  left.append(brief(it), take(it), newsLine(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
   left.append(el("p", {className: "keys", innerHTML: caps(V.side
     ? "Whole card: {A} agree with Claude · {K} keep all (Done if some are answered) · {F} needs a fix (go to the picture) · {R} redo all · {X} reject all · click a picture to answer it on its own · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} one at a time · {T} text · {Shift+F} full screen · {?} every key · {Esc} close"
@@ -1178,7 +1205,7 @@ function card(it) {
       hero.append(vid, el("span", {className: "play", textContent: "▶"}));
     } else hero.append(el("img", {src: first, loading: "lazy", alt: ""}));
     const vids = it.files.filter(isVid).length;
-    hero.append(el("span", {className: "badge", textContent: [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : "", layoutWords(it.extra?.layout?.[0])].filter(Boolean).join(" · ")}));
+    hero.append(el("span", {className: "badge"}, ltrTag(it, first), [nameOf(it, 0), vids ? `▶ ${vids} video${vids > 1 ? "s" : ""}` : "", `${it.files.length} file${it.files.length > 1 ? "s" : ""}`, it.compare.length ? `${it.compare.length} to compare` : "", layoutWords(it.extra?.layout?.[0])].filter(Boolean).join(" · ")));
   }
   const f0 = face(it, 0);
   if (f0 && first) hero.append(el("span", {className: `score ${f0.cls}`, title: "Face similarity to the approved sheet (CCIP); best of N = closest of the whole cast", textContent: f0.text}));
@@ -1186,8 +1213,8 @@ function card(it) {
   let c;
   if (vi >= 0 && first && !isVid(first)) {  // comparison: this version and the one it's judged against, side by side
     const other = el("button", {className: "hero", type: "button", "aria-label": `Open ${it.extra.versus}`, onclick: () => openView(it, it.files.length + vi, true)},
-      el("img", {src: it.compare[vi].url, loading: "lazy", alt: ""}), el("span", {className: "side"}, ageTag({label: it.extra.versus}), it.extra.versus));
-    hero.append(el("span", {className: "side"}, ageTag({ask: true}), nameOf(it, 0) || "This one"));
+      el("img", {src: it.compare[vi].url, loading: "lazy", alt: ""}), el("span", {className: "side"}, ltrTag(it, it.compare[vi].url), ageTag({label: it.extra.versus}), it.extra.versus));
+    hero.append(el("span", {className: "side"}, ltrTag(it, first), ageTag({ask: true}), nameOf(it, 0) || "This one"));
     c = el("div", {className: "card wide"}, el("div", {className: "vs"}, hero, other));
   } else c = el("div", {className: "card"}, hero);
   c.setAttribute("data-id", it.id);
@@ -1195,7 +1222,7 @@ function card(it) {
   c.addEventListener("click", () => select(it.id));
   if (fs.length > 1) {
     const t = el("div", {className: "thumbs"});
-    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j, true)}, thumb(g.url), (g.own ? g.name : g.label) || mixed(it) ? el("i", {}, ...tagged(it, g, (g.own ? g.name : g.label) || "")) : "")); });
+    fs.forEach((g, j) => { if (j) t.append(el("button", {type: "button", className: g.own ? "" : "cmp", title: g.label, onclick: () => openView(it, j, true)}, thumb(g.url), ltrTag(it, g.url), (g.own ? g.name : g.label) || mixed(it) ? el("i", {}, ...tagged(it, g, (g.own ? g.name : g.label) || "")) : "")); });
     c.append(t);
   }
   const body = el("div", {className: "body"}, el("div", {className: "kind", textContent: `${it.kind} · ${it.project}`}, stepTag(it)), el("p", {className: "title", textContent: it.title}), feats(it, 0));
@@ -1208,7 +1235,7 @@ function card(it) {
     if (lines > 4 || it.context.length > 240) body.append(el("button", {type: "button", className: "more",
       textContent: `${bible ? "Read the bible" : "Read all"} · ${lines} lines`, title: bible ? "Keep approves the bible text, the canon and every outfit's sheets" : "Open it big with the whole text", onclick: e => { e.stopPropagation(); openView(it, 0); }}));
   }
-  body.append(controls(it));
+  body.append(brief(it), controls(it));
   c.append(body);
   return c;
 }

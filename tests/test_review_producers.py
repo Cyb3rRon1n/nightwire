@@ -261,6 +261,22 @@ def test_experiments_carry_the_rough_or_finished_step_and_ignore_anything_else(t
     assert steps == {"r": "rough", "f": "finished", "x": None, "n": None}
 
 
+def test_experiments_carry_what_is_judged_and_what_happens_next_without_changing_the_card_id(tmp_path):
+    c = ctx(tmp_path)
+    f = tmp_path / "dd" / "review" / "experiments" / "vace"
+    f.mkdir(parents=True)
+    Image.new("RGB", (8, 8)).save(f / "a.png")
+    (f / "manifest.json").write_text(json.dumps({"title": "t", "files": ["a.png"]}))
+    [before] = P.experiments(c)
+    assert "judge" not in before.extra and "next" not in before.extra
+    (f / "judge").write_text("  Does the room come through?\n")
+    (f / "next.json").write_text(json.dumps({"keep": "Upgrade the figures", "reject": "Drop it", "fix": " ", "later": "x", "redo": 3}))
+    [it] = P.experiments(c)
+    assert it.id == before.id
+    assert it.extra["judge"] == "Does the room come through?"
+    assert it.extra["next"] == {"keep": "Upgrade the figures", "reject": "Drop it"}
+
+
 def test_experiments_name_the_compare_shown_side_by_side_only_when_it_exists(tmp_path):
     c = ctx(tmp_path)
     for name, versus in (("a", "RealVisXL"), ("b", ""), ("c", "nope"), ("d", None)):
