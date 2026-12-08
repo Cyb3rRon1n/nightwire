@@ -110,7 +110,7 @@ Option C is the raw HTTP API: POST `{"prompt": <api workflow>}` to `/prompt`, po
 
 Thumbnails hide most errors, so every image passes these steps before it goes on a page. Treat a failure as a reason to keep the image off the page or re-render it, and tell the owner about any flaw that remains.
 
-1. **Prompt, before rendering.** Nothing requested may appear in the negatives (a design's `negative` can block a prop the shot needs). Outfit words must match the model sheet, not only the tags.
+1. **Prompt, before rendering.** Plan each shot against the checklist `python -m tools.taste` prints first (the owner's recurring fix and reject notes: scale and contact, blending, camera, action, cyberpunk feel, art style, framing). Nothing requested may appear in the negatives (a design's `negative` can block a prop the shot needs). Outfit words must match the model sheet, not only the tags.
 2. **Tagger.** Run `tools.design_check` for required features and forbidden tags. Its flags are prompts to look, not verdicts.
 3. **Character, at full size beside the turnaround.** Check hair, face, every outfit piece, chrome on the correct side, and props.
 4. **Construction, at full size.** Check hands, held objects, vehicles (wheels, forks, how a rider sits or touches it), extra limbs and merged people.
