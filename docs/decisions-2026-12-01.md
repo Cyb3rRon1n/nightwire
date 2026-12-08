@@ -1515,3 +1515,21 @@ The owner answered the 15 cards of the night before (17:45-18:37 UTC).
 - **Other session (repos-b1):** its narrow-checks card was kept by the owner (no check reached 0.75; my tagger detail
   check 0.50/0.70), so no standing detail tool. It is running owner-approved video tests (Wan VACE, LTX-2.5) on the
   4070 between my batches; no ComfyUI update was needed.
+
+## 2026-12-08 (evening): five more portraits in use; the owner asks for tags on pictures and clearer cards
+
+Answers of 21:23 UTC, read from the store:
+
+- **Asuka work, Shinji signature / work / off-duty: Keep across the card**, read as "agree with the lean". In use now: Asuka's night
+  portrait made from her old grey work portrait, and Shinji's three relit sheet heads (messy grey-and-black hair, lit face).
+- **Tomo off-duty: the new night picture Keep**, now in use. On the grey one the owner wrote "use old used until now as reference".
+  Read the same way as the Asuka note that the owner then kept: make a night portrait from that grey picture (round young face, bob)
+  and offer it beside the one in use.
+- Undo for all five: `wardrobe/<outfit>/before/portrait-2026-12-07.png` (Asuka work also has `portrait-2026-12-08.png`, the night
+  one that was in use for a few hours). Script: `install27.py` in the heads cache.
+
+**The owner on the cards themselves:** "what exactly am i judging for the wan vace? also for the reviews can you put a tag or
+something on top corner of images so i know what is being mentioned. also can you be more clear or provide what i am judging as
+well what is next after if i choose to keep or approve". Card rule from now on: the question first, pictures named only by the
+tag drawn on them, and one line each for what Keep, Fix and Reject set off; background last and short. The tag and the two new
+fields are page work in `tools/review` (the other session's files; asked there).
