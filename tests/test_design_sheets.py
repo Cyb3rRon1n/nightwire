@@ -610,3 +610,17 @@ def test_corner_grey_reads_the_ground_from_the_top_corners():
     a[60:256, 60:200] = 40                       # the head
     a[0:6, :] = 190                              # a faint ceiling line across the top
     assert abs(ds.corner_grey(_array_png(a)) - 214) <= 2
+
+
+def test_kept_portrait_keeps_the_chest_up_build_but_the_grey_panels_do_not():
+    # Asuka's bust went missing from night portraits (owner, 2026-12-08): the upper-body frame shows chest and shoulders
+    from dataclasses import replace
+    from narrator.designs import load_designs
+    from tools.design_studio import DESIGNS_DIR
+    d = load_designs(DESIGNS_DIR)["asuka-mibu"]
+    d = replace(d, appearance=d.appearance + ", large breasts, broad shoulders, athletic, toned")
+    pos, _ = ds.kept_portrait_prompt(d, "offduty")
+    assert all(t in pos for t in ("large breasts", "broad shoulders", "athletic", "toned"))
+    assert "long legs" not in pos and "narrow waist" not in pos
+    grey = ds.expression_prompts(d, "offduty")[0][1]
+    assert "large breasts" not in grey and "broad shoulders" not in grey

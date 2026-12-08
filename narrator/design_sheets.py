@@ -229,6 +229,8 @@ def portrait_prompt(d: Design, state: str | None = None) -> tuple[str, str]:
 
 
 KEPT_LOOK = "dark background, night, cinematic lighting, upper body"
+# the build words an upper-body frame shows; the grey face close-ups still drop them (Asuka's bust, owner 2026-12-08)
+_CHEST_UP_WORDS = ("breasts", "flat chest", "shoulders", "muscular", "toned", "slender", "skinny", "slim", "lean", "athletic")
 
 
 def kept_portrait_prompt(d: Design, state: str) -> tuple[str, str]:
@@ -236,7 +238,8 @@ def kept_portrait_prompt(d: Design, state: str) -> tuple[str, str]:
     studio light. Paired with kept_style_workflow, which takes the look from the character's own kept still."""
     _, pos, neg = expression_prompts(d, state)[0]
     # the dark look washes out required marks (Rin's black lips and pink tips, 2026-12-01): weight them up
-    pos = _join(pos.replace(NEUTRAL_LIGHT, _join(SCENE_MOOD, KEPT_LOOK)), *(f"({t}:1.3)" for t in d.required
+    build = [t.strip() for t in d.appearance.split(",") if any(w in t for w in _CHEST_UP_WORDS) and t.strip() not in pos]
+    pos = _join(pos.replace(NEUTRAL_LIGHT, _join(SCENE_MOOD, KEPT_LOOK)), *build, *(f"({t}:1.3)" for t in d.required
                                                                                 if t in d.appearance))  # body marks, not outfit
     return pos, _join(neg.replace(NEUTRAL_NEGATIVE, ""), _SCENE_NEGATIVE, "grey background, simple background, white background, text, letters, name tag, chest text")
 
