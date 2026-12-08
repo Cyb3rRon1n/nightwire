@@ -1533,3 +1533,11 @@ something on top corner of images so i know what is being mentioned. also can yo
 well what is next after if i choose to keep or approve". Card rule from now on: the question first, pictures named only by the
 tag drawn on them, and one line each for what Keep, Fix and Reject set off; background last and short. The tag and the two new
 fields are page work in `tools/review` (the other session's files; asked there).
+
+Later the same evening: the page now letters every picture (A, B, C; compare pictures carry on) and shows a "You are judging"
+box with a line per answer, from two optional files in a card's folder, `judge` and `next.json` (other session, `5270b2f`).
+My card builder for choices is `choice2.py` in the heads cache: plain pictures, the sheet head as a compare picture, both files
+required. First card in that shape: `tomo-offduty-portrait-a-or-b-3` (A = the night portrait in use, B = a night version of the
+grey picture the owner pointed at). B came out of the relight with a lamp in the corner, brown skin, a glowing nose highlight
+and slit pupils; repaired without the GPU by `facebg.py`: the source's own face colours put back at 0.9 brightness, and the
+background regrown from its clean dark-blue parts. Checked at full size (face, neck, four corners).
