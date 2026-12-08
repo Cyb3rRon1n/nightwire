@@ -277,6 +277,21 @@ def test_experiments_carry_what_is_judged_and_what_happens_next_without_changing
     assert it.extra["next"] == {"keep": "Upgrade the figures", "reject": "Drop it"}
 
 
+def test_experiments_take_plain_picture_names_from_labels_json_without_changing_the_card_id(tmp_path):
+    c = ctx(tmp_path)
+    f = tmp_path / "dd" / "review" / "experiments" / "vace"
+    f.mkdir(parents=True)
+    for n in ("a.png", "b.png", "old.png"):
+        Image.new("RGB", (8, 8)).save(f / n)
+    (f / "manifest.json").write_text(json.dumps({"title": "t", "files": ["a.png", "b.png"], "compare": [{"label": "Old", "file": "old.png"}]}))
+    [before] = P.experiments(c)
+    (f / "labels.json").write_text(json.dumps({"a.png": "Plan (left) and result (right)", "b.png": " ", "old.png": "Paid, in use now"}))
+    [it] = P.experiments(c)
+    assert it.id == before.id
+    assert it.extra["labels"] == ["Plan (left) and result (right)", "B"]
+    assert it.compare[0]["label"] == "Paid, in use now"
+
+
 def test_experiments_name_the_compare_shown_side_by_side_only_when_it_exists(tmp_path):
     c = ctx(tmp_path)
     for name, versus in (("a", "RealVisXL"), ("b", ""), ("c", "nope"), ("d", None)):

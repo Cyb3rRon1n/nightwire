@@ -624,8 +624,19 @@ def _panels(v) -> dict | None:
         return None
 
 
+def _names(folder: Path) -> dict:
+    """labels.json {file: words}: what each picture is, in plain words, for files and compare pictures alike (owner
+    2026-12-08: "i want to clearly know what i am deciding"); outside the manifest so a clearer name keeps the card id."""
+    try:
+        d = json.loads((folder / "labels.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return {k: v.strip() for k, v in d.items() if isinstance(v, str) and v.strip()} if isinstance(d, dict) else {}
+
+
 def _extra(folder: Path, d: dict) -> dict:
-    out = {"step": _step(folder), "versus": _versus(folder, d), "labels": [_file_label(f) for f in d["files"]]}
+    names = _names(folder)
+    out = {"step": _step(folder), "versus": _versus(folder, d), "labels": [names.get(f) or _file_label(f) for f in d["files"]]}
     pick = (folder / "pick").read_text().strip() if (folder / "pick").exists() else ""
     lk = json.loads((folder / "likeness.json").read_text()) if (folder / "likeness.json").exists() else {}
     if any(Path(f).name in lk for f in d["files"]):  # face-match score per take, from tools.image_gate --card (owner 2026-11-30)
@@ -661,7 +672,8 @@ def experiments(ctx) -> list[Item]:
         d, folder = json.loads(m.read_text()), m.parent
         rel = f"experiments/{folder.name}"
         files = [web_copy(folder / f, ctx["site"], f"{rel}/{Path(f).stem}.jpg") for f in d["files"]]
-        compare = [{"label": c["label"], "url": web_copy(folder / c["file"], ctx["site"], f"{rel}/cmp-{Path(c['file']).stem}.jpg")}
+        names = _names(folder)
+        compare = [{"label": names.get(c["file"]) or c["label"], "url": web_copy(folder / c["file"], ctx["site"], f"{rel}/cmp-{Path(c['file']).stem}.jpg")}
                    for c in d.get("compare", [])]
         digest = hashlib.sha1(m.read_bytes()).hexdigest()[:10]
         out.append(Item(f"test--{folder.name}--{digest}", "test", "pre-production", folder.name, d["title"], files, compare,

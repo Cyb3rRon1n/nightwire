@@ -325,10 +325,20 @@ const ltr = (it, url) => { const fs = frames(it), i = fs.length > 1 ? fs.findInd
 const ltrTag = (it, url) => { const l = ltr(it, url); return l ? el("span", {className: "ltr", textContent: l, title: `Picture ${l}`}) : ""; };
 // What the card asks and what each answer leads to (experiments folder: `judge` and next.json, owner 2026-12-08)
 const NEXT = [["keep", "Keep"], ["fix", "Fix"], ["redo", "Redo"], ["reject", "Reject"]];
+// What each picture is for, by letter (owner 2026-12-08: "is vace being judged to replace grey box, or vice versa?"):
+// the pictures you answer, what a Keep would replace (in use now), older versions, and pictures there only to compare with
+const ROLE = [["ask", "Deciding on"], ["replace", "Would replace"], ["old", "Older version"], ["ref", "For comparison only"]];
+const roleOf = (f, it) => f.ask ? "ask" : ageOf(f, it) !== "old" ? "ref" : /in use now/.test(ageWord(f, it)) ? "replace" : "old";
+function roles(it) {
+  const fs = frames(it); if (fs.length < 2 || fs.every(f => f.ask)) return "";
+  const by = {}; fs.forEach(f => (by[roleOf(f, it)] ??= []).push(ltr(it, f.url)));
+  return el("p", {className: "roles"}, ...ROLE.filter(([k]) => by[k]).flatMap(([k, w], i) =>
+    [i ? " · " : "", el("b", {textContent: `${w}: `}), by[k].join(", ")]));
+}
 function brief(it) {
-  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]);
-  if (!j && !rows.length) return "";
-  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "",
+  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]), r = roles(it);
+  if (!j && !rows.length && !r) return "";
+  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "", r,
     rows.length ? el("dl", {}, ...rows.flatMap(([k, w]) => [el("dt", {className: `a-${k}`, textContent: `${w} →`}), el("dd", {textContent: n[k]})])) : "");
 }
 // The pictures a card asks about. The rest are references (a turnaround, a "before", a kept still): answered only if you
