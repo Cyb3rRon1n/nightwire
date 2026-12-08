@@ -1432,3 +1432,50 @@ use ones but applying the new character sheet references to maintain character a
   through a closed mouth, no teal patch). The four cards they replace are retired.
 - **Review page already has "Pick the better"** on cards with several pictures (two at a time, the winner is kept and
   the rest rejected), so a choice can be made with one button; no page change was needed.
+
+## 2026-12-08 (night): the last portraits carded; the owner's revised Asuka answers; a relight method for the new cast
+
+- **Owner's answers, 05:03 UTC:** one whole-card Keep on Asuka signature (three-way bust choice), Asuka work, Ryo
+  signature and Ryo work. Put in use per my lean. **Revised at 05:39 UTC**, per picture and without a note: Asuka
+  signature grey Keep, both night ones Redo; Asuka work both Redo. Asuka's two grey portraits are back in use (the
+  backups made it a copy); Ryo's two night portraits stay. A whole-card Keep is a weaker signal than a per-picture
+  answer: the store is read again at the next publish after an install.
+- **Why the night Asukas missed her (my reading):** skin far darker than her sheets, glowing yellow eyes, a harder
+  face, full cornrows, and a stance further back than the cast's close-ups. Her design said `yellow eyes` (tags,
+  required, appearance) while the identity text says amber and every kept sheet has orange; now `orange eyes`.
+- **Nagi:** `small breasts` written in on my recommendation (asked 2026-12-07, not answered). Yuki's large-versus-
+  medium question stays open.
+- **Tomo's "looks like a guy" mark was stale:** the owner kept the higher-neck face set that replaced it on
+  2026-12-07 10:37 UTC and it was installed then. The old card is retired; his portraits were never blocked.
+- **Open questions settled from the design text and main sheet, each said on its card:** Kaede's streak is yellow
+  (design and signature sheet; the off-duty and work sheets have it white, to be recoloured if the owner keeps the
+  portraits); Shinji's hair is black, swept back with grey streaks in all three outfits (his off-duty sheet has it
+  loose and grey); Wataru stays tan with his hair off the forehead; Daichi's chain is gold.
+- **Old-recipe redos carded (same seed and style picture, words changed):** Kaede signature and work, Wataru x3,
+  Shinji x3 (signature and work as three-way choices: a neat swept-back take and a messier one). Not carded: Kaede
+  off-duty (two tries drew a pink streak; the old one stays), Daichi off-duty (already matches).
+- **Daichi's chain** was recoloured, not re-rendered: pixels lighter than the black shirt inside a hand-drawn chest
+  polygon are tinted gold (`gold.py`); nothing else in the picture changes. Signature is a closer-framed re-run plus
+  the tint; work is the old picture plus the tint.
+- **The style picture leaks hair colour.** At the recipe's 0.55 strength the IPAdapter style picture decides the hair
+  colour of a character who has no kept still of their own: Tomo's grey hair came out teal (Akira's portrait), pale
+  blue-white (Yuki's), black (Saeko's); negatives do not stop it. At 0.38 one take held, the next two did not.
+- **Relight method for characters with no old night portrait (Asuka, Tomo), `q_port4.py`:** start from a picture the
+  owner already kept (Asuka's grey signature portrait; the front head of the outfit's sheet otherwise); the edit model
+  relights it as a night scene and is told to change nothing else; the old recipe repaints it at 0.3 with a night
+  portrait as style picture at 0.4. Identity is the kept picture's (bust, hair, skin, eyes, clothes).
+  - Wording matters: "one soft warm-white light from the upper left ... lights the face and chest clearly, so the
+    skin keeps its natural colour" works. "Most of the picture falls into deep shadow, no light source" gave five
+    murky blue-black pictures with the skin colour gone.
+  - The edit model draws the lamp as a glare in the top-left corner every time. `deglare.py` copies the mirrored
+    top-right background over that corner and cools the leftover warm haze; only that corner changes.
+  - The warm light tints grey things beige (Tomo's hair, hoodie, jacket). `neutral.py` desaturates only where the
+    source picture is grey or near-black (source saturation under 0.10, the plain ground excluded, specks filled,
+    clearly coloured pixels such as eyes never touched); skin is left as relit.
+- **Cards live (255 items, 416 leans):** Asuka signature and work (`...-3`), Tomo x3 (signature three-way with the
+  best painted-from-words take), plus the ten above. The two Asuka cards they replace are retired.
+- **gpu-box was restarted by the Lanxang session at 01:05 local** (security updates, kernel 7.0.0-48, NVIDIA
+  595.112.07) after my batch finished; ComfyUI and the review store (924 entries) came back, and renders afterwards
+  ran normally.
+- **Other session:** repos-b1 is trialling narrow checks against the owner's past answers on CPU; pointed it at my
+  scratch tagger detail check as a candidate. No standing detail tool is built: that question is still the owner's.
