@@ -1479,3 +1479,39 @@ use ones but applying the new character sheet references to maintain character a
   ran normally.
 - **Other session:** repos-b1 is trialling narrow checks against the owner's past answers on CPU; pointed it at my
   scratch tagger detail check as a candidate. No standing detail tool is built: that question is still the owner's.
+
+## 2026-12-08 (afternoon): eleven portraits in use, Kaede's streak yellow on her sheets, five retakes carded
+
+The owner answered the 15 cards of the night before (17:45-18:37 UTC).
+
+- **In use now (the picture my lean named; old ones at `wardrobe/<outfit>/before/portrait-2026-12-07.png`):** Asuka
+  signature and work (relit), Tomo signature and work (relit), Daichi signature and work (gold chain), Kaede signature
+  and work (yellow streak), Wataru x3. Script: `install26.py`.
+- **Kaede's streak is yellow on her work and off-duty head-angle and expression sheets too.** Recoloured in place,
+  nothing redrawn (`streak3.py`, `kaede_streak_apply.sh`): inside a hand-set box per panel, the white-or-grey shape
+  enclosed by orange hair (the biggest one, plus pieces touching it) is tinted yellow with its shading kept; glints
+  elsewhere stay white. Originals at `wardrobe/<outfit>/before/white-streak-2026-12-08/`. Turnarounds and views are
+  too small to show the streak and were not touched. A first try without boxes also tinted background wedges between
+  hair strands and missed streaks that touch the hair edge.
+- **Asuka work:** the owner kept the night picture and put a note on the grey one: "redo but use old used until now
+  image as reference instead". Read as: make the night portrait from the grey work portrait that was in use, not from
+  the sheet head. Retake relights that portrait (glossy high-collar jacket, turned head, bust). Carded against the
+  kept night one, which stays in use meanwhile.
+- **Shinji x3: every picture Redo, old and new, no note.** My reading: none looked like his kept sheets. I had settled
+  his hair as "black, swept back with grey streaks" from the description; the kept sheets show messy grey-and-black
+  hair and a lit face. Retakes relight the front head of each outfit's sheet (style picture: Wataru's signature
+  portrait at 0.4). The design text is unchanged: its appearance tags say black hair because "dark grey hair" drew
+  long white hair when painting from words (note of 2026-12-04); the relight method does not depend on those words.
+- **Tomo off-duty: both Redo, no note.** The night one was nearly the work portrait again (same straight-on head) with
+  yellow skin. Retake starts from the off-duty three-quarter head and keeps the skin pale.
+- **`neutral.py` changes** (warm lamp tint off grey things): the source's plain ground may be light grey, not only
+  white (Tomo's three-quarter panel; before, the whole background was greyed and the blue glow turned to white fog);
+  and a `KEEP` face polygon, inside which only source-grey shapes that join the hair outside it and are nearly
+  colourless in the relit picture are fixed. Without it Shinji's pale lit skin (source saturation 0.13-0.15) went
+  white at the coat's threshold of 0.22, and a plain keep-out polygon left a seam across his fringe. Asuka's work
+  retake uses no tint step at all (it left blotches in her background); only the lamp glare is removed.
+- **Cards live (257):** `asuka-work-portrait-choose-night-4`, `tomo-offduty-portrait-choose-grey-or-night-2`,
+  `shinji-{signature,work,offduty}-portrait-choose-old-or-new-2`. The five cards they replace are retired.
+- **Other session (repos-b1):** its narrow-checks card was kept by the owner (no check reached 0.75; my tagger detail
+  check 0.50/0.70), so no standing detail tool. It is running owner-approved video tests (Wan VACE, LTX-2.5) on the
+  4070 between my batches; no ComfyUI update was needed.
