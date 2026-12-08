@@ -145,7 +145,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .vbar .t{flex:1 1 20rem;min-width:0} .vbar button{min-height:44px}
 .vbar .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vbar .t small{color:var(--label);font-size:.8em;letter-spacing:.1em;text-transform:uppercase}
-.stage{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;gap:8px}
+.stage{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;gap:8px;touch-action:pan-y pinch-zoom}
 .stage figure{margin:0;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1 1 0}
 .stage img,.stage video{max-width:100%;max-height:calc(100% - 1.8em);object-fit:contain;display:block;background:#000}
 /* side by side fills the stage: drawView sets --cols/--rows (1-3 one row, 4-8 two); more scroll, a row never under ~34vh */
@@ -483,7 +483,8 @@ function pairDraw() {
 }
 function pairPick(id) { PAIR.s = pairStep(PAIR.s, id); pairDraw(); }
 function pairKey(e) {
-  const k = e.key, s = PAIR.s; e.preventDefault();
+  const k = e.key, s = PAIR.s; if (k === "Tab") return;  // Tab moves between the confirm buttons
+  e.preventDefault();
   if (k === "Escape") pairClose();
   else if (s.winner != null) { if (k === "Enter") (document.activeElement?.closest("#pair button") || pairEl.querySelector(".keep")).click(); }
   else if (k === "1" || k === "2") pairPick(s.cur[+k - 1]);
