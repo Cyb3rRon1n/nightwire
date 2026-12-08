@@ -15,11 +15,11 @@
 - Owner dislikes page scrolling and empty space: Home stays one screen (no page scroll at 1280x650 and up, phone = still + Next up only). Other rooms may scroll but fill the width; no big empty bands.
 - Rooms open in the SAME tab (no `target="_blank"` on room links); the shared top bar (`mountTopBar(room)` from `/studio-ui/topbar.js`) is on every room; its Library tab must point at `/library/` once Task 1 lands.
 - Look: dark glass panels, Rajdhani display / Inter body, colour tokens from `studio-ui/studio.css` `:root` (`--ans-keep` green, `--ans-fix` yellow, `--ans-redo` orange, `--ans-reject` red, `--ans-agree` blue). Touch targets >= 44px. Phone width (390px): no horizontal overflow.
-- Never use the GPU. Never open or mention the `mature-lab` folder or anything mature in design-data.
+- Never use the GPU. Only touch the design-data folders this plan names.
 - Host files: before overwriting any live file on 192.168.10.41, `ls -la` it and copy to `<file>.bak-20261206d`; never `>` over a file; never `rm -rf` a variable path. Archive, never delete: retired pages move to `~/anvil-deploy/stack/dashboard/_archive/2026-12-06/`.
 - Staging: new or changed homelab-ops pages are first installed under `/next/<room>/` on the box (e.g. `~/anvil-deploy/stack/dashboard/next/library/`) for the owner to look at; the controller promotes them. Implementers do NOT install anything live and do NOT reload nginx.
 - Review page (nightwire `tools/review/inbox.html`): implementers commit on branch `studio-phase2` in the worktree only; never publish/rsync; the controller merges and tells nightwire-aa, whose next publish carries it.
-- Commits: no Co-Authored-By or any AI trailer. homelab-ops never gets mature/mediabox content.
+- Commits: no Co-Authored-By or any AI trailer.
 - `design-data/` is gitignored in nightwire: never `git add` it.
 
 ## Review Focus

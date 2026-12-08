@@ -8,8 +8,7 @@ Spec: `docs/superpowers/specs/2026-12-01-train-practice-runs-design.md`. Researc
 - No paid API. Everything runs on gpu-box.
 - Check the licence of every download (MiniCheck, the player model, the judge) and tell the owner.
 
-**When:** build after the cast refresh. Phases A to D are Nightwire code. Phase E is AI Lab in homelab-ops, with no
-mature content.
+**When:** build after the cast refresh. Phases A to D are Nightwire code. Phase E is AI Lab in homelab-ops.
 
 ## A. Shared machinery (`tools/train/`)
 1. **Runs and units** (`run.py`):

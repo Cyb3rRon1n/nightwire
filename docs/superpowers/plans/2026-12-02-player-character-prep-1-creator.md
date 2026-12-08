@@ -464,8 +464,7 @@ creator's own queue, which already waits for an empty ComfyUI.
 - [ ] **Step 6: Mirror the compose and nginx changes into homelab-ops** (no character state), and update the guide
   and ROADMAP.
   - Commit nightwire `Creator: deployed at /create/ on gpu-box` and push.
-  - Commit homelab-ops `gpubox: character creator service and routes` and push. homelab-ops push is OK, since this
-    isn't mediabox content.
+  - Commit homelab-ops `gpubox: character creator service and routes` and push. homelab-ops push is OK.
 
 - [ ] **Step 7: Tell the owner** the link is live, and that photos are still off until they've done the Tailscale
   rule.
