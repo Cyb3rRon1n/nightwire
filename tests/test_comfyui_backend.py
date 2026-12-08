@@ -301,3 +301,16 @@ async def test_run_workflow_returns_audio_output_bytes():
     assert await backend.run_workflow({"12": {"class_type": "SaveAudioAdvanced", "inputs": {}}}) == b"flac-bytes"
     view_calls = [c for c in client.calls if c[0] == "get" and c[1] == "/view"]
     assert view_calls[0][2] == {"filename": "menu_00001_.flac", "subfolder": "music", "type": "output"}
+
+
+@pytest.mark.asyncio
+async def test_run_workflow_raises_at_once_when_comfyui_reports_the_job_failed():
+    failed = {"abc123": {"outputs": {}, "status": {"status_str": "error", "completed": False, "messages": [
+        ["execution_start", {}],
+        ["execution_error", {"node_type": "SamplerCustomAdvanced", "exception_message": "Allocation on device 0 would exceed allowed memory. (out of memory)"}]]}}}
+    client = _FakeComfyClient(history=failed)
+    backend = ComfyUIBackend(client=client, sleep_fn=_no_sleep, timeout=0.2, poll_interval=0.01)
+
+    with pytest.raises(RuntimeError, match="SamplerCustomAdvanced.*out of memory"):
+        await backend.run_workflow({"1": {"class_type": "X", "inputs": {}}})
+    assert sum(1 for c in client.calls if c[1].startswith("/history/")) == 1  # no waiting out the timeout
