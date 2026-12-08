@@ -11,9 +11,9 @@ negative = "scar, facial scar, facial markings, glowing lines on face, circuit l
 status = "approved"
 seed = 1590859675
 palette = ["#1f222b", "#080a0e", "#5bcfda", "#3e70a3", "#39598c", "#1d3662"]
-notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #1 (seed 1590859674)", "2026-11-01 owner style pick: seed 2, both looks (seed 1590859675)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
+notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #1 (seed 1590859674)", "2026-11-01 owner style pick: seed 2, both looks (seed 1590859675)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-08 detail pass (owner: the more detailed on characters the better): 'short hair' written into appearance from the kept sheets (short hair 0.79); no change to the design"]
 identity = ["black spiky hair with shaved sides carrying thin glowing light-bar stripes", "visible fang when he grins or frowns", "plain blue eyes", "light skin, tall muscular build with defined abs"]
-appearance = "1boy, adult male, black hair, spiked hair, undercut, shaved sides, fang, blue eyes, light skin, muscular male, tall"
+appearance = "1boy, adult male, black hair, short hair, spiked hair, undercut, shaved sides, fang, blue eyes, light skin, muscular male, tall"
 
 [wardrobe.signature]
 text = "Sleeveless black racing jacket with electric-blue LED stripes, fingerless gloves, boots. The original night look from the kept library stills: for local stills, not filter-safe for paid video."

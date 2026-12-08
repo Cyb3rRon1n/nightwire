@@ -12,9 +12,9 @@ negative = "child, beard, muscular, chubby, fat, plump, stocky, broad shoulders,
 status = "approved"
 seed = 863170025
 palette = []
-notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-02 round 1: 4 candidates", "2026-12-02 approved r1 #1 (seed 863170025)", "2026-12-03 sheet check: offduty turnaround drew him heavy; overlay chips drew crisp bags"]
+notes = ["2026-11-29 PROPOSAL from the canon pass: not approved; do not render candidates until the owner keeps its canon card", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-02 round 1: 4 candidates", "2026-12-02 approved r1 #1 (seed 863170025)", "2026-12-03 sheet check: offduty turnaround drew him heavy; overlay chips drew crisp bags", "2026-12-08 detail pass (owner: the more detailed on characters the better): 'medium hair' written into appearance from the kept sheets (medium hair 0.80 on all six sheet views); no change to the design"]
 identity = ["sandy blonde mullet, messy, falling to the neck", "brown eyes, quick grin showing a gold front tooth", "left wrist stacked with glowing bracelets in green, amber and red like status lights", "slim adult man, late twenties, light skin"]
-appearance = "1boy, mature male, adult, light brown hair, blonde hair, mullet, brown eyes, gold tooth, grin, skinny, slim, narrow shoulders, long legs, light skin"
+appearance = "1boy, mature male, adult, light brown hair, blonde hair, mullet, medium hair, brown eyes, gold tooth, grin, skinny, slim, narrow shoulders, long legs, light skin"
 
 [wardrobe.work]
 text = "Open holographic iridescent bomber jacket over a black tank top, thin gold chain, black skinny jeans and scuffed white sneakers."

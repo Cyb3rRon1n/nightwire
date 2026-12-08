@@ -1399,3 +1399,36 @@ use ones but applying the new character sheet references to maintain character a
 - **Published:** 17 choice cards (`…-portrait-choose-old-or-new`, `…-portrait-choose-grey-or-night`), 242 items live.
   Nagi's three and Goro's off-duty card also carry the afternoon's edit-model redraw as a third picture, so the
   owner's click says which of the three they want. GPU freed.
+
+## 2026-12-08: choice-card answers put in use; character detail pass (bust, hair length, eyebrows)
+
+- **Owner's answers on the 17 choice cards (00:54-00:56 UTC):** 13 cards got one whole-card Keep (every picture the same
+  answer), which I read as "agree with the lean". Put in use per the lean, old files at
+  `wardrobe/<outfit>/before/portrait-2026-12-07.png`: Mama Sato x3, Goro off-duty, Old Hara work, Hachi off-duty, Kenji
+  work, Ryo off-duty, Asuka off-duty. Nagi x3 stay as they were (my lean was the old one or none). Goro work: the owner
+  kept the old one and rejected the new. Asuka work: Redo. Ryo signature and work: Reject.
+- **Owner, in chat:** "the more detailed you are on characters the better. for example asuka i like that she is a bit
+  busty but noticed that in newer generation that it does not show that", and asked that the detail be thorough or
+  quantitative enough for accuracy and likeness.
+- **Two causes found for Asuka.** Her design had no bust word and still listed "large breasts" as forbidden (left from
+  the 2026-12-03 cleavage fix). And the night-portrait prompt dropped every body-build word for all characters,
+  because it reused the face close-up filter while framing chest-up.
+- **Fixes:** Asuka's negative no longer forbids it and her appearance says `medium breasts`: on a medium-versus-large
+  test the medium render read medium 0.53 and matched her kept sheets (sheets read large 0.44 / medium 0.32); the large
+  one read 0.69 and drew her bigger than the sheets. The other session changed `kept_portrait_prompt` (aabaada) so
+  chest-up portraits keep bust, shoulder and build words from `appearance`; grey face panels are unchanged.
+- **Detail pass over all 24 designs.** A checklist (age, height, build, bust, skin, hair colour and length, eye colour
+  and shape, face marks) was run against each design's text, and a tagger (WD14, CPU) read the same details off every
+  kept head and body sheet. Written in from the sheets, no design changed: Asuka `long hair`, Ryo `medium hair`, Kenji
+  and Tadamori `short hair`, Captain Ide and Jun `thick eyebrows`. Left for the owner: Nagi has no bust word (her
+  sheets read none; I would write small), Yuki's text says large where her sheets read medium.
+- **What the tagger can and cannot measure:** reliable for bust grade, hair length, hair and eye colour, skin tone and
+  common marks (moles, facial hair, red lips). It has no tag, or a weak one, for cornrows, grey temples, a gold tooth,
+  a cybernetic ear, slit pupils; coloured light shifts colour readings (Akira's grey hair reads blue at night). So the
+  reading goes on cards as a prompt to look, not as a pass mark. Scratch scripts `detail_audit.py`,
+  `qa/sheet_tags.py`, `qa/detail_check.py`, `qa/detail_all.py`; not yet a repo tool.
+- **New cards:** Asuka signature as a three-way choice (grey sheet style, night with medium bust, night with fuller
+  bust), Asuka work, Ryo signature and work retaken (white jacket stays white, shimmering jacket back, no gold tooth
+  through a closed mouth, no teal patch). The four cards they replace are retired.
+- **Review page already has "Pick the better"** on cards with several pictures (two at a time, the winner is kept and
+  the rest rejected), so a choice can be made with one button; no page change was needed.

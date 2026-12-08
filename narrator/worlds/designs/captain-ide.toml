@@ -11,9 +11,9 @@ negative = "scar, facial scar, visor, eyepatch, solid orange trousers, yellow tr
 status = "approved"
 seed = 3529186270
 palette = ["#3e434e", "#0a0c0f", "#cccfc0", "#252a31", "#313741", "#61676c"]
-notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #2 (seed 3529186269)", "2026-11-01 owner style pick: seed 2 (seed 3529186270)", "2026-11-01 eye colour recorded from earlier sheets: black eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
+notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #2 (seed 3529186269)", "2026-11-01 owner style pick: seed 2 (seed 3529186270)", "2026-11-01 eye colour recorded from earlier sheets: black eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-08 detail pass (owner: the more detailed on characters the better): 'thick eyebrows' written into appearance from the kept sheets (thick eyebrows 0.78); no change to the design"]
 identity = ["short black hair, grey at the temples", "black eyes, heavy-lidded, stern middle-aged face", "rectangular glasses", "thin mustache and short goatee with stubble", "broad, heavy, muscular build"]
-appearance = "1boy, mature male, middle-aged, short hair, black hair, grey temples, black eyes, rectangular eyewear, mustache, goatee, stubble, muscular male, broad shoulders, stern"
+appearance = "1boy, mature male, middle-aged, short hair, black hair, grey temples, black eyes, thick eyebrows, rectangular eyewear, mustache, goatee, stubble, muscular male, broad shoulders, stern"
 
 [wardrobe.work]
 text = "Black armoured police uniform with a tactical vest, neon yellow-green armbands, orange-striped trousers, knee pads, black gloves and boots, and a black peaked cap with a gold crest."
