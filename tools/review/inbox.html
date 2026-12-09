@@ -193,6 +193,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .brief p{margin:0 0 4px} .brief dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0}
 .brief dt{font:700 .72rem Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:1px 6px;border-radius:3px;align-self:start}
 .brief dd{margin:0;color:var(--dim)}
+.checks .warn{color:#ffd23f} .checks .ok{color:#7ddc8a}
 .halves{display:grid} .halves>div{position:relative}  /* drawView sets the rows or columns from extra.layout */
 .halves[data-dir=rows]>div+div{border-top:3px dashed #fff} .halves[data-dir=cols]>div+div{border-left:3px dashed #fff}
 .strip i .age,.thumbs i .age,.rail i .age{font-size:.62rem;padding:0 4px;margin-right:4px}
@@ -335,10 +336,18 @@ function roles(it) {
   return el("p", {className: "roles"}, ...ROLE.filter(([k]) => by[k]).flatMap(([k, w], i) =>
     [i ? " · " : "", el("b", {textContent: `${w}: `}), by[k].join(", ")]));
 }
+// Measured before the card went out (tools.review.clip_check, 2026-12-09): ⚠ = look here, ✓ = nothing flagged
+function checks(it) {
+  const ck = it.extra?.checks; if (!ck?.some(c => c)) return "";
+  const one = (c, i) => { const l = ltr(it, it.files[i]), who = l ? `${l} ` : "";
+    return c.length ? el("span", {className: "warn", textContent: `${who}⚠ ${c.join("; ")}`}) : el("span", {className: "ok", textContent: `${who}✓`}); };
+  return el("p", {className: "checks", title: "Measured automatically: outfit colours against the still, how much she moves, the loop's seam. ⚠ means look here, not failed."},
+    el("b", {textContent: "Automatic checks: "}), ...ck.flatMap((c, i) => c ? [i && ck.slice(0, i).some(x => x) ? " · " : "", one(c, i)] : []));
+}
 function brief(it) {
-  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]), r = roles(it);
-  if (!j && !rows.length && !r) return "";
-  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "", r,
+  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]), r = roles(it), k = checks(it);
+  if (!j && !rows.length && !r && !k) return "";
+  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "", r, k,
     rows.length ? el("dl", {}, ...rows.flatMap(([k, w]) => [el("dt", {className: `a-${k}`, textContent: `${w} →`}), el("dd", {textContent: n[k]})])) : "");
 }
 // The pictures a card asks about. The rest are references (a turnaround, a "before", a kept still): answered only if you

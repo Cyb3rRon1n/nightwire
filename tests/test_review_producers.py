@@ -822,3 +822,19 @@ def test_experiments_carry_panels_of_any_width_and_whether_the_new_one_is_alread
     assert it.extra["swap"] == "on-keep"
     (f / "layout.json").write_text(json.dumps({"swap": "later", "turn.jpg": "old-top"}))
     assert "swap" not in P.experiments(c)[0].extra  # only "done" (already in use) or "on-keep" (Keep puts it in use)
+
+
+def test_experiments_carry_the_automatic_clip_checks_per_picture_without_changing_the_card_id(tmp_path):
+    c = ctx(tmp_path)
+    f = tmp_path / "dd" / "review" / "experiments" / "loop"
+    f.mkdir(parents=True)
+    for n in ("a.png", "b.png"):
+        Image.new("RGB", (8, 8)).save(f / n)
+    (f / "manifest.json").write_text(json.dumps({"title": "t", "files": ["a.png", "b.png"], "compare": []}))
+    [before] = P.experiments(c)
+    assert "checks" not in before.extra
+    (f / "checks.json").write_text(json.dumps({"a.png": {"notes": ["her yellow outfit detail fades"], "numbers": {}},
+                                               "b.png": {"notes": [], "numbers": {}}}))
+    [it] = P.experiments(c)
+    assert it.id == before.id
+    assert it.extra["checks"] == [["her yellow outfit detail fades"], []]

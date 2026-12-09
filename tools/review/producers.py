@@ -649,6 +649,9 @@ def _extra(folder: Path, d: dict) -> dict:
         out["layout"] = [_panels(lay.get(Path(f).name)) for f in d["files"]]
     if lay.get("swap") in ("done", "on-keep"):  # the new one is already in use (Reject puts the old back), or Keep puts it in use
         out["swap"] = lay["swap"]
+    ck = json.loads((folder / "checks.json").read_text()) if (folder / "checks.json").exists() else {}
+    if any(Path(f).name in ck for f in d["files"]):  # automatic clip checks per picture, from tools.review.clip_check
+        out["checks"] = [ck[Path(f).name].get("notes", []) if Path(f).name in ck else None for f in d["files"]]
     if (folder / "judge").exists():  # one plain sentence: what this card asks (owner 2026-12-08: "what exactly am i judging")
         out["judge"] = (folder / "judge").read_text().strip()
     nx = json.loads((folder / "next.json").read_text()) if (folder / "next.json").exists() else {}
@@ -665,6 +668,7 @@ def experiments(ctx) -> list[Item]:
     Optional `judge` (one sentence: what the owner is judging) and `next.json` ({"keep"|"fix"|"redo"|"reject": what happens next})
     beside it, shown at the answer buttons; like `step`, outside the manifest so the card id stays.
     Optional `step`, `versus` and `layout.json` (a picture holding old and new: {file: panels, "swap": ...}, see _panels) beside it.
+    Optional `checks.json` ({file: {"notes": [...]}}, from python -m tools.review.clip_check) puts automatic clip checks on the card.
     The `step` file ("rough" or "finished") labels stills so the owner sees which is which
     (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""
     out = []
