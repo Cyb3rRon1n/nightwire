@@ -1762,3 +1762,18 @@ the winner on those five and card them.
   Hachi, Daichi, Jun, Kenji, Akira: 22 characters, about 17 minutes each, so about 6 hours. Saeko's `-r5` is in use
   as `nw_saeko-kirigaya`. Before each character the queue waits while `~/lora-train/HOLD` exists or ComfyUI has jobs,
   so renders can be slotted in between characters without stopping it.
+- **Mama Sato's three turnarounds remade and carded** (in two pauses of the retrain queue, about 35 minutes of GPU):
+  `test--mama-sato-signature-turnaround-remade-to-kept-look--d9e4827f65`, `…-work-…--c8663d9175`,
+  `…-offduty-…--18f19977c2`; lean keep on all three; nothing installed. Method: the front body view in use with only
+  the head corrected by the edit model, then side and back with the kept `_turnaround_edited_views`
+  (`mama_a/b/c.sh`, `q_turn.py`, `cards32.py`; results in `turn/mama-sato/` in the heads cache).
+  - **Head, three takes:** words asking for an "older, mature woman" gave a wrinkled woman of seventy looking away;
+    her kept front head as a guide picture got its clothes and framing copied onto two of three views (the known
+    risk); words only with "in her forties, smooth skin, no wrinkles, do not turn her head" was right on all three.
+  - **Off-duty clothes:** one whole-picture edit made the swirl-print kimono plain indigo with a dark red sash (her
+    design and kept portrait); a second one cut the hem that pooled on the floor to a straight ankle hem.
+  - **Signature:** a heart-shaped chest shadow that read as a mark is painted out by hand on the turnaround
+    (`turnaround-c1.png`); the same spot is on the corrected front body view and gets the same fix on Keep.
+  - **On Keep:** turnaround and front body view replaced (old ones to `before/`), full-size check, `checked` mark,
+    her set rebuilt and her LoRA trained. Known differences from her portraits: one plain gold hair stick instead of
+    the flower pin or three pins, the ear piece only a stud at this size, a smoother face.
