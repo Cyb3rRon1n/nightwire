@@ -1601,3 +1601,33 @@ pixel and took the same 89 s for the repaint.
   notes (Jun 81, Mama Sato 82, Saeko 81, Daichi late-1, Kenji life-1, Shinji life-0) and 17 marked Redo (Daichi 92,
   Jun 82 and life-1, Kenji 71, 72 and 72-up-plain, Mama Sato 32 and crop-v1b, Nagi 91, Old Hara 81, 82 and life-0,
   Saeko 82, Mitsu life-3 and life-4, Wataru 91, Shinji pilot-1).
+
+## 2026-12-09 — the six kept stills with written fix notes are carded; what the correction method can and cannot do
+
+All six stills the owner marked Fix with a note on 4 December are corrected and on the review page, one card each, lean Keep
+on all six, none answered yet: Kenji life-1, Shinji life-0, Saeko 81, Mama Sato 82, Jun 81, Daichi late-1. With Rin's two
+and the two sheet recolours that makes ten cards waiting. The 17 stills marked Redo without a note come next.
+
+What was learnt about correcting a kept still (scripts in `~/.cache/nightwire-heads-2026-12-05/`: `q_still.py`,
+`repaste.py`, `shinji_still.py`, `jun_hand.py`, `daichi_hand.py`, `cards30.py`):
+
+- **The edit model redraws everything it can see.** A crop that shows the face gets a new face (Shinji lost his stubble, Jun
+  his beard and his skin colour, Saeko her eyes). So the face is never taken from the edit: either the pasted shape leaves it
+  out, or the still's own face is blended back afterwards (Saeko).
+- **A crop under about 200 px is too small.** The model no longer recognises the scene and draws a new one (Jun's neck became
+  a different chin and beard; Daichi's crossed arms became two metal hands). Crops of 340 px and up kept the layout.
+- **Paste with a gradient blend** (`repaste.py ... poisson`, OpenCV seamlessClone). The edit comes back slightly lighter or
+  darker than the still, and a plain paste shows that as a step wherever the shape's edge crosses flat skin or background.
+  The gradient blend takes the still's own tone at the edge. Its edge must not cross fine detail that the edit moved (Mama
+  Sato's gold marks smeared until the edge was moved above them).
+- **Small removals are better done by hand on the pixels** than by the model: a scar, a tattoo, a glowing line, an armband.
+  The marked pixels take a smooth average of the plain skin, cloth or hair next to them and nothing else changes (Shinji
+  whole, Jun's neck and temple, the last strip of Daichi's shirt).
+- Seen and written on the cards rather than fixed: Mama Sato's robe now closes at the throat but opens in a keyhole below the
+  collar, so more of her bust shows than before; Daichi's stubble starts abruptly below the ear; Jun's ear is drawn crisper
+  than the rest; Shinji's cigarette is a plain flat stroke. Not done, as the notes called them optional: Kenji's fang and
+  Saeko's wrist light.
+
+On Keep of any of these cards: replace both library files of that still (`<name>-full.jpg` and `<name>.jpg` in
+`design-data/lab-archive/2026-11-06/world-page/`) with the corrected picture, keep the old ones beside them, and set the
+card's layout to `"swap":"done"`.
