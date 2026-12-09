@@ -50,10 +50,18 @@ def main(argv=None) -> int:
     sub.add_parser("migrate")
     m = sub.add_parser("marks", help="the owner's per-picture fixes, with boxes in source pixels for fix_area --shape")
     m.add_argument("--card", help="just this card id (or id prefix)")
+    g = sub.add_parser("agreement", help="how often my lean matched the owner's answer, and the misses to learn from")
+    g.add_argument("--recent", type=int, default=20)
     a = ap.parse_args(argv)
     if a.cmd == "migrate":
         return migrate.run()
     dd = design_dir()
+    if a.cmd == "agreement":
+        from tools.review import agreement
+        ops = dd / "review" / "opinions.json"
+        rows = agreement.pairs(json.loads(ops.read_text()) if ops.exists() else {}, _fetch_images())
+        print(agreement.report(agreement.summary(rows, a.recent)))
+        return 0
     if a.cmd == "marks":
         src = dd / "review" / "_site" / "sources.json"
         store = {k: v for k, v in _fetch_images().items() if not a.card or k.startswith(a.card)}
@@ -86,8 +94,11 @@ def main(argv=None) -> int:
     opinions = dd / "review" / "opinions.json"  # my suggestion per card: {id or id prefix: {"lean", "why"}}
     if n := producers.carry_identical(items, ctx["images"] or {}, SOURCES):
         print(f"carried {n} identical picture(s)")
-    attach_opinions(items, json.loads(opinions.read_text()) if opinions.exists() else {})
+    ops = json.loads(opinions.read_text()) if opinions.exists() else {}
+    attach_opinions(items, ops)
     write_items(items, site)
+    from tools.review.agreement import ANSWER  # my lean per card, retired cards included, for the Done tab's agreement line
+    (site / "leans.json").write_text(json.dumps({k: v["lean"] for k, v in ops.items() if isinstance(v, dict) and v.get("lean") in ANSWER}))
     sources = json.loads(write_sources(site).read_text())
     (site / "fixes.json").write_text(json.dumps(  # the studio home's Fixes panel (spec 2026-12-03-review-redo-loop)
         marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items},

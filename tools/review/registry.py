@@ -79,11 +79,16 @@ def build_items(producers, ctx: dict) -> tuple[list[Item], list[str]]:
     return items, errors
 
 
+def opinion_key(item_id: str, opinions: dict) -> str | None:
+    """The opinions.json key for a card: its exact id, else the longest id prefix."""
+    return item_id if item_id in opinions else max((k for k in opinions if item_id.startswith(k)), key=len, default=None)
+
+
 def attach_opinions(items: list[Item], opinions: dict) -> None:
     """My suggestion per card ({id or id prefix: {"lean": keep|fix|redo|reject, "why": ..., "parts": {picture url: why}}}), shown as a labelled tag that
     never pre-selects a button (spec 2026-12-02-review-cards). An exact id wins over the longest matching prefix."""
     for it in items:
-        key = it.id if it.id in opinions else max((k for k in opinions if it.id.startswith(k)), key=len, default=None)
+        key = opinion_key(it.id, opinions)
         if key:
             it.extra["opinion"] = opinions[key]
             if opinions[key].get("lean") == "pick":  # a pick card also stars that take ("★ Take 2 · my pick")

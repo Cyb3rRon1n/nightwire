@@ -29,3 +29,28 @@ def test_build_defaults_to_newest_lab_archive(tmp_path, monkeypatch):
     monkeypatch.setattr("tools.review.__main__.load_designs", lambda: {})
     assert main(["build"]) == 0
     assert [i["id"] for i in json.loads((dd / "review" / "_site" / "items.json").read_text())["items"]] == ["new-y"]
+
+
+def test_agreement_prints_the_score_and_the_misses_with_the_owner_note(tmp_path, monkeypatch, capsys):
+    dd = tmp_path / "dd"
+    (dd / "review").mkdir(parents=True)
+    (dd / "review" / "opinions.json").write_text(json.dumps({"a": {"lean": "keep"}, "b": {"lean": "keep"}}))
+    monkeypatch.setenv("NIGHTWIRE_DESIGN_DIR", str(dd))
+    monkeypatch.setattr("tools.review.__main__._fetch_images", lambda: {
+        "a": {"verdict": "keep", "at": "2026-12-01"}, "b": {"verdict": "redo", "at": "2026-12-02", "note": "too stiff"}})
+    assert main(["agreement"]) == 0
+    out = capsys.readouterr().out
+    assert "1 of the last 2 cards" in out and "too stiff" in out
+
+
+def test_build_publishes_my_lean_for_every_card_including_ones_no_longer_built(tmp_path, monkeypatch):
+    dd = tmp_path / "dd"
+    (dd / "shorts" / "_site").mkdir(parents=True)
+    (dd / "review").mkdir(parents=True)
+    (dd / "review" / "opinions.json").write_text(json.dumps({"gone--card": {"lean": "keep", "why": "x"}, "p": {"lean": "pick", "pick": 1}}))
+    monkeypatch.setenv("NIGHTWIRE_DESIGN_DIR", str(dd))
+    monkeypatch.setenv("NIGHTWIRE_SHORTS_DIR", str(tmp_path / "no-shorts"))
+    monkeypatch.setenv("NIGHTWIRE_PLATES_DIR", str(tmp_path / "no-plates"))
+    monkeypatch.setattr("tools.review.__main__.load_designs", lambda: {})
+    assert main(["build"]) == 0
+    assert json.loads((dd / "review" / "_site" / "leans.json").read_text()) == {"gone--card": "keep"}

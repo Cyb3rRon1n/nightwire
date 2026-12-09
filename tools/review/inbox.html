@@ -420,10 +420,11 @@ const myFix = (it, url) => { const o = it.extra?.opinion, p = o?.parts?.[url];
   return o?.fix || ""; };
 
 async function load() {
-  const [a, b, c, d] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
+  const [a, b, c, d, e] = await Promise.all([fetch("items.json").then(r => r.json()), fetch(API).then(r => r.json()),
                                           fetch(PICKS).then(r => r.json()),
-                                          fetch("fixes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).catch(() => [])]);  // /review/fixes.json; missing = no fixes
-  items = a.items; verdicts = b; picks = c;
+                                          fetch("fixes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).catch(() => []),  // /review/fixes.json; missing = no fixes
+                                          fetch("leans.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))]);  // my lean per card, retired ones too
+  items = a.items; verdicts = b; picks = c; LEANS = e && typeof e === "object" ? e : {};
   FIXES = (Array.isArray(d) ? d : []).filter(f => f && typeof f === "object");  // Home's exact filter, so the counts agree
   fillFilters();
   document.getElementById("keys").innerHTML = caps("{K} keep · {F} needs a fix (type the note, Enter saves) · {R} redo (make it again) · {X} reject · {A} agree with Claude · {J} or {↓} next card · {←} {→} previous / next card · {Enter} open big · {?} every key");
@@ -1335,6 +1336,23 @@ function session() {
 }
 function render() { drawTab(); session(); }
 
+// How often my lean matched your answer (owner 2026-12-09), on Done only so it never hints at a waiting card's lean.
+// Same rule as python -m tools.review agreement: answered cards with a keep/fix/redo/reject lean; "original" counts as keep.
+// Counted over every answer in the store, not just cards still built: a redone card is replaced by a new one, and leaving
+// the old one out would hide exactly the cards where I was wrong.
+const ANS = {keep: "keep", original: "keep", fix: "fix", redo: "redo", reject: "reject"};
+let LEANS = {};
+const leanOf = id => { if (LEANS[id]) return LEANS[id];
+  const k = Object.keys(LEANS).filter(p => id.startsWith(p)).sort((a, b) => b.length - a.length)[0]; return k ? LEANS[k] : undefined; };
+function agreeLine(m) {
+  const rows = Object.entries(m).map(([id, r]) => ({lean: leanOf(id), v: ANS[r?.verdict], at: String(r?.at || "")}))
+    .filter(r => ANS[r.lean] && r.v).sort((a, b) => a.at.localeCompare(b.at));
+  if (rows.length < 5) return "";
+  const hit = rs => rs.filter(r => r.lean === r.v).length, last = rows.slice(-20);
+  return el("p", {className: "state", id: "agreement", title: "Saying Keep every time would match " + rows.filter(r => r.v === "keep").length + " of " + rows.length},
+    `My opinion matched your answer on ${hit(last)} of the last ${last.length} cards (${hit(rows)} of ${rows.length} overall). `,
+    "Where I was wrong becomes a rule for next time.");
+}
 function drawTab() {
   const app = document.getElementById("app"), wasOpen = id => !!document.getElementById(id)?.open;  // before the redraw drops them
   const openA = wasOpen("sec-archive"), openD = wasOpen("fix-done"); app.textContent = "";
@@ -1357,6 +1375,7 @@ function drawTab() {
   if (TAB === "done") {  // newest answer first; answers over 14 days old under Older answers
     const newest = (a, b) => String(recOf(b)?.at || "").localeCompare(String(recOf(a)?.at || ""));
     const recent = shown.filter(i => tab(i) === "done").sort(newest), old = shown.filter(i => tab(i) === "archive").sort(newest);
+    app.append(agreeLine(m));
     app.append(recent.length ? grid(recent) : empty("No answers in the last 14 days."));
     if (old.length) app.append(el("details", {id: "sec-archive", open: openA}, el("summary", {textContent: `Older answers · ${old.length}`}), grid(old)));
     return;
