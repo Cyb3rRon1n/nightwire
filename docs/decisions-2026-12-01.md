@@ -1678,3 +1678,38 @@ Method, added to this morning's notes:
 
 Wataru's and Shinji's turnarounds were also marked Redo on their still cards (4 December, no note); both sheets were
 remade after that mark (files of 4 and 5 December), so nothing is owed there. Ten earlier cards (Rin x2, the six noted stills, Old Hara's apron, Rei's evening skin) are still unanswered.
+
+## 2026-12-09 (evening) — the owner answered all 27 waiting cards; 19 stills and 2 sheets installed
+
+Answers of 18:44–19:28 UTC, read from the store:
+
+- **Keep, 21 of mine:** stills Daichi late-1, Jun 81, Jun 82, Kenji life-1, Mama Sato 32 / 82 / crop-v1b, Mitsu life-3 and
+  life-4, Nagi 91, Old Hara 81 / 82 / life-0, Rin 92, Saeko 81 and 82, Shinji life-0 and pilot-1, Wataru 91; sheets Old
+  Hara signature turnaround (apron print removed) and Rei evening turnaround (skin matched to her tan).
+- **Fix, Daichi 92.** On the still and the arm close-up: "yes this is correct, but if this is final image then please do
+  another layer of adding lighting and blending into the image. it still looks like a copy/paste over another image at
+  the moment. the art style looks slightly different". The head close-up is Keep.
+- **Redo, no note:** Jun life-1, Kenji 71, Kenji 72 (and so its double-size copy), Rin 91. My reading: these are the
+  stills where the edit model drew a whole new face, which is where its cleaner drawing shows most. (Nagi 91 and Shinji
+  pilot-1 also have new heads and were kept, so it is not the whole story.)
+- **The other session's finished smoke-break loop: Keep.** Its Loops page and card are published.
+
+Installed (`install31.py` in the heads cache; it reads the store itself and refuses anything that is not a clean Keep or
+that differs from the picture on the card):
+
+- **19 stills:** both library files of each (`-full.jpg` and the smaller `.jpg`) replaced, old ones beside them as
+  `<name>.jpg.bak-20261209`; card layouts set to `"swap": "done"`.
+- **2 turnarounds:** copied over `wardrobe/<state>/turnaround.png`, old ones in `before/turnaround-2026-12-09.png`;
+  looked at again at full size; `checked` marks written for Old Hara signature and Rei evening (neither had one).
+  Old Hara's play-screen icon and six mood faces are now exported from his signature outfit. Old Hara work stays unmarked.
+- **Repeat cards retired:** replacing a still changes its `still-check` card id, so 18 already-answered still checks came
+  back unanswered, plus one whole-character card for Rei. All 19 ids are in `retired.txt` (lists:
+  `retired-still-checks-2026-12-09.txt` and `held-character-cards-2026-12-09.txt` in the heads cache). Live: 313 items.
+
+Owner feedback passed on by the other session (said to it after reviewing today's cards): "the art is becoming too clean
+and losing its uniqueness, or that 'sense of character'"; everything is better but nothing feels finished. It matches the
+Daichi 92 note above. Split agreed between the sessions: repos-b1 measures what "clean" is (texture, grain, line energy of
+early loved pictures against today's corrected stills) and tests finishing layers on Daichi 92 and Jun life-1 (a
+low-strength NoobAI pass over the whole picture after the Qwen edit, matched grain added back, no quality tags with a
+lower CFG), and cards the results. I hold Daichi 92 and the four Redo stills until that test shows what works, then run
+the winner on those five and card them.
