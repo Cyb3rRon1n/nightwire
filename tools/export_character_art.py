@@ -2,7 +2,7 @@
 
     python -m tools.export_character_art
 
-Per approved character, from the first wardrobe state whose sheets are checked (house style, kept-still checked):
+Per approved character, from the signature outfit if its sheets are checked, else the first checked one in file order:
 - <slug>.jpg: the 256px line icon, from that state's portrait.png
 - <slug>/<mood>.jpg: six stage portraits (neutral, smile, angry, surprised, sad, smirk) cut from its expressions.png;
   the narrator gives each line a mood and the play screen shows that face (stage portraits, 2026-12-02)
@@ -58,7 +58,7 @@ def export(designs_dir: Path, design_data: Path, art_dir: Path, is_checked=_chec
         if d.get("kind") != "character" or d.get("status") != "approved":
             continue
         slug = toml.stem
-        for state in d.get("wardrobe", {}):
+        for state in sorted(d.get("wardrobe", {}), key=lambda s: s != "signature"):  # the signature look first, then file order
             folder = design_data / slug / "wardrobe" / state
             if (folder / "expressions.png").exists() and (folder / "portrait.png").exists() and is_checked(slug, state, folder):
                 break

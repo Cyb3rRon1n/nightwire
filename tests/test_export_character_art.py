@@ -56,3 +56,16 @@ def test_export_uses_the_first_checked_state_and_skips_unchecked_ones(tmp_path):
     assert done == {"testa": "work"}
     assert sorted(p.name for p in (art / "testa").iterdir()) == sorted(f"{m}.jpg" for m in MOODS)
     assert (art / "testa.jpg").exists() and not (art / "other").exists()
+
+
+def test_export_prefers_the_signature_outfit_wherever_the_file_lists_it(tmp_path):
+    designs, data, art = tmp_path / "designs", tmp_path / "data", tmp_path / "art"
+    designs.mkdir()
+    (designs / "testa.toml").write_text('kind = "character"\nstatus = "approved"\ntags = "1girl"\n'
+                                        '[wardrobe.work]\ntags = "apron"\n[wardrobe.signature]\ntags = "coat"\n')
+    for state in ("work", "signature"):
+        f = data / "testa" / "wardrobe" / state
+        f.mkdir(parents=True)
+        (f / "expressions.png").write_bytes(_grid([label for label, _ in EXPRESSIONS]))
+        Image.new("RGB", (64, 64)).save(f / "portrait.png")
+    assert export(designs, data, art, is_checked=lambda *a: True) == {"testa": "signature"}
