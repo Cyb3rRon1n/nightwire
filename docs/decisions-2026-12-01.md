@@ -1660,7 +1660,7 @@ Method, added to this morning's notes:
 
 - **Head-level changes work with words alone** when the crop is a square about twice the head's width (the head detector
   from `imgutils` gives the box) and the prompt names only what changes plus "keep his face". Hair, eyes, beard, glasses
-  and tattoos all changed in one take for 12 of 17; the face under them mostly stays the still's own drawing.
+  and tattoos changed in one or two takes for most of the 17; the face under them mostly stays the still's own drawing.
 - **Blend only what the edit changed** (`repaste.auto_blend`): the changed area is found by comparing the edit with the
   picture it was made from, then pasted with the gradient blend. No polygon to draw by hand, and the blend re-tones the
   patch to the scene. A keep-out polygon is still needed when a crop shows a face that must not change.
