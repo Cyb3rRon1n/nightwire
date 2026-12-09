@@ -1575,3 +1575,28 @@ pixel and took the same 89 s for the repaint.
   keep the old picture and correct the character in it, by area where the fault is local. Rin first: head-only fixes
   of `ed-91` and `ed-92` to her current hair (short black, swept fringe with pink, silver ear cuff), two strengths
   each (`rin_stills.sh`), waiting for the other session to free the graphics card.
+
+### 2026-12-09, later: two sheet faults carded; a method for correcting kept stills (Rin's two carded)
+
+- **Old Hara's apron print and Rei's evening skin are recolours, not redraws** (`fix9.py` in the heads cache; results in
+  `fix9/`). Hara: the emblem's disc and the lettering are filled smoothly from the apron's own greens, black where the
+  nearest untouched pixel is the black shadow; the glove is never a source. Rei: a per-channel gain on skin-coloured
+  pixels only (hue under 32 degrees, saturation 0.12 to 0.5), set from the light skin tone of her signature turnaround.
+  Carded, not installed: `old-hara-signature-turnaround-apron-print-removed`, `rei-evening-turnaround-skin-matched-to-her-tan`.
+  Her eyes on that sheet are pale, not violet; said on the card, not changed.
+- **Correcting a kept still (`q_still.py`):** a square crop around the head goes to the edit model at 1024, and the
+  result is pasted back through a soft polygon that fades inwards only, so nothing outside the polygon moves.
+  What the tries on Rin showed:
+  - **Words-only area redraw (`fix_area`, 0.55 and 0.68) does not reshape hair** on a head this small: the bob stayed a
+    bob, the pink landed at the nape.
+  - **The edit model with the kept sheet head as a second picture copies that head's pose.** On still 91, where the
+    poses are close, it gave the right hair with the face untouched (drawn a little crisper than the still). On still
+    92 it straightened her reclining head and swapped her jacket for the sheet's hoodie, with a visible cut.
+  - **The edit model with words only and no second picture keeps the pose and the still's own soft painting.** This is
+    the default for the remaining stills; the second picture is for cases where the pose already matches.
+- **Carded, one per still:** `rin-still-91-desk-hair-corrected` (second-picture take, seed +1) and
+  `rin-still-92-chair-hair-corrected` (words-only, seed 5123). On Keep the corrected picture replaces the still in the
+  library (`lab-archive/2026-11-06/world-page/<name>-full.jpg` and the 1400-wide `<name>.jpg`), old one backed up.
+- **Left to correct after the owner has seen the method on Rin:** the other 24 marked stills (6 with written fix
+  notes, 18 marked Redo: Daichi 2, Jun 3, Kenji 4, Mama Sato 3, Mitsu 2, Nagi 1, Old Hara 3, Saeko 2, Shinji 2,
+  Wataru 1, less the ones already counted with notes).
