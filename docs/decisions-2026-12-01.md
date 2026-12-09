@@ -1597,6 +1597,7 @@ pixel and took the same 89 s for the repaint.
 - **Carded, one per still:** `rin-still-91-desk-hair-corrected` (second-picture take, seed +1) and
   `rin-still-92-chair-hair-corrected` (words-only, seed 5123). On Keep the corrected picture replaces the still in the
   library (`lab-archive/2026-11-06/world-page/<name>-full.jpg` and the 1400-wide `<name>.jpg`), old one backed up.
-- **Left to correct after the owner has seen the method on Rin:** the other 24 marked stills (6 with written fix
-  notes, 18 marked Redo: Daichi 2, Jun 3, Kenji 4, Mama Sato 3, Mitsu 2, Nagi 1, Old Hara 3, Saeko 2, Shinji 2,
-  Wataru 1, less the ones already counted with notes).
+- **Left to correct after the owner has seen the method on Rin:** the other 23 marked stills: 6 with written fix
+  notes (Jun 81, Mama Sato 82, Saeko 81, Daichi late-1, Kenji life-1, Shinji life-0) and 17 marked Redo (Daichi 92,
+  Jun 82 and life-1, Kenji 71, 72 and 72-up-plain, Mama Sato 32 and crop-v1b, Nagi 91, Old Hara 81, 82 and life-0,
+  Saeko 82, Mitsu life-3 and life-4, Wataru 91, Shinji pilot-1).
