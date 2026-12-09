@@ -1541,3 +1541,9 @@ required. First card in that shape: `tomo-offduty-portrait-a-or-b-3` (A = the ni
 grey picture the owner pointed at). B came out of the relight with a lamp in the corner, brown skin, a glowing nose highlight
 and slit pupils; repaired without the GPU by `facebg.py`: the source's own face colours put back at 0.9 brightness, and the
 background regrown from its clean dark-blue parts. Checked at full size (face, neck, four corners).
+
+**2026-12-09 00:50 UTC, Tomo off-duty:** the owner kept B (night version of the grey picture: round face, bob) and rejected A.
+B is in use; A is at `offduty/before/portrait-2026-12-08.png`, the grey original at `portrait-2026-12-07.png`. So for this outfit
+the owner prefers the old portrait's look over the sheet head's adult face, against my pick. Also that evening the other session
+added `--reserve-vram 2` to ComfyUI's start-up (owner's go-ahead in its session); my Tomo relight re-run was identical pixel for
+pixel and took the same 89 s for the repaint.
