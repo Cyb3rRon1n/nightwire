@@ -78,3 +78,11 @@ def test_check_folder_writes_checks_json_for_each_video_file(tmp_path):
     got = json.loads((f / "checks.json").read_text())
     assert set(got) == {"kept.mp4", "lost.mp4"}
     assert got["kept.mp4"]["notes"] == [] and got["lost.mp4"]["notes"]
+
+
+def test_a_clip_that_slowly_brightens_and_snaps_back_at_the_wrap_is_flagged():
+    still, matte = still_and_matte()
+    frames = clip(still).astype(np.float32)
+    frames *= np.linspace(1.0, 1.06, len(frames))[:, None, None, None]  # Wan 2.2 Q4 brightens about 6% by its last frame
+    notes = C.notes(C.measure(np.clip(frames, 0, 255).astype(np.uint8), still, matte, fps=16))
+    assert any("brightness" in n for n in notes), notes

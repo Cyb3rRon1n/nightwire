@@ -11,6 +11,8 @@ Calibrated on the 2026-12-08/09 Rin alley loops:
   DINOv2 patch similarity was tried and rejected: a turn or a lifted leg scores as low as a lost stripe.
 - movement: the near-static Wan clip moved 11 a second on her, the calm clips 25 or more. Under 15 is "barely moves".
   Whether movement looks natural is not measured here; nothing simple told the "mannequin" clip from the liked one.
+- brightness: Wan 2.2 Q4 clips end 5-6% brighter than they start, so they pop at every wrap; the others stay within 2.5%.
+  Flagged over 3.5%.
 - seam: the last frame against the first, against the clip's own frame-to-frame change (floor 1, codec noise is ~1.6).
 """
 
@@ -29,6 +31,7 @@ KEY_SHARE = 0.002  # a colour counts as part of her outfit above this share of h
 FADE, FADE_SECONDS = 0.30, 0.25
 STILL_PER_SECOND = 15.0
 SEAM_TIMES, SEAM_FLOOR = 3.0, 1.0
+POP = 3.5  # percent; Wan 2.2 Q4 ends 5-6% brighter than it starts (a pop at every wrap), the others 2.5% or less
 
 
 def cover(img: np.ndarray, w: int, h: int) -> np.ndarray:
@@ -87,7 +90,9 @@ def measure(frames: np.ndarray, still: np.ndarray, matte: np.ndarray, fps: float
     f32 = frames.astype(np.float32)
     steps = np.abs(np.diff(f32, axis=0))[:, body].mean(axis=(1, 2)) if n > 1 else np.zeros(1)
     seam = float(np.abs(f32[-1] - f32[0]).mean())
+    light = f32.reshape(n, -1).mean(axis=1)
     return {"colours": colours, "movement": round(float(steps.mean() * fps), 1),
+            "brightness_change": round(float(100 * (light[-1] - light[0]) / max(light[0], 1.0)), 1),
             "seam": round(seam / max(float(np.abs(np.diff(f32, axis=0)).mean()) if n > 1 else 0, SEAM_FLOOR), 2)}
 
 
@@ -97,6 +102,8 @@ def notes(m: dict) -> list[str]:
            for c in m["colours"] if c["low_seconds"] >= FADE_SECONDS]
     if m["movement"] < STILL_PER_SECOND:
         out.append("she barely moves")
+    if abs(m.get("brightness_change", 0)) > POP:
+        out.append(f"brightness pops where the loop wraps ({m['brightness_change']:+.1f}% from start to end)")
     if m["seam"] > SEAM_TIMES:
         out.append("visible jump where the loop wraps")
     return out
