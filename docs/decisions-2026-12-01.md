@@ -1547,3 +1547,31 @@ B is in use; A is at `offduty/before/portrait-2026-12-08.png`, the grey original
 the owner prefers the old portrait's look over the sheet head's adult face, against my pick. Also that evening the other session
 added `--reserve-vram 2` to ComfyUI's start-up (owner's go-ahead in its session); my Tomo relight re-run was identical pixel for
 pixel and took the same 89 s for the repaint.
+
+## 2026-12-09: portrait pass closed; sets marked checked again; play-screen icons; kept stills next
+
+- **Detailed smoke-break loop:** the owner kept both A (AniSora) and B (Wan 2.2), no note (10:15 UTC). The other session
+  finishes A as its card said (left hand, soft rain sound, shown once more before it replaces the loop in use).
+- **Every portrait card is answered and acted on,** so step 3 (one portrait per outfit) is closed.
+- **`checked` marks were stale on 66 of 68 outfit sets:** the marks hold a hash of turnaround, portrait, expressions and
+  props, and installs since 2026-12-06 did not rewrite them. Each changed sheet came from an owner-kept card that I had
+  checked at full size, so 65 sets are marked again (`remark.py`; old marks in
+  `checked-before-2026-12-09.json` in the heads cache). What hangs on the mark: the icon export, `lora_data` (an
+  unmarked outfit is left out of training), and `kept_sheet` (the reference sheet for the still cards).
+- **Three sets stay unmarked, looked at today:** Old Hara signature (the turnaround's apron has a logo and made-up
+  lettering; his monocle is a clear ring on the portrait and a dark lens on the expression sheet), Old Hara work (not
+  re-checked beyond a montage; its prop sheet is only two badges), Rei evening (the turnaround's skin is much lighter
+  than her tan on the portrait, the expressions and her signature turnaround). Fixes to be carded.
+- **Whole-character cards held back:** fresh marks made 22 `character--` cards and 2 `sheet--` portrait cards appear,
+  about 200 pictures to answer again that the owner had already kept one by one on choice cards (carry-over only sees
+  the same file on the same address). Their ids are in `retired.txt`; the list is
+  `held-character-cards-2026-12-09.txt` in the heads cache, and removing those lines brings them back.
+- **Play-screen portraits re-exported (`bab7340`):** line icons from the portraits in use and six mood faces from the
+  kept expression sheets, for the whole cast (before, only Hachi's set still matched its mark). The export now takes
+  the signature outfit wherever the design file lists it (Asuka, Ryo and Tomo list work first). Old Hara keeps his
+  earlier icon until his signature set passes.
+- **Step 4, kept stills:** the owner's answers of 2026-12-04/07 stand (17 keep, 26 redo or fix; on Rin's `life-1` the
+  still itself is Keep and only the portrait was Redo, done since). Method, as settled on 2026-12-07 for stills too:
+  keep the old picture and correct the character in it, by area where the fault is local. Rin first: head-only fixes
+  of `ed-91` and `ed-92` to her current hair (short black, swept fringe with pink, silver ear cuff), two strengths
+  each (`rin_stills.sh`), waiting for the other session to free the graphics card.
