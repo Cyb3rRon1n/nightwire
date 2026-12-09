@@ -647,6 +647,8 @@ def _extra(folder: Path, d: dict) -> dict:
     lay = json.loads((folder / "layout.json").read_text()) if (folder / "layout.json").exists() else {}
     if any(Path(f).name in lay for f in d["files"]):  # old and new in one picture: which panel is which (owner 2026-12-06)
         out["layout"] = [_panels(lay.get(Path(f).name)) for f in d["files"]]
+    if lay.get("choice") is True:  # one or the other: Keep on my pick alone is the answer I suggested (agreement.py)
+        out["choice"] = True
     if lay.get("swap") in ("done", "on-keep"):  # the new one is already in use (Reject puts the old back), or Keep puts it in use
         out["swap"] = lay["swap"]
     ck = json.loads((folder / "checks.json").read_text()) if (folder / "checks.json").exists() else {}

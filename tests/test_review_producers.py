@@ -838,3 +838,18 @@ def test_experiments_carry_the_automatic_clip_checks_per_picture_without_changin
     [it] = P.experiments(c)
     assert it.id == before.id
     assert it.extra["checks"] == [["her yellow outfit detail fades"], []]
+
+
+def test_experiments_mark_a_one_or_the_other_choice_card_from_layout_json(tmp_path):
+    c = ctx(tmp_path)
+    f = tmp_path / "dd" / "review" / "experiments" / "pick-one"
+    f.mkdir(parents=True)
+    for n in ("a.png", "b.png"):
+        Image.new("RGB", (8, 8)).save(f / n)
+    (f / "manifest.json").write_text(json.dumps({"title": "t", "files": ["a.png", "b.png"], "compare": []}))
+    (f / "pick").write_text("b.png")
+    [plain] = P.experiments(c)
+    assert "choice" not in plain.extra and plain.extra["pick"] == 1  # a best take on a keep-them-all card
+    (f / "layout.json").write_text(json.dumps({"choice": True}))
+    [it] = P.experiments(c)
+    assert it.extra["choice"] is True and it.id == plain.id

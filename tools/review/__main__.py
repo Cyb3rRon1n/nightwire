@@ -59,7 +59,9 @@ def main(argv=None) -> int:
     if a.cmd == "agreement":
         from tools.review import agreement
         ops = dd / "review" / "opinions.json"
-        rows = agreement.pairs(json.loads(ops.read_text()) if ops.exists() else {}, _fetch_images())
+        lf = dd / "review" / "_site" / "leans.json"
+        picks = json.loads(lf.read_text()).get("picks", {}) if lf.exists() else {}
+        rows = agreement.pairs(json.loads(ops.read_text()) if ops.exists() else {}, _fetch_images(), picks)
         print(agreement.report(agreement.summary(rows, a.recent)))
         return 0
     if a.cmd == "marks":
@@ -98,7 +100,16 @@ def main(argv=None) -> int:
     attach_opinions(items, ops)
     write_items(items, site)
     from tools.review.agreement import ANSWER  # my lean per card, retired cards included, for the Done tab's agreement line
-    (site / "leans.json").write_text(json.dumps({k: v["lean"] for k, v in ops.items() if isinstance(v, dict) and v.get("lean") in ANSWER}))
+    lf = site / "leans.json"
+    try:  # picks build up over time: a redone card leaves the build, and its pick must still count
+        picks = json.loads(lf.read_text()).get("picks", {})
+    except (OSError, ValueError, AttributeError):
+        picks = {}
+    for it in items:
+        if it.extra.get("choice") and isinstance(it.extra.get("pick"), int) and 0 <= it.extra["pick"] < len(it.files) + len(it.compare):
+            picks[it.id] = (it.files + [c["url"] for c in it.compare])[it.extra["pick"]]
+    lf.write_text(json.dumps({"leans": {k: v["lean"] for k, v in ops.items() if isinstance(v, dict) and v.get("lean") in ANSWER},
+                              "picks": picks}))
     sources = json.loads(write_sources(site).read_text())
     (site / "fixes.json").write_text(json.dumps(  # the studio home's Fixes panel (spec 2026-12-03-review-redo-loop)
         marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items},

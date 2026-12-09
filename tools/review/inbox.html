@@ -424,7 +424,7 @@ async function load() {
                                           fetch(PICKS).then(r => r.json()),
                                           fetch("fixes.json", {cache: "no-store"}).then(r => r.ok ? r.json() : []).catch(() => []),  // /review/fixes.json; missing = no fixes
                                           fetch("leans.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))]);  // my lean per card, retired ones too
-  items = a.items; verdicts = b; picks = c; LEANS = e && typeof e === "object" ? e : {};
+  items = a.items; verdicts = b; picks = c; LEANS = e?.leans || {}; PICKED = e?.picks || {};
   FIXES = (Array.isArray(d) ? d : []).filter(f => f && typeof f === "object");  // Home's exact filter, so the counts agree
   fillFilters();
   document.getElementById("keys").innerHTML = caps("{K} keep · {F} needs a fix (type the note, Enter saves) · {R} redo (make it again) · {X} reject · {A} agree with Claude · {J} or {↓} next card · {←} {→} previous / next card · {Enter} open big · {?} every key");
@@ -1341,11 +1341,15 @@ function render() { drawTab(); session(); }
 // Counted over every answer in the store, not just cards still built: a redone card is replaced by a new one, and leaving
 // the old one out would hide exactly the cards where I was wrong.
 const ANS = {keep: "keep", original: "keep", fix: "fix", redo: "redo", reject: "reject"};
-let LEANS = {};
+let LEANS = {}, PICKED = {};  // leans.json: my lean per opinion key; the picture I picked per choice card
+// On a choice card "keep" means keep the picture I picked: agreed when it was kept (tools/review/agreement.py)
+const verdictFor = (id, r, lean) => { const v = ANS[r?.verdict]; if (lean !== "keep" || !PICKED[id] || !v) return v;
+  const kept = Object.entries(r.parts || {}).filter(([, q]) => ANS[q?.verdict] === "keep").map(([u]) => u);
+  return kept.includes(PICKED[id]) ? "keep" : v === "keep" ? "fix" : v; };
 const leanOf = id => { if (LEANS[id]) return LEANS[id];
   const k = Object.keys(LEANS).filter(p => id.startsWith(p)).sort((a, b) => b.length - a.length)[0]; return k ? LEANS[k] : undefined; };
 function agreeLine(m) {
-  const rows = Object.entries(m).map(([id, r]) => ({lean: leanOf(id), v: ANS[r?.verdict], at: String(r?.at || "")}))
+  const rows = Object.entries(m).map(([id, r]) => { const lean = leanOf(id); return {lean, v: verdictFor(id, r, lean), at: String(r?.at || "")}; })
     .filter(r => ANS[r.lean] && r.v).sort((a, b) => a.at.localeCompare(b.at));
   if (rows.length < 5) return "";
   const hit = rs => rs.filter(r => r.lean === r.v).length, last = rows.slice(-20);

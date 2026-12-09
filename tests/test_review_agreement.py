@@ -30,3 +30,15 @@ def test_a_miss_carries_the_owner_words_on_each_picture_not_just_the_card_summar
                         "parts": {"/x.mp4": {"verdict": "fix", "note": "stands like a mannequin"}, "/y.mp4": {"verdict": "keep"}}}}
     [p] = A.pairs({"card-a": {"lean": "keep"}}, store)
     assert p["note"] == "1 of 2 pictures need a fix · stands like a mannequin"
+
+
+def test_on_a_choice_card_keeping_the_picture_i_picked_is_agreement_and_keeping_only_the_other_is_not():
+    ops = {"choice": {"lean": "keep"}}
+    picks = {"choice-1": "/a.jpg", "choice-2": "/a.jpg", "choice-3": "/a.jpg"}
+    store = {  # the card summary says "fix" whenever one picture is kept and the other is not
+        "choice-1": {"verdict": "fix", "at": "1", "parts": {"/a.jpg": {"verdict": "keep"}, "/b.jpg": {"verdict": "reject"}}},
+        "choice-2": {"verdict": "fix", "at": "2", "parts": {"/a.jpg": {"verdict": "reject"}, "/b.jpg": {"verdict": "keep"}}},
+        "choice-3": {"verdict": "keep", "at": "3", "parts": {"/a.jpg": {"verdict": "keep"}, "/b.jpg": {"verdict": "keep"}}},
+    }
+    got = {p["id"]: p["lean"] == p["verdict"] for p in A.pairs(ops, store, picks)}
+    assert got == {"choice-1": True, "choice-2": False, "choice-3": True}  # both kept: my pick stands (nothing says which)
