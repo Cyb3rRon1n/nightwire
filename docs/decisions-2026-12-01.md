@@ -1713,3 +1713,52 @@ early loved pictures against today's corrected stills) and tests finishing layer
 low-strength NoobAI pass over the whole picture after the Qwen edit, matched grain added back, no quality tags with a
 lower CFG), and cards the results. I hold Daichi 92 and the four Redo stills until that test shows what works, then run
 the winner on those five and card them.
+
+## 2026-12-09 (night) — training sets brought up to date; retrain restarted with a pilot
+
+- **Every outfit set but Old Hara work is checked now,** so the retrain pause ("until each character's sheets agree")
+  is lifted. All 24 sets were rebuilt from the sheets and stills in use (`lora_data.py`): 35 to 60 pictures each.
+- **24 left-out pictures had changed since they were excluded** (19 corrected stills, 5 redone sheets). Each was looked
+  at beside the character's portrait:
+  - **Back in (15):** stills Jun 82, Mama Sato 32 and crop-v1b, Mitsu life-3, Old Hara 81 and 82, Rin 92, Saeko 81 and
+    82, Shinji life-0 and pilot-1, Daichi late-1; sheets Mama Sato off-duty portrait (indigo kimono now), Goro off-duty
+    portrait (grey stubble and an older face now), Shinji off-duty side view (the patch is gone).
+  - **Still out, reason rewritten (6):** Jun 81 (short swept-up hair, not the ponytail), Kenji life-1 (open vest on a
+    bare chest, small figure), Kenji work portrait (glowing lines on both arms), Mama Sato 82 (open robe, stockings,
+    loose hair), Mitsu life-4 (stage suit open to the waist), Old Hara life-0 (mask over the face).
+  - **Still out, reason unchanged (3):** Daichi's signature and work portraits (the steel arm is on his left in both,
+    also after the 8 December redo), Hachi's two signature head angles with pink headphones.
+  - The five stills waiting for a redo (Daichi 92, Jun life-1, Kenji 71, 72 and its large copy, Rin 91) are skipped by
+    the owner's own mark.
+- **Mama Sato is held back from the retrain:** 4 body pictures of 51. Her three turnarounds are from 2 December
+  (lettering and mechanical legs; a lace hem; a swirl print) and all show a younger woman with a dark fringe, as do her
+  body views. They need remaking to the kept portraits and stills; parked since 4 December on the kimono question.
+- **Pilot before the blocks (Saeko, 56 pictures):** trained twice under test names, the LoRA in use untouched: as now
+  (`-r10`), and with close-ups at half weight (`-r5`, `FACE_REPEATS=5`; the plan of 2026-12-05 that never ran: the box
+  still had the older `lora_train.sh`). Compared on the same prompt and seed (`pilot_ab.py` in the heads cache): three
+  body views at 0.8, one night-alley scene at 0.8 and at 0.55, one scene with no LoRA.
+- **Why the scene shots:** about three quarters of every set is flat sheets on grey, and stills use the LoRA at 0.8.
+  That may be part of what the owner calls too clean; the scene pictures show how far each LoRA pulls a night scene
+  toward the sheet look. The other session tried to measure "clean" (texture, grain, contrast, saturation on 28
+  before/after pairs) and found no number that tracks it, so this is judged by eye.
+- **Other session's finishing-pass test is carded** (`test--finish-pass-daichi-92--89da582492`,
+  `test--finish-pass-jun-life-1--56d34cc9a2`): one NoobAI pass over only the corrected areas. Masks for the five held
+  stills are ready (`unify/` in the heads cache); the pass runs on them when the owner picks A or B.
+- **Pilot result (Saeko; pictures in `lora-pilot9/` in the heads cache):**
+  - Likeness: the LoRA in use, `-r10` and `-r5` draw the same face (blunt fringe, half-closed brown eyes) and all
+    three outfits with the red wrist light. The two retrains turn the body to the three-quarter view asked for; the
+    LoRA in use faced front.
+  - Scene: with no LoRA the night alley is dark and softly lit. The LoRA in use and `-r10` at 0.8 make her large,
+    front-lit and flat white in the face, like a sheet figure placed in an alley. `-r5` keeps more of the alley's own
+    dark and puts her face in shadow; at 0.55 it is close to the no-LoRA mood with her details kept.
+  - **Decision: close-ups at half weight (`FACE_REPEATS=5`) for the whole retrain.** Same likeness, less pull toward
+    the sheet look. Undo: `loras/old-2026-12-09/` holds every LoRA that is replaced; `pilot-2026-12-09/` holds both
+    pilot files.
+  - **Still true for every version:** at 0.8 the face comes out flat and unshaded next to her kept portrait. So the
+    LoRA strength in the still recipe is part of the "too clean" look, not only the edit model. Not changed here;
+    proposed to the owner as a test on one real still (0.8 against about 0.55).
+- **Retrain queue started 21:02 UTC** (`block9.sh` on the box, log `~/lora-train/queue9.log`): Asuka, Ryo, Tomo (no LoRA
+  before), Old Hara, Shinji, Wataru, Mitsu, Nagi, Kaede, Mei Lan, Tadamori, Rei, Ayame, Goro, Captain Ide, Yuki, Rin,
+  Hachi, Daichi, Jun, Kenji, Akira: 22 characters, about 17 minutes each, so about 6 hours. Saeko's `-r5` is in use
+  as `nw_saeko-kirigaya`. Before each character the queue waits while `~/lora-train/HOLD` exists or ComfyUI has jobs,
+  so renders can be slotted in between characters without stopping it.
