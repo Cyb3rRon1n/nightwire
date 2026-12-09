@@ -1,7 +1,6 @@
 {
  "jun-arakawa": {
-  "still/ed-jun-arakawa-81": "old design: spiky hair, neck tattoo or chrome markings, headset",
-  "still/ed-jun-arakawa-82": "old design: spiky hair, neck tattoo or chrome markings, headset",
+  "still/ed-jun-arakawa-81": "short swept-up hair and sideburns instead of the slicked-back ponytail (tattoo and headset are gone, 2026-12-09)",
   "still/life-jun-arakawa-1": "old design: spiky hair, neck tattoo or chrome markings, headset"
  },
  "kaede-mori": {
@@ -10,25 +9,22 @@
  },
  "kenji-moro": {
   "signature/portrait": "glowing lines on the face and neck",
-  "work/portrait": "armoured jacket instead of the sleeveless blue vest; glowing jaw piece",
+  "work/portrait": "glowing cyan lines on both bare arms; dark vest instead of the blue one (portrait of 2026-12-08)",
   "work/turnaround": "large garbled lettering front and back; sneakers instead of boots",
   "offduty/views/three-quarter-front": "short-sleeved hooded tee instead of the zip hoodie",
   "offduty/views/three-quarter-back": "short-sleeved hooded tee instead of the zip hoodie",
   "still/ed-kenji-moro-71": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
   "still/ed-kenji-moro-72": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
   "still/ed-kenji-moro-72-up-plain": "old design: face markings, yellow eyes, sleeve tattoos or bare chest",
-  "still/life-kenji-moro-1": "old design: face markings, yellow eyes, sleeve tattoos or bare chest"
+  "still/life-kenji-moro-1": "open vest over a bare chest with a glowing collar; the figure is small (arm tattoo is gone, 2026-12-09)"
  },
  "mama-sato": {
   "signature/turnaround": "garbled lettering on the kimono; mechanical limbs and armour; the back view faces front",
   "work/turnaround": "calf-length lace hem and ruffled collar instead of the plain ankle-length kimono; emblems and lettering",
   "offduty/turnaround": "patterned kimono with a wide gold obi, badges and a thigh slit instead of plain indigo cotton",
-  "offduty/portrait": "red kimono and glowing headphones in the off-duty portrait",
   "signature/views/three-quarter-back": "captioned from behind but shows the front",
   "offduty/views/three-quarter-back": "captioned from behind but shows the front",
-  "still/ed-mama-sato-32": "old design: tattoos; light brown hair on the crop",
-  "still/ed-mama-sato-82": "old design: tattoos; light brown hair on the crop",
-  "still/ed-mama-sato-crop-v1b": "old design: tattoos; light brown hair on the crop"
+  "still/ed-mama-sato-82": "robe open to the waist, thigh-high stockings and loose hair instead of the closed kimono and bun (tattoo is gone, 2026-12-09)"
  },
  "mei-lan": {
   "offduty/views/three-quarter-front": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers",
@@ -40,35 +36,26 @@
   "stage/views/three-quarter-back": "leotard cut with sheer tights instead of opaque black; wider hips; 031 faces front",
   "signature/views/three-quarter-back": "captioned from behind but faces front",
   "offduty/views/three-quarter-back": "captioned from behind but faces front",
-  "still/life-mitsu-3": "old design: lavender hair or violet eyes, no blunt bangs, red choker",
-  "still/life-mitsu-4": "old design: lavender hair or violet eyes, no blunt bangs, red choker"
+  "still/life-mitsu-4": "stage suit open to the waist; her design zips it to the collar (hair and eyes are right since 2026-12-09)"
  },
  "nagi-sumida": {
   "signature/portrait": "tan skin, loose bob with no bun, fur collar",
   "offduty/portrait": "brown skin, blue sweater instead of grey, lace collar"
  },
  "old-hara": {
-  "still/ed-old-hara-82": "spiky dark hair on a man who is bald",
-  "still/life-old-hara-0": "eyeglasses, and the mask worn up",
-  "still/ed-old-hara-81": "monocle on the wrong eye; the figure is tiny",
+  "still/life-old-hara-0": "dark mask worn over the face, so the face is hidden (monocle is right since 2026-12-09)",
   "offduty/turnaround": "bulky upright build instead of thin and hunched; rose-pattern cardigan",
   "work/turnaround": "arms far more muscular than a thin old man's (copied from the body view)"
  },
  "rin-kageyama": {
-  "still/ed-rin-kageyama-91": "old look: bob with no undercut or pink tips, purple streak",
-  "still/ed-rin-kageyama-92": "old look: bob with no undercut or pink tips, purple streak"
+  "still/ed-rin-kageyama-91": "old look: bob with no undercut or pink tips, purple streak"
  },
  "saeko-kirigaya": {
-  "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch",
-  "still/ed-saeko-kirigaya-81": "old look: wavy or shoulder-length hair with orange tips",
-  "still/ed-saeko-kirigaya-82": "old look: wavy or shoulder-length hair with orange tips"
+  "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch"
  },
  "shinji-okubo": {
   "signature/views/three-quarter-front": "long hair past the shoulders",
-  "signature/views/three-quarter-back": "long hair past the shoulders",
-  "offduty/turnaround/side": "police patch with garbled text on the off-duty coat",
-  "still/life-shinji-okubo-0": "scar across the cheek and no mechanical eye",
-  "still/pilot-shinji-okubo-1": "scar across the cheek and no mechanical eye (seen on a full-size crop, 2026-12-04)"
+  "signature/views/three-quarter-back": "long hair past the shoulders"
  },
  "akira-sendo": {
   "offduty/turnaround": "lit yellow trim, white patches, bandaged hands and a spine print on an outfit that should be plain and unlit"
@@ -88,11 +75,9 @@
   "offduty/portrait": "the chrome arm is on his left; it is his right arm",
   "offduty/views/three-quarter-front": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
   "offduty/views/three-quarter-back": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
-  "signature/views/three-quarter-back": "captioned from behind but faces front",
-  "still/life-daichi-tanabe-late-1": "pink marking on the bare chest that reads as a tattoo"
+  "signature/views/three-quarter-back": "captioned from behind but faces front"
  },
  "goro-bessho": {
-  "offduty/portrait": "no grey beard and a smooth different face: reads as someone else",
   "offduty/views/three-quarter-back": "captioned from behind but faces front; garbled print"
  },
  "hachi": {
