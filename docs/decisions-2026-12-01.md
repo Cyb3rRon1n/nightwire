@@ -1631,3 +1631,50 @@ What was learnt about correcting a kept still (scripts in `~/.cache/nightwire-he
 On Keep of any of these cards: replace both library files of that still (`<name>-full.jpg` and `<name>.jpg` in
 `design-data/lab-archive/2026-11-06/world-page/`) with the corrected picture, keep the old ones beside them, and set the
 card's layout to `"swap":"done"`.
+
+## 2026-12-09 (later) — the 17 kept stills marked Redo are corrected to the sheets and carded
+
+The owner marked 17 kept stills Redo on 4 December with no notes. Each was compared with the character's kept sheet and
+in-use portrait and corrected in place rather than remade, so the old stills' look stays. 16 cards are live (329 items),
+my lean Keep on each; Kenji 72 and its double-size copy (72-up-plain) share one card. Nothing in use changes until the
+owner answers. Corrected pictures: `~/.cache/nightwire-heads-2026-12-05/final/`; scripts beside them (`compose.py`,
+`repaste.py`, `redo_hand.py`, `daichi92_clean.py`, `kenji71_tone.py`, `cards31.py`).
+
+What was changed, per still:
+
+- Jun 82: slicked-back ponytail, gold stud. Jun life-1: whole head redrawn (ponytail, goatee, no sideburns, tattoo or headset).
+- Wataru 91: hair swept back, strap beard to stubble. Shinji pilot-1: messy black hair with grey streaks, yellow eyes, no scar.
+- Saeko 82: straight black hair. Mitsu life-3: blunt bangs, spiral eyes. Mitsu life-4: straight hair, bangs, spiral eyes.
+- Kenji 71: black spiky hair, blue eyes, clean face, plain arm. Kenji 72 (+ double-size copy): clean face, blue eyes.
+- Mama Sato 32: silver hair, robe closed with a gold collar, two leg tattoos gone. Mama Sato crop-v1b: silver hair, arm tattoos gone.
+- Nagi 91: whole head redrawn (pale skin, short black hair, dark red lips).
+- Old Hara 81: one monocle, white eyebrows. Old Hara 82: bald, clear monocle, glowing emblem gone. Old Hara life-0: one
+  monocle, white eyebrows, human forearm.
+- Daichi 92: one blue-steel arm, second raised arm removed, glowing marks and jacket pattern gone, stubble.
+
+Left alone and said so on the cards: outfits that differ from the signature sheet (Saeko 82, both Mitsu stills, Nagi's
+coat, Old Hara 81's jacket), Old Hara's raised masks (his portrait has one pulled down), Daichi's skin tone, Mama Sato
+crop-v1b's V neckline. Weakest: Old Hara 81 (small figure, still far from his sheet).
+
+Method, added to this morning's notes:
+
+- **Head-level changes work with words alone** when the crop is a square about twice the head's width (the head detector
+  from `imgutils` gives the box) and the prompt names only what changes plus "keep his face". Hair, eyes, beard, glasses
+  and tattoos all changed in one take for 12 of 17; the face under them mostly stays the still's own drawing.
+- **Blend only what the edit changed** (`repaste.auto_blend`): the changed area is found by comparing the edit with the
+  picture it was made from, then pasted with the gradient blend. No polygon to draw by hand, and the blend re-tones the
+  patch to the scene. A keep-out polygon is still needed when a crop shows a face that must not change.
+  `cv2.seamlessClone` overwrites the mask it is given; pass a copy.
+- **Mention only what is in the picture.** "Keep his raised fist" made the model draw a fist that was not there.
+- **A lone body part in a crop gets turned into a person**: a thigh became a face, a shoulder emblem became an old man's
+  head. A wider crop that shows whose body it is fixed both.
+- **Say how the head is lit** when the whole head is redrawn in a dark scene (Nagi came back bright white until the prompt
+  said she stays in dim teal shadow). Where the face still came back off-colour (Kenji 71, cream in a teal scene), shifting
+  every warm pixel of the head toward the scene's tone by hand fixed it without a patchy edge.
+- **Check the in-use portrait, not only the design words**: Shinji's words say black hair, his kept portraits have grey
+  streaks; the first take had to be redone.
+- Edits can be stacked: each later edit is made from the running result and blended against it (`compose.py` keeps the
+  ordered steps per still).
+
+Still open on these: Wataru's and Shinji's turnarounds were also marked Redo on their still cards, with no note; not
+started. Ten earlier cards (Rin x2, the six noted stills, Old Hara's apron, Rei's evening skin) are still unanswered.
