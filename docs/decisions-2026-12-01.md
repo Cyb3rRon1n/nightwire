@@ -1676,5 +1676,5 @@ Method, added to this morning's notes:
 - Edits can be stacked: each later edit is made from the running result and blended against it (`compose.py` keeps the
   ordered steps per still).
 
-Still open on these: Wataru's and Shinji's turnarounds were also marked Redo on their still cards, with no note; not
-started. Ten earlier cards (Rin x2, the six noted stills, Old Hara's apron, Rei's evening skin) are still unanswered.
+Wataru's and Shinji's turnarounds were also marked Redo on their still cards (4 December, no note); both sheets were
+remade after that mark (files of 4 and 5 December), so nothing is owed there. Ten earlier cards (Rin x2, the six noted stills, Old Hara's apron, Rei's evening skin) are still unanswered.
