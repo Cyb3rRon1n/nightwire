@@ -1777,3 +1777,25 @@ the winner on those five and card them.
   - **On Keep:** turnaround and front body view replaced (old ones to `before/`), full-size check, `checked` mark,
     her set rebuilt and her LoRA trained. Known differences from her portraits: one plain gold hair stick instead of
     the flower pin or three pins, the ear piece only a stud at this size, a smoother face.
+
+## 2026-12-10 — retrain finished: 23 of 24 LoRAs new, checked against the replaced ones
+
+- **Queue:** started 21:02 UTC on 9 December, finished 03:47 UTC; 22 characters trained, none failed (two pauses of
+  about 20 minutes for Mama Sato's renders). With Saeko from the pilot, 23 characters have a new LoRA trained with
+  close-ups at half weight. Mama Sato's is still the old one until her three turnaround cards are answered.
+  **Undo:** every replaced file is in `loras/old-2026-12-09/` on the box; copy one back over `loras/nw_<who>.safetensors`.
+- **Check** (`lora_check.py`, copies in the heads cache; pictures in `tools/photo_first/out/lora-check9/`): each
+  character's signature body view from words only, replaced LoRA against new LoRA at 0.8, same seed, beside the sheet
+  in use; a second seed for four characters. Every sheet looked at by me.
+  - **No one lost likeness.** Better with the new LoRA: Shinji's long messy hair, Wataru's purple ear pieces,
+    Daichi's chrome arm on the correct side, Jun drawn full figure (the replaced LoRA gave a close-up).
+  - **Hachi:** a green blotch on the fringe in one take; gone with a second seed.
+  - **Yuki:** the new LoRA drew her white coat closed over the chest in two seeds (the replaced one left it open
+    over the black bodysuit, as on her sheet). Her training pictures are right. Adding `open coat` to the words
+    brings the open coat and black bodysuit back in two seeds, so `open coat` is now in her signature tags
+    (`narrator/worlds/designs/yuki-shirasagi.toml`); no card.
+  - **Same with both LoRAs, so not from the retrain:** Old Hara drawn with a green face mask and no monocle; Goro's
+    work suit dark green instead of black and his mechanical arm changing side between seeds; Mitsu with a long
+    cape her sheet does not have; Hachi without the large bust of her sheet; Rin's hoodie short-sleeved; Daichi's
+    bomber with a fur collar. These are word-only body views; stills that start from a posed photo are less exposed.
+- No new answers in the review store since 19:28 UTC on 9 December.
