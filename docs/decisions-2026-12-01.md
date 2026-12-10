@@ -1799,3 +1799,9 @@ the winner on those five and card them.
     cape her sheet does not have; Hachi without the large bust of her sheet; Rin's hoodie short-sleeved; Daichi's
     bomber with a fur collar. These are word-only body views; stills that start from a posed photo are less exposed.
 - No new answers in the review store since 19:28 UTC on 9 December.
+- **The finishing pass cannot relight a flat face** (test by the other session on the pilot's Saeko alley scene at
+  LoRA 0.8; I looked at its comparison sheet): one pass over head and shoulders at denoise 0.40 and 0.55, with
+  shadow and cyan light asked for in the words, keeps the same flat white face at both strengths, and at 0.55 adds
+  a white nose, a cheek mark and a yellow hair clip. The render at LoRA 0.55 already has soft shadow under the
+  fringe. So the proposed real-still test is two columns, LoRA 0.8 against 0.55; the "0.8 plus finishing pass"
+  column is dropped. Still not built: it waits for the owner's yes.
