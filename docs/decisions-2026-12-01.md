@@ -1805,3 +1805,32 @@ the winner on those five and card them.
   a white nose, a cheek mark and a yellow hair clip. The render at LoRA 0.55 already has soft shadow under the
   fringe. So the proposed real-still test is two columns, LoRA 0.8 against 0.55; the "0.8 plus finishing pass"
   column is dropped. Still not built: it waits for the owner's yes.
+
+## 2026-12-11 — the owner kept the finishing pass; the five held stills finished and carded
+
+- **Owner's answers, 18:05 UTC** (store read by me): Keep on both finishing-pass cards
+  (`test--finish-pass-daichi-92--89da582492`, `test--finish-pass-jun-life-1--56d34cc9a2`), whole card and both
+  pictures. Read as agreeing with the lean on the cards: **pass A** (plain words, denoise 0.5) is the last step after
+  every correction. Still unanswered: the three Mama Sato turnaround cards and the two everyday concept clips.
+- **Five new cards, lean keep, nothing installed** (`cards33.py`; finished pictures in `unify/final/` in the heads
+  cache; my copy of `unify.py` there takes `SEED=`):
+  - `test--daichi-still-92-finished-with-kept-pass--965c8c370e`: the kept picture A, unchanged.
+  - `test--jun-still-life-1-finished-with-kept-pass--49c893839c`: the kept picture A; ear stud recoloured from cyan
+    to gold by hand.
+  - `test--kenji-still-71-finished-with-kept-pass--36a1eda1e4`: pass over head, collar and shoulder; one stray mark
+    beside the nose painted out by hand.
+  - `test--kenji-still-72-finished-with-kept-pass--243d0477d3`: pass run on the head of the double-size copy and
+    brought down; both sizes are in the card's Keep.
+  - `test--rin-still-91-finished-with-kept-pass--2964379a65`: pass over the hair only.
+- **What the pass needs, learned on these three:**
+  - **A face under about 250 px is redrawn as someone else** at denoise 0.4 and 0.5 (Kenji 72: frown, pale temple
+    patch, two tries). Run the pass on a double-size crop of the head (about 1024 px) and bring it down; then the
+    face holds.
+  - **Anything inside the mask is re-rolled from the words,** however it is named there: Rin's eyes came back round
+    and her two hoops became one large ring in three takes. Leave eyes and jewellery out of the mask (blank them
+    plus about 30 px) when they were right before the pass.
+  - The mask is grown by 12 px and feathered by 18 px inside the script, so a neighbouring feature closer than that
+    is touched.
+- **On Keep:** replace `-full.jpg` and `.jpg` in the library with a `.bak` beside them (`install31.py` pattern),
+  for Kenji 72 also `ed-kenji-moro-72-up-plain`; then check `lora_exclude.json` for these five stills and retire
+  the repeat still-check cards.
