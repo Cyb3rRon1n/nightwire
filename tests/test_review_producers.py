@@ -614,11 +614,11 @@ def test_pictures_kept_before_and_unchanged_since_come_pre_answered(tmp_path):
     c = ctx(tmp_path, {"mama": d})
     work = _state(c, "mama", "work")
     base = "/review/media/cast/mama/work/"
-    c["images"] = {"character--mama--old--1": {"verdict": "fix", "at": "2999-01-01T00:00:00+00:00", "parts": {
+    c["images"] = {"character--mama--old--1": {"verdict": "fix", "at": "2099-01-01T00:00:00+00:00", "parts": {
         base + "portrait.jpg": {"verdict": "keep", "note": "", "marks": []},
         base + "expressions.jpg": {"verdict": "keep", "note": "", "marks": []},
         base + "turnaround.jpg": {"verdict": "fix", "note": "too big", "marks": []}}}}
-    later = 32503680000 + 86400  # 3000-01-02: expressions redrawn after the answer
+    later = 4102444800 + 86400  # 2100-01-02 (ext4 stops at 2446, so no year 3000): expressions redrawn after the answer
     os.utime(work / "expressions.png", (later, later))
     (item,) = P.characters(c)
     assert item.extra["carried"] == {base + "portrait.jpg": "keep"}  # expressions changed since; the fix is not carried
@@ -630,9 +630,9 @@ def test_a_whole_card_keep_counts_for_each_unchanged_picture(tmp_path):
     c = ctx(tmp_path, {"mama": d})
     work = _state(c, "mama", "work")
     base = "/review/media/cast/mama/work/"
-    c["images"] = {"character--mama--old--1": {"verdict": "keep", "at": "2999-01-01T00:00:00+00:00"},  # no parts: the old kind of answer
+    c["images"] = {"character--mama--old--1": {"verdict": "keep", "at": "2099-01-01T00:00:00+00:00"},  # no parts: the old kind of answer
                    "character--other--old--1": {"verdict": "keep", "at": "3999-01-01T00:00:00+00:00"}}
-    later = 32503680000 + 86400  # 3000-01-02: the turnaround changed after that Keep
+    later = 4102444800 + 86400  # 2100-01-02 (ext4 stops at 2446, so no year 3000): the turnaround changed after that Keep
     os.utime(work / "turnaround.png", (later, later))
     (item,) = P.characters(c)
     assert base + "portrait.jpg" in item.extra["carried"] and base + "turnaround.jpg" not in item.extra["carried"]
