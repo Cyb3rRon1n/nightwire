@@ -1834,3 +1834,23 @@ the winner on those five and card them.
 - **On Keep:** replace `-full.jpg` and `.jpg` in the library with a `.bak` beside them (`install31.py` pattern),
   for Kenji 72 also `ed-kenji-moro-72-up-plain`; then check `lora_exclude.json` for these five stills and retire
   the repeat still-check cards.
+
+## 2026-12-13 — four of the five finished stills installed on the owner's Keep
+
+- **Store, 19:11–19:12 UTC:** Keep on the whole card and on every picture, no notes, for Daichi 92, Jun life-1,
+  Kenji 71 and Kenji 72 (`test--<who>-still-<n>-finished-with-kept-pass--*`). Rin 91 and Mama Sato's three
+  turnaround cards are still unanswered; nothing of theirs changed. (The owner also kept repos-b1's two concept
+  clips, Ayame and Yuki in the city.)
+- **Installed** from `~/.cache/nightwire-heads-2026-12-05/unify/final/` with `install34.py go` (reads the store,
+  refuses anything that is not a clean Keep or differs from the picture on the card): `ed-daichi-tanabe-92`,
+  `life-jun-arakawa-1`, `ed-kenji-moro-71`, `ed-kenji-moro-72` and its double-size copy
+  `ed-kenji-moro-72-up-plain`, each as `-full.jpg` and `.jpg`. **Undo:** every replaced file has a
+  `.bak-20261213` beside it in `design-data/lab-archive/2026-11-06/world-page/`; copy it back.
+- **Training sets (`lora_exclude.json`):** Jun life-1 is no longer left out: slicked-back hair, low ponytail,
+  goatee, gold necklace and notebook all match his design now. Kenji 71 and 72 stay out for a new reason: the face
+  marks and yellow eyes are gone, but 71 has one long armoured sleeve and a hood and 72 has long sleeves on both
+  arms on a small figure, and stills are captioned with his "sleeveless" appearance words. Daichi 92 was never
+  left out. No retrain for this: one more still does not justify it; they go in at the next retrain of Jun and
+  Daichi.
+- **Review page:** the five replaced library stills came back as new still-check cards; retired as repeats (the
+  owner judged these exact pictures on the finished-still cards). 320 cards live.
