@@ -38,3 +38,10 @@ assert(pairPool("still", ["a", "c1", "c2"], car).length < 2);  // one eligible: 
 assert(pairPool("still", ["a", "b"], new Set()).length >= 2);
 assert(!showDone(3, 3, 0) && showDone(4, 3, 0));  // closed with nothing left: stays closed until another answer
 console.log("ok pool");
+// controller: a press maps to the key once, never while held; nothing on the list answers a card
+const {PAD, padKeys} = new Function(src.slice(src.indexOf("const PAD ="), src.indexOf("// padEnd")) + "; return {PAD, padKeys};")();
+const pad = (...on) => Array.from({length: 17}, (_, i) => on.includes(i));
+assert.deepEqual(padKeys("view", pad(), pad(0)), ["k"]); assert.deepEqual(padKeys("view", pad(0), pad(0)), []); assert.deepEqual(padKeys("view", pad(0), pad()), []);
+assert.deepEqual(padKeys("typing", pad(), pad(0, 2, 3)), []); assert.deepEqual(padKeys("typing", pad(), pad(1)), ["Escape"]);
+assert(!Object.values(PAD.list).some(k => "kxrdfaK".includes(k)));
+console.log("ok controller");

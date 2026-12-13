@@ -231,6 +231,41 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .stage.cmp figcaption{position:relative;z-index:1;width:100%;background:#05060a}
 @media (max-width:760px){.pane{flex-direction:column}.rail{width:auto;flex-direction:row;padding:0 8px 6px;overflow-x:auto}.rail button{width:96px;height:56px}}
 @media (max-width:760px){.vfoot{grid-template-columns:1fr}.vfoot>.ctl{order:-1}.nav{width:36px;height:52px}.keys{display:none}}
+/* small screens (owner 2026-12-13: phone and Steam Deck): the picture gets the room. Same test as compact() below. */
+#view{grid-template-columns:minmax(0,1fr)}  /* without it the strip's width widened the viewer past the screen */
+.vbar .sec{display:contents} .vbar .dots{display:none}
+@media (max-width:900px),(max-height:820px) and (max-width:1300px){
+  .vbar{flex-wrap:nowrap;position:relative;gap:6px;padding:4px 8px} .vbar .t{flex:1 1 0} .vbar .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.7rem}
+  .vbar button{min-width:44px;padding:0 10px;white-space:nowrap} .vbar .dots{display:block}
+  .vbar .sec{display:none;position:absolute;right:8px;top:100%;z-index:5;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 30px #000c}
+  .vbar.open .sec{display:flex}
+  .stage{padding:4px} .stage figcaption{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.78rem}
+  .stage:not(.zoom):not(.side):not(.cmp) figure{width:100%}
+  .over>.tags>.age,.vtags>.age,.over>.age{font-size:.75rem;padding:2px 7px} .over>.tags,.vtags{top:4px;left:4px;gap:4px}
+  .stage.side figure{overflow:hidden}  /* a label wider than its picture stays inside it */
+  .strip{padding:4px 8px} .strip button{height:48px;min-width:72px;max-width:120px}
+  .rail{display:none} .pane:has(.cmp) .rail{display:flex}
+  .vfoot{grid-template-columns:minmax(0,1fr);align-content:start;padding:6px 8px max(8px,env(safe-area-inset-bottom,0px));max-height:34vh} .keys{display:none}
+  .vfoot>.ctl{order:-1;max-width:none}
+  .vfoot .prow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .vfoot .prow>*{grid-column:1/-1}
+  .vfoot .prow>button:not(.undo){grid-column:auto;min-height:48px;padding:2px 4px;font-size:.9rem;line-height:1.15}
+  .vfoot .prow:not(.whole)>.rest{grid-column:1/-1;order:3} .prow>.lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prow>.pnote,.prow>.marks{order:1} .prow>.counts{order:2} .prow>.undo{order:4}
+  #view input,.ctl input{font-size:16px;min-height:44px}  /* under 16px an iPhone zooms the page when you tap the field */
+}
+/* wide but short (phone on its side, Steam Deck): answers in a column beside the picture */
+@media (min-width:640px) and (max-width:1300px) and (max-height:820px){
+  #view{grid-template-columns:minmax(0,1fr) clamp(230px,27vw,340px);grid-template-rows:auto minmax(0,1fr) auto}
+  .vbar{grid-column:1/-1} .mid{grid-column:1;grid-row:2} .strip{grid-column:1;grid-row:3}
+  .vfoot{grid-column:2;grid-row:2/4;max-height:none;border-left:1px solid var(--line);border-top:0} .vfoot .prow{grid-template-columns:1fr 1fr}
+}
+@media (max-height:480px){.strip button{height:40px} .vbar button{min-height:40px} .vfoot .prow>button:not(.undo){min-height:44px}}
+@media (max-width:600px){
+  main{padding:8px 10px 24px} main>.state{display:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .tabs{gap:0} .tabs a{flex:1 0 auto;justify-content:center;padding:0 7px;letter-spacing:.04em;font-size:.95rem} .tabs .cast{margin:0}
+  .bar select{font-size:16px;min-height:44px;max-width:100%} .jump a,.more{min-height:40px;display:inline-flex;align-items:center}
+}
 #view.flash-keep{box-shadow:inset 0 0 0 6px var(--ans-keep,#3fb27f)} #view.flash-reject{box-shadow:inset 0 0 0 6px var(--ans-reject,#d9534f)}
 #sess{position:sticky;top:var(--tb,0px);z-index:3;display:flex;align-items:center;gap:12px;min-height:28px;padding:4px 0;background:var(--bg)}
 #sess[hidden]{display:none}
@@ -686,7 +721,7 @@ function sideRow(it) {
   const toOne = () => { V.side = false; V.i = Math.max(0, frames(it).findIndex(f => !partsOf(it)[f.url])); V.focusNote = true; drawView();
                         say("Press Needs a fix on the picture that's wrong (click it in the strip), and say what."); };
   const all = v => () => { asked(it).forEach(f => { partsOf(it)[f.url] = {verdict: v, note: "", marks: []}; }); finishCard(it); };
-  const row = el("div", {className: "ctl prow"}, el("span", {className: "lbl", textContent: "Whole card:"}),
+  const row = el("div", {className: "ctl prow whole"}, el("span", {className: "lbl", textContent: "Whole card:"}),
     el("button", {className: "keep rest", textContent: Object.keys(partsOf(it)).length ? "Done with this card" : "Keep all",
                   title: "Every picture not answered yet = keep, then save (K)", onclick: () => finishCard(it)}),
     el("button", {className: "fix", "data-pic": "1", textContent: "Needs a fix…", title: "Go to one picture and say what's wrong (F)", onclick: toOne}),
@@ -760,10 +795,14 @@ const view = document.getElementById("view");
 const canSide = it => frames(it).length > 1;
 const drafting = it => !verdicts[it.id]?.verdict && Object.keys(partsOf(it)).length > 0;
 const behind = on => document.querySelectorAll("main,.topbar").forEach(x => { x.inert = on; });
+// Small screen (same test as the CSS): one big picture first; "Side by side" is remembered on this device once you choose it
+const compact = () => matchMedia("(max-width:900px),(max-height:820px) and (max-width:1300px)").matches;
+const sideFirst = () => { try { return !compact() || localStorage.getItem("review-side") === "1"; } catch { return !compact(); } };
+function toggleSide() { V.side = !V.side; V.cmp = false; if (compact()) try { localStorage.setItem("review-side", V.side ? "1" : "0"); } catch {} drawView(); }
 function openView(it, i = 0, one = false) { V.it = it; V.i = i; V.carriedOpen = false; V.cmp = false; V.ref = null; V.z = null;
   if (!one && !i) { const fs = frames(it), c = carriedOf(it);  // a half-answered card: the first still to answer; else the first new one
     V.i = Math.max(0, drafting(it) ? fs.findIndex(f => !partsOf(it)[f.url]) : fs.findIndex(f => f.ask && !c.has(f.url))); }
-  V.side = !one && canSide(it) && !drafting(it); V.text = !matchMedia("(max-width:900px)").matches; V.warned = false;  // a phone: pictures first
+  V.side = !one && canSide(it) && !drafting(it) && sideFirst(); V.text = !compact(); V.warned = false;  // a phone: pictures first
   behind(true); view.classList.add("on"); document.body.style.overflow = "hidden"; drawView(); }
 function leaving() { const j = V.it && !V.warned ? unsaid(V.it) : -1; if (j < 0) return false; V.warned = true; askWords(V.it, j); return true; }
 function closeView() { if (leaving()) return; behind(false); view.blur(); document.querySelector(".bar").append(statusEl); view.classList.remove("on"); view.textContent = ""; document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen(); V.it = null; }
@@ -993,11 +1032,14 @@ function drawView() {
   const bar = el("div", {className: "vbar"},
     el("div", {className: "t"}, el("small", {textContent: `${it.kind} · ${it.project} · ${V.side ? "side by side" : fs.length ? `${V.i + 1} of ${fs.length}` : "text"}`}, stepTag(it)), el("b", {textContent: it.title})),
     btn("‹ Card", () => nextCard(-1), "Previous card waiting (P)"), btn("Card ›", () => nextCard(1), "Next card waiting (J)"));
-  if (canSide(it)) bar.append(btn(V.side ? "One at a time" : "Side by side", () => { V.side = !V.side; V.cmp = false; drawView(); }, "Toggle side by side (S)"));
+  const sec = el("div", {className: "sec"}), dots = btn("⋯", () => { dots.setAttribute("aria-expanded", String(bar.classList.toggle("open"))); }, "More");
+  dots.classList.add("dots"); dots.setAttribute("aria-expanded", "false"); bar.append(sec, dots);
+  if (canSide(it)) sec.append(btn(V.side ? "One at a time" : "Side by side", toggleSide, "Toggle side by side (S)"));
   const rails = railOf(it), ref = !V.side && V.cmp && still(f) ? refOf(it, f) : null; V.cmp = !!ref;
-  if (rails.length) bar.append(btn(V.cmp ? "Leave compare" : "Compare", compare, "This picture beside a reference sheet (C)"));
-  if (it.context && f) bar.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
-  bar.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"), btn("Close ✕", closeView, "Close (Esc)"));
+  if (rails.length) sec.append(btn(V.cmp ? "Leave compare" : "Compare", compare, "This picture beside a reference sheet (C)"));
+  if (it.context && f) sec.append(btn(V.text ? "Hide text" : "Show text", () => { V.text = !V.text; drawView(); }, "Show or hide the text (T)"));
+  sec.append(btn(document.fullscreenElement ? "Exit full screen" : "Full screen", toggleFs, "Full screen (Shift+F)"));
+  bar.append(btn(compact() ? "✕" : "Close ✕", closeView, "Close (Esc)"));
   const n = fs.length, stage = ref ? cmpStage(f, ref) : el("div", {className: V.side ? `stage side${n > 8 ? " many" : ""}` : "stage"});
   if (V.side && n <= 8) stage.style.cssText = `--cols:${n > 3 ? Math.ceil(n / 2) : n};--rows:${n > 3 ? 2 : 1}`;
   if (V.side && n <= 8) stage.addEventListener("load", () => fitSide(stage), true);  // load does not bubble: capture it
@@ -1061,7 +1103,7 @@ const caps = s => s.replace(/\{([^}]+)\}/g, (_, k) => kbd(k));  // "{K} keep" ->
 const LEGEND = [["K", "keep"], ["F", "needs a fix"], ["R", "redo (make it again)"], ["X", "reject"], ["A", "agree with Claude"],
   ["← →", "pictures (on the list: previous / next card)"], ["J ↓", "next card"], ["P", "previous card"], ["C", "compare"],
   ["Shift+K", "done with this card (the rest count as Keep)"], ["S", "side by side or one at a time"], ["T", "show or hide the text"],
-  ["Shift+F", "full screen"], ["Swipe", "phone, one picture at a time: right = keep, left = reject"], ["Space", "play or pause a video"], ["Enter", "open the current card big"], ["Esc", "close"], ["?", "this list"]];
+  ["Shift+F", "full screen"], ["Swipe", "phone, one picture at a time: right = keep, left = reject"], ["Controller", "A keep · X reject · Y fix · LT redo · RT done · LB RB cards · ◄ ► pictures · ▲ Claude · View side by side · B back"], ["Space", "play or pause a video"], ["Enter", "open the current card big"], ["Esc", "close"], ["?", "this list"]];
 const legend = document.getElementById("legend");
 function toggleLegend(on = legend.hidden) {
   if (!legend.firstChild) legend.append(el("h2", {textContent: "Keys"}),
@@ -1159,13 +1201,36 @@ document.addEventListener("keydown", e => {
   if (k === "Escape" && !document.fullscreenElement) closeView();
   else if (k === "ArrowRight") step(1); else if (k === "ArrowLeft") step(-1);
   else if (k === "F") toggleFs();
-  else if ((k === "s" || k === "S") && canSide(V.it)) { V.side = !V.side; drawView(); }
+  else if ((k === "s" || k === "S") && canSide(V.it)) toggleSide();
   else if (k === "t" && V.it.context) { V.text = !V.text; drawView(); }
   else if (k === "j" || k === "ArrowDown" && !e.target.closest?.(".vtext")) { e.preventDefault(); nextCard(1); }  // ↓ still scrolls the text
   else if (k === "p") nextCard(-1);
   else if (k === "c") compare();
   else if (k === " ") { const vid = view.querySelector(".stage video"); if (vid) { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); } }
 });
+
+/* ---------- controller (Steam Deck) ---------- */
+// Each button presses a key the page already knows, so there is one set of actions. On the list nothing can be answered by
+// accident: A only opens the card. Firefox shows controllers to https pages only, so on the Deck this needs Chrome.
+const PAD = {view: {0: "k", 1: "Escape", 2: "x", 3: "f", 4: "p", 5: "j", 6: "r", 7: "K", 8: "s", 9: "?", 12: "a", 14: "ArrowLeft", 15: "ArrowRight"},
+             list: {0: "Enter", 1: "Escape", 4: "ArrowLeft", 5: "j", 9: "?", 12: "ArrowLeft", 13: "j", 14: "ArrowLeft", 15: "j"},
+             pair: {0: "Enter", 1: "Escape", 14: "1", 15: "2"}, typing: {1: "Escape"}};
+const padKeys = (mode, was, now) => now.flatMap((on, i) => on && !was[i] && PAD[mode][i] ? [PAD[mode][i]] : []);  // on the press, not while held
+// padEnd
+let padWas = {}, padOn = false;
+function padTick() {
+  const pads = [...(navigator.getGamepads?.() || [])].filter(Boolean);
+  if (!pads.length) { padOn = false; return; }
+  if (document.querySelector("dialog[open]")) return requestAnimationFrame(padTick);  // a dialog is touch only: no keys to the page behind it
+  for (const g of pads) {
+    const now = g.buttons.map(b => b.pressed), was = padWas[g.index] || now; padWas[g.index] = now;  // first look: a button already held is not a press
+    const a = document.activeElement, typing = a?.matches?.("input:not([type=checkbox]),textarea,select");
+    for (const key of padKeys(typing ? "typing" : PAIR.s ? "pair" : V.it ? "view" : "list", was, now))
+      (typing ? a : document.body).dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+  }
+  requestAnimationFrame(padTick);
+}
+addEventListener("gamepadconnected", () => { if (padOn) return; padOn = true; say("Controller: A keep · X reject · Y fix · LT redo · RT done · LB RB cards · B back"); padTick(); });
 
 /* ---------- current card on the list ---------- */
 let cur = null;
