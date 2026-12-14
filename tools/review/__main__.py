@@ -111,9 +111,11 @@ def main(argv=None) -> int:
     lf.write_text(json.dumps({"leans": {k: v["lean"] for k, v in ops.items() if isinstance(v, dict) and v.get("lean") in ANSWER},
                               "picks": picks}))
     sources = json.loads(write_sources(site).read_text())
+    sf = dd / "review" / "settled.json"  # {card with a fix: card where the owner kept the corrected picture}
+    settled = json.loads(sf.read_text()) if sf.exists() else {}
     (site / "fixes.json").write_text(json.dumps(  # the studio home's Fixes panel (spec 2026-12-03-review-redo-loop)
         marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items},
-        {i.id: i.project for i in items}), indent=1))
+        {i.id: i.project for i in items}, settled), indent=1))
     (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
     try:

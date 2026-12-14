@@ -89,9 +89,12 @@ def report(ms: list[Mark]) -> str:
     return "\n".join(lines).strip() or "no fixes marked"
 
 
-def fix_list(store: dict, sources: dict, titles: dict, projects: dict[str, str] | None = None) -> list[dict]:
+def fix_list(store: dict, sources: dict, titles: dict, projects: dict[str, str] | None = None,
+             settled: dict[str, str] | None = None) -> list[dict]:
     """Every per-picture fix or reject on a saved card, newest first, for the studio home's Fixes panel (spec
-    2026-12-03-review-redo-loop). The page compares `changed` (the source file's time) and newer answers with `at`."""
+    2026-12-03-review-redo-loop). The page compares `changed` (the source file's time) and newer answers with `at`.
+    settled (review/settled.json): {card with the fix: card where the owner kept the corrected picture}, for a correction
+    shown as a new file on a new card. It counts only while that card holds a saved keep no older than the fix."""
     def current(url):  # the outfit's file a picture stands for: a "before" copy counts as the file it was copied from
         return sources[url].replace("/before/", "/") if url in sources else None
     kept = {}  # current file -> times it was kept as a picture on a saved card
@@ -109,6 +112,10 @@ def fix_list(store: dict, sources: dict, titles: dict, projects: dict[str, str] 
             # Superseded (owner 2026-12-07): the same picture was kept on a later card, so there is nothing left to check.
             # ponytail: any later keep counts, even of a version the file has since replaced; per-version needs file hashes.
             later = [t for t in kept.get(current(url), []) if t > (rec.get("at") or "")]
+            end = store.get((settled or {}).get(card)) or {}
+            if end.get("verdict") and (end.get("at") or "") >= (rec.get("at") or "") and (
+                    end["verdict"] == "keep" or any(q.get("verdict") == "keep" for q in (end.get("parts") or {}).values())):
+                later.append(end.get("at") or "")
             src = Path(sources[url]) if url in sources else None
             changed = dt.datetime.fromtimestamp(src.stat().st_mtime, dt.timezone.utc).isoformat(timespec="seconds") \
                 if src and src.exists() else None

@@ -130,3 +130,18 @@ def test_a_fix_is_superseded_once_the_same_picture_is_kept_on_a_later_card(tmp_p
     out = {f["url"].rsplit("/", 1)[1]: f["superseded"] for f in marks.fix_list(store, src, {})}
     assert out == {"before-turnaround.jpg": "2026-12-06T13:56:37+00:00",  # kept later, on its current file
                    "views.jpg": None}                                    # only kept before the fix was asked
+
+
+def test_a_settled_fix_closes_only_while_the_later_card_holds_a_keep():
+    """Owner 2026-12-14, "clean up old tickets": a corrected still is a new file on a new card, so the same-file rule
+    never closed the old ticket. settled.json names that card; its saved answer still decides."""
+    url = "/review/media/experiments/daichi/fixed-still.jpg"
+    old = {"verdict": "fix", "at": "2026-12-09T18:44:00+00:00", "parts": {url: {"verdict": "fix", "note": "", "marks": []}}}
+    new = {"verdict": "keep", "at": "2026-12-13T19:11:31+00:00", "parts": {}}
+    closed = lambda end, m={"old": "new"}: marks.fix_list({"old": old, "new": end}, {}, {"old": "Daichi"}, None, m)[0]["superseded"]
+    assert closed(new) == new["at"]
+    assert closed(new, {}) is None
+    assert closed({**new, "verdict": "redo"}) is None                    # the owner changed their mind: open again
+    assert closed({**new, "verdict": None}) is None                      # a draft answer
+    assert closed({**new, "at": "2026-12-01T00:00:00+00:00"}) is None    # kept before the fix was asked
+    assert marks.fix_list({"old": old}, {}, {"old": "Daichi"}, None, {"old": "gone"})[0]["superseded"] is None
