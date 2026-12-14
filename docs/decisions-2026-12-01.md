@@ -1854,3 +1854,32 @@ the winner on those five and card them.
   Daichi.
 - **Review page:** the five replaced library stills came back as new still-check cards; retired as repeats (the
   owner judged these exact pictures on the finished-still cards). 320 cards live.
+
+## 2026-12-14 — Mama Sato: signature sheet kept and installed, work and off-duty to redo; Rin 91 wants the old hair
+
+- **Store, 17:07–17:09 UTC.** Mama Sato signature turnaround: Keep (card and both pictures). Work and off-duty
+  turnarounds: Redo, no note. Rin 91: no card verdict; Fix on the finished still with the note "Want old in use
+  hair", Reject on the library still as it is.
+- **Signature installed** (store-verified, picture matched against the card): `turnaround.png` (the take with the
+  heart-shaped chest shading painted out), `angles/side.png` and `back.png`, the corrected front as
+  `views/three-quarter-front.png` (same shading painted out there), `views.png` rebuilt, `checked` rewritten for the
+  new files. **Undo:** `design-data/mama-sato/wardrobe/signature/before/2026-12-14/` holds the four replaced files.
+- **My reading of the two Redos:** the three remade sheets did not show one woman. Each front had only its head
+  corrected on its own old body, so the signature kept a smooth smiling face on a tall slender figure, the work
+  sheet got a stern older face on a boxy figure and the off-duty one a third face on a shapeless one. Redo plan:
+  both fronts become clothes-only edits of the kept signature front (same face, hair, height and build), with the
+  design's own outfit words (off-duty: narrow grey obi, black tabi, geta; the first try had a red sash and white
+  socks), then side and back the kept way (`q_turn.py`). Carded again, nothing installed before a Keep.
+- **My reading of Rin's note:** her old bob stays (shape and length as in the library still, which is also the
+  hair of her in-use portrait), and only her marks go in: pink at the ends of the front lock, silver ear ring and
+  cuff. The Reject on the library still says it should not stay exactly as it is either. The card will say that
+  Reject keeps the plain black bob.
+- **Training set (`lora_exclude.json`):** signature turnaround is in. Her work front and back body views and her
+  off-duty front body view are now out: they still show the younger woman with dark grey hair, a fringe and a crown
+  of pins. Set rebuilt: 51 pictures, sent to the box. Her LoRA is trained from it once the graphics card is free
+  (the old one goes to `loras/old-2026-12-09/`); work and off-duty body pictures join at a later retrain if kept.
+- **Review page:** the new turnaround re-opened her still-check cards. The two that were still unanswered (81 and
+  serve-start-0) stay under their new ids; 32, 82 and crop-v1b are repeats of stills the owner already kept and are
+  retired; her whole-character card is held with the others. 320 cards live.
+- **Graphics card:** the "Nightwire studio" session is rendering new scenes for the owner and hands the card over
+  after its drafts; all of the above renders wait for its message.
