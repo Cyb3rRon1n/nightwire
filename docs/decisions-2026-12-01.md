@@ -1955,3 +1955,27 @@ the winner on those five and card them.
   eyeliner more often, and has no fox ears (the old one drew them once). **Undo:** `loras/old-2026-12-17/nw_mama-sato.safetensors`.
 - **Her back body views** redrawn from the kept fronts; naming the bun and the gold bow in the edit prompt fixed both. Carded.
 - **Lost hour:** a job waited with `pgrep -f` for a name its own command line contained. Wait on a process number instead.
+
+### Evening 2026-12-17 — the cast agrees with itself; kept scenes counted double in training
+
+- **Audit of all 24 characters** (portrait, head angles, turnaround and body views per outfit, side by side): a LoRA learns
+  every picture in its set, so a set that shows two people makes the character drift. Shinji, Ryo and Rei had two looks;
+  Asuka's work outfit had a lighter face than her other outfits and a "back" view that faced front.
+- **Owner's choice (yes-or-no cards, Keep on all three):** Shinji has short messy dark grey hair, stubble and one mechanical
+  right eye; Ryo has the golden messy mullet, the grin and the gold tooth; Rei has long soft curls, warm dark skin and gold
+  drop earrings. The odd pictures get redrawn to match, carded, and only then does each one retrain.
+- **Card lesson:** the first cards asked "A or B" and the owner pressed Keep on both pictures. One yes-or-no question,
+  one deciding picture, their own kept scenes as proof, numbered reasons and the case against made the choice clear.
+- **Nagi retrained, two ways, same 57 pictures:** a) the usual recipe, b) with `SCENE_REPEATS` so the kept scene stills
+  count double (they are about 14% of the weight otherwise). Same prompt and seeds on three shots (one, a cafe, unseen by
+  every model), old against a and b at 0.55 and b at 0.75. Both new ones keep her face; a darkened her skin in two warm-lit
+  shots; b is closest to her sheets (sharp fringe, eyeliner, red lips) and gave no flat sheet face even at 0.75. **b is in
+  use.** Undo: `loras/old-2026-12-17/nw_nagi-sumida.safetensors`. Next retrains use `SCENE_REPEATS` too.
+- **Hand check (`python -m tools.hand_check PICTURE --out SHEET.jpg`):** every hand found by an anime hand detector, shown
+  large beside the face, before a card is made. It cannot tell left from right; that stays a look by eye.
+- **Edit prompts for faces:** "dark brown skin" in words overshot (near black, glowing eyes). Giving the kept sheet's face as
+  the second picture and asking for "exactly the skin colour of picture 2" is the method now. Shinji's "heavy build" in words
+  gave a bodybuilder and two glowing eyes: say which eye, and keep the body from picture 1.
+- **Research (no new base model):** nothing open clearly beats NoobAI-XL v-pred for this style. The gains are in the
+  training pictures (agreement, balance, fewer near-identical close-ups), checks (hands, sides), and later: two characters
+  per scene with one LoRA per masked area, sign lettering drawn with real text and blended in, a second repair model.
