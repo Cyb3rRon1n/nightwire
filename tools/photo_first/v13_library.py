@@ -180,10 +180,38 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {CINE if k.startswith('cine') else LIFE}") f
         "leaning forward over market stall counter, elbows on counter, showing glowing bracelets on left wrist, grin, gold tooth, looking at viewer, "
         "from below, dutch angle, upper body, close-up, small electronics stall, warm bulb light on face, pink neon behind, night market, night"),
 }.items()})
+# Owner 2026-12-17: Goro's repaired hand "does not look like it's part of the image", Old Hara Redo. Nothing to patch here:
+# Goro's metal hand is the near one and the other is out of sight; Old Hara is small in the room, sleeves long, hands together.
+SHOTS.update({k: (*v[:4], f"{v[4]}, {LIFE}") for k, v in {
+    "goro-bar-2": ("goro-bessho", "offduty", None, None,
+        "sitting on bar stool, leaning on counter, (mechanical right hand:1.2) holding whisky glass on counter, other hand out of sight, "
+        "looking down at glass, tired, profile, facing right, from side, upper body, small izakaya, red paper lanterns, bottles on "
+        "shelves, warm lantern light on face, dark room, night"),
+    "life-hara-step": ("old-hara", "offduty", None, None,
+        "sitting on low stool in open doorway, hunched over, skinny, small, holding tea cup with both hands, steam, looking down, calm, "
+        "from above, high angle, full body, narrow back alley, clinic doorway, warm light from doorway, medicine jars and crates beside "
+        "door, potted plant, green neon sign, light rain, wet ground, night"),
+    "life-hara-shelf": ("old-hara", "offduty", None, None,
+        "standing at tall medicine shelf, hunched over, skinny, small, holding glass jar close to face with both hands, reading label, "
+        "from side, full body, narrow back-alley clinic, shelves full of jars up to ceiling, desk lamp light, green neon through window, "
+        "dark room, night"),
+}.items()})
+# Mama Sato had no scene in this recipe; these three also compare her retrained LoRA with the old one (2026-12-17).
+SHOTS.update({k: (*v[:4], f"{v[4]}, {LIFE}") for k, v in {
+    "life-mama-counter": ("mama-sato", "work", None, None,
+        "standing behind izakaya counter, wiping sake cup with cloth, looking down at cup, faint smile, from side, cowboy shot, small "
+        "izakaya after closing, red paper lanterns, sake bottles on shelves, warm lantern light on face, steam, dark room, night"),
+    "life-mama-back-step": ("mama-sato", "offduty", None, None,
+        "sitting on back door step, holding tea cup with both hands, steam, looking up at sky, tired, relaxed, from side, full body, "
+        "narrow back alley behind izakaya, open door, warm light from doorway, beer crates, light rain, neon sign far behind, night"),
+    "life-mama-alley": ("mama-sato", "signature", None, None,
+        "walking away, looking back over own shoulder, from behind, cowboy shot, holding folding fan, narrow lantern alley, row of red "
+        "paper lanterns, warm light on face, wet ground reflections, rain, night"),
+}.items()})
 CUT = {"life-saeko-laundry-2": ("(long coat:1.2), ", "(charcoal coat:1.2), ", "(black boots:1.2), "),  # at home: no coat or boots
        "cine-wataru-2": ("(work shoes:1.2), ",)}  # was drawn holding a shoe
 DROP = {"hara-closing": ("machinery, ",), "cine-hara": ("machinery, ",), "life-kaede-bike": ("machinery, ",),
-        "cine-saeko-2": ("machinery, ",), "cine-ryo-2": ("machinery, ",)}  # scene negatives that fight the shot
+        "cine-saeko-2": ("machinery, ",), "cine-ryo-2": ("machinery, ",), "goro-bar-2": ("machinery, ",)}  # scene negatives that fight the shot
 
 
 def prompts(d, state: str, what: str) -> tuple[str, str]:

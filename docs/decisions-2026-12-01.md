@@ -1937,3 +1937,21 @@ the winner on those five and card them.
   - Old Hara: "make him smaller" lost his bald head and monocle; a second edit on that result brought them back.
 - **New check before carding:** which side is the thumb on, and one measurement against a prop of known size.
 - **Mama Sato's colour guides** were still built from the old sheets (the younger woman). New ones are carded.
+
+### Later on 2026-12-17 — a correct patch still has to belong to the picture; Mama Sato retrained
+
+- **Verdicts:** Kaede's bike Keep (installed as `new-kaede-mori-1`), Mama Sato's three colour guides Keep (installed, old
+  ones in `before/2026-12-17-colorguide/`), Old Hara Redo, Goro not answered on the card but in words: "it is correct but if
+  that is the finished final image then no it is not good ... the hand does not look like it's part of the image".
+- **Why it looked stuck on:** pale yellow, fully lit and flat, on a figure that is dark with a lit edge. **Rule before
+  carding a repair:** same skin and shadow colour as that person's face, same light as the cloth beside it.
+- **What worked on Goro:** relight the hand as a rough guide (shadow brown, lamp light only along the top), then one masked
+  scene-model pass at 0.45 over hand, cuff and forearm together in a 2x crop. 0.6 broke the fingers up. Three fresh scenes
+  were dropped: the metal arm was on his left side each time.
+- **Old Hara, new scene (`life-hara-step`):** a high camera and one seat, door and bottle to measure him against. Two
+  repairs: monocle added, scrambled neon letters replaced by a plain cross.
+- **Mama Sato's LoRA retrained** (59 pictures, 8 new from her kept sheets, `FACE_REPEATS=5`, 1200 steps, 16 minutes) and in
+  use: same prompt and seed, old against new, six pairs. The new one keeps one face, shows the ear piece, neck implant and
+  eyeliner more often, and has no fox ears (the old one drew them once). **Undo:** `loras/old-2026-12-17/nw_mama-sato.safetensors`.
+- **Her back body views** redrawn from the kept fronts; naming the bun and the gold bow in the edit prompt fixed both. Carded.
+- **Lost hour:** a job waited with `pgrep -f` for a name its own command line contained. Wait on a process number instead.
