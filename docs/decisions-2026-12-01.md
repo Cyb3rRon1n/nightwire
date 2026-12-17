@@ -1884,7 +1884,7 @@ the winner on those five and card them.
 - **Graphics card:** the "Nightwire studio" session is rendering new scenes for the owner and hands the card over
   after its drafts; all of the above renders wait for its message.
 
-## 2026-12-16 — Mama Sato and Rin 91 redone, 20 new scenes and 11 city and place cards; nothing in use changed but three stills
+## 2026-12-16 — Mama Sato and Rin 91 redone, 20 new scenes and 11 city and place cards; in use now: three stills and her new LoRA
 
 - **Installed on the owner's Keep:** the new Akira, Asuka and Tomo stills (`new-scene-*` cards). Their repeat
   still-check cards are retired.
@@ -1895,7 +1895,7 @@ the winner on those five and card them.
   new one gives the silver swept-back hair. **Undo:** copy `loras/old-2026-12-09/nw_mama-sato.safetensors` back.
 - **Rin 91 (carded):** the library still with pink ends and a silver ring and cuff on her old bob. Finishing pass
   on the hair only; it blurred the earring, so the clean one was put back.
-- **Scenes (`v13_library.py`):** 14 drafts finished, six redrawn from new seeds or repaired, all carded one per shot.
+- **Scenes (`v13_library.py`):** 14 drafts finished, four redrawn from new seeds, Goro's old take repaired and Ryo redrawn closer: 20 cards, one per shot.
   **Saeko's laundry failed in all four new takes** (dark, empty rooms with no machines) and has no card.
   The scene entries record which outfit words had to go because they fought the shot (a coat in a laundry, work shoes
   that turned up in Wataru's hand).
@@ -1908,5 +1908,10 @@ the winner on those five and card them.
 - **Places (`world_life.py refs`):** second view, mood strip and props for danchi-block, ring-line, rins-room,
   ogane-precinct and old-family-house. Two findings for the recipe: "no humans" did not hold in three of five second
   views (erased by edit, or drawn from another seed), and four props in one picture fuse or repeat, so each prop is
-  its own render and the sheet is joined from them. The place recipe in `narrator/design_sheets.py` still draws props the old way;
+  its own render and the sheet is joined from them. Five objects this model does not know
+  (ticket gate, line map, station clock, letterboxes, laundry pole) came from the edit model instead. The place recipe in `narrator/design_sheets.py` still draws props the old way;
   change it only if the owner keeps these sheets.
+- **Hachi's window** was bright enough to read as day; it is night now (window, board and city from one edit).
+- **Where it is:** 34 cards live in the AI Lab, 358 in all. Full-size scenes: `scene-full.png` in each card's folder under
+  `design-data/review/experiments/`; places and city: `tools/photo_first/out/world/`. Kept stills are installed the
+  `install34.py` way; kept place sheets are copied to `design-data/<place>/` as `alternate.png`, `moodkeys.png`, `props.png`.

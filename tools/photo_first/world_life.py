@@ -39,6 +39,8 @@ SEEDS = {"danchi": (3, 4), "crossing": (3, 4)}  # 1 and 2 (older wording) showed
 VIEW_SEED = {"rins-room": 52818}
 # One prop per render, joined two by two: asked for four at once the model repeated one or fused them (a bonsai growing out
 # of a lantern). Plainer words where the design's own word drew the wrong thing.
+# Five stayed wrong in plain words too (ticket gate, line map, station clock, mailboxes, laundry pole); those came from the
+# edit model: the vending machine render with "replace the vending machine with ...".
 PROP_WORDS = {"laundry pole": "clothes drying rack with shirts", "mailboxes": "grid of small metal letterboxes with letter slots, wall mounted, front view",
               "ticket gate": "automatic ticket barrier, waist-high turnstile with two flaps, card reader", "line map": "subway map, flat poster, colored lines with station dots, front view",
               "station clock": "modern round wall clock, plain white dial, black hands, front view", "energy drink": "plain teal drink can, blank label",
