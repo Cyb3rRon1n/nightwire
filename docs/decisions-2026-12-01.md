@@ -1915,3 +1915,25 @@ the winner on those five and card them.
 - **Where it is:** 34 cards live in the AI Lab, 358 in all. Full-size scenes: `scene-full.png` in each card's folder under
   `design-data/review/experiments/`; places and city: `tools/photo_first/out/world/`. Kept stills are installed the
   `install34.py` way; kept place sheets are copied to `design-data/<place>/` as `alternate.png`, `moodkeys.png`, `props.png`.
+
+## 2026-12-17 — 31 of 34 kept and installed; Goro's hand, Kaede's bike and Old Hara's size corrected
+
+- **Owner's verdict on the batch:** 31 Keep, 3 Fix, no Redo or Reject. "The style is coming out very good and i like the
+  stills alot ... current standing is excellent", with more training still wanted. **The v13 recipe (library recipe, LoRA
+  0.55) is the baseline:** a new method or retrained LoRA has to beat it on the same seed.
+- **Installed (`install36.py`, store-verified, each picture matched against its card):** 17 scenes as
+  `new-<who>-<n>` and six city pictures as `city-<name>` in the library; Rin 91 replaced; Mama Sato's work and off-duty
+  turnaround, side, back and front body view; `alternate`, `moodkeys` and `props` for five places. 18 repeat still-check
+  cards retired. **Undo:** Rin 91 has `.bak-20261217` beside it; Mama Sato's four replaced files per outfit are in
+  `before/2026-12-17/`; everything else is a new file.
+- **Training set:** her two new turnarounds and fronts are no longer excluded (`lora_exclude.json`); they join at her next
+  retrain. Her back body views and the signature back still show the old look and stay out.
+- **The three fixes (carded, not installed):** all were body or scale mistakes I had missed.
+  - Goro: near hand was a right hand on a left arm. The edit model drew a right hand every time it was asked for a left
+    one (8 of 8). What worked: erase the hand, paint a rough left hand (back of the hand, knuckles, thumb on top) and ask
+    the model to redraw that shape.
+  - Kaede: empty the plate with the edit model (it completed the bike), cut her out with the isnetis matte, scale to the
+    bike (crouching head level with the handlebars, 0.79) and put her back.
+  - Old Hara: "make him smaller" lost his bald head and monocle; a second edit on that result brought them back.
+- **New check before carding:** which side is the thumb on, and one measurement against a prop of known size.
+- **Mama Sato's colour guides** were still built from the old sheets (the younger woman). New ones are carded.
