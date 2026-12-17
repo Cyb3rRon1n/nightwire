@@ -1930,7 +1930,7 @@ the winner on those five and card them.
   retrain. Her back body views and the signature back still show the old look and stay out.
 - **The three fixes (carded, not installed):** all were body or scale mistakes I had missed.
   - Goro: near hand was a right hand on a left arm. The edit model drew a right hand every time it was asked for a left
-    one (8 of 8). What worked: erase the hand, paint a rough left hand (back of the hand, knuckles, thumb on top) and ask
+    one (7 of 7). What worked: erase the hand, paint a rough left hand (back of the hand, knuckles, thumb on top) and ask
     the model to redraw that shape.
   - Kaede: empty the plate with the edit model (it completed the bike), cut her out with the isnetis matte, scale to the
     bike (crouching head level with the handlebars, 0.79) and put her back.
