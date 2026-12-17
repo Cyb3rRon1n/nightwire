@@ -180,6 +180,9 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {CINE if k.startswith('cine') else LIFE}") f
         "leaning forward over market stall counter, elbows on counter, showing glowing bracelets on left wrist, grin, gold tooth, looking at viewer, "
         "from below, dutch angle, upper body, close-up, small electronics stall, warm bulb light on face, pink neon behind, night market, night"),
 }.items()})
+SHOTS["life-nagi-cafe"] = ("nagi-sumida", "offduty", None, None,  # unseen by her LoRAs: for comparing them
+    "sitting at window counter of late-night cafe, reading paperback book, chin resting on hand, coffee cup, looking down at book, "
+    f"from side, upper body, rain on window, neon reflections in glass, warm lamp light on face, dark room, night, {LIFE}")
 # Owner 2026-12-17: Goro's repaired hand "does not look like it's part of the image", Old Hara Redo. Nothing to patch here:
 # Goro's metal hand is the near one and the other is out of sight; Old Hara is small in the room, sleeves long, hands together.
 SHOTS.update({k: (*v[:4], f"{v[4]}, {LIFE}") for k, v in {
