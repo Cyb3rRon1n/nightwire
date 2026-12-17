@@ -1883,3 +1883,30 @@ the winner on those five and card them.
   retired; her whole-character card is held with the others. 320 cards live.
 - **Graphics card:** the "Nightwire studio" session is rendering new scenes for the owner and hands the card over
   after its drafts; all of the above renders wait for its message.
+
+## 2026-12-16 — Mama Sato and Rin 91 redone, 20 new scenes and 11 city and place cards; nothing in use changed but three stills
+
+- **Installed on the owner's Keep:** the new Akira, Asuka and Tomo stills (`new-scene-*` cards). Their repeat
+  still-check cards are retired.
+- **Mama Sato, work and off-duty (carded, not installed):** only the clothes changed on the kept signature front, then side and
+  back from it (`q_turn.py`). The styling pass scrawled the small faces, so the cleaner heads of the unstyled views
+  went back on. Keep replaces the sheet and her front body view.
+- **Mama Sato's LoRA is retrained** (corrected set, `FACE_REPEATS=5`) and in use: same seed, old against new, only the
+  new one gives the silver swept-back hair. **Undo:** copy `loras/old-2026-12-09/nw_mama-sato.safetensors` back.
+- **Rin 91 (carded):** the library still with pink ends and a silver ring and cuff on her old bob. Finishing pass
+  on the hair only; it blurred the earring, so the clean one was put back.
+- **Scenes (`v13_library.py`):** 14 drafts finished, six redrawn from new seeds or repaired, all carded one per shot.
+  **Saeko's laundry failed in all four new takes** (dark, empty rooms with no machines) and has no card.
+  The scene entries record which outfit words had to go because they fought the shot (a coat in a laundry, work shoes
+  that turned up in Wataru's hand).
+- **Repairs worth knowing again:** take a wide outline and paste from the raw edit when a hand or tool gets clipped;
+  when a bright window behind a figure changes, take figure and window from the same edit, because an outline
+  around hair leaves a hard edge. Single-colour faults (Shinji's second yellow eye, Wataru's black cable, Ryo's pink
+  trim) are quicker and safer recoloured by hand than redrawn.
+- **City life (`world_life.py city`):** six carded. From above, the crossing was a jumble with taxis at the wrong
+  scale; street level works. The block still has no balconies, laundry or people after four takes; the card says so.
+- **Places (`world_life.py refs`):** second view, mood strip and props for danchi-block, ring-line, rins-room,
+  ogane-precinct and old-family-house. Two findings for the recipe: "no humans" did not hold in three of five second
+  views (erased by edit, or drawn from another seed), and four props in one picture fuse or repeat, so each prop is
+  its own render and the sheet is joined from them. The place recipe in `narrator/design_sheets.py` still draws props the old way;
+  change it only if the owner keeps these sheets.

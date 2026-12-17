@@ -218,6 +218,69 @@ SHOTS.update({
                  "her" + F,
         "pose": "sitting, crossed legs, facing viewer, looking at viewer, laptop on lap, warm lamp light, night window"},
 })
+# Night off (owner 2026-12-13: "generate more"): first hero stills with the LoRAs retrained on 10 December. Everyday moments,
+# warm or neutral light on the face, neon only behind, hands simple. Asuka, Tomo, Ryo and Goro have no kept still yet.
+SHOTS.update({
+    "nagi-train": dict(
+        plate=crop_plate("ring-line/plates/carriage-interior", (0.0, 0.25, 0.7, 0.95)), who="nagi-sumida", state="offduty",
+        cell="sit-bench/ws-front-eye", height=1.3, feet=(0.27, 1.36), front=False,
+        lock="black hair in a low bun, loose strands, red lips, pale grey half-closed eyes, pale skin, slender",
+        photo="RAW photo, a slender pale woman in her thirties with black hair in a low bun, red lipstick and tired half-closed "
+              "grey eyes, wearing a plain grey wool sweater over a white lace collar and dark trousers, sitting alone on the "
+              "bench seat of an empty last train at night, hands folded in her lap, shoulders relaxed, a small calm smile, "
+              "looking into the camera, soft neutral white ceiling light on her face, blue and purple neon passing in the "
+              "windows behind her" + F,
+        pose="sitting on train seat, hands in lap, looking at viewer, calm, small smile, empty train interior, night, window"),
+    "asuka-corridor": dict(
+        plate=crop_plate("danchi-block/plates/corridor", (0.15, 0.15, 0.85, 0.85)), who="asuka-mibu", state="offduty",
+        cell="lean-wall/ws-front-eye", height=1.7, feet=(0.4, 1.85),
+        lock="dark brown skin, black cornrows, long braided ponytail, orange eyes, both forearms chrome mechanical",
+        photo="RAW photo, a tall athletic dark-skinned woman with black cornrows and a long braided ponytail, amber eyes, both "
+              "forearms are silver chrome mechanical prosthetics, wearing a dark grey sleeveless hoodie with the hood down, "
+              "leaning back against a concrete pillar in an apartment block corridor after a night shift, chrome arms loosely "
+              "crossed, level tired look into the camera, warm white lamp light on her face, long dim blue corridor with tube "
+              "lights behind her" + F,
+        pose="leaning against wall, crossed arms, looking at viewer, tired, hood down, apartment corridor, fluorescent light, night"),
+    "tomo-platform": dict(
+        plate=crop_plate("ring-line/plates/platform-edge", (0.15, 0.2, 0.85, 0.9)), who="tomo-kashiwagi", state="signature",
+        cell="hands-in-pockets/ws-front-eye", height=1.6, feet=(0.4, 1.75),
+        lock="short grey hair, long side-swept fringe over one eye, shaved side, green eyes, lean, androgynous",
+        photo="RAW photo, a lean androgynous adult with short silver-grey hair, a long side-swept fringe and a shaved side, green "
+              "eyes, wearing a long open black coat with a high collar over a black turtleneck, standing on an empty subway "
+              "platform at 1am waiting for the last train, hands in the coat pockets, head turned to the camera with a wary "
+              "sideways look, soft neutral white light on the face, vending machines and shop lights glowing pink and cyan far "
+              "behind" + F,
+        pose="standing, hands in pockets, head turned, looking at viewer, wary, open coat, subway platform, vending machine, night"),
+    "ryo-street": dict(
+        plate=crop_plate("hanabira-cho/plates/street-vanishing", (0.15, 0.2, 0.85, 0.9)), who="ryo-hanazawa", state="signature",
+        cell="walk/ws-front-eye", height=1.6, feet=(0.46, 1.7),
+        lock="light brown and blonde mullet slicked back, brown eyes, slim man, gold tooth, gold chain",
+        photo="RAW photo, a slim man in his late twenties with a slicked back light brown and blonde mullet, brown eyes and a gold "
+              "chain, wearing an open white track jacket with a high collar and sleeves pushed up over a black tank top, walking "
+              "toward the camera down a wet neon street after closing time, easy grin with one gold tooth, arms loose, soft warm "
+              "white light from a shop front on his face, pink and cyan signs glowing in the mist behind him" + F,
+        pose="walking towards viewer, looking at viewer, grin, open white jacket, wet street, neon signs, mist, night"),
+    "goro-bar": dict(
+        plate=crop_plate("mama-satos-izakaya/plates/along-counter", (0.35, 0.25, 1.0, 0.9)), who="goro-bessho", state="offduty",
+        cell="chin-on-hand/ws-front-eye", height=1.45, feet=(0.52, 1.58), clip_y=0.74,
+        lock="grey buzz cut, grey stubble, yellow welding goggles on forehead, single dark gunmetal mechanical right arm, huge broad man",
+        photo="RAW photo, a huge broad man in his fifties with a grey buzz cut, grey stubble, a heavy brow and yellow-rimmed "
+              "welding goggles pushed up on his forehead, wearing a dark grey zip hoodie with the right sleeve pushed up, his right "
+              "forearm is a gunmetal mechanical prosthetic, his left arm is a normal human arm, sitting behind a wooden izakaya "
+              "counter at the end of the day, chin resting on his fist, tired but content look into the camera, warm paper "
+              "lantern light on his face, bottles glowing behind him" + F,
+        pose="sitting at counter, facing viewer, chin on hand, elbow on counter, tired, looking at viewer, lantern light, night"),
+    "akira-lantern": dict(
+        plate=crop_plate("ikebe-low/plates/alley-corner", (0.25, 0.3, 0.95, 1.0)), who="akira-sendo", state="offduty",
+        cell="crouch-street/ws-front-eye", height=1.05, feet=(0.68, 1.15), front=False,
+        lock="long silver-grey hair in a low ponytail, long loose fringe, violet eyes, tall slender man, calm",
+        photo="RAW photo, a tall slender man in his thirties with long silver-grey hair in a low ponytail, loose strands over his "
+              "face and violet eyes, wearing a black jacket with thin yellow trim over a black turtleneck, loose black pants and "
+              "black boots, crouching beside a glowing paper lantern in a narrow wet alley to wait out the rain, forearms "
+              "resting on his knees, calm look into the camera, warm orange lantern light on one side of his face, dark blue "
+              "rain and a small green sign behind him" + F,
+        pose="squatting, forearms on knees, looking at viewer, calm, lantern beside him, warm light, rain, alley, night"),
+})
 v5.SHOTS.update(SHOTS)
 v6.SHOTS = v5.SHOTS
 
