@@ -177,7 +177,7 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {CINE if k.startswith('cine') else LIFE}") f
         "(train interior:1.3), sitting on train seat, (hand strap:1.2), row of train windows behind, resting cheek on own hand, looking out window, tired, from side, "
         "upper body, warm ceiling light on face, pink and cyan neon city lights outside window, rain drops on window, night"),
     "cine-ryo-2": ("ryo-hanazawa", "signature", None, None,
-        "leaning forward over market stall counter, elbows on counter, showing glowing bracelets on left wrist, grin, gold tooth, looking at viewer, "
+        "leaning forward over market stall counter, elbows on counter, showing glowing bracelets on left wrist, grin, looking at viewer, "
         "from below, dutch angle, upper body, close-up, small electronics stall, warm bulb light on face, pink neon behind, night market, night"),
 }.items()})
 SHOTS["life-shinji-desk"] = ("shinji-okubo", "work", None, None,  # unseen by his LoRAs: for comparing them

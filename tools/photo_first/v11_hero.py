@@ -254,10 +254,10 @@ SHOTS.update({
     "ryo-street": dict(
         plate=crop_plate("hanabira-cho/plates/street-vanishing", (0.15, 0.2, 0.85, 0.9)), who="ryo-hanazawa", state="signature",
         cell="walk/ws-front-eye", height=1.6, feet=(0.46, 1.7),
-        lock="light brown and blonde mullet slicked back, brown eyes, slim man, gold tooth, gold chain",
+        lock="light brown and blonde mullet slicked back, brown eyes, slim man, gold chain",
         photo="RAW photo, a slim man in his late twenties with a slicked back light brown and blonde mullet, brown eyes and a gold "
               "chain, wearing an open white track jacket with a high collar and sleeves pushed up over a black tank top, walking "
-              "toward the camera down a wet neon street after closing time, easy grin with one gold tooth, arms loose, soft warm "
+              "toward the camera down a wet neon street after closing time, easy grin, arms loose, soft warm "
               "white light from a shop front on his face, pink and cyan signs glowing in the mist behind him" + F,
         pose="walking towards viewer, looking at viewer, grin, open white jacket, wet street, neon signs, mist, night"),
     "goro-bar": dict(
