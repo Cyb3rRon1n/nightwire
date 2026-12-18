@@ -1995,8 +1995,14 @@ the winner on those five and card them.
   `loras/old-2026-12-18/`. **Rei's new model drew straighter hair** than the old one, so the old one stays: her head angles
   and expressions (two thirds of her training weight) still show straight hair on top; they need curls before a retrain.
 - **Ryo:** the owner asked whether the gold tooth belongs to him. It does (identity, required marks, canon), as a FRONT tooth;
-  the first portraits put it on a canine. The edit model kept the canine gold twice; a rough guide painted in code
-  (gold canine to white, one front tooth gold) and an edit pass over the mouth drew it properly, then a last pass shortens the
-  white fang it left.
+  the first portraits put it on a canine. The edit model kept the canine gold, then gave two gold teeth, long white
+  fangs, or no gold at all. What worked: a rough guide painted in code (gold canine to white, one front tooth gold), one edit
+  pass over the mouth, then plain pixel work: copy one gold tooth from a take whose teeth line up exactly with an all-white
+  take; cut a tooth at the tooth line with the mouth colour beside it, then `fix_area` over the spot (0.3 for a small cut,
+  0.68 with "fang" in the negative for a whole mouth corner). Lesson: for teeth, the edit model fights you; pixel copy
+  between aligned takes plus a masked redraw is faster and exact.
 - **Comparing at one weight is not enough:** at 0.55 the prompt carries the look and the two models look alike; 0.75 shows
   what the model itself learned. Compare at both.
+- **Rei's head sheets redrawn with curls** (all three outfits). The first redraw turned her earrings into gold hoops; her
+  design says gold drop earrings, so a second edit changed only the earrings before the angles and expressions were rebuilt.
+  Carded; her retrain waits for the Keep.
