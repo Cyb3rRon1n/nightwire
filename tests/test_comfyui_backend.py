@@ -223,6 +223,13 @@ async def test_run_workflow_submits_any_graph_and_returns_image_bytes():
     assert out == b"design-png"
 
 
+async def test_run_workflow_can_take_one_node_output_only():
+    backend = ComfyUIBackend(base_url="http://x", client=_FakeComfyClient(image_bytes=b"p"), sleep_fn=_no_sleep)
+    assert await backend.run_workflow({}, node="9") == b"p"
+    with pytest.raises(RuntimeError, match="no images"):
+        await backend.run_workflow({}, node="7")
+
+
 async def test_run_workflow_tells_train_each_prompt_id_it_submits():
     backend = ComfyUIBackend(base_url="http://x", client=_FakeComfyClient(image_bytes=b"p"), sleep_fn=_no_sleep)
     seen = []
