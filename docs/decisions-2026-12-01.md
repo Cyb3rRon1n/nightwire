@@ -1979,3 +1979,24 @@ the winner on those five and card them.
 - **Research (no new base model):** nothing open clearly beats NoobAI-XL v-pred for this style. The gains are in the
   training pictures (agreement, balance, fewer near-identical close-ups), checks (hands, sides), and later: two characters
   per scene with one LoRA per masked area, sign lettering drawn with real text and blended in, a second repair model.
+
+### Night of 2026-12-17/18 — three sets redrawn and kept; Shinji and Asuka retrained
+
+- **Kept and installed** (old files in `wardrobe/<outfit>/before/2026-12-18-*`): Shinji's and Rei's body sheets (turnaround,
+  front and back views, colour guide) and Asuka's whole work set (turnaround, views, head angles, expressions, colour guide).
+  What it took: Shinji's first try had a bodybuilder's chest and both eyes glowing (name the eye, keep the body from picture 1),
+  then a big lens over the eye (one more masked pass on the head); Rei lost her coat and tights until the edit named every
+  garment from her wardrobe text; Asuka's skin went near black from words, and a second picture made the model copy that
+  picture outright (clothes and a neutral face in every panel). What worked for her: words "caramel brown" on each panel alone,
+  expressions rebuilt from the new front head with the studio's own `_expressions_from_face`.
+- **Retrained with `SCENE_REPEATS=20`** (same 1200 steps). Same prompt and seed, old against new, at 0.55 and 0.75:
+  at 0.55 the pairs are near twins; at 0.75 **Shinji's new model gives one yellow mechanical eye and one grey eye** (the old
+  one glows both) and **Asuka's** keeps tidy silver-lined cornrows and her outfit. Both in use, old ones in
+  `loras/old-2026-12-18/`. **Rei's new model drew straighter hair** than the old one, so the old one stays: her head angles
+  and expressions (two thirds of her training weight) still show straight hair on top; they need curls before a retrain.
+- **Ryo:** the owner asked whether the gold tooth belongs to him. It does (identity, required marks, canon), as a FRONT tooth;
+  the first portraits put it on a canine. The edit model kept the canine gold twice; a rough guide painted in code
+  (gold canine to white, one front tooth gold) and an edit pass over the mouth drew it properly, then a last pass shortens the
+  white fang it left.
+- **Comparing at one weight is not enough:** at 0.55 the prompt carries the look and the two models look alike; 0.75 shows
+  what the model itself learned. Compare at both.
