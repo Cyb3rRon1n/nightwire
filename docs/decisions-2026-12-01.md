@@ -1883,3 +1883,126 @@ the winner on those five and card them.
   retired; her whole-character card is held with the others. 320 cards live.
 - **Graphics card:** the "Nightwire studio" session is rendering new scenes for the owner and hands the card over
   after its drafts; all of the above renders wait for its message.
+
+## 2026-12-16 — Mama Sato and Rin 91 redone, 20 new scenes and 11 city and place cards; in use now: three stills and her new LoRA
+
+- **Installed on the owner's Keep:** the new Akira, Asuka and Tomo stills (`new-scene-*` cards). Their repeat
+  still-check cards are retired.
+- **Mama Sato, work and off-duty (carded, not installed):** only the clothes changed on the kept signature front, then side and
+  back from it (`q_turn.py`). The styling pass scrawled the small faces, so the cleaner heads of the unstyled views
+  went back on. Keep replaces the sheet and her front body view.
+- **Mama Sato's LoRA is retrained** (corrected set, `FACE_REPEATS=5`) and in use: same seed, old against new, only the
+  new one gives the silver swept-back hair. **Undo:** copy `loras/old-2026-12-09/nw_mama-sato.safetensors` back.
+- **Rin 91 (carded):** the library still with pink ends and a silver ring and cuff on her old bob. Finishing pass
+  on the hair only; it blurred the earring, so the clean one was put back.
+- **Scenes (`v13_library.py`):** 14 drafts finished, four redrawn from new seeds, Goro's old take repaired and Ryo redrawn closer: 20 cards, one per shot.
+  **Saeko's laundry failed in all four new takes** (dark, empty rooms with no machines) and has no card.
+  The scene entries record which outfit words had to go because they fought the shot (a coat in a laundry, work shoes
+  that turned up in Wataru's hand).
+- **Repairs worth knowing again:** take a wide outline and paste from the raw edit when a hand or tool gets clipped;
+  when a bright window behind a figure changes, take figure and window from the same edit, because an outline
+  around hair leaves a hard edge. Single-colour faults (Shinji's second yellow eye, Wataru's black cable, Ryo's pink
+  trim) are quicker and safer recoloured by hand than redrawn.
+- **City life (`world_life.py city`):** six carded. From above, the crossing was a jumble with taxis at the wrong
+  scale; street level works. The block still has no balconies, laundry or people after four takes; the card says so.
+- **Places (`world_life.py refs`):** second view, mood strip and props for danchi-block, ring-line, rins-room,
+  ogane-precinct and old-family-house. Two findings for the recipe: "no humans" did not hold in three of five second
+  views (erased by edit, or drawn from another seed), and four props in one picture fuse or repeat, so each prop is
+  its own render and the sheet is joined from them. Five objects this model does not know
+  (ticket gate, line map, station clock, letterboxes, laundry pole) came from the edit model instead. The place recipe in `narrator/design_sheets.py` still draws props the old way;
+  change it only if the owner keeps these sheets.
+- **Hachi's window** was bright enough to read as day; it is night now (window, board and city from one edit).
+- **Where it is:** 34 cards live in the AI Lab, 358 in all. Full-size scenes: `scene-full.png` in each card's folder under
+  `design-data/review/experiments/`; places and city: `tools/photo_first/out/world/`. Kept stills are installed the
+  `install34.py` way; kept place sheets are copied to `design-data/<place>/` as `alternate.png`, `moodkeys.png`, `props.png`.
+
+## 2026-12-17 — 31 of 34 kept and installed; Goro's hand, Kaede's bike and Old Hara's size corrected
+
+- **Owner's verdict on the batch:** 31 Keep, 3 Fix, no Redo or Reject. "The style is coming out very good and i like the
+  stills alot ... current standing is excellent", with more training still wanted. **The v13 recipe (library recipe, LoRA
+  0.55) is the baseline:** a new method or retrained LoRA has to beat it on the same seed.
+- **Installed (`install36.py`, store-verified, each picture matched against its card):** 17 scenes as
+  `new-<who>-<n>` and six city pictures as `city-<name>` in the library; Rin 91 replaced; Mama Sato's work and off-duty
+  turnaround, side, back and front body view; `alternate`, `moodkeys` and `props` for five places. 18 repeat still-check
+  cards retired. **Undo:** Rin 91 has `.bak-20261217` beside it; Mama Sato's four replaced files per outfit are in
+  `before/2026-12-17/`; everything else is a new file.
+- **Training set:** her two new turnarounds and fronts are no longer excluded (`lora_exclude.json`); they join at her next
+  retrain. Her back body views and the signature back still show the old look and stay out.
+- **The three fixes (carded, not installed):** all were body or scale mistakes I had missed.
+  - Goro: near hand was a right hand on a left arm. The edit model drew a right hand every time it was asked for a left
+    one (7 of 7). What worked: erase the hand, paint a rough left hand (back of the hand, knuckles, thumb on top) and ask
+    the model to redraw that shape.
+  - Kaede: empty the plate with the edit model (it completed the bike), cut her out with the isnetis matte, scale to the
+    bike (crouching head level with the handlebars, 0.79) and put her back.
+  - Old Hara: "make him smaller" lost his bald head and monocle; a second edit on that result brought them back.
+- **New check before carding:** which side is the thumb on, and one measurement against a prop of known size.
+- **Mama Sato's colour guides** were still built from the old sheets (the younger woman). New ones are carded.
+
+### Later on 2026-12-17 — a correct patch still has to belong to the picture; Mama Sato retrained
+
+- **Verdicts:** Kaede's bike Keep (installed as `new-kaede-mori-1`), Mama Sato's three colour guides Keep (installed, old
+  ones in `before/2026-12-17-colorguide/`), Old Hara Redo, Goro not answered on the card but in words: "it is correct but if
+  that is the finished final image then no it is not good ... the hand does not look like it's part of the image".
+- **Why it looked stuck on:** pale yellow, fully lit and flat, on a figure that is dark with a lit edge. **Rule before
+  carding a repair:** same skin and shadow colour as that person's face, same light as the cloth beside it.
+- **What worked on Goro:** relight the hand as a rough guide (shadow brown, lamp light only along the top), then one masked
+  scene-model pass at 0.45 over hand, cuff and forearm together in a 2x crop. 0.6 broke the fingers up. Three fresh scenes
+  were dropped: the metal arm was on his left side each time.
+- **Old Hara, new scene (`life-hara-step`):** a high camera and one seat, door and bottle to measure him against. Two
+  repairs: monocle added, scrambled neon letters replaced by a plain cross.
+- **Mama Sato's LoRA retrained** (59 pictures, 8 new from her kept sheets, `FACE_REPEATS=5`, 1200 steps, 16 minutes) and in
+  use: same prompt and seed, old against new, six pairs. The new one keeps one face, shows the ear piece, neck implant and
+  eyeliner more often, and has no fox ears (the old one drew them once). **Undo:** `loras/old-2026-12-17/nw_mama-sato.safetensors`.
+- **Her back body views** redrawn from the kept fronts; naming the bun and the gold bow in the edit prompt fixed both. Carded.
+- **Lost hour:** a job waited with `pgrep -f` for a name its own command line contained. Wait on a process number instead.
+
+### Evening 2026-12-17 — the cast agrees with itself; kept scenes counted double in training
+
+- **Audit of all 24 characters** (portrait, head angles, turnaround and body views per outfit, side by side): a LoRA learns
+  every picture in its set, so a set that shows two people makes the character drift. Shinji, Ryo and Rei had two looks;
+  Asuka's work outfit had a lighter face than her other outfits and a "back" view that faced front.
+- **Owner's choice (yes-or-no cards, Keep on all three):** Shinji has short messy dark grey hair, stubble and one mechanical
+  right eye; Ryo has the golden messy mullet, the grin and the gold tooth; Rei has long soft curls, warm dark skin and gold
+  drop earrings. The odd pictures get redrawn to match, carded, and only then does each one retrain.
+- **Card lesson:** the first cards asked "A or B" and the owner pressed Keep on both pictures. One yes-or-no question,
+  one deciding picture, their own kept scenes as proof, numbered reasons and the case against made the choice clear.
+- **Nagi retrained, two ways, same 57 pictures:** a) the usual recipe, b) with `SCENE_REPEATS` so the kept scene stills
+  count double (they are about 14% of the weight otherwise). Same prompt and seeds on three shots (one, a cafe, unseen by
+  every model), old against a and b at 0.55 and b at 0.75. Both new ones keep her face; a darkened her skin in two warm-lit
+  shots; b is closest to her sheets (sharp fringe, eyeliner, red lips) and gave no flat sheet face even at 0.75. **b is in
+  use.** Undo: `loras/old-2026-12-17/nw_nagi-sumida.safetensors`. Next retrains use `SCENE_REPEATS` too.
+- **Hand check (`python -m tools.hand_check PICTURE --out SHEET.jpg`):** every hand found by an anime hand detector, shown
+  large beside the face, before a card is made. It cannot tell left from right; that stays a look by eye.
+- **Edit prompts for faces:** "dark brown skin" in words overshot (near black, glowing eyes). Giving the kept sheet's face as
+  the second picture and asking for "exactly the skin colour of picture 2" is the method now. Shinji's "heavy build" in words
+  gave a bodybuilder and two glowing eyes: say which eye, and keep the body from picture 1.
+- **Research (no new base model):** nothing open clearly beats NoobAI-XL v-pred for this style. The gains are in the
+  training pictures (agreement, balance, fewer near-identical close-ups), checks (hands, sides), and later: two characters
+  per scene with one LoRA per masked area, sign lettering drawn with real text and blended in, a second repair model.
+
+### Night of 2026-12-17/18 — three sets redrawn and kept; Shinji and Asuka retrained
+
+- **Kept and installed** (old files in `wardrobe/<outfit>/before/2026-12-18-*`): Shinji's and Rei's body sheets (turnaround,
+  front and back views, colour guide) and Asuka's whole work set (turnaround, views, head angles, expressions, colour guide).
+  What it took: Shinji's first try had a bodybuilder's chest and both eyes glowing (name the eye, keep the body from picture 1),
+  then a big lens over the eye (one more masked pass on the head); Rei lost her coat and tights until the edit named every
+  garment from her wardrobe text; Asuka's skin went near black from words, and a second picture made the model copy that
+  picture outright (clothes and a neutral face in every panel). What worked for her: words "caramel brown" on each panel alone,
+  expressions rebuilt from the new front head with the studio's own `_expressions_from_face`.
+- **Retrained with `SCENE_REPEATS=20`** (same 1200 steps). Same prompt and seed, old against new, at 0.55 and 0.75:
+  at 0.55 the pairs are near twins; at 0.75 **Shinji's new model gives one yellow mechanical eye and one grey eye** (the old
+  one glows both) and **Asuka's** keeps tidy silver-lined cornrows and her outfit. Both in use, old ones in
+  `loras/old-2026-12-18/`. **Rei's new model drew straighter hair** than the old one, so the old one stays: her head angles
+  and expressions (two thirds of her training weight) still show straight hair on top; they need curls before a retrain.
+- **Ryo:** the owner asked whether the gold tooth belongs to him. It does (identity, required marks, canon), as a FRONT tooth;
+  the first portraits put it on a canine. The edit model kept the canine gold, then gave two gold teeth, long white
+  fangs, or no gold at all. What worked: a rough guide painted in code (gold canine to white, one front tooth gold), one edit
+  pass over the mouth, then plain pixel work: copy one gold tooth from a take whose teeth line up exactly with an all-white
+  take; cut a tooth at the tooth line with the mouth colour beside it, then `fix_area` over the spot (0.3 for a small cut,
+  0.68 with "fang" in the negative for a whole mouth corner). Lesson: for teeth, the edit model fights you; pixel copy
+  between aligned takes plus a masked redraw is faster and exact.
+- **Comparing at one weight is not enough:** at 0.55 the prompt carries the look and the two models look alike; 0.75 shows
+  what the model itself learned. Compare at both.
+- **Rei's head sheets redrawn with curls** (all three outfits). The first redraw turned her earrings into gold hoops; her
+  design says gold drop earrings, so a second edit changed only the earrings before the angles and expressions were rebuilt.
+  Carded; her retrain waits for the Keep.

@@ -25,7 +25,7 @@ async def main(name, photo_seed, lora, weight, seeds):
     be = ComfyUIBackend(base_url=v6.URL, profile="noobai", timeout=900.0)
     back = json.loads((v6.V5 / name / "board.pose.json").read_text())[name].get("back", False)
     pose = await be.upload_image(f"v6-{name}-pose.png", (v6.V5 / name / "board.pose.png").read_bytes())
-    ref = house_ref(s["who"]) if HOUSE else None
+    ref = house_ref(s["who"], s.get("state", "work")) if HOUSE else None
     pn = await be.upload_image(f"v6-{name}-photo-{photo_seed}{'-graded' if ref else ''}.png",
                                grade(photo, ref) if ref else photo.read_bytes())
     dn = await be.upload_image(f"v6-{name}-pdepth-{photo_seed}.png", depth.read_bytes())
@@ -44,10 +44,10 @@ async def main(name, photo_seed, lora, weight, seeds):
 HOUSE = os.environ.get("HOUSE") == "1"
 
 
-def house_ref(who):
-    """The character's own kept library still (newest first)."""
+def house_ref(who, state="work"):
+    """The character's own kept library still (newest first); with none yet, their approved portrait in the same night look."""
     from tools.kept_stills import kept_stills
-    ref = next(iter(kept_stills(who)), None)
+    ref = next(iter(kept_stills(who)), None) or Path("design-data") / who / "wardrobe" / state / "portrait.png"
     print("house reference:", ref, flush=True)
     return ref
 

@@ -18,13 +18,6 @@
   "still/life-kenji-moro-1": "open vest over a bare chest with a glowing collar; the figure is small (arm tattoo is gone, 2026-12-09)"
  },
  "mama-sato": {
-  "work/turnaround": "calf-length lace hem and ruffled collar instead of the plain ankle-length kimono; emblems and lettering",
-  "offduty/turnaround": "patterned kimono with a wide gold obi, badges and a thigh slit instead of plain indigo cotton",
-  "signature/views/three-quarter-back": "captioned from behind but shows the front",
-  "work/views/three-quarter-front": "a younger woman with dark grey hair, a fringe and a crown of hair pins, not the silver swept-back bun of her kept portraits (owner marked the remade sheet Redo, 2026-12-14)",
-  "work/views/three-quarter-back": "a younger woman with dark grey hair, a fringe and a crown of hair pins, not the silver swept-back bun of her kept portraits (owner marked the remade sheet Redo, 2026-12-14)",
-  "offduty/views/three-quarter-front": "a younger woman with dark grey hair, a fringe and a crown of hair pins, not the silver swept-back bun of her kept portraits (owner marked the remade sheet Redo, 2026-12-14)",
-  "offduty/views/three-quarter-back": "captioned from behind but shows the front",
   "still/ed-mama-sato-82": "robe open to the waist, thigh-high stockings and loose hair instead of the closed kimono and bun (tattoo is gone, 2026-12-09)"
  },
  "mei-lan": {
@@ -49,14 +42,10 @@
   "work/turnaround": "arms far more muscular than a thin old man's (copied from the body view)"
  },
  "rin-kageyama": {
-  "still/ed-rin-kageyama-91": "old look: bob with no undercut or pink tips, purple streak"
+  "still/ed-rin-kageyama-91": "bob with no undercut (pink ends and silver ear pieces are in, 2026-12-17)"
  },
  "saeko-kirigaya": {
   "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch"
- },
- "shinji-okubo": {
-  "signature/views/three-quarter-front": "long hair past the shoulders",
-  "signature/views/three-quarter-back": "long hair past the shoulders"
  },
  "akira-sendo": {
   "offduty/turnaround": "lit yellow trim, white patches, bandaged hands and a spine print on an outfit that should be plain and unlit"
@@ -87,8 +76,5 @@
   "work/views/three-quarter-back": "captioned from behind but faces front",
   "signature/headangles/three-quarter": "pink headphones; her portrait and body views have none",
   "signature/headangles/profile": "pink headphones; her portrait and body views have none"
- },
- "hoshikawa-rei": {
-  "signature/views/three-quarter-back": "captioned from behind but faces front"
  }
 }
