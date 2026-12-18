@@ -37,3 +37,10 @@ def test_rain_sound_repeats_without_a_jump_and_is_quiet():
     assert np.abs(a[0] - a[-1]).max() < 6 * step  # the wrap is no bigger than an ordinary step
     rms_db = 20 * np.log10(np.sqrt((a ** 2).mean()))
     assert -32 < rms_db < -28 and np.abs(a).max() < 1
+
+
+def test_upscale_job_doubles_the_clip_with_the_anime_upscaler_and_keeps_its_fps():
+    g = O.upscale_graph("in.mp4", 768, 544)
+    assert g["3"]["inputs"]["model_name"] == "realesr-animevideov3.pth"
+    assert (g["5"]["inputs"]["width"], g["5"]["inputs"]["height"]) == (1536, 1088)
+    assert g["6"]["inputs"]["fps"] == ["2", 2] and g["7"]["class_type"] == "SaveVideo"
