@@ -47,10 +47,6 @@
  "saeko-kirigaya": {
   "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch"
  },
- "shinji-okubo": {
-  "signature/views/three-quarter-front": "long hair past the shoulders",
-  "signature/views/three-quarter-back": "long hair past the shoulders"
- },
  "akira-sendo": {
   "offduty/turnaround": "lit yellow trim, white patches, bandaged hands and a spine print on an outfit that should be plain and unlit"
  },
@@ -80,8 +76,5 @@
   "work/views/three-quarter-back": "captioned from behind but faces front",
   "signature/headangles/three-quarter": "pink headphones; her portrait and body views have none",
   "signature/headangles/profile": "pink headphones; her portrait and body views have none"
- },
- "hoshikawa-rei": {
-  "signature/views/three-quarter-back": "captioned from behind but faces front"
  }
 }
