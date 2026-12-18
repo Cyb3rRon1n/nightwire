@@ -180,6 +180,15 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {CINE if k.startswith('cine') else LIFE}") f
         "leaning forward over market stall counter, elbows on counter, showing glowing bracelets on left wrist, grin, gold tooth, looking at viewer, "
         "from below, dutch angle, upper body, close-up, small electronics stall, warm bulb light on face, pink neon behind, night market, night"),
 }.items()})
+SHOTS["life-shinji-desk"] = ("shinji-okubo", "work", None, None,  # unseen by his LoRAs: for comparing them
+    "sitting at cluttered desk in dark police office late at night, reading case file, cigarette in ashtray, coffee cup, desk lamp light on face, "
+    f"from side, upper body, window blinds, city lights outside, {LIFE}")
+SHOTS["life-rei-car"] = ("hoshikawa-rei", "evening", None, None,  # unseen by her LoRAs
+    "sitting in back seat of luxury car at night, looking out window, bored, chin on hand, city neon passing outside the window, "
+    f"from side, upper body, warm interior light on face, {LIFE}")
+SHOTS["life-asuka-gym"] = ("asuka-mibu", "work", None, None,  # unseen by her LoRAs; her work outfit
+    "sitting on bench in empty boxing gym at night, wrapping hand tape around her hand, looking down, punching bag behind, "
+    f"from side, cowboy shot, single overhead lamp, dark room, {LIFE}")
 SHOTS["life-nagi-cafe"] = ("nagi-sumida", "offduty", None, None,  # unseen by her LoRAs: for comparing them
     "sitting at window counter of late-night cafe, reading paperback book, chin resting on hand, coffee cup, looking down at book, "
     f"from side, upper body, rain on window, neon reflections in glass, warm lamp light on face, dark room, night, {LIFE}")
