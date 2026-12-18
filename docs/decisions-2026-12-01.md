@@ -2006,3 +2006,11 @@ the winner on those five and card them.
 - **Rei's head sheets redrawn with curls** (all three outfits). The first redraw turned her earrings into gold hoops; her
   design says gold drop earrings, so a second edit changed only the earrings before the angles and expressions were rebuilt.
   Carded; her retrain waits for the Keep.
+- **Owner, 2026-12-18: Ryo has no gold tooth after all ("too much").** Removed from his design: tags, required marks, identity,
+  appearance and the canon line about the auditor's watch; "gold tooth, gold teeth, grillz" added to his negative, and the
+  two scene prompts that named it were cleaned. His grin portraits and his one kept scene were given plain white teeth (the
+  best method: copy the neighbouring white tooth over the gold one, then a light `fix_area`; recolouring the gold flat
+  looked grey). Carded as `ryo-plain-white-teeth`.
+- **Rei retrained on the curly head sheets: a tie with the old model**, so the old one stays. Both drew a smooth top because
+  her design said "wavy hair, swept bangs" and never curls; the design now says soft curls from the crown (matching the kept
+  sheets), which made the hair wavier with either model.
