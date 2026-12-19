@@ -654,6 +654,8 @@ def _extra(folder: Path, d: dict) -> dict:
     ck = json.loads((folder / "checks.json").read_text()) if (folder / "checks.json").exists() else {}
     if any(Path(f).name in ck for f in d["files"]):  # automatic clip checks per picture, from tools.review.clip_check
         out["checks"] = [ck[Path(f).name].get("notes", []) if Path(f).name in ck else None for f in d["files"]]
+    if (folder / "select").exists():  # choose the ones you like: an untouched picture counts as Reject (owner 2026-12-19)
+        out["select"] = True
     if (folder / "judge").exists():  # one plain sentence: what this card asks (owner 2026-12-08: "what exactly am i judging")
         out["judge"] = (folder / "judge").read_text().strip()
     nx = json.loads((folder / "next.json").read_text()) if (folder / "next.json").exists() else {}
