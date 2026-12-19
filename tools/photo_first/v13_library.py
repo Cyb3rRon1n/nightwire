@@ -249,7 +249,7 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {PIER}, {LIFE}") for k, v in {
 }.items()})
 CUT = {"life-saeko-laundry-2": ("(long coat:1.2), ", "(charcoal coat:1.2), ", "(black boots:1.2), "),  # at home: no coat or boots
        "cine-wataru-2": ("(work shoes:1.2), ",)}  # was drawn holding a shoe
-AVOID = {"hachi": "(yellow trim:1.3), (gold trim:1.3), yellow emblem, gold patch, shoulder patch, gloves"}  # her trim is magenta; the model adds yellow
+AVOID = {"hachi": "(yellow cardigan:1.3), (yellow trim:1.3), (gold trim:1.3), yellow emblem, gold patch, shoulder patch, gloves"}  # her trim is magenta; the model adds yellow
 DROP = {"hara-closing": ("machinery, ",), "cine-hara": ("machinery, ",), "life-kaede-bike": ("machinery, ",),
         "cine-saeko-2": ("machinery, ",), "cine-ryo-2": ("machinery, ",), "goro-bar-2": ("machinery, ",)}  # scene negatives that fight the shot
 
