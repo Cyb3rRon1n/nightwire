@@ -10,6 +10,12 @@ from pathlib import Path
 from tools.loop_still.layers import RAIN
 from tools.loop_still.render import Options, render
 
+# --preset portrait (owner kept 2026-12-19, card test--live2d-rin-breathing): a straight-on character on plain grey
+# that breathes, sways and blinks; no street, rain or lights. Flags given on the command line still win.
+PORTRAIT = dict(seconds=12, rain="none", near_rain=False, lights=False, car=False, grain=False, bloom=False,
+                lit_rain=False, ripples=False, wet=False, edge_tint=False, splashes=0, idle=True, blink=True,
+                motion="hair,breath", plate="telea")
+
 
 def parse(argv=None) -> Options:
     ap = argparse.ArgumentParser(prog="python -m tools.loop_still")
@@ -51,6 +57,11 @@ def parse(argv=None) -> Options:
     ap.add_argument("--preset")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--frames-only", type=int, default=0, help="write this many PNG frames for a quick look")
+    known, _ = ap.parse_known_args(argv)
+    if known.preset == "portrait":
+        import cv2
+        h, w = cv2.imread(str(known.still)).shape[:2]
+        ap.set_defaults(**PORTRAIT, size=f"{w}x{h}")  # the still's own size: a portrait isn't cropped to a scene
     return Options(**vars(ap.parse_args(argv)))
 
 
