@@ -62,11 +62,12 @@ class Blinks:
         self.N = frames
         self._at = {start + k: name for start, names in self.schedule for k, name in enumerate(names)}
 
-    def apply(self, img: np.ndarray, i: int) -> np.ndarray:
+    def apply(self, img: np.ndarray, i: int, move=None) -> np.ndarray:
+        """`move(patch, i)` carries the patch with her face when she idles (motion.move)."""
         name = self._at.get(i % self.N)
         if name is None:
             return img
-        p = self.patches[name]
+        p = self.patches[name] if move is None else move(self.patches[name], i)
         a = p[..., 3:4]
         return img * (1 - a) + p[..., :3] * a
 
