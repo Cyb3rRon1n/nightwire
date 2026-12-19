@@ -107,7 +107,7 @@ def test_character_design_is_empty_without_an_approved_sheet(name):
 async def test_resolve_portrait_takes_the_design_sheet():
     client = _Client({"tags": ["bomber jacket", "short hair", "neon", "rain", "smirk"]})
     pos, neg, _ = await resolve(client, "portrait", "she looks tired", _pc(name="Hachi"))
-    assert "android" in pos and "robot joints" in pos
+    assert "aqua hair" in pos and "robot joints" not in pos  # pier picture: no visible joints
     assert "wide hips" in neg
 
 
