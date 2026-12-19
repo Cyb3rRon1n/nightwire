@@ -107,3 +107,15 @@ end = "left hand resting over the chrome hand, eyes on the counter, not on C2"
 ## Review page hosting
 
 nginx location and the dashboard "Shorts" tile are deployed on the GPU box; config lives in the private homelab-ops repo under `gpubox/`.
+
+## Act it yourself (exact gestures)
+
+When one exact action matters (which hand, how the cigarette comes up), drive the character with a real person's
+clip instead of describing it (owner kept 2026-12-18, card `test--act-it-yourself-rin-smoke`):
+
+    python -m tools.shorts.act CLIP STILL OUT.mp4 --looks "Character appearance description: ... Background description: ..." \
+        --pose "a person taking one drag from a cigarette" --start 13 --seconds 5 --mirror --crop X0,Y0,X1,Y1
+
+A phone clip or a free stock clip works; frame it like the still (waist-up to waist-up). One 5 s take is about 6
+minutes on the 4070 (Wan Animate 2 distilled, int8). The background and the hair come from `--looks`, not the still,
+so describe both word for word. The take is one action, not a loop.
