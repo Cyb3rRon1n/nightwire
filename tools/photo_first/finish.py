@@ -32,6 +32,25 @@ def add_lora(wf: dict, lora: str | None, weight: float = 0.8) -> dict:
     return wf
 
 
+HOUSE = "nw_house.safetensors"  # house-style LoRA: the drawing of the owner's pier-like picks (owner kept 2026-12-19)
+HOUSE_NIGHT = (", (dark:1.2), (night:1.2), dim lighting, deep shadows, low key",  # it brightens scenes on its own
+               ", (daylight:1.3), (bright:1.2), sunlight, overexposed, washed out, high key")
+
+
+def add_house(wf: dict, weight: float) -> dict:
+    """Chain the house-style LoRA after whatever feeds the model now (the character's LoRA "80", else the checkpoint)."""
+    if not weight:
+        return wf
+    src = "80" if "80" in wf else "4"
+    for node in wf.values():
+        for k, v in node["inputs"].items():
+            if v in ([src, 0], [src, 1]):
+                node["inputs"][k] = ["81", v[1]]
+    wf["81"] = {"class_type": "LoraLoader", "inputs": {"model": [src, 0], "clip": [src, 1], "lora_name": HOUSE,
+                                                         "strength_model": weight, "strength_clip": weight}}
+    return wf
+
+
 def finish_wf(image: str, text: str, subject: str, seed: int, denoise: float = DENOISE, tile: tuple = TILE) -> dict:
     wf = build(text, "subject", False, "photorealistic, photo, 3d, realistic, text, logo, extra limbs, blurry, cleavage",
                "base", seed, subject=subject)

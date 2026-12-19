@@ -10,13 +10,14 @@ from pathlib import Path
 
 sys.path.insert(0, ".")
 sys.path.insert(0, str(Path(__file__).parent))
-from finish import add_lora
+from finish import HOUSE_NIGHT, add_house, add_lora
 from narrator import design_sheets as ds
 from narrator.designs import load_designs
 from narrator.image_prompt import STYLE
 
 URL, OUT, D = "http://192.168.10.41:8188", Path(__file__).parent / "out" / "v13", Path("design-data")
 W = float(os.environ.get("LORA_W", 0.55))
+HOUSE_W = float(os.environ.get("HOUSE_W", 0.6))  # house-style LoRA (owner kept 2026-12-19); HOUSE_W=0 = the old v13 look
 DRAFT = os.environ.get("DRAFT") == "1"  # 1824x1272 takes only; run again without it to finish the chosen seeds
 # shot: who, outfit, empty place to start from (frame fractions to crop, or None), the action and camera in tags
 SHOTS = {
@@ -246,6 +247,8 @@ async def main(name: str, seeds: list[int]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     be = ComfyUIBackend(base_url=URL, profile="noobai", timeout=1800.0)
     pos, neg = prompts(d, state, what)
+    if HOUSE_W:
+        pos, neg = "nw_house, " + pos + HOUSE_NIGHT[0], neg + HOUSE_NIGHT[1]
     for w in DROP.get(name, ()):
         neg = neg.replace(w, "")
     for w in CUT.get(name, ()):
@@ -264,12 +267,13 @@ async def main(name: str, seeds: list[int]) -> None:
         place = await be.upload_image(f"v13-place-{name}.png", buf.getvalue())
     print(name, "|", pos, flush=True)
     for seed in seeds:
-        f, draft = out / f"{seed}-w{W}.png", out / "draft" / f"{seed}-w{W}.png"
+        tag = f"-h{HOUSE_W}" if HOUSE_W else ""  # house takes never overwrite the old ones
+        f, draft = out / f"{seed}-w{W}{tag}.png", out / "draft" / f"{seed}-w{W}{tag}.png"
         if f.exists():
             continue
         if not draft.exists():  # kept as it left the sampler, so a chosen take can be finished later (or after a local fix)
             draft.parent.mkdir(exist_ok=True)
-            draft.write_bytes(await be.run_workflow(add_lora(ds.natural_scene_workflow(pos, neg, seed, ref, place), lora, W)))
+            draft.write_bytes(await be.run_workflow(add_house(add_lora(ds.natural_scene_workflow(pos, neg, seed, ref, place), lora, W), HOUSE_W)))
             print(name, seed, "draft", flush=True)
         if DRAFT:
             continue
@@ -280,7 +284,7 @@ async def main(name: str, seeds: list[int]) -> None:
             Image.open(io.BytesIO(png)).convert("RGB").crop(b).resize((1024, 1024), Image.LANCZOS).save(buf, "PNG")
             fp, fn = ds.portrait_prompt(d, state)
             crop = await be.upload_image(f"v13-face-{name}.png", buf.getvalue())
-            png = paste_face(png, await be.run_workflow(add_lora(ds.face_workflow(ds._join(f"nw_{who.split('-')[0]}", fp, ds.SCENE_MOOD), fn, seed, crop), lora, W)), b)
+            png = paste_face(png, await be.run_workflow(add_house(add_lora(ds.face_workflow(ds._join(f"nw_{who.split('-')[0]}", fp, ds.SCENE_MOOD), fn, seed, crop), lora, W), HOUSE_W)), b)
         up = await be.run_workflow(ds.upscale_workflow(await be.upload_image(f"v13-up-{name}.png", png)))
         f.write_bytes(ds.lift_blacks(up))
         print(name, seed, f.name, Image.open(f).size, "face" if b else "no face found", flush=True)
