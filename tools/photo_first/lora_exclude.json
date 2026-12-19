@@ -1,13 +1,8 @@
 {
  "jun-arakawa": {
-  "still/ed-jun-arakawa-81": "short swept-up hair and sideburns instead of the slicked-back ponytail (tattoo and headset are gone, 2026-12-09)",
-  "offduty/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
+  "still/ed-jun-arakawa-81": "short swept-up hair and sideburns instead of the slicked-back ponytail (tattoo and headset are gone, 2026-12-09)"
  },
- "kaede-mori": {
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
- },
+ "kaede-mori": {},
  "kenji-moro": {
   "signature/portrait": "glowing lines on the face and neck",
   "work/portrait": "glowing cyan lines on both bare arms; dark vest instead of the blue one (portrait of 2026-12-08)",
@@ -23,91 +18,51 @@
   "still/ed-mama-sato-82": "robe open to the waist, thigh-high stockings and loose hair instead of the closed kimono and bun (tattoo is gone, 2026-12-09)"
  },
  "mei-lan": {
-  "offduty/views/three-quarter-front": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers",
-  "offduty/views/three-quarter-back": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
+  "offduty/views/three-quarter-front": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers"
  },
  "mitsu": {
   "stage/portrait": "stage outfit drawn open with a harness; it should be zipped to the collar",
   "stage/views/three-quarter-front": "leotard cut with sheer tights instead of opaque black; wider hips; 031 faces front",
-  "stage/views/three-quarter-back": "leotard cut with sheer tights instead of opaque black; wider hips; 031 faces front",
-  "signature/views/three-quarter-back": "captioned from behind but faces front",
-  "offduty/views/three-quarter-back": "captioned from behind but faces front",
   "still/life-mitsu-4": "stage suit open to the waist; her design zips it to the collar (hair and eyes are right since 2026-12-09)"
  },
  "nagi-sumida": {
   "signature/portrait": "tan skin, loose bob with no bun, fur collar",
-  "offduty/portrait": "brown skin, blue sweater instead of grey, lace collar",
-  "offduty/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
+  "offduty/portrait": "brown skin, blue sweater instead of grey, lace collar"
  },
  "old-hara": {
   "still/life-old-hara-0": "dark mask worn over the face, so the face is hidden (monocle is right since 2026-12-09)",
-  "work/turnaround": "arms far more muscular than a thin old man's (copied from the body view)",
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
+  "work/turnaround": "arms far more muscular than a thin old man's (copied from the body view)"
  },
  "rin-kageyama": {
-  "still/ed-rin-kageyama-91": "bob with no undercut (pink ends and silver ear pieces are in, 2026-12-17)",
-  "offduty/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
+  "still/ed-rin-kageyama-91": "bob with no undercut (pink ends and silver ear pieces are in, 2026-12-17)"
  },
  "saeko-kirigaya": {
-  "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch",
-  "offduty/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
+  "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch"
  },
  "akira-sendo": {
-  "offduty/turnaround": "lit yellow trim, white patches, bandaged hands and a spine print on an outfit that should be plain and unlit",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
+  "offduty/turnaround": "lit yellow trim, white patches, bandaged hands and a spine print on an outfit that should be plain and unlit"
  },
  "ayame-tsuda": {
-  "offduty/views/three-quarter-front": "shirt unbuttoned to show cleavage; it should be buttoned to the collar",
-  "work/views/three-quarter-back": "captioned from behind but faces front"
+  "offduty/views/three-quarter-front": "shirt unbuttoned to show cleavage; it should be buttoned to the collar"
  },
  "captain-ide": {
   "work/views/three-quarter-front": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
-  "work/views/three-quarter-back": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
   "offduty/views/three-quarter-front": "garbled lettering on the jacket chest"
  },
  "daichi-tanabe": {
   "signature/portrait": "the chrome arm is on his left; it is his right arm",
   "work/portrait": "the chrome arm is on his left; it is his right arm",
   "offduty/portrait": "the chrome arm is on his left; it is his right arm",
-  "offduty/views/three-quarter-front": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
-  "offduty/views/three-quarter-back": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
-  "signature/views/three-quarter-back": "captioned from behind but faces front"
+  "offduty/views/three-quarter-front": "large garbled print; ivory arm instead of silver-grey; 050 faces front"
  },
- "goro-bessho": {
-  "offduty/views/three-quarter-back": "captioned from behind but faces front; garbled print"
- },
+ "goro-bessho": {},
  "hachi": {
-  "signature/views/three-quarter-back": "captioned from behind but faces front",
-  "work/views/three-quarter-back": "captioned from behind but faces front",
   "signature/headangles/three-quarter": "pink headphones; her portrait and body views have none",
   "signature/headangles/profile": "pink headphones; her portrait and body views have none"
  },
- "hoshikawa-tadamori": {
-  "offduty/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
- },
- "ryo-hanazawa": {
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
- },
- "tomo-kashiwagi": {
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
- },
- "wataru-ono": {
-  "offduty/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
- },
- "yuki-shirasagi": {
-  "offduty/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "signature/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)",
-  "work/views/three-quarter-back": "captioned from behind but faces the camera (cast check 2026-12-18)"
- }
+ "hoshikawa-tadamori": {},
+ "ryo-hanazawa": {},
+ "tomo-kashiwagi": {},
+ "wataru-ono": {},
+ "yuki-shirasagi": {}
 }
