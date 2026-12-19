@@ -2049,3 +2049,11 @@ the winner on those five and card them.
   redraw only ghosted it; what worked was painting the skull in code (outline fitted to a circle from the visible top of
   the head, skin inside, background outside), then pixel clean-up of the leftovers. The Sad face's plain eye got the
   glowing eye copied from the Neutral face (same ring size and place).
+
+## 2026-12-19: one artist (owner: everything must look drawn by the same artist; target = Hachi at the pier)
+- Turnarounds and body views were a flatter, thick-lined cartoon style compared with portraits, head sheets and scenes. The cause is the image-edit step that drew the side and back views.
+- What didn't work: restyling the old sheets (img2img 0.45/0.6, tile-held finish, sheet face pass). They keep the old lines. Words for softer light on grey pushed the faces semi-realistic.
+- Scene recipe on plain light grey: the faces match the kept head sheets, but the bodies come out gritty and over-textured. Not the pier look on its own.
+- `tools/style_check.py` (CSD style similarity) works, but it reacts to light and colour as well as drawing. Use it to rank candidates under the same light only.
+- House-style LoRA `nw_house`: trained on the 11 stills the owner picked as pier-like, plus the pier picture. 35 crops, WD14 content tags, 1000 steps, rank 16. Chained after the character LoRA at 0.6, with night words ("dark, night, dim lighting" / negative "daylight, bright"), it gives thinner lines, sleeker faces and outfits closer to the designs. Against: a little brighter, and Mama Sato looks younger. Carded for the owner as yes or no.
+- Review page: a `select` file in an experiment folder makes a choose-what-you-like card, where pictures you don't touch count as Reject. The first pick cards lost the owner's answers because untouched pictures defaulted to Keep.
