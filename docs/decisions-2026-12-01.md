@@ -2014,3 +2014,13 @@ the winner on those five and card them.
 - **Rei retrained on the curly head sheets: a tie with the old model**, so the old one stays. Both drew a smooth top because
   her design said "wavy hair, swept bangs" and never curls; the design now says soft curls from the crown (matching the kept
   sheets), which made the hair wavier with either model.
+- **Cast-wide sheet check (2026-12-18), turnaround against body views for all 24 characters.** Most agree. Carded fixes,
+  each checked against the design text to decide which drawing was right: Asuka work, Hachi work, Rin off-duty and Old
+  Hara off-duty turnarounds (wrong trousers/jacket/cardigan), Jun signature (the side figure was another man); all rebuilt
+  from the kept body view with `_turnaround_edited_views`. Kaede work was the other way round: the turnaround matched the
+  design and the body views did not (red and black), so the front view was recoloured by a single-image edit naming every
+  garment, and a real back view drawn from it.
+- **Open, cast-wide: many "three-quarter back" body views face the front** (seen on Hachi, Mitsu, Yuki, Asuka and Kaede,
+  among others). A face detector cannot sort them (a real three-quarter back often shows the face over the shoulder: 68 of
+  70 have a face). They train the models on a second front view instead of the back. Worth one pass that redraws them from
+  the front view with the same edit (`angle_prompt("back-right quarter view")`, angles 0.9), carded per character.
