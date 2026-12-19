@@ -268,9 +268,7 @@ def render(o: Options) -> Path:
     ring = checks.ring.astype(np.float32) if idle is not None and checks.ring is not None else None
     if has_char and checks.ring is None:
         _say(o, "halo: moving hair and coat cover her whole edge, so the halo is not checked")
-    if blinks and idle is not None:
-        _say(o, "blink: the eye patches don't follow the idle yet, so no blinks")
-        blinks = None
+    carry = (lambda p, i: motion.move(p, i)) if idle is not None else None  # eye patches ride her face's idle
     wet = o.wet and has_char
     sheen = Sheen(still, matte, face) if wet else None
     drips = Drips({k: r.mask for k, r in motion.regions.items() if k != "body"} if motion else {}, face, (W, H), N,
@@ -314,7 +312,9 @@ def render(o: Options) -> Path:
                 face_now = motion.move(face, i)
                 checks.rigid(motion.rigid_error(i))
         if blinks:
-            frame = blinks.apply(frame, i)
+            frame = blinks.apply(frame, i, carry)
+            if ref is not None:  # the face check compares against the same blink, so anything else that moves still shows
+                ref = blinks.apply(ref, i, carry)
         if ref is not None:
             core = cv2.erode((face_now >= 0.999).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
             checks.character(i, frame, ref, core)
