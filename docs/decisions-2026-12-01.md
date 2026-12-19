@@ -2034,3 +2034,9 @@ the winner on those five and card them.
   can mean facing the camera. All 38 are now in `lora_exclude.json` (11 were already). Redrawing them from the kept front
   view (`edit_workflow` + `angle_prompt("back-right quarter view")` + the outfit text, angles 0.9) in rounds, one card
   per character; first round Nagi, Saeko, Yuki, Wataru.
+  All 38 redrawn (2 takes each, best picked by eye) and carded per character, 19 cards. Checking against the design text
+  matters before calling a detail wrong: Tadamori's cane, Yuki's katana and visor, Wataru's purple ear cables and Goro's
+  oil stains are all in their designs. Where the front view and the design disagree (Nagi/Wataru navy coat + lantern,
+  Mei's off-duty trousers, Jun's charcoal trousers) the card says so; back views follow the front, except Mei and Jun
+  where the edit followed the text. Install script: kept cards replace the back view, rebuild views.png and come off
+  `lora_exclude.json`.
