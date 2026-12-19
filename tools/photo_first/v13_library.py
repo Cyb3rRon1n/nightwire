@@ -249,6 +249,7 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {PIER}, {LIFE}") for k, v in {
 }.items()})
 CUT = {"life-saeko-laundry-2": ("(long coat:1.2), ", "(charcoal coat:1.2), ", "(black boots:1.2), "),  # at home: no coat or boots
        "cine-wataru-2": ("(work shoes:1.2), ",)}  # was drawn holding a shoe
+AVOID = {"hachi": "(yellow trim:1.3), (gold trim:1.3), yellow emblem, gold patch, shoulder patch, gloves"}  # her trim is magenta; the model adds yellow
 DROP = {"hara-closing": ("machinery, ",), "cine-hara": ("machinery, ",), "life-kaede-bike": ("machinery, ",),
         "cine-saeko-2": ("machinery, ",), "cine-ryo-2": ("machinery, ",), "goro-bar-2": ("machinery, ",)}  # scene negatives that fight the shot
 
@@ -270,6 +271,7 @@ async def main(name: str, seeds: list[int]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     be = ComfyUIBackend(base_url=URL, profile="noobai", timeout=1800.0)
     pos, neg = prompts(d, state, what)
+    neg = ds._join(neg, AVOID.get(who, ""))
     if HOUSE_W:
         pos, neg = "nw_house, " + pos + HOUSE_NIGHT[0], neg + HOUSE_NIGHT[1]
     for w in DROP.get(name, ()):
