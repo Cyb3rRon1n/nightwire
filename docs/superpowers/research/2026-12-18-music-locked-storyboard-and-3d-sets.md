@@ -92,3 +92,18 @@ Per-angle generation invents new signs, colours and clutter each time. Ranked:
 - **Home Assistant:** go2rtc has been built into HA core since 2024.11 (WebRTC live view; forum reports: HLS about
   13 s, LL-HLS 6-7 s, WebRTC about 1 s, not measured). The official MCP server is HA's `mcp_server` integration (Assist
   intents, read and control); `ha-mcp` (homeassistant-ai/ha-mcp, MIT, active) is unofficial with many more tools.
+
+### 3D sets: first StableGen run (2026-12-19), card test--stablegen-alley-3d
+- StableGen 0.5.0 in local Blender 4.5.16 drives the gpu-box ComfyUI as-is; nothing was installed on the box (it
+  already had IPAdapter Plus and the CLIP vision models). The 4-camera sequential depth pass took about 2 min 15 s.
+- **Needed to work:** Generate is a modal operator, so run Blender with a window under `xvfb-run` and `--online-mode`
+  (this run only). NoobAI v-pred gives **pure noise** with StableGen's graph (CLIP -1, no CFG rescale): set
+  `clip_skip = 2` and add ModelSamplingDiscrete(v_prediction, zsnr) + RescaleCFG 0.6 (patched locally in
+  `_queue_prompt`). The projection material uses OSL, so render with **Cycles + OSL on the CPU** (Eevee renders black).
+  About 17 s per 1216x832 frame at 16 samples.
+- **Result:** the palette and wall look carry over to 3 unpainted angles. But the model ignored what the boxes are
+  (no recognisable signs, AC unit or door), it painted crates and signs flat onto walls, slanted walls smear, and
+  unseen faces render black. The landmark check fails as is.
+- **Next round, if kept:** a prompt per object for the landmark boxes, 2 more cameras for slanted walls, and a light
+  anime pass per new angle. Drop the route if 5 of 6 landmarks still don't hold.
+- Scripts and the painted .blend: `design-data/research/stablegen-alley/` (local only).
