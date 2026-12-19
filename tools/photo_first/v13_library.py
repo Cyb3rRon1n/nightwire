@@ -224,6 +224,29 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {LIFE}") for k, v in {
         "walking away, looking back over own shoulder, from behind, cowboy shot, holding folding fan, narrow lantern alley, row of red "
         "paper lanterns, warm light on face, wet ground reflections, rain, night"),
 }.items()})
+# Owner 2026-12-19: more Hachi stills in the pier picture's style (ed-hachi-92), the same Hachi throughout. Calm everyday
+# moments, cool dark teal light like the pier, no frontal standing; signature outfit as at the pier unless she is off duty.
+PIER = "dark teal night, cool blue light, muted colors, soft light on face"
+SHOTS.update({k: (*v[:4], f"{v[4]}, {PIER}, {LIFE}") for k, v in {
+    "hachi-pier-rail": ("hachi", "signature", None, None,
+        "leaning forward on pier railing, both forearms on rail, looking out at dark sea, expressionless, from side, cowboy shot, "
+        "harbor pier at night, distant crane lights, teal fog over water, wet planks, night"),
+    "hachi-pier-edge": ("hachi", "signature", None, None,
+        "sitting on edge of pier, legs hanging over water, hands resting on own thighs, looking down at water, from behind, from side, "
+        "high angle, full body, dark harbor water, reflections of distant city lights, mooring post, rope coil, night"),
+    "hachi-bus-stop": ("hachi", "offduty", None, None,
+        "sitting on bench at bus stop shelter, hands in own lap, waiting, looking at empty street, from below, low angle, full body, "
+        "rain, cyan sign light on face, wet asphalt reflections, empty street, night"),
+    "hachi-vending": ("hachi", "signature", None, None,
+        "crouching beside vending machine, reaching into dispenser slot for a can, looking at can, from side, full body, vending "
+        "machine light on face, quiet back street, wet asphalt, puddle reflections, night"),
+    "hachi-rooftop": ("hachi", "signature", None, None,
+        "sitting on rooftop ledge, knees drawn up, arms around own knees, wind blowing hair, looking at city skyline, (from behind:1.2), "
+        "from side, full body, city lights far below, water tank, antennas, cloudy night sky, night"),  # 1-2 were frontal standing
+    "hachi-train": ("hachi", "offduty", None, None,
+        "sitting alone in empty night train, head leaning against window, hands in own lap, eyes half closed, from side, upper body, "
+        "passing lights in window, train interior, cool light on face, night"),
+}.items()})
 CUT = {"life-saeko-laundry-2": ("(long coat:1.2), ", "(charcoal coat:1.2), ", "(black boots:1.2), "),  # at home: no coat or boots
        "cine-wataru-2": ("(work shoes:1.2), ",)}  # was drawn holding a shoe
 DROP = {"hara-closing": ("machinery, ",), "cine-hara": ("machinery, ",), "life-kaede-bike": ("machinery, ",),
