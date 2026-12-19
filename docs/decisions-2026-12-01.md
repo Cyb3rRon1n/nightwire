@@ -2067,3 +2067,10 @@ Test direction (`tools/photo_first/v13_pier_test.py`, out/v13-pier/): pier words
 contrast, muted), pier picture as the late style reference (REF=pier), EYES=1 (blue with pupils), then a 50% L-channel
 histogram match to the pier picture. Colour (a/b) matching made her hair greener and was dropped. Carded as one
 yes-or-no question (hachi-pier-direction); the six-still card was retired.
+
+### 2026-12-19: idea for the character creator (owner note, not scheduled)
+Bring the main-reference process into `tools/character_creator.py` once it has worked for Hachi and two or three
+more: 1) candidates drawn with the pier recipe (house LoRA, pier words, soft light); 2) the locked pick becomes
+`main_reference` and the sheet is built from it; 3) after the lock, a local model (Ollama) plus the WD14 tagger draft
+`look_logic`, `habits` and `routine` from the description and the picture; the player edits, owner approves. Drafts
+only, never decisions.
