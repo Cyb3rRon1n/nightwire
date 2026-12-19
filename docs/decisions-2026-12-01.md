@@ -2040,3 +2040,12 @@ the winner on those five and card them.
   Mei's off-duty trousers, Jun's charcoal trousers) the card says so; back views follow the front, except Mei and Jun
   where the edit followed the text. Install script: kept cards replace the back view, rebuild views.png and come off
   `lora_exclude.json`.
+- **Head-sheet check (2026-12-19), all 70 outfits: head angles + expressions against the portrait and design text.** Two
+  faults carded: Daichi's signature/work heads were light-skinned while his design and off-duty sheet say tan (his kept
+  night scenes read light-to-medium, so the card asks); Old Hara's heads drew a black lens instead of the gold monocle
+  ring with a glowing spiral over his RIGHT eye. Both redrawn from an edited front head (`_headangles_from_front`,
+  `_expressions_from_face`). Checked the monocle side per panel by its orange glow: all on his right eye (a contact sheet
+  at small size made the three-quarter view look flipped). Old Hara's off-duty side view grew a white tuft: a fix_area
+  redraw only ghosted it; what worked was painting the skull in code (outline fitted to a circle from the visible top of
+  the head, skin inside, background outside), then pixel clean-up of the leftovers. The Sad face's plain eye got the
+  glowing eye copied from the Neutral face (same ring size and place).
