@@ -2029,3 +2029,8 @@ the winner on those five and card them.
   model already draws plain white teeth everywhere once the design text dropped the tooth; the new one adds a jagged
   many-teeth grin at 0.75, cheek dots, and drifts the setting. Old model stays; the new one is in `old-2026-12-18/` as
   `*-not-used`. Lesson: when the fix is a design-text change, test the old model with the new text before retraining.
+- **Back views that face the camera (2026-12-18).** Checked all 70 by eye: 38 face the front, and every one went into
+  training captioned "from behind, three-quarter view, looking back" (BODY_VIEWS), teaching the models that "from behind"
+  can mean facing the camera. All 38 are now in `lora_exclude.json` (11 were already). Redrawing them from the kept front
+  view (`edit_workflow` + `angle_prompt("back-right quarter view")` + the outfit text, angles 0.9) in rounds, one card
+  per character; first round Nagi, Saeko, Yuki, Wataru.
