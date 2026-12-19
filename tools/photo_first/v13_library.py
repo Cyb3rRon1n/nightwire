@@ -186,6 +186,9 @@ SHOTS["life-shinji-desk"] = ("shinji-okubo", "work", None, None,  # unseen by hi
 SHOTS["life-rei-car"] = ("hoshikawa-rei", "evening", None, None,  # unseen by her LoRAs
     "sitting in back seat of luxury car at night, looking out window, bored, chin on hand, city neon passing outside the window, "
     f"from side, upper body, warm interior light on face, {LIFE}")
+SHOTS["life-ryo-laugh"] = ("ryo-hanazawa", "offduty", None, None,  # unseen by his LoRAs; a grin that shows his teeth
+    "leaning on a noodle stall counter at night, laughing with a wide open grin, white teeth, holding a paper cup, steam rising, "
+    f"from front, upper body, red lantern light on face, {LIFE}")
 SHOTS["life-asuka-gym"] = ("asuka-mibu", "work", None, None,  # unseen by her LoRAs; her work outfit
     "sitting on bench in empty boxing gym at night, wrapping hand tape around her hand, looking down, punching bag behind, "
     f"from side, cowboy shot, single overhead lamp, dark room, {LIFE}")
