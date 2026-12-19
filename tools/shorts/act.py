@@ -7,7 +7,8 @@ CLIP: anyone doing the gesture (a phone clip or a free stock clip), framed like 
 --mirror flips it, so a right-handed actor gives a left-handed character. Five seconds at 16 fps make one 81-frame
 Wan Animate 2 pass (distilled int8, Apache 2.0, about 6 min on the 4070). STILL is the character; --crop takes part of
 it (fractions). Wan Animate 2 draws the background from --looks, not from STILL, so describe the place there; the hair
-too, word for word (the first take turned Rin's bob into a ponytail). The result is one take of the action, not a loop.
+too, word for word. Known limit (2026-12-19): Rin's one-sided cut (long on one side, short on the other) came back
+with a small knot at the back in three takes; neither the words nor reference_image_strength 1.6 fixed it. The result is one take of the action, not a loop.
 """
 
 import argparse
