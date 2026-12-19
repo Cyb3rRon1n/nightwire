@@ -2024,3 +2024,8 @@ the winner on those five and card them.
   among others). A face detector cannot sort them (a real three-quarter back often shows the face over the shoulder: 68 of
   70 have a face). They train the models on a second front view instead of the back. Worth one pass that redraws them from
   the front view with the same edit (`angle_prompt("back-right quarter view")`, angles 0.9), carded per character.
+- **Ryo retrain after the white-teeth Keep (2026-12-18): not used.** Rebuilt set (56 pictures, no "gold tooth" in any
+  caption, new portraits in). Old vs new at 0.55 and 0.75 on `life-ryo-laugh` (new, unseen grin) and `cine-ryo-2`: the old
+  model already draws plain white teeth everywhere once the design text dropped the tooth; the new one adds a jagged
+  many-teeth grin at 0.75, cheek dots, and drifts the setting. Old model stays; the new one is in `old-2026-12-18/` as
+  `*-not-used`. Lesson: when the fix is a design-text change, test the old model with the new text before retraining.
