@@ -31,3 +31,13 @@ if REF=="pier":
 if os.environ.get("CHAR_W"): v.W=float(os.environ["CHAR_W"])
 v.OUT=Path("tools/photo_first/out/v13-pier")/("-".join(x for x in ("eyes" if os.environ.get("EYES")=="1" else "style", f"ref{REF}" if REF else "", f"c{os.environ.get('CHAR_W','')}" if os.environ.get("CHAR_W") else "") if x))
 asyncio.run(v.main(sys.argv[1],[int(sys.argv[2])]))
+# pier grade: move the light halfway to the pier picture's (L channel only; matching colour turned her hair green)
+import numpy as np
+from PIL import Image
+from skimage import color, exposure
+_pier = color.rgb2lab(np.asarray(Image.open("design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg").convert("RGB")) / 255)
+for f in (v.OUT / sys.argv[1]).glob(f"{sys.argv[2]}-w*.png"):
+    if "-g" in f.stem: continue
+    lab = color.rgb2lab(np.asarray(Image.open(f).convert("RGB")) / 255)
+    lab[..., 0] = 0.5 * exposure.match_histograms(lab[..., 0], _pier[..., 0]) + 0.5 * lab[..., 0]
+    Image.fromarray((np.clip(color.lab2rgb(lab), 0, 1) * 255).astype("uint8")).save(f.with_name(f.stem + "-g50.png"))
