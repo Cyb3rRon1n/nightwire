@@ -188,3 +188,15 @@ def test_real_designs_save_byte_identical(tmp_path):
         out = tmp_path / src.name
         save_design(load_design(src), out)
         assert out.read_bytes() == src.read_bytes(), src.name
+
+
+def test_art_fields_round_trip_and_are_for_characters_only(tmp_path):
+    path = tmp_path / "x.toml"
+    art = dict(main_reference="pier.jpg", look_logic=["hides her joints"], habits=["stands straight"], routine=["the pier"])
+    save_design(_char(**art), path)
+    d = load_design(path)
+    assert (d.main_reference, d.look_logic, d.habits, d.routine) == tuple(art.values())
+    save_design(_char(), path)
+    assert not any(k in path.read_text() for k in art)
+    with pytest.raises(ValueError, match="characters only"):
+        validate(_loc(routine=["x"]))
