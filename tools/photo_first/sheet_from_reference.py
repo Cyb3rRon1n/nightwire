@@ -1,4 +1,4 @@
-"""Rebuild test: a sheet figure drawn with the scene recipe (v13: character LoRA 0.55, late reference, refine, face pass,
+"""Sheet figures from the character's main reference (design main_reference): pier-style words, the reference figure as the late guide and its face steering the face pass, the old character model kept light (CHAR_W).
 2x upscale, lifted blacks) on plain grey, aiming at the pier look. sheet13.py who:state:view seed ... -> turn-1216/<who>/<state>/v13sheet/"""
 import asyncio, io, sys; from pathlib import Path; sys.path.insert(0,"."); sys.path.insert(0,"tools/photo_first")
 from PIL import Image
@@ -58,16 +58,17 @@ async def main():
     if view in ("back","tqb"):  # the back pose as the late guide: a front guide turned the head to the camera
         from PIL import ImageOps
         t=ImageOps.mirror(Image.open(io.BytesIO(tb)).convert("RGB")); bb=io.BytesIO(); t.save(bb,"PNG"); tb=bb.getvalue()
+    if V=="p" and not d.main_reference: raise SystemExit(f"{who}: no main_reference in the design yet (owner picks one first)")
     if V=="p" and view not in ("back","tqb"):
         from imgutils.detect import detect_person
-        im=Image.open("design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg").convert("RGB")
+        im=Image.open(d.main_reference).convert("RGB")
         a,b_,c,d_=map(int,sorted(detect_person(im),key=lambda z:-z[2])[0][0]); w=c-a; h=d_-b_
         fig=im.crop((max(0,a-w//6),max(0,b_-h//20),min(im.width,c+w//6),min(im.height,d_+h//20)))
     else: fig=ds.front_figure(tb)
     ref=await be.upload_image(f"s13-ref-{who}-{s}-{view}-{V}.png",square_on_blur(fig))
     if V=="p":
         from imgutils.detect import detect_heads
-        pim=Image.open("design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg").convert("RGB")
+        pim=Image.open(d.main_reference).convert("RGB")
         x0,y0,x1,y1=map(int,sorted(detect_heads(pim),key=lambda z:-z[2])[0][0]); m=int((x1-x0)*.35)
         fb=io.BytesIO(); pim.crop((x0-m,y0-m,x1+m,y1+m)).resize((1024,1024),Image.LANCZOS).save(fb,"PNG")
         pier_face=await be.upload_image("s13-pier-face.png",fb.getvalue())
