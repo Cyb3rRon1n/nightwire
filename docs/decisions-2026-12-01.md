@@ -2057,3 +2057,13 @@ the winner on those five and card them.
 - `tools/style_check.py` (CSD style similarity) works, but it reacts to light and colour as well as drawing. Use it to rank candidates under the same light only.
 - House-style LoRA `nw_house`: trained on the 11 stills the owner picked as pier-like, plus the pier picture. 35 crops, WD14 content tags, 1000 steps, rank 16. Chained after the character LoRA at 0.6, with night words ("dark, night, dim lighting" / negative "daylight, bright"), it gives thinner lines, sleeker faces and outfits closer to the designs. Against: a little brighter, and Mama Sato looks younger. Carded for the owner as yes or no.
 - Review page: a `select` file in an experiment folder makes a choose-what-you-like card, where pictures you don't touch count as Reject. The first pick cards lost the owner's answers because untouched pictures defaulted to Keep.
+
+### 2026-12-19: Hachi stills "look good but not the same art style"
+Owner reviewed six house-style Hachi stills: good, but not the pier picture's style. Measured against the pier
+picture they were ~2x brighter and more contrasty (pier: mean 0.12, std 22, no highlights above 151) with ~3x the
+hard edges, and her eyes were glowing discs (pier: blue with pupils). Causes: the shared STYLE asks for "thick
+outlines, high contrast, bloom"; the late IPAdapter reference is her flat turnaround figure; her design says blank eyes.
+Test direction (`tools/photo_first/v13_pier_test.py`, out/v13-pier/): pier words (thin lineart, soft edges, low
+contrast, muted), pier picture as the late style reference (REF=pier), EYES=1 (blue with pupils), then a 50% L-channel
+histogram match to the pier picture. Colour (a/b) matching made her hair greener and was dropped. Carded as one
+yes-or-no question (hachi-pier-direction); the six-still card was retired.
