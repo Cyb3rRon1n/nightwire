@@ -96,7 +96,7 @@ def test_portrait_negative_bans_lower_body():
 
 def test_character_design_finds_the_approved_sheet():
     tags, negative = character_design(_pc(name="Hachi"))
-    assert "android" in tags and "wide hips" in negative
+    assert "aqua hair" in tags and "wide hips" in negative
 
 
 @pytest.mark.parametrize("name", ["Nobody At All", ""])
