@@ -11,8 +11,8 @@ VIEW={"front":"standing, full body, front view, facing viewer, looking at viewer
       "tqf":"standing, full body, three-quarter view, body turned slightly to the side, looking at viewer, arms at sides",
       "tqb":"standing, full body, (from behind:1.3), three-quarter view from behind, (facing away:1.3), back of head, head facing forward, face not visible, arms at sides"}
 BACK_NEG="(looking back:1.4), (looking over shoulder:1.4), looking at viewer, face, eyes, nose"
-EXTRA={"old-hara":"(thin old man:1.2), (slightly hunched:1.2), narrow shoulders, frail, fine knit, smooth cardigan","hachi:offduty":"(knee-length cardigan:1.4), long open cardigan, (cream cardigan:1.3), off-white knit"}
-EXTRA_NEG={"hachi:offduty":"(green sweater:1.3), (teal sweater:1.3), aqua sweater, green clothes, pullover, short cardigan, cropped cardigan, buttoned cardigan, (skirt:1.3), dress, latex, leather, shiny clothes, glossy clothes, black jacket, necktie","old-hara":"chunky knit, bulky, broad shoulders, muscular"}
+EXTRA={"old-hara":"(thin old man:1.2), (slightly hunched:1.2), narrow shoulders, frail, fine knit, smooth cardigan","hachi:offduty":"(knee-length cardigan:1.4), long open cardigan, (cream cardigan:1.3), off-white knit, (cardigan hem at mid-thigh:1.3), long coat-like cardigan"}
+EXTRA_NEG={"hachi:offduty":"(green sweater:1.3), (teal sweater:1.3), aqua sweater, green clothes, (pullover:1.3), sweater, hip-length, short cardigan, cropped cardigan, buttoned cardigan, (skirt:1.3), dress, latex, leather, shiny clothes, glossy clothes, black jacket, necktie","old-hara":"chunky knit, bulky, broad shoulders, muscular"}
 import os
 V=os.environ.get("V","p")
 CW=float(os.environ.get("CHAR_W","0.3"))
