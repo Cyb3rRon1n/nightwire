@@ -17,7 +17,8 @@ import os
 V=os.environ.get("V","p")
 CW=float(os.environ.get("CHAR_W","0.3"))
 FW=float(os.environ.get("FACE_W","0.7"))
-FD=os.environ.get("FACE_D")  # face repaint strength override (default design_sheets._FACE_DENOISE)  # pier face reference strength in the face pass  # the old character model carries the old design (joints); keep it light
+FD=os.environ.get("FACE_D")
+BACK_EARLY=os.environ.get("BACK_EARLY")=="1"  # face repaint strength override (default design_sheets._FACE_DENOISE)  # pier face reference strength in the face pass  # the old character model carries the old design (joints); keep it light
 LOOK="anime screenshot, anime coloring, cel shading, thin lineart, soft shading, gentle gradient shadows, muted colors, detailed clothes"
 STUDIO="plain light grey background, simple background, empty background, soft key light on face, soft studio light, gentle shadows"
 NEG_EXTRA="thick outlines, flat color, vector art, chibi, scenery, room, floor, neon lights, dark background, black background, multiple views, character sheet"
@@ -73,9 +74,11 @@ async def main():
         fb=io.BytesIO(); pim.crop((x0-m,y0-m,x1+m,y1+m)).resize((1024,1024),Image.LANCZOS).save(fb,"PNG")
         pier_face=await be.upload_image("s13-pier-face.png",fb.getvalue())
     for seed in seeds:
-        f=O/((f"{view}-{V}{CW}f{FW}{('d'+FD) if FD else ''}-{seed}" if V!="a" else f"{view}-{seed}")+(f"-h{HOUSE.split('@')[1]}" if HOUSE else "")+".png")
+        f=O/((f"{view}-{V}{CW}f{FW}{('d'+FD) if FD else ''}-{seed}" if V!="a" else f"{view}-{seed}")+(f"-h{HOUSE.split('@')[1]}" if HOUSE else "")+("-be" if BACK_EARLY and view in ("back","tqb") else "")+".png")
         if f.exists(): continue
         wf=house(add_lora(ds.natural_scene_workflow(pos,neg,seed,ref,None),lora,CW))
+        if BACK_EARLY and view in ("back","tqb") and "63" in wf:  # the old sheet's back figure guides the silhouette from the start
+            wf["63"]["inputs"].update(weight=float(os.environ.get("BACK_W","0.85")),start_at=0.0,end_at=float(os.environ.get("BACK_END","0.6")))
         if "5" in wf: wf["5"]["inputs"].update(width=896,height=1344)
         png=await be.run_workflow(wf)
         b=face_box(png) if view not in ("back","tqb") else None

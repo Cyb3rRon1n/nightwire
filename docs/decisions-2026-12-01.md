@@ -2074,3 +2074,8 @@ more: 1) candidates drawn with the pier recipe (house LoRA, pier words, soft lig
 `main_reference` and the sheet is built from it; 3) after the lock, a local model (Ollama) plus the WD14 tagger draft
 `look_logic`, `habits` and `routine` from the description and the picture; the player edits, owner approves. Drafts
 only, never decisions.
+
+### 2026-12-19 Hachi sheets: back views and small details
+- Off-duty back views drew a short pullover (green at first) no matter the words. Fix: `BACK_EARLY=1 BACK_W=0.7 BACK_END=0.35` in `sheet_from_reference.py` lets the old sheet's back figure guide the outline from the start. At 0.85/0.6 the old flat line style took over; 0.7/0.35 keeps the length with less style loss (still darker than the fronts).
+- Shoulder badges kept coming back on front views; took the cleanest of five takes and painted the pink dark (HSV, shoulder zone only). Redraws beat patches for big parts; recolour is fine for a small flat spot.
+- Card `hachi-both-sheets` carries both outfits for one Keep.
