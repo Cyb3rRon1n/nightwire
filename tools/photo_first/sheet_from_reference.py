@@ -1,5 +1,6 @@
 """Sheet figures from the character's main reference (design main_reference): pier-style words, the reference figure as the late guide and its face steering the face pass, the old character model kept light (CHAR_W).
-2x upscale, lifted blacks) on plain grey, aiming at the pier look. sheet13.py who:state:view seed ... -> turn-1216/<who>/<state>/v13sheet/"""
+2x upscale, lifted blacks) on plain grey, aiming at the pier look. Step 3 of docs/character-pipeline.md.
+sheet_from_reference.py who:outfit:view seed ... -> turn-1216/<who>/<outfit>/v13sheet/"""
 import asyncio, io, sys; from pathlib import Path; sys.path.insert(0,"."); sys.path.insert(0,"tools/photo_first")
 from PIL import Image
 from finish import add_lora

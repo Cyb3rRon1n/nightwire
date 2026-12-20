@@ -1,0 +1,70 @@
+# Character pipeline: one main reference, one look
+
+The template for bringing any character (cast or player-made) into the one house style. Built on Hachi
+(2026-12-19/20) and used for every character after her. The owner's rules behind it:
+
+- **One artist.** Everything should look drawn by the same artist. The target is *Hachi at the pier*
+  (`design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg`).
+- **One main reference per character**, picked by the owner. It drives the design, the sheets, the retraining and
+  every check after. Where no kept picture is good enough, draft candidates in the pier style for the owner to pick.
+- **Stay true to the character.** If the reference does not show it (Hachi's robot knees), it is not drawn.
+- **Small details matter.** Sleeve ends, boot trims, badges: a sheet whose views disagree teaches the character model
+  that the detail can be anything, and every still then invents its own. Lock a few signature details, make them
+  agree on every view, keep the rest simple.
+- Nothing in use changes without the owner's Keep. Old files are backed up, never deleted.
+
+## Steps
+
+Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *mine*.
+
+1. **Main reference (owner picks).** A select card with every kept picture of the character
+   (`tools.kept_stills.kept_stills(slug)`), the pier picture as the style target, my pick and why per picture.
+   None good: draft 4 candidates in the pier style (step 3's script with `DRAFT`) and card those.
+2. **Design from the reference (mine, then card with the sheet).** In `narrator/worlds/designs/<slug>.toml`:
+   - `main_reference = "<path>"`;
+   - tags, appearance and wardrobe rewritten to what the reference shows, nothing it does not show;
+   - `look_logic`: why they dress and look this way, and the **locked details**, named (Hachi: "the only loud colour
+     is the magenta tie and the thin glowing magenta edge of her flared sleeves; plain black boots; no patches");
+   - `habits`, `routine`: how they stand and move, where they are at night (feeds poses and scenes);
+   - negatives for what keeps creeping in (Hachi: bracelets, cuff straps, bell sleeves, badges, robot joints).
+   Back up the toml first; run `pytest tests/test_designs.py tests/test_image_prompt.py tests/test_imagegen.py`.
+3. **Sheet from the reference (mine).**
+   `HOUSE=nw_house.safetensors@0.6 python tools/photo_first/gentle.py tools/photo_first/sheet_from_reference.py <slug>:<outfit>:<view> <seed>`
+   for views front, tqf, side, tqb, back, 2 seeds each, **one picture at a time with a ping of the GPU box between**.
+   Outfit-only words go in `EXTRA["<slug>:<outfit>"]` / `EXTRA_NEG`, never in the shared design (an off-duty cardigan
+   word leaked into the signature outfit once). Back views that lose the outfit's shape: `BACK_EARLY=1 BACK_W=0.7
+   BACK_END=0.35` lets the old sheet's back figure guide the outline (0.85/0.6 brings back the old flat style).
+4. **Pick and check (mine).** Best take per view, full size, beside the main reference. Then the detail check:
+   `python -m tools.fix_detail strip check.jpg --band Y0,Y1 <the five views>` for each locked detail (wrists, boots,
+   shoulders) and look at them one under another. Every view must show the same thing as the reference.
+5. **Fix details by hand (mine).** When words cannot hold a detail (they flip between extremes: Hachi's sleeves went
+   strap cuffs → bell sleeves → turned-back cuffs), redraw only that spot on the picked views:
+   - `python -m tools.fix_detail cuff VIEW.png --out FIXED.png --box X0,Y0,X1,Y1:FLARE ...` (sleeve ends; 0.7 redraw);
+   - `python -m tools.fix_detail erase VIEW.png --out FIXED.png --box ...` (a forbidden badge or patch);
+   - anything else: `python -m tools.fix_area` with a painted rough coat (`--fill`) and 0.6-0.7.
+   Read box coordinates off a gridded crop. Check before/after side by side: a correct fix that looks pasted still
+   fails (owner 2026-12-17). Re-run the strip check.
+6. **Sheet card (owner).** Both outfits on one card, the main reference and the old sheets as references, my lean
+   with numbered reasons and the case against. Fix notes come back as boxes (`python -m tools.review marks`).
+7. **Install (mine, after Keep).** Back up `design-data/<slug>/wardrobe/<outfit>/` to `before/<date>/`, install the
+   views and rebuild `turnaround.png` the way `install36.py` did for Mama Sato.
+8. **Retrain (mine).** `lora_train.sh <slug>` on the GPU box from scratch on the main reference (full, figure and head
+   crops) plus the kept sheet views, `SCENE_REPEATS` so the reference counts double; old LoRA to `loras/old-<date>/`.
+9. **Old against new (owner).** Same scenes, same seeds, old and new LoRA at 0.55 and 0.75. Keep → in use. Worse →
+   the old one goes back.
+10. **Stills.** Only now redraw the character's stills, each checked at full size beside the sheet.
+
+## Character creator
+
+The Studio's create-character flow should follow the same template: describe → 4 pier-style candidates → the player
+locks one (= `main_reference`) → a local model drafts `look_logic`, `habits`, `routine` and the locked details from
+the description and the picture, as drafts the player edits → steps 3-5 automatically → sheets for the player to keep.
+
+## Lessons (keep adding)
+
+- Style words that ask for thick outlines or high contrast pull away from the pier look; the pier picture measures
+  brightness ~0.12, contrast ~22, no highlights above 151.
+- The old character LoRA carries the old look (joints, glowing eyes): retrain after the sheet, never before.
+- Eyes: "detailed eyes" makes wide staring eyes; Hachi's are "(half-closed eyes:0.8), narrow eyes, eyelashes, aloof".
+- A colour-matched grade turned hair green: match brightness only (50% L-channel).
+- The same-character check (CCIP) is coarse: it calls every variant "same". Eyes and side-by-side crops decide.
