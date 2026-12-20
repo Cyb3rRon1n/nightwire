@@ -19,7 +19,9 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
 
 1. **Main reference (owner picks).** A select card with every kept picture of the character
    (`tools.kept_stills.kept_stills(slug)`), the pier picture as the style target, my pick and why per picture.
-   None good: draft 4 candidates in the pier style (step 3's script with `DRAFT`) and card those.
+   None good: draft candidates in one shared pier casting shot (`ref-<slug>` in `v13_library.py`), e.g.
+   `DRAFT=1 REF=pier CHAR_W=0.3 python tools/photo_first/gentle.py tools/photo_first/v13_pier_test.py ref-<slug> 1`,
+   and card those; the owner can re-choose later.
 2. **Design from the reference (mine, then card with the sheet).** In `narrator/worlds/designs/<slug>.toml`:
    - `main_reference = "<path>"`;
    - tags, appearance and wardrobe rewritten to what the reference shows, nothing it does not show;
@@ -46,12 +48,14 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    fails (owner 2026-12-17). Re-run the strip check.
 6. **Sheet card (owner).** Both outfits on one card, the main reference and the old sheets as references, my lean
    with numbered reasons and the case against. Fix notes come back as boxes (`python -m tools.review marks`).
-7. **Install (mine, after Keep).** Back up `design-data/<slug>/wardrobe/<outfit>/` to `before/<date>/`, install the
-   views and rebuild `turnaround.png` the way `install36.py` did for Mama Sato.
-8. **Retrain (mine).** `lora_train.sh <slug>` on the GPU box from scratch on the main reference (full, figure and head
-   crops) plus the kept sheet views, `SCENE_REPEATS` so the reference counts double; old LoRA to `loras/old-<date>/`.
-9. **Old against new (owner).** Same scenes, same seeds, old and new LoRA at 0.55 and 0.75. Keep → in use. Worse →
-   the old one goes back.
+7. **Install (mine, after Keep).** `python -m tools.install_sheet <slug> <outfit> FRONT TQF SIDE TQB BACK` backs the
+   old files up to `before/<date>/` and writes the turnaround, views, angles and full-size `sheet/` views.
+8. **Retrain (mine).** `python tools/photo_first/lora_data.py <slug>`: with a `main_reference` it trains on that picture
+   (plus head crop) and the installed `sheet/` views only, captioned in the pier style. Then on the GPU box
+   `SCENE_REPEATS=20 ./lora_train.sh <slug> 1200 nw_<slug>_pier` (a new name; the old model stays in use until step 9).
+9. **Old against new (owner).** `EYES=1 REF=pier CHAR_W=<0.55|0.75> LORA_NAME=<model> python tools/photo_first/gentle.py
+   tools/photo_first/v13_pier_test.py <shot> <seed>` for both models on shots the training never saw. Keep → rename the
+   new model to `nw_<slug>.safetensors` (old one to `loras/old-<date>/`). Worse → keep the old.
 10. **Stills.** Only now redraw the character's stills, each checked at full size beside the sheet.
 
 ## Character creator

@@ -153,6 +153,8 @@ def build(who: str, keep: set, boxes: dict | None = None):
         (out / f"{n:03d}.txt").write_text(", ".join(x for x in (t, *tags) if x))
         n += 1
 
+    if d.main_reference:  # docs/character-pipeline.md: only the main reference and the sheets drawn from it
+        return from_reference(who, d, save, out, manifest)
     for state, w in d.wardrobe.items():
         base = DESIGN / who / "wardrobe" / state
         if not (base / "portrait.png").exists():
@@ -208,6 +210,33 @@ def build(who: str, keep: set, boxes: dict | None = None):
                     save(f"{key}/head{i}", h, d.appearance, "close-up, face, night, cyberpunk", STYLE)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(who, n, "images ->", out)
+
+
+PIER_STYLE = "anime screenshot, anime coloring, soft cel shading, thin lineart, low contrast, muted colors"
+SHEET_VIEWS = {"front": "front view, looking at viewer", "tqf": "three-quarter view, looking at viewer", "side": "from side, profile",
+               "tqb": "from behind, three-quarter view, facing away", "back": "from behind, back view, facing away"}
+
+
+def from_reference(who: str, d, save, out: Path, manifest: dict) -> None:
+    """The main reference (counted as a still, so SCENE_REPEATS weights it) with its head crop, plus every installed
+    five-view sheet (wardrobe/<outfit>/sheet/, tools/install_sheet.py). The older portraits, expressions, head angles
+    and kept stills are left out: they disagree with the reference (owner 2026-12-20)."""
+    ref = Image.open(d.main_reference)
+    key = "still/main-reference"
+    save(key, ref, d.appearance, "night, cyberpunk, scenery", PIER_STYLE)
+    for i, h in enumerate(heads(ref, 160)[:1]):
+        save(f"{key}/head{i}", h, d.appearance, "close-up, face, night, cyberpunk", PIER_STYLE)
+    for state, w in d.wardrobe.items():
+        sheet = DESIGN / who / "wardrobe" / state / "sheet"
+        for view, caption in SHEET_VIEWS.items():
+            if (f := sheet / f"{view}.png").exists():
+                im = Image.open(f)
+                save(f"{state}/sheet/{view}", im, d.appearance, w.tags, "full body, standing", caption, "dark background, simple background", PIER_STYLE)
+                if view in ("front", "tqf"):
+                    for i, h in enumerate(heads(im)[:1]):
+                        save(f"{state}/sheet/{view}/head{i}", h, d.appearance, "close-up, face", caption, PIER_STYLE)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    print(who, len(manifest), "images ->", out)
 
 
 if __name__ == "__main__":

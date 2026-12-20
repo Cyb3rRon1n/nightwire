@@ -268,6 +268,8 @@ async def main(name: str, seeds: list[int]) -> None:
     from tools.scene_images import face_box, paste_face, square_on_blur
     who, state, plate, box, what = SHOTS[name]
     d, lora, out = load_designs()[who], f"nw_{who}.safetensors", OUT / name
+    if os.environ.get("LORA_NAME"):  # old-against-new (pipeline step 9): another character model, its own folder
+        lora, out = os.environ["LORA_NAME"], OUT / f"{name}--{Path(os.environ['LORA_NAME']).stem.replace('/', '-')}"
     out.mkdir(parents=True, exist_ok=True)
     be = ComfyUIBackend(base_url=URL, profile="noobai", timeout=1800.0)
     pos, neg = prompts(d, state, what)
@@ -313,6 +315,14 @@ async def main(name: str, seeds: list[int]) -> None:
         up = await be.run_workflow(ds.upscale_workflow(await be.upload_image(f"v13-up-{name}.png", png)))
         f.write_bytes(ds.lift_blacks(up))
         print(name, seed, f.name, Image.open(f).size, "face" if b else "no face found", flush=True)
+
+# Main-reference candidates (docs/character-pipeline.md step 1; owner 2026-12-20: the kept pictures disagree, draw new ones):
+# every character in the same pier-like casting shot, so the owner compares faces and clothes, not places.
+REF_POSE = ("standing, leaning back against railing, hands resting on railing, looking at viewer, calm, from front, cowboy shot, "
+            "harbor pier at night, teal fog over dark water, distant crane lights, wet planks, film still")
+for _slug, _d in load_designs().items():
+    if _d.kind == "character" and _slug != "hachi":
+        SHOTS[f"ref-{_slug}"] = (_slug, "signature" if "signature" in _d.wardrobe else next(iter(_d.wardrobe)), None, None, f"{REF_POSE}, {PIER}")
 
 
 if __name__ == "__main__":
