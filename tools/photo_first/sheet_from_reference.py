@@ -11,8 +11,8 @@ VIEW={"front":"standing, full body, front view, facing viewer, looking at viewer
       "tqf":"standing, full body, three-quarter view, body turned slightly to the side, looking at viewer, arms at sides",
       "tqb":"standing, full body, (from behind:1.3), three-quarter view from behind, (facing away:1.3), back of head, head facing forward, face not visible, arms at sides"}
 BACK_NEG="(looking back:1.4), (looking over shoulder:1.4), looking at viewer, face, eyes, nose"
-EXTRA={"old-hara":"(thin old man:1.2), (slightly hunched:1.2), narrow shoulders, frail, fine knit, smooth cardigan","hachi":"(knee-length cardigan:1.4), long open cardigan"}
-EXTRA_NEG={"old-hara":"chunky knit, bulky, broad shoulders, muscular","hachi":"short cardigan, cropped cardigan, buttoned cardigan"}
+EXTRA={"old-hara":"(thin old man:1.2), (slightly hunched:1.2), narrow shoulders, frail, fine knit, smooth cardigan","hachi:offduty":"(knee-length cardigan:1.4), long open cardigan"}
+EXTRA_NEG={"hachi:offduty":"short cardigan, cropped cardigan, buttoned cardigan, (skirt:1.3), dress, latex, leather, shiny clothes, glossy clothes, black jacket, necktie","old-hara":"chunky knit, bulky, broad shoulders, muscular"}
 import os
 V=os.environ.get("V","p")
 CW=float(os.environ.get("CHAR_W","0.3"))
@@ -44,9 +44,9 @@ def house(wf):
     wf["81"]={"class_type":"LoraLoader","inputs":{"model":["80",0],"clip":["80",1],"lora_name":f,"strength_model":float(w),"strength_clip":float(w)}}
     return wf
 def prompts(d,s,view):
-    pos=ds._join("nw_house" if HOUSE else "",f"nw_{d.slug.split('-')[0]}",VIEW[view],STUDIO,ds.CHARACTER_QUALITY,LOOK,"mature, adult, solo",ds.subject_for(d),ds._identity(d,s),EXTRA.get(d.slug,""),ds._outfit(d,s))
+    pos=ds._join("nw_house" if HOUSE else "",f"nw_{d.slug.split('-')[0]}",VIEW[view],STUDIO,ds.CHARACTER_QUALITY,LOOK,"mature, adult, solo",ds.subject_for(d),ds._identity(d,s),EXTRA.get(d.slug,""),EXTRA.get(f"{d.slug}:{s}",""),ds._outfit(d,s))
     neg=ds._join(ds._styled_negative(d,ds._PORTRAIT_GUARD,scene=True),ds._covered_negative(d,s),NEG_EXTRA)
-    neg=ds._join(neg,EXTRA_NEG.get(d.slug,""),BACK_NEG if view in ("back","tqb") else "")
+    neg=ds._join(neg,EXTRA_NEG.get(d.slug,""),EXTRA_NEG.get(f"{d.slug}:{s}",""),BACK_NEG if view in ("back","tqb") else "")
     return pos,neg
 async def main():
     from narrator.comfyui_backend import ComfyUIBackend

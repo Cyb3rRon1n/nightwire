@@ -30,4 +30,4 @@ props = ["delivery parcel"]
 
 [wardrobe.offduty]
 text = "Long cream knit cardigan over a black turtleneck, black leggings and white sneakers, jacket and tie left at the depot."
-tags = "cream cardigan, long cardigan, black turtleneck, black leggings, white sneakers"
+tags = "(long cream cardigan:1.2), open cardigan, (black turtleneck sweater:1.2), matte knit, black leggings, white sneakers"
