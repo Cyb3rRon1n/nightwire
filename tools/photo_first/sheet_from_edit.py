@@ -27,8 +27,12 @@ def front_prompt(d, state: str) -> str:
     ident = [t.strip() for t in re.sub(r"[()]|:\d(\.\d+)?", "", d.tags).split(",")]
     skin = ", ".join(t for t in ident if "skin" in t or t == "tan")
     hair = ", ".join(t for t in ident if t.endswith(" hair") and t.split()[0] not in ("long", "short", "messy", "straight", "curly", "streaked"))
+    keep = ", ".join(dict.fromkeys(list(d.required) + KEEP_ALSO.get(d.slug, [])))  # Tadamori lost his glasses and cane without it
     return (f"{FRONT} Show the clothes in their true colours under neutral light: {tags}." + (f" True skin tone: {skin}." if skin else "")
-            + (f" True hair colour: {hair}." if hair else ""))
+            + (f" True hair colour: {hair}." if hair else "") + (f" Keep every one of these visible: {keep}." if keep else ""))
+
+
+KEEP_ALSO = {"hoshikawa-tadamori": ["red tinted round glasses", "white chin beard", "both hands resting on a cane"]}
 
 
 def turn_prompt(view: str) -> str:

@@ -67,7 +67,9 @@ Owner delegated the choice; A is the lead artist's call.
    The judgement step can: the lead artist made the takes, and his leans ran 93% overall but 11/20 recently, too
    generous to new methods (memory: feedback_lean_calibration). So every sheet card also gets a fresh subagent that sees
    only the views, the main reference and the design toml, never the lead artist's lean, notes or method. It answers per
-   view: same face, hair, clothes and colours as the reference (yes/no + what differs), anything wrong or missing. Its
+   view: same face, hair, clothes and colours as the reference (yes/no + what differs), anything wrong or missing, and
+   whether one-sided details sit on the correct side for that view (Ide's armband is on his left arm, so a right side view
+   must not show it; the edit model put it on the near arm, 2026-12-21). Its
    lean is stored beside the lead artist's (opinions.json) and the card line says where they disagree. Scored against
    owner verdicts with `tools.review agreement` like the lead artist's; dropped if it neither agrees more often nor
    catches misses the lead artist made. Same-family limit: a Claude subagent shares the lead artist's blind spots; a
