@@ -27,7 +27,7 @@ from scipy.ndimage import binary_dilation
 CUFF_PROMPT = ("shiny black leather jacket sleeve end, glossy highlights, slightly flared cuff, "
                "(thin glowing magenta piping along the cuff edge:1.2), anime screenshot, soft cel shading, dark night")
 CUFF_NEGATIVE = "bracelet, strap, buckle, ribbon, white cuff, matte, flat"
-HUES = {"pink": ((175, 255), (0, 10))}  # PIL HSV hue (0-255) ranges; pink/magenta wraps around red
+HUES = {"pink": ((175, 255), (0, 10)), "gold": ((20, 45),)}  # PIL HSV hue (0-255) ranges; pink/magenta wraps around red; gold also hits skin, keep boxes off it
 
 
 def parse_box(text: str) -> tuple[tuple[int, int, int, int], int]:

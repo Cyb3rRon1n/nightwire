@@ -12,8 +12,8 @@ VIEW={"front":"standing, full body, front view, facing viewer, looking at viewer
       "tqf":"standing, full body, three-quarter view, body turned slightly to the side, looking at viewer, arms at sides",
       "tqb":"standing, full body, (from behind:1.3), three-quarter view from behind, (facing away:1.3), back of head, head facing forward, face not visible, arms at sides"}
 BACK_NEG="(looking back:1.4), (looking over shoulder:1.4), looking at viewer, face, eyes, nose"
-EXTRA={"old-hara":"(thin old man:1.2), (slightly hunched:1.2), narrow shoulders, frail, fine knit, smooth cardigan","hachi:offduty":"(knee-length cardigan:1.4), long open cardigan, (cream cardigan:1.3), off-white knit, (cardigan hem at mid-thigh:1.3), long coat-like cardigan"}
-EXTRA_NEG={"hachi:offduty":"(green sweater:1.3), (teal sweater:1.3), aqua sweater, green clothes, (pullover:1.3), sweater, hip-length, short cardigan, cropped cardigan, buttoned cardigan, (skirt:1.3), dress, latex, leather, shiny clothes, glossy clothes, black jacket, necktie","old-hara":"chunky knit, bulky, broad shoulders, muscular"}
+EXTRA={"jun-arakawa":"one thick gold chain over the shirt","old-hara":"(thin old man:1.2), (slightly hunched:1.2), narrow shoulders, frail, fine knit, smooth cardigan","hachi:offduty":"(knee-length cardigan:1.4), long open cardigan, (cream cardigan:1.3), off-white knit, (cardigan hem at mid-thigh:1.3), long coat-like cardigan"}
+EXTRA_NEG={"jun-arakawa":"(long necklace:1.3), (multiple necklaces:1.3), layered necklaces, chain on chest, pendant","hachi:offduty":"(green sweater:1.3), (teal sweater:1.3), aqua sweater, green clothes, (pullover:1.3), sweater, hip-length, short cardigan, cropped cardigan, buttoned cardigan, (skirt:1.3), dress, latex, leather, shiny clothes, glossy clothes, black jacket, necktie","old-hara":"chunky knit, bulky, broad shoulders, muscular"}
 import os
 V=os.environ.get("V","p")
 CW=float(os.environ.get("CHAR_W","0.3"))
@@ -49,6 +49,9 @@ def prompts(d,s,view):
     pos=ds._join("nw_house" if HOUSE else "",f"nw_{d.slug.split('-')[0]}",VIEW[view],STUDIO,ds.CHARACTER_QUALITY,LOOK,"mature, adult, solo",ds.subject_for(d),ds._identity(d,s),EXTRA.get(d.slug,""),EXTRA.get(f"{d.slug}:{s}",""),ds._outfit(d,s))
     neg=ds._join(ds._styled_negative(d,ds._PORTRAIT_GUARD,scene=True),ds._covered_negative(d,s),NEG_EXTRA)
     neg=ds._join(neg,EXTRA_NEG.get(d.slug,""),EXTRA_NEG.get(f"{d.slug}:{s}",""),BACK_NEG if view in ("back","tqb") else "")
+    # 2026-12-21: the casting-shot references are thigh-up, and the reference guide copies that framing on some seeds
+    pos=ds._join(pos,"(full body:1.3), (shoes:1.1), feet on the floor, head to toe")
+    neg=ds._join(neg,"(cowboy shot:1.3), (upper body:1.2), cropped legs, feet out of frame, close-up")
     return pos,neg
 async def main():
     from narrator.comfyui_backend import ComfyUIBackend

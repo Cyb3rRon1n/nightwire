@@ -36,6 +36,10 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    Outfit-only words go in `EXTRA["<slug>:<outfit>"]` / `EXTRA_NEG`, never in the shared design (an off-duty cardigan
    word leaked into the signature outfit once). Back views that lose the outfit's shape: `BACK_EARLY=1 BACK_W=0.7
    BACK_END=0.35` lets the old sheet's back figure guide the outline (0.85/0.6 brings back the old flat style).
+   Lessons from Jun (2026-12-21): the casting references are thigh-up, so the sheet words now push full body (a
+   cropped take is drawn bigger and will not line up in the turnaround); back views turn the head on about half the
+   seeds, so draw 4-6 seeds of back and tqb and keep the ones that face away; when a detail (Jun's chain) will not take
+   a hand fix, make every view agree with what the generator draws reliably and write that into the design.
 4. **Pick and check (mine).** Best take per view, full size, beside the main reference. Then the detail check:
    `python -m tools.fix_detail strip check.jpg --band Y0,Y1 <the five views>` for each locked detail (wrists, boots,
    shoulders) and look at them one under another. Every view must show the same thing as the reference.
