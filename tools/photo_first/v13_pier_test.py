@@ -11,7 +11,7 @@ op=v.prompts
 def prompts(d,s,what):
     p,n=op(d,s,what)
     for a,b in EYES if os.environ.get("EYES")=="1" else []: p=p.replace(a,b)
-    return p.replace("thick outlines, ",""), ds._join(n,PIER_NEG,"glowing eyes, blank eyes" if os.environ.get("EYES")=="1" else "")
+    return p.replace("thick outlines, ",""), ds._join(n,PIER_NEG,"glowing eyes, blank eyes" if os.environ.get("EYES")=="1" else "",os.environ.get("NEG_EXTRA",""))
 v.prompts=prompts
 opp=ds.portrait_prompt
 def pp(d,s):

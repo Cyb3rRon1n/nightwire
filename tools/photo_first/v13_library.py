@@ -353,3 +353,9 @@ SHOTS["ref3-captain-ide"] = ("captain-ide", "work", None, None,
 SHOTS["ref3-hoshikawa-tadamori"] = ("hoshikawa-tadamori", "signature", None, None,
     f"{REF_IDENTITY['hoshikawa-tadamori']}, standing, both hands resting on top of cane, slightly hunched, looking at viewer, "
     f"calm, from front, upper body, harbor pier at night, teal fog over dark water, film still, {PIER}")
+# Owner 2026-12-21 on round 3: "the art style is not the same". The heavy age words pulled towards realism and warm
+# lantern light; round 4 keeps the age light and the pier teal (run with NEG_EXTRA for realism and warm light).
+SHOTS["ref4-hoshikawa-tadamori"] = ("hoshikawa-tadamori", "signature", None, None,
+    "old man, wrinkles, thin white mustache, small white chin beard, round glasses with red lenses, white hair slicked back, "
+    "thin, short, standing, both hands resting on top of cane, looking at viewer, calm, from front, cowboy shot, "
+    f"harbor pier at night, teal fog over dark water, distant crane lights, wet planks, film still, {PIER}")

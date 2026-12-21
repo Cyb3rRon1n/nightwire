@@ -40,6 +40,11 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    cropped take is drawn bigger and will not line up in the turnaround); back views turn the head on about half the
    seeds, so draw 4-6 seeds of back and tqb and keep the ones that face away; when a detail (Jun's chain) will not take
    a hand fix, make every view agree with what the generator draws reliably and write that into the design.
+   2026-12-21, owner on the word-drawn Jun sheet: "no consistency compared to reference". When the main reference is not
+   full body, make the sheet from the picture itself: `tools/photo_first/sheet_from_edit.py WHO:OUTFIT:front SEED`
+   (Qwen-Image-Edit stands the figure up full body), then `FRONT=<seed> ... :tqf|side|tqb|back SEED` turns that front.
+   Faces and clothes stay the reference's; seed 2 gave clean grounds. A NoobAI unify pass over it (0.4/0.55) made the
+   face harsher and lost the chain, so the sheet stays plain; the house style comes in at render time.
 4. **Pick and check (mine).** Best take per view, full size, beside the main reference. Then the detail check:
    `python -m tools.fix_detail strip check.jpg --band Y0,Y1 <the five views>` for each locked detail (wrists, boots,
    shoulders) and look at them one under another. Every view must show the same thing as the reference.
