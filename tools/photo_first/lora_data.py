@@ -20,6 +20,9 @@ from tools.review.producers import checked
 DESIGN = Path("design-data")
 OUT = Path(__file__).parent / "out" / "lora-data"
 EXCLUDE = Path(__file__).with_name("lora_exclude.json")
+# {who: {key: "tags"}}: things in one picture that are not the character (a cigarette in hand, a stray light),
+# named in that caption so the LoRA learns them as promptable extras instead of part of the look (owner 2026-12-21)
+EXTRA_TAGS = Path(__file__).with_name("lora_tags.json")
 LIBRARY = [DESIGN / "lab-archive/2026-11-06/world-page", DESIGN / "lab-archive/workdir/world-page"]
 STYLE = "anime screenshot coloring, cel shading, thick outlines"
 VIEWS = ("front view", "side view, from side", "from behind, back view")
@@ -136,6 +139,7 @@ def build(who: str, keep: set, boxes: dict | None = None):
     t, n = trigger(who), 0
     boxes = boxes or {}
     mine = (json.loads(EXCLUDE.read_text()) if EXCLUDE.exists() else {}).get(who, {})
+    extra = (json.loads(EXTRA_TAGS.read_text()) if EXTRA_TAGS.exists() else {}).get(who, {})
     manifest = {}
     marked = lambda f: boxes.get(Path(f).resolve(), [])  # noqa: E731
 
@@ -150,7 +154,7 @@ def build(who: str, keep: set, boxes: dict | None = None):
         im = im.convert("RGB")
         s = 1024 / max(im.size) if max(im.size) > 1024 else 1
         im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS).save(out / f"{n:03d}.png")
-        (out / f"{n:03d}.txt").write_text(", ".join(x for x in (t, *tags) if x))
+        (out / f"{n:03d}.txt").write_text(", ".join(x for x in (t, *tags, extra.get(key, "")) if x))
         n += 1
 
     if d.main_reference:  # docs/character-pipeline.md: only the main reference and the sheets drawn from it
