@@ -98,3 +98,9 @@ the description and the picture, as drafts the player edits → steps 3-5 automa
 - **Start images must be portraits (2026-12-21).** The edit model saves wide 2496x1664 pictures. Squashed into the 2:3
   draw size, Rin and Ide came out stick-thin, Ide turned into a woman and rabbit ears appeared. `v13_library.py` now
   centre-crops INIT views to 2:3; check `qedit/init` sizes anyway (Jun's were 1109x1664).
+- **Men drift towards the pier girl in turned views (2026-12-21).** Akira on every view, and Ide on side and
+  three-quarter-back, came out as a girl with a bob: the pier style reference is Hachi, and the less face a view shows,
+  the more she wins. For male characters put `(1girl:1.4), female, (bob cut:1.3)` in `NEG_EXTRA` from the start.
+- **Clear out old canon before drawing.** Rin's appearance line still said pixie cut and pink tips after her main
+  reference changed to a bob with a pink streak; the sheet mixed both. Read `appearance` and `required` too, not only
+  `tags`, when a main reference changes a look.
