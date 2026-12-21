@@ -51,7 +51,9 @@ Owner delegated the choice; A is the lead artist's call.
 1. Phases with names a reader of the pipeline doc recognises, each with an owner (person or check) and an exit test.
 2. Three checkers for character sheet views, run on every take before picking and on every view on a sheet card:
    - **Model check** (sakkan's measurable part): full body in frame; figure height within a tolerance across the five
-     views; back and three-quarter-back views show no face.
+     views; back and three-quarter-back views show no face; the tagger's 1girl/1boy matches the design, and the
+     person box's width-to-height ratio stays near the start image's (a squashed start image turned Ide into a thin
+     woman with a bob on 2026-12-21; both numbers would have caught it); no animal ears unless the design has them.
    - **Colour check** (colour checker): for each colour word in the outfit's tags and the character's hair/skin, the
      tagger's score for that colour tag is above its floor on views where the part is visible, and contradicting colour
      tags (a "blue shirt" when the design says white) stay under their ceiling.
