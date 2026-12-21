@@ -104,3 +104,8 @@ the description and the picture, as drafts the player edits → steps 3-5 automa
 - **Clear out old canon before drawing.** Rin's appearance line still said pixie cut and pink tips after her main
   reference changed to a bob with a pink streak; the sheet mixed both. Read `appearance` and `required` too, not only
   `tags`, when a main reference changes a look.
+- **Small colour fixes: fade, don't cut (2026-12-21).** A hard hue shift inside a box left teal blocks on Mei's neck
+  (the gem's glow had coloured the skin), and fix_area with `--fill` over the gem made flat blobs. What worked: blend
+  the shifted colour in by "how gold is this pixel" times a fall-off from the gem's centre (Mei's three earrings), or
+  only the tall streak-shaped pieces of a colour (Rin's pink streak, keeping the round shine on her crown). Red soles:
+  darken only true red pixels with a soft edge; `fix_detail erase` left a flat grey patch.
