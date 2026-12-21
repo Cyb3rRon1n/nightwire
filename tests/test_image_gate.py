@@ -40,7 +40,7 @@ def test_required_for_skips_other_outfits():
     from narrator.designs import load_design
     from tools.image_gate import required_for
     from pathlib import Path
-    d = load_design(Path("narrator/worlds/designs/captain-ide.toml"))
-    assert "peaked cap" in required_for(d, "work")
-    assert "peaked cap" not in required_for(d, "offduty")
-    assert "mustache" in required_for(d, "offduty")
+    d = load_design(Path("narrator/worlds/designs/kaede-mori.toml"))  # Ide's cap went with his main reference (2026-12-21)
+    assert "pink racing suit" in required_for(d, "signature")
+    assert "pink racing suit" not in required_for(d, "offduty")
+    assert "orange hair" in required_for(d, "offduty")
