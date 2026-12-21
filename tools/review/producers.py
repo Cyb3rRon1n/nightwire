@@ -317,6 +317,8 @@ def still_checks(ctx) -> list[Item]:
     out = []
     for slug, stills in sorted(ctx.get("kept", {}).items()):
         d, site, rel = ctx["designs"][slug], ctx["site"], f"cast/{slug}"
+        if getattr(d, "main_reference", ""):  # owner 2026-12-21: its stills are redrawn from the main reference, not checked one by one
+            continue
         now = {n: kept_sheet(ctx["design_dir"], slug, n) for n in ("turnaround", "portrait")}
         if not now["turnaround"].exists():
             continue
@@ -427,6 +429,8 @@ def candidates(ctx) -> list[Item]:
         return []
     out = []
     for slug, rnd in sorted(json.loads((g / "rounds.json").read_text()).items()):
+        if getattr(ctx.get("designs", {}).get(slug), "main_reference", ""):  # the owner already picked the main reference
+            continue
         ns = sorted(int(p.stem.split("-c")[1]) for p in (g / "img" / slug).glob(f"r{rnd}-c*.jpg")
                     if p.stem.split("-c")[1].isdigit())
         if ns:

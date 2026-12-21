@@ -45,6 +45,8 @@ def test_candidates_from_gallery_rounds(tmp_path):
     assert item.kind == "pick" and item.choices == ("pick", "reroll", "skip")
     assert item.extra == {"slug": "rin", "round": 2, "n": [1, 2]}
     assert item.files == ["/designs/img/rin/r2-c1.jpg", "/designs/img/rin/r2-c2.jpg"]
+    c["designs"] = {"rin": SimpleNamespace(main_reference="ref.png")}  # a main reference is picked: no design round
+    assert P.candidates(c) == []
 
 
 def test_world_takes_wallpapers(tmp_path):
@@ -483,6 +485,9 @@ def test_each_kept_still_gets_a_card_beside_the_current_sheets(tmp_path):
     assert P.still_checks(c)[0].id == item.id  # marked redo: it gets redone whatever the sheets show, so the answer stays
     c["images"][item.id]["at"] = "2000-01-01T00:00:00+00:00"
     assert P.still_checks(c)[0].id != item.id  # the still itself changed since: a new card
+    d.main_reference = "ref.png"  # stills get redrawn from the main reference instead
+    assert P.still_checks(c) == []
+    d.main_reference = ""
     c["kept"] = {}
     assert P.still_checks(c) == []
 
