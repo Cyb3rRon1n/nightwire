@@ -4,21 +4,24 @@ source = "npc:Jun Arakawa"
 presentation = "masculine"
 height_cm = 182
 canon = ["Writes every favour with a fountain pen in a paper ledger, because paper cannot be subpoenaed by Ōgane", "Always has the same 2060s enka ballad queued in the karaoke box to cover a conversation; he has never once sung it", "Page one of the ledger is his own Kuze-gumi debt; it has not been crossed off in eleven years"]
-tags = "hair slicked back, black hair, goatee, brown eyes, tsurime, grin, lean, broad shoulders, tall, black suit, led trim, earpiece, open collar, loose necktie, gold necklace, pen behind ear, holding notebook"
+tags = "hair slicked back, black hair, low ponytail, loose strands, goatee, stubble, brown eyes, tsurime, stern, broad shoulders, tall, black suit, open collar, loose necktie, thick gold chain necklace, gold ear stud"
 required = ["black hair", "hair slicked back", "goatee", "brown eyes", "tan"]
 held = ["holding notebook"]
-negative = "spiked hair, spiky hair, (blue skin:1.4), (colored skin:1.3), blue face, tattoo, tattoos, body markings, gold face plate, facial markings, glowing lines on face, gold collar, headset, boom microphone, clothes writing, shoulder patch, emblem, sneakers, muscular"
+negative = "(led trim:1.3), glowing trim, neon trim, pen behind ear, grin, spiked hair, spiky hair, (blue skin:1.4), (colored skin:1.3), blue face, tattoo, tattoos, body markings, gold face plate, facial markings, glowing lines on face, gold collar, headset, boom microphone, clothes writing, shoulder patch, emblem, sneakers, muscular"
 status = "approved"
 seed = 1553498808
 palette = ["#000000", "#e4d9cb", "#0d1010", "#414848", "#333c3d", "#1a1e1f"]
 notes = ["2026-10-28 draft from world card", "2026-10-28 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #2 (seed 1553498808)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-01 cast refresh: gold toned down to match the kept stills (no cheek plate, neck lines, chain collar or boom mic; small earpiece, thin necklace)", "2026-12-08 detail pass (owner: the more detailed on characters the better): 'thick eyebrows' written into appearance from the kept sheets (thick eyebrows 0.82 on all six sheet views); no change to the design"]
 main_reference = "design-data/jun-arakawa/main-reference.png"
+look_logic = ["Dresses like a respectable fixer: a plain black suit, never flashy, so the gold chain is the one thing you remember", "Locked details: plain black suit with no trim or glow; pale shirt open at the collar with a loose black tie; thick gold chain at the throat; one small gold stud in his left ear; black hair slicked back into a short low ponytail with a few loose strands at the temples; pointed goatee with stubble"]
+habits = ["Leans back with one hand on whatever is near; never stands to attention", "Watches people with his chin slightly down and his eyes up, unhurried"]
+routine = ["Nights in the back booth of the Kuze-gumi karaoke box with his ledger", "Walks the harbour front between collections, late"]
 identity = ["black hair slicked back into a short low ponytail", "pointed goatee with short stubble", "brown-amber eyes, sharp, stern and watchful", "dark tan skin, strong square jaw", "broad-shouldered, tall adult man", "small gold earpiece in his left ear, a thin gold necklace"]
 appearance = "1boy, mature male, black hair, hair slicked back, low ponytail, goatee, stubble, brown eyes, thick eyebrows, tsurime, dark-skinned male, tan, strong jaw, tall, broad shoulders, lean, earpiece, gold necklace"
 
 [wardrobe.signature]
-text = "Black suit with LED trim, open collar, loose necktie, gold necklace; notebook, pen behind ear. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "black suit, black suit jacket, led trim, open collar, white shirt, loose necktie, gold necklace, black trousers"
+text = "Plain black suit, pale shirt open at the collar, loose black necktie, thick gold chain; notebook in the pocket. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "plain black suit, black suit jacket, open collar, pale blue shirt, loose black necktie, thick gold chain necklace, black trousers"
 props = ["notebook", "pen behind ear"]
 
 [wardrobe.work]

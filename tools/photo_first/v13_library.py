@@ -345,3 +345,11 @@ REF_IDENTITY = {
 }
 for _slug, _w in REF_IDENTITY.items():
     SHOTS[f"ref2-{_slug}"] = (*SHOTS[f"ref-{_slug}"][:4], f"{_w}, {SHOTS[f'ref-{_slug}'][4]}")
+# Owner 2026-12-21 sent round 2 back for Ide and Tadamori too (no note). Round 3: a stance that fits each, closer framing so
+# the face decides, still the pier light. Ide without the cap so his grey temples show.
+SHOTS["ref3-captain-ide"] = ("captain-ide", "work", None, None,
+    f"{REF_IDENTITY['captain-ide']}, (no hat:1.3), standing, arms crossed, looking at viewer, stern, from front, upper body, "
+    f"harbor pier at night, teal fog over dark water, distant crane lights, film still, {PIER}")
+SHOTS["ref3-hoshikawa-tadamori"] = ("hoshikawa-tadamori", "signature", None, None,
+    f"{REF_IDENTITY['hoshikawa-tadamori']}, standing, both hands resting on top of cane, slightly hunched, looking at viewer, "
+    f"calm, from front, upper body, harbor pier at night, teal fog over dark water, film still, {PIER}")
