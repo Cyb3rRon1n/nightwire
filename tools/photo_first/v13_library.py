@@ -18,6 +18,14 @@ from narrator.image_prompt import STYLE
 URL, OUT, D = "http://192.168.10.41:8188", Path(__file__).parent / "out" / "v13", Path("design-data")
 W = float(os.environ.get("LORA_W", 0.55))
 HOUSE_W = float(os.environ.get("HOUSE_W", 0.6))  # house-style LoRA (owner kept 2026-12-19); HOUSE_W=0 = the old v13 look
+INIT = os.environ.get("INIT", "")  # folder of <view>.png edit-model views (sheet: shots only)
+INIT_D = float(os.environ.get("INIT_D", "0.6"))
+SHEET_VIEW = {"front": "standing, full body, front view, facing viewer, looking at viewer, arms at sides",
+              "tqf": "standing, full body, three-quarter view, looking to the side, arms at sides",
+              "side": "standing, full body, from side, profile, arms at sides",
+              "tqb": "standing, full body, (from behind:1.3), three-quarter view from behind, (facing away:1.3), arms at sides",
+              "back": "standing, full body, (from behind:1.3), (back view:1.3), (facing away:1.3), back of head, arms at sides"}
+SHEET_GROUND = "(dark teal background:1.2), simple background, dim lighting, soft light on face, night, film still"
 DRAFT = os.environ.get("DRAFT") == "1"  # 1824x1272 takes only; run again without it to finish the chosen seeds
 # shot: who, outfit, empty place to start from (frame fractions to crop, or None), the action and camera in tags
 SHOTS = {
@@ -274,7 +282,13 @@ async def main(name: str, seeds: list[int]) -> None:
     from PIL import Image
     from narrator.comfyui_backend import ComfyUIBackend
     from tools.scene_images import face_box, paste_face, square_on_blur
-    who, state, plate, box, what = SHOTS[name]
+    if name.startswith("sheet:"):  # sheet:WHO:OUTFIT:VIEW, the pier recipe on a plain ground (owner 2026-12-21: sheets in the pier artist's hand)
+        _, who, state, view = name.split(":")
+        plate, box, what = None, None, f"{SHEET_VIEW[view]}, {SHEET_GROUND}"
+        name = name.replace(":", "-")
+    else:
+        who, state, plate, box, what = SHOTS[name]
+        view = None
     d, lora, out = load_designs()[who], f"nw_{who}.safetensors", OUT / name
     if os.environ.get("LORA_NAME"):  # old-against-new (pipeline step 9): another character model, its own folder
         lora, out = os.environ["LORA_NAME"], OUT / f"{name}--{Path(os.environ['LORA_NAME']).stem.replace('/', '-')}"
@@ -308,7 +322,14 @@ async def main(name: str, seeds: list[int]) -> None:
             continue
         if not draft.exists():  # kept as it left the sampler, so a chosen take can be finished later (or after a local fix)
             draft.parent.mkdir(exist_ok=True)
-            draft.write_bytes(await be.run_workflow(add_house(add_lora(ds.natural_scene_workflow(pos, neg, seed, ref, place), lora, W), HOUSE_W)))
+            wf = add_house(add_lora(ds.natural_scene_workflow(pos, neg, seed, ref, place), lora, W), HOUSE_W)
+            if INIT and view:  # start from the edit-model view of the main reference: its face, hair and clothes, redrawn in this recipe
+                ib = io.BytesIO(); Image.open(Path(INIT) / f"{view}.png").convert("RGB").resize((896, 1344), Image.LANCZOS).save(ib, "PNG")
+                wf.pop("5", None)
+                wf["70"] = {"class_type": "LoadImage", "inputs": {"image": await be.upload_image(f"v13-init-{name}.png", ib.getvalue())}}
+                wf["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["70", 0], "vae": ["4", 2], **ds._TILED}}
+                wf["3"]["inputs"].update(latent_image=["71", 0], denoise=INIT_D)
+            draft.write_bytes(await be.run_workflow(wf))
             print(name, seed, "draft", flush=True)
         if DRAFT:
             continue

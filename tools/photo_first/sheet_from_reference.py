@@ -35,6 +35,8 @@ if V=="c":
     STUDIO="(dark grey background:1.3), simple background, dim lighting, soft key light on face, soft shadows, muted colors, gentle rim light"
     LOOK=LOOK+", detailed eyes, pupils, glossy hair, subtle gradients"
     NEG_EXTRA=NEG_EXTRA+", (white background:1.4), blank eyes, glowing eyes, empty eyes, high contrast"
+INIT=os.environ.get("INIT","")  # folder of <view>.png edit-model views to start from (img2img)
+INIT_D=float(os.environ.get("INIT_D","0.6"))
 HOUSE=os.environ.get("HOUSE","")  # "file@weight": the house-style LoRA chained after the character's
 def house(wf):
     if not HOUSE: return wf
@@ -77,13 +79,22 @@ async def main():
         x0,y0,x1,y1=map(int,sorted(detect_heads(pim),key=lambda z:-z[2])[0][0]); m=int((x1-x0)*.35)
         fb=io.BytesIO(); pim.crop((x0-m,y0-m,x1+m,y1+m)).resize((1024,1024),Image.LANCZOS).save(fb,"PNG")
         pier_face=await be.upload_image("s13-pier-face.png",fb.getvalue())
+    INIT_P=Path(INIT)/f"{view}.png" if INIT else None
+    if INIT:
+        ib=io.BytesIO(); Image.open(INIT_P).convert("RGB").resize((896,1344),Image.LANCZOS).save(ib,"PNG")
+        init=await be.upload_image(f"s13-init-{who}-{s}-{view}.png",ib.getvalue())
     for seed in seeds:
-        f=O/((f"{view}-{V}{CW}f{FW}{('d'+FD) if FD else ''}-{seed}" if V!="a" else f"{view}-{seed}")+(f"-h{HOUSE.split('@')[1]}" if HOUSE else "")+("-be" if BACK_EARLY and view in ("back","tqb") else "")+".png")
+        f=O/((f"{view}-{V}{CW}f{FW}{('d'+FD) if FD else ''}-{seed}" if V!="a" else f"{view}-{seed}")+(f"-h{HOUSE.split('@')[1]}" if HOUSE else "")+("-be" if BACK_EARLY and view in ("back","tqb") else "")+(f"-i{INIT_D}" if INIT else "")+".png")
         if f.exists(): continue
         wf=house(add_lora(ds.natural_scene_workflow(pos,neg,seed,ref,None),lora,CW))
         if BACK_EARLY and view in ("back","tqb") and "63" in wf:  # the old sheet's back figure guides the silhouette from the start
             wf["63"]["inputs"].update(weight=float(os.environ.get("BACK_W","0.85")),start_at=0.0,end_at=float(os.environ.get("BACK_END","0.6")))
         if "5" in wf: wf["5"]["inputs"].update(width=896,height=1344)
+        if INIT:  # 2026-12-21: start from the edit-model view (shape and clothes from the picture), redraw it in the house recipe
+            del wf["5"]
+            wf["70"]={"class_type":"LoadImage","inputs":{"image":init}}
+            wf["71"]={"class_type":"VAEEncodeTiled","inputs":{"pixels":["70",0],"vae":["4",2],**ds._TILED}}
+            wf["3"]["inputs"].update(latent_image=["71",0],denoise=INIT_D)
         png=await be.run_workflow(wf)
         b=face_box(png) if view not in ("back","tqb") else None
         if b:

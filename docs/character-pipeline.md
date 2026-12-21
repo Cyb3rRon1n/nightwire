@@ -45,6 +45,12 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    (Qwen-Image-Edit stands the figure up full body), then `FRONT=<seed> ... :tqf|side|tqb|back SEED` turns that front.
    Faces and clothes stay the reference's; seed 2 gave clean grounds. A NoobAI unify pass over it (0.4/0.55) made the
    face harsher and lost the chain, so the sheet stays plain; the house style comes in at render time.
+   Then, same day, owner: the plain edit-model sheet "did not look like same art style". What fixed both: the edit
+   views as the starting image (`INIT=<folder of front|tqf|side|tqb|back.png> INIT_D=0.6`) for the pier recipe itself,
+   `REF=pier CHAR_W=0.3 v13_pier_test.py sheet:WHO:OUTFIT:VIEW SEED`. 0.6 keeps the pose and face, 0.75 drifts.
+   The sheet tool's own look (sheet_from_reference.py INIT=...) gave thick lines and wide eyes: not the pier hand.
+   Side views can invent ear and belt chains: NEG_EXTRA="(wallet chain:1.4), (chain earring:1.4), ..."; back and tqb
+   need 2 seeds.
 4. **Pick and check (mine).** Best take per view, full size, beside the main reference. Then the detail check:
    `python -m tools.fix_detail strip check.jpg --band Y0,Y1 <the five views>` for each locked detail (wrists, boots,
    shoulders) and look at them one under another. Every view must show the same thing as the reference.
