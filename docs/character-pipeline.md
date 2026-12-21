@@ -55,6 +55,9 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    blue). Step 2 checks clothes, skin and hair colours against the design; `sheet_from_edit.py` then names the design's
    true clothing colours, skin tone and hair colour in the edit prompt. Details the picture lacks that are identity
    (a mechanical eye, a monocle) go to the owner as a question, not a silent change.
+   Tried 2026-12-21, not useful: imgutils CCIP likeness scores against the main reference. Jun's rejected word sheet
+   (0.05-0.07), rejected plain edit sheet (0.04-0.09) and liked pier sheet (0.04-0.08) overlap, and Kenji scored 0.11
+   against Jun, under CCIP's own 0.18 same-character threshold. Keep judging at full size, side by side.
 4. **Pick and check (mine).** Best take per view, full size, beside the main reference. Then the detail check:
    `python -m tools.fix_detail strip check.jpg --band Y0,Y1 <the five views>` for each locked detail (wrists, boots,
    shoulders) and look at them one under another. Every view must show the same thing as the reference.
