@@ -246,6 +246,14 @@ SHOTS.update({k: (*v[:4], f"{v[4]}, {PIER}, {LIFE}") for k, v in {
     "hachi-train": ("hachi", "offduty", None, None,
         "sitting alone in empty night train, head leaning against window, hands in own lap, eyes half closed, from side, upper body, "
         "passing lights in window, train interior, cool light on face, night"),
+    # Owner 2026-12-21: the old portraits (2026-12-01) show robot shoulders and neck she should hide; redrawn from the pier
+    # reference with her pier-trained model, one per outfit with a new sheet.
+    "hachi-portrait": ("hachi", "signature", None, None,
+        "portrait, upper body, head and shoulders, looking at viewer, calm, neutral expression, slight head tilt, from front, "
+        "harbor pier at night, teal fog, distant crane lights, night"),
+    "hachi-portrait-offduty": ("hachi", "offduty", None, None,
+        "portrait, upper body, head and shoulders, looking at viewer, calm, neutral expression, slight head tilt, from front, "
+        "harbor pier at night, teal fog, distant crane lights, night"),
 }.items()})
 CUT = {"life-saeko-laundry-2": ("(long coat:1.2), ", "(charcoal coat:1.2), ", "(black boots:1.2), "),  # at home: no coat or boots
        "cine-wataru-2": ("(work shoes:1.2), ",)}  # was drawn holding a shoe
@@ -327,3 +335,13 @@ for _slug, _d in load_designs().items():
 
 if __name__ == "__main__":
     asyncio.run(main(sys.argv[1], [int(x) for x in sys.argv[2:]] or [1, 2, 3, 4]))
+# Owner 2026-12-21 sent all four back for these three: the drafts missed their faces. Round 2 leads with the identity.
+REF_IDENTITY = {
+    "captain-ide": "(middle-aged man:1.3), (rectangular glasses:1.3), (thin mustache and short goatee:1.2), stubble, grey temples, (no text:1.2)",
+    "hoshikawa-tadamori": "(very old man:1.4), (deeply wrinkled face:1.3), (frail:1.2), (short stature:1.2), thin white mustache, "
+                          "small white chin beard, (round gold-rimmed glasses with red lenses:1.2), white hair slicked back",
+    "rin-kageyama": "(pixie cut:1.3), (undercut:1.3), (shaved side:1.2), short swept fringe, (pink hair tips:1.3), black lips, "
+                    "pale grey eyes, silver ear cuff, lean",
+}
+for _slug, _w in REF_IDENTITY.items():
+    SHOTS[f"ref2-{_slug}"] = (*SHOTS[f"ref-{_slug}"][:4], f"{_w}, {SHOTS[f'ref-{_slug}'][4]}")
