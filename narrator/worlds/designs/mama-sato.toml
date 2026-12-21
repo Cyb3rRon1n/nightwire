@@ -4,7 +4,7 @@ source = "npc:Mama Sato"
 presentation = "feminine"
 height_cm = 163
 canon = ["Keeps a tab book of debts nobody can pay and burns one page every New Year", "Her cybernetic ear came from Old Hara, off the books; she can hear a status light's chime from across the room", "Never sits while the izakaya is open; at 3am, closing time, she finally eats, standing, alone at the counter"]
-tags = "grey hair, hair bun, hair stick, brown eyes, mature female, slender, narrow waist, large breasts, long legs, toned, beautiful face, idol, seductive smile, red kimono, gold obi, low-cut kimono, cleavage, side slit, techwear apron, led trim, cybernetic ear"
+tags = "grey hair, hair bun, hair stick, brown eyes, mature female, slender, narrow waist, large breasts, long legs, toned, beautiful face, idol, seductive smile, red kimono, gold obi, low-cut kimono, cleavage, side slit, thin cyan trim, black lace collar, gold hairpins, cybernetic ear"
 required = ["grey hair", "hair bun", "hair stick", "brown eyes", "cybernetic ear", "red kimono"]
 held = []
 negative = "wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, tattoo, tattoos, body markings, halo, glowing ring, mechanical legs, prosthetic leg, leg armor, armor, clothes writing, print kimono"
@@ -17,8 +17,8 @@ identity = ["grey hair pinned in a high bun held by three gold hairsticks with t
 appearance = "1girl, mature female, grey hair, hair bun, hair stick, brown eyes, red eyeliner, cybernetic ear, neck implant, slender, narrow waist, long legs, large breasts, light skin"
 
 [wardrobe.signature]
-text = "Low-cut red kimono with a gold obi and side slit, techwear apron with LED trim. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "red kimono, gold obi, low-cut kimono, cleavage, side slit, techwear apron, led trim"
+text = "Low-cut red kimono with a gold obi and side slit, thin cyan trim, a black lace collar and gold hairpins (no apron, as in her main reference 2026-12-21). The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "red kimono, gold obi, low-cut kimono, cleavage, side slit, thin cyan trim, black lace collar, gold hairpins"
 
 [wardrobe.work]
 text = "Red kimono with gold floral embroidery closed at the collar over a white inner collar, wide gold obi with a bow, ankle-length hem, black tabi socks and black platform sandals, with a black techwear apron over it."

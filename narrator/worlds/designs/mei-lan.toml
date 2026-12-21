@@ -5,7 +5,7 @@ presentation = "feminine"
 height_cm = 160
 bio = "A club singer in Hanabira-chō who also brokers information between sets."
 canon = ["Her set list is the message: which songs she sings, in what order, tells the right listener what she knows", "Tells a different life story every night; only the beauty mark is true", "Hot ginger tea with honey between sets, never alcohol on stage", "Trained Mitsu's voice before the chrome made it perfect; Mitsu stopped calling after that"]
-tags = "sidelocks, black hair, hair bun, hair ornament, red lips, half-closed eyes, mature female, slender, narrow waist, large breasts, long legs, beautiful face, light skin, idol, nightclub singer, black qipao, gold trim, bare shoulders, side slit, sheer gloves, high heels, microphone"
+tags = "sidelocks, black hair, hair bun, hair ornament, teal drop earrings, blue eyes, red lips, half-closed eyes, mature female, slender, narrow waist, large breasts, long legs, beautiful face, light skin, idol, nightclub singer, black qipao, gold trim, bare shoulders, side slit, black lace gloves, high heels, microphone"
 required = ["black hair", "hair bun", "hair ornament", "red lips", "blue eyes"]
 held = ["microphone"]
 negative = "wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy, cute, kawaii, big eyes, child, tattoo, tattoos, body markings"
@@ -18,8 +18,8 @@ identity = ["black hair in a high bun with a gold hair ornament, long face-frami
 appearance = "1girl, mature female, black hair, hair bun, hair ornament, sidelocks, swept bangs, blue eyes, glowing eyes, red lips, mole under eye, drop earrings, light skin, slender, narrow waist, long legs, large breasts"
 
 [wardrobe.signature]
-text = "Black qipao with gold trim, bare shoulders and a side slit, sheer gloves, heels; microphone. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "black qipao, gold trim, gold embroidery, bare shoulders, side slit, sheer gloves, black high heels"
+text = "Black qipao with gold trim, bare shoulders and a side slit, black lace gloves, heels; microphone. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "black qipao, gold trim, gold embroidery, bare shoulders, side slit, black lace gloves, black high heels"
 props = ["microphone"]
 
 [wardrobe.work]

@@ -20,6 +20,17 @@ FRONT = (f"Show this same character full body, standing straight, front view, fa
 TURN = {"tqf": "front-right quarter view", "side": "right side view", "tqb": "back-right quarter view", "back": "back view"}
 
 
+def front_prompt(d, state: str) -> str:
+    """The reference is lit by its scene (Jun's white shirt read blue at the pier, owner 2026-12-21): name the true colours."""
+    import re
+    tags = re.sub(r"[()]|:\d(\.\d+)?", "", ds._state_tags(d, state))
+    ident = [t.strip() for t in re.sub(r"[()]|:\d(\.\d+)?", "", d.tags).split(",")]
+    skin = ", ".join(t for t in ident if "skin" in t or t == "tan")
+    hair = ", ".join(t for t in ident if t.endswith(" hair") and t.split()[0] not in ("long", "short", "messy", "straight", "curly", "streaked"))
+    return (f"{FRONT} Show the clothes in their true colours under neutral light: {tags}." + (f" True skin tone: {skin}." if skin else "")
+            + (f" True hair colour: {hair}." if hair else ""))
+
+
 def turn_prompt(view: str) -> str:
     return f"<sks> {TURN[view]} eye-level shot wide shot. Same character, same outfit and colours, full body standing, {GROUND}."
 
@@ -37,7 +48,7 @@ async def main(who: str, state: str, view: str, seeds: list[int]) -> None:
         f = out / f"{view}-{seed}.png"
         if f.exists():
             continue
-        wf = ds.edit_workflow(image, FRONT, seed) if view == "front" else ds.edit_workflow(image, turn_prompt(view), seed, angles=0.9)
+        wf = ds.edit_workflow(image, front_prompt(d, state), seed) if view == "front" else ds.edit_workflow(image, turn_prompt(view), seed, angles=0.9)
         png = await be.run_workflow(wf)
         f.write_bytes(await be.run_workflow(ds.upscale_workflow(await be.upload_image(f"qedit-up-{who}.png", png))))
         print(who, state, view, seed, Image.open(f).size, flush=True)

@@ -4,10 +4,10 @@ source = "npc:Captain Ide"
 presentation = "masculine"
 height_cm = 180
 canon = ["Pours tea for everyone he arrests, then adds the tea to their invoice", "His glasses are plain glass over chrome-corrected eyes: people trust a man in glasses", "Keeps the first invoice he ever wrote framed on his office wall at the docks precinct", "At 3am: walks the container stacks alone, counting crates for his private army's payroll"]
-tags = "short hair, black hair, grey temples, mustache, rectangular eyewear, stern, middle-aged, muscular male, broad shoulders, stubble, armored police uniform, tactical vest, earpiece, peaked cap, holding clipboard"
+tags = "short hair, black hair, grey temples, mustache, rectangular eyewear, stern, middle-aged, muscular male, broad shoulders, stubble, armored police uniform, tactical vest, earpiece"
 required = ["peaked cap", "mustache", "stubble", "rectangular eyewear", "grey temples", "black eyes"]
 held = ["holding clipboard", "glowing visor"]
-negative = "scar, facial scar, visor, eyepatch, solid orange trousers, yellow trousers, short sleeves, white shirt, tattoo, tattoos, body markings"
+negative = "scar, facial scar, visor, eyepatch, solid orange trousers, yellow trousers, white shirt, peaked cap, hat, tattoo, tattoos, body markings"
 status = "approved"
 seed = 3529186270
 palette = ["#3e434e", "#0a0c0f", "#cccfc0", "#252a31", "#313741", "#61676c"]
@@ -17,8 +17,8 @@ identity = ["short black hair, grey at the temples", "black eyes, heavy-lidded, 
 appearance = "1boy, mature male, middle-aged, short hair, black hair, grey temples, black eyes, thick eyebrows, rectangular eyewear, mustache, goatee, stubble, muscular male, broad shoulders, stern"
 
 [wardrobe.work]
-text = "Black armoured police uniform with a tactical vest, neon yellow-green armbands, orange-striped trousers, knee pads, black gloves and boots, and a black peaked cap with a gold crest."
-tags = "black police uniform, tactical vest, plate carrier, peaked cap, gold cap badge, yellow green armband, orange stripe trousers, knee pads, black gloves, combat boots, earpiece, headset microphone"
+text = "Black armoured police uniform with a tactical vest, neon yellow-green armbands, orange-striped trousers, knee pads, black gloves and boots; short sleeves, no cap (owner's main reference 2026-12-21)."
+tags = "black police uniform, short-sleeved black uniform shirt, tactical vest, plate carrier, no hat, yellow green armband, orange stripe trousers, knee pads, black gloves, combat boots, earpiece, headset microphone"
 props = ["clipboard"]
 
 [wardrobe.offduty]

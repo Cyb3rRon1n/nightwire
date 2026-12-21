@@ -51,6 +51,10 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    The sheet tool's own look (sheet_from_reference.py INIT=...) gave thick lines and wide eyes: not the pier hand.
    Side views can invent ear and belt chains: NEG_EXTRA="(wallet chain:1.4), (chain earring:1.4), ..."; back and tqb
    need 2 seeds.
+   Colours in a main reference are lit by its scene (owner 2026-12-21: Jun's shirt is white, the pier light made it
+   blue). Step 2 checks clothes, skin and hair colours against the design; `sheet_from_edit.py` then names the design's
+   true clothing colours, skin tone and hair colour in the edit prompt. Details the picture lacks that are identity
+   (a mechanical eye, a monocle) go to the owner as a question, not a silent change.
 4. **Pick and check (mine).** Best take per view, full size, beside the main reference. Then the detail check:
    `python -m tools.fix_detail strip check.jpg --band Y0,Y1 <the five views>` for each locked detail (wrists, boots,
    shoulders) and look at them one under another. Every view must show the same thing as the reference.
