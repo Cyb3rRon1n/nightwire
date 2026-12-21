@@ -324,7 +324,9 @@ async def main(name: str, seeds: list[int]) -> None:
             draft.parent.mkdir(exist_ok=True)
             wf = add_house(add_lora(ds.natural_scene_workflow(pos, neg, seed, ref, place), lora, W), HOUSE_W)
             if INIT and view:  # start from the edit-model view of the main reference: its face, hair and clothes, redrawn in this recipe
-                ib = io.BytesIO(); Image.open(Path(INIT) / f"{view}.png").convert("RGB").resize((896, 1344), Image.LANCZOS).save(ib, "PNG")
+                ib = io.BytesIO(); im = Image.open(Path(INIT) / f"{view}.png").convert("RGB")
+                w = min(im.width, im.height * 2 // 3); x = (im.width - w) // 2  # centre-crop to 2:3; squashing a wide edit view thinned the body and lost the face (2026-12-21)
+                im.crop((x, 0, x + w, im.height)).resize((896, 1344), Image.LANCZOS).save(ib, "PNG")
                 wf.pop("5", None)
                 wf["70"] = {"class_type": "LoadImage", "inputs": {"image": await be.upload_image(f"v13-init-{name}.png", ib.getvalue())}}
                 wf["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["70", 0], "vae": ["4", 2], **ds._TILED}}
