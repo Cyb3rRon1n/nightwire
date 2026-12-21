@@ -100,7 +100,7 @@ the description and the picture, as drafts the player edits → steps 3-5 automa
   centre-crops INIT views to 2:3; check `qedit/init` sizes anyway (Jun's were 1109x1664).
 - **Men drift towards the pier girl in turned views (2026-12-21).** Akira on every view, and Ide on side and
   three-quarter-back, came out as a girl with a bob: the pier style reference is Hachi, and the less face a view shows,
-  the more she wins. For male characters put `(1girl:1.4), female, (bob cut:1.3)` in `NEG_EXTRA` from the start.
+  the more she wins. Negatives barely move an INIT 0.6 drawing (Akira's redo changed ~1%); name the identity in `POS_EXTRA` instead (`v13_pier_test.py`): "(1boy:1.4), (adult man:1.3), sharp jawline" made Akira a man, "(very old man:1.4), (deeply wrinkled face:1.3), holding a wooden walking cane" kept Tadamori old with his cane, "(short spiked hair:1.3)" kept Kenji's hair. Write POS_EXTRA for every character before the first pier pass.
 - **Clear out old canon before drawing.** Rin's appearance line still said pixie cut and pink tips after her main
   reference changed to a bob with a pink streak; the sheet mixed both. Read `appearance` and `required` too, not only
   `tags`, when a main reference changes a look.
