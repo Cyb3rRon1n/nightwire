@@ -12,6 +12,7 @@ status = "approved"
 seed = 1228695734
 palette = ["#040d13", "#11534b", "#033033", "#464a48", "#589991", "#b2dabb"]
 notes = ["2026-12-04 appearance tags swapped for ones the model knows (hair slicked back, sideburns, streaked hair, cable, tan): swept back hair, grey temples, neck port and tan skin have no posts and every sheet ignored them. The identity text is unchanged", "2026-11-04 draft: Lantern Guild steward", "2026-11-04 round 1: 4 candidates", "2026-11-04 approved r1 #1 (seed 1228695734)", "2026-11-04 turnaround seed 3699854649: the picked seed rendered black on black with the coat", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)"]
+main_reference = "design-data/wataru-ono/main-reference.png"
 identity = ["thick black hair swept back, grey temples", "short dark stubble along the jaw and chin", "pale grey-blue eyes, weary hard gaze under heavy brows", "thin purple cables from both ears hanging down the chest to the collar", "tall broad adult man, tan skin, lined face"]
 appearance = "1boy, mature male, black hair, short hair, hair slicked back, sideburns, streaked hair, (grey hair:0.7), grey temples, stubble, grey eyes, bags under eyes, thick eyebrows, (cable:1.1), earpiece, purple ear cables, tan, tall, broad shoulders"
 
