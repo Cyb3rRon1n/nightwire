@@ -49,26 +49,35 @@ def ask(prompt: str, images: list[Path], host: str = NUC, model: str = "qwen3-vl
         raise JurorUnavailable(f"{type(e).__name__}: {e}") from e
 
 
-def judge(reviewer: str, prompt: str, images: dict[str, Path], **kw) -> dict:
-    """Ask the NUC about ONE picture per call (a view took ~5 min on CPU) and merge the answers.
-    Raises JurorUnavailable, or ValueError naming the view whose reply was rejected."""
+def judge(reviewer: str, prompts: dict[str, str], images: dict[str, Path], **kw) -> dict:
+    """Ask the NUC about ONE picture per call (a view took ~5 min on CPU), each with its own brief, and merge the answers.
+    An empty or unparsable reply is asked once more. Raises JurorUnavailable, or ValueError naming the view whose reply
+    was rejected, with the start of the raw reply."""
     if reviewer not in ALLOWED:
         raise ValueError(f"the NUC only judges {', '.join(ALLOWED)}, not {reviewer}")
     merged = {}
     for view, path in images.items():
-        head = (f"One picture is attached: the {view} view. Judge only that picture and answer with one entry, "
-                f'"{view}".\n\n')
-        try:
-            merged.update(review_panel.parse_answer(ask(head + prompt, [path], **kw), [view]))
-        except ValueError as e:
-            raise ValueError(f"{view}: {e}") from e
+        for last in (False, True):
+            raw = ask(prompts[view], [path], **kw)
+            try:
+                merged.update(review_panel.parse_answer(raw, [view]))
+                break
+            except ValueError as e:
+                if last:
+                    raise ValueError(f"{view}: {e}; reply: {raw[:300]!r}") from e
     return merged
 
 
-def judge_card(card: str, reviewer: str, prompt: str, images: dict[str, Path], **kw) -> dict | None:
+def view_briefs(reviewer: str, who: str, state: str, files: dict[str, Path], facts: dict[str, list[str]]) -> dict[str, str]:
+    """One brief per picture, worded for an attached image, with only that picture's measurements."""
+    return {s: review_panel.brief(reviewer, who, state, {s: p}, {s: facts[s]} if s in facts else {}, attached=True)
+            for s, p in files.items()}
+
+
+def judge_card(card: str, reviewer: str, prompts: dict[str, str], images: dict[str, Path], **kw) -> dict | None:
     """All-or-nothing: any view unavailable or rejected -> None and nothing stored."""
     try:
-        answer = judge(reviewer, prompt, images, **kw)
+        answer = judge(reviewer, prompts, images, **kw)
     except JurorUnavailable as e:
         print(f"NUC unavailable: {e}")
         return None
@@ -86,7 +95,9 @@ def controls(who: str, state: str) -> list[tuple[str, Path, bool, str]]:
     from PIL import Image
     rel = Path("wardrobe") / state / "sheet" / "front.png"
     own = DESIGN_DATA / who / rel
-    other = next(p for d in sorted(DESIGN_DATA.iterdir()) if d.name != who and (p := d / rel).exists())
+    other = next((p for d in sorted(DESIGN_DATA.iterdir()) if d.name != who and (p := d / rel).exists()), None)
+    if other is None:
+        raise ValueError(f"no other character has a {state} sheet front ({rel}) to use as a control")
     CONTROLS.mkdir(parents=True, exist_ok=True)
     img = Image.open(own).convert("RGB")
     h, s, v = img.convert("HSV").split()
@@ -111,15 +122,15 @@ def main(argv=None) -> None:
     who, _, state = a.target.partition(":")
     if a.cmd == "judge":
         files = review_panel._view_files(a.views)
-        prompt = review_panel.brief(a.reviewer, who, state, files, review_panel.card_facts(a.views, files))
-        print(json.dumps(judge_card(a.card, a.reviewer, prompt, files), indent=1))
+        prompts = view_briefs(a.reviewer, who, state, files, review_panel.card_facts(a.views, files))
+        print(json.dumps(judge_card(a.card, a.reviewer, prompts, files), indent=1))
         return
     for label, path, expected, reviewer in controls(who, state):
         if reviewer != a.reviewer:
             continue
-        prompt = review_panel.brief(a.reviewer, who, state, {"front": path}, {})
+        prompt = review_panel.brief(a.reviewer, who, state, {"front": path}, {}, attached=True)
         try:
-            ok = judge(a.reviewer, prompt, {"front": path})["front"]["ok"]
+            ok = judge(a.reviewer, {"front": prompt}, {"front": path})["front"]["ok"]
         except (JurorUnavailable, ValueError) as e:
             print(f"{label}: no answer ({e})")
             continue
