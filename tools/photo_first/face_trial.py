@@ -1,0 +1,244 @@
+"""Face import trial (spec docs/superpowers/specs/2026-12-22-face-import-design.md). Made-up faces only, no real people.
+
+Steps, run in order from the worktree (GPU steps through gentle.py):
+  faces    Z-Image: 8 made-up adult face photos + 2 stand-in "wallpapers" (painterly, 3D); fetches one Nightwire still
+  attrs    NUC qwen3-vl:4b reads hair, eyes, glasses, facial hair, freckles (closed vocabulary; never age, gender, ethnicity)
+  edit     Qwen-Image-Edit-2511: B photo -> anime; W face photo into each stand-in picture (two-picture edit)
+  anime    NoobAI: A depth repaint of the photo (0.65); B repaint of the edit (0.5)
+  paste    W: keep only the head area of each edit, pasted over the untouched picture
+"""
+import asyncio, base64, io, json, sys, urllib.request
+from pathlib import Path
+
+sys.path.insert(0, ".")
+from PIL import Image, ImageFilter
+
+URL = "http://192.168.10.41:8188"
+NUC = "http://192.168.10.21:11434"
+OUT = Path(__file__).parent / "out" / "face-trial"
+SIZE = (896, 1152)
+
+# Each made-up face: the prompt for the photo, and the two answers a player gives themselves (presentation, skin swatch).
+FACES = {
+    "f1": ("a man in his thirties with dark brown skin, short black coily hair and a full trimmed beard", "1boy", "dark skin"),
+    "f2": ("a woman in her twenties, East Asian, long straight black hair, thin black-framed glasses", "1girl", ""),
+    "f3": ("a man in his forties, South Asian, brown skin, wavy black hair, a moustache, round glasses", "1boy", "dark skin"),
+    "f4": ("a woman in her thirties with pale skin, curly red shoulder-length hair and freckles", "1girl", ""),
+    "f5": ("a man in his twenties, Southeast Asian, light brown skin, short black undercut hair, clean-shaven", "1boy", "tan"),
+    "f6": ("a woman in her thirties with dark skin and long black box braids", "1girl", "dark skin"),
+    "f7": ("a man in his thirties, Latino, tan skin, shaved bald head, a goatee", "1boy", "tan"),
+    "f8": ("a man in his fifties with fair skin, short grey hair, rectangular glasses", "1boy", ""),
+}
+PHOTO = ("candid smartphone photo of {}, head and shoulders, looking at the camera, plain wall behind, soft indoor light, "
+         "casual t-shirt, natural skin texture, sharp focus")
+WALLS = {
+    "paint": "digital painting wallpaper, painterly brush strokes, a lone man in a dark travelling cloak standing on a rocky "
+             "cliff at night under a huge moon, three-quarter view, his face clearly visible, fantasy concept art",
+    "render": "stylized 3D animated film still, a woman astronaut with her helmet off inside a neon-lit space station "
+              "corridor at night, upper body, face clearly visible, soft subsurface skin, cinematic lighting",
+}
+NIGHTWIRE = "http://192.168.10.41:8080/world/dl-jun-arakawa-130-full.jpg"  # "Jun closing up", a kept still
+# Who goes into which picture: a matching presentation, two faces each.
+PAIRS = {"nightwire": ("f1", "f5"), "paint": ("f7", "f8"), "render": ("f2", "f6")}
+
+VOCAB = {
+    "hair_colour": ["black", "brown", "blonde", "red", "grey", "white", "none"],
+    "hair_length": ["bald", "very short", "short", "medium", "long"],
+    "hair_style": ["straight", "wavy", "curly", "coily", "braids", "undercut", "shaved"],
+    "eye_colour": ["brown", "blue", "green", "grey"],
+    "glasses": [True, False],
+    "facial_hair": ["none", "stubble", "moustache", "beard", "goatee"],
+    "freckles": [True, False],
+}
+TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium hair", "long": "long hair",
+       "wavy": "wavy hair", "curly": "curly hair", "coily": "curly hair, afro", "braids": "braid, multiple braids",
+       "undercut": "undercut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
+HOUSE = "anime screenshot coloring, cel shading, thick outlines, night, cyberpunk, neon rim light, high contrast"
+EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime screenshot style, cel shading, thick "
+          "outlines, night. Keep their face shape, skin tone, hair, facial hair and glasses exactly.")
+EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
+          "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
+          "the same: pose, clothes, body, background and framing.")
+
+
+def tags(a: dict) -> list[str]:
+    """Danbooru tags from the confirmed answers, in a fixed order."""
+    t = []
+    if a["hair_length"] == "bald" or a["hair_colour"] == "none":
+        t.append("bald")
+    else:
+        t += [f"{a['hair_colour']} hair", TAG[a["hair_length"]]]
+        if a["hair_style"] in TAG:
+            t.append(TAG[a["hair_style"]])
+    t.append(f"{a['eye_colour']} eyes")
+    if a["glasses"]:
+        t.append("glasses")
+    if a["facial_hair"] in TAG:
+        t.append(TAG[a["facial_hair"]])
+    if a["freckles"]:
+        t.append("freckles")
+    return t
+
+
+def comfy_free():
+    req = urllib.request.Request(f"{URL}/free", data=b'{"unload_models":true,"free_memory":true}',
+                                 headers={"Content-Type": "application/json"})
+    urllib.request.urlopen(req, timeout=30)
+
+
+def zimage_wf(text: str, seed: int, size=SIZE) -> dict:
+    return {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "z_image_turbo_bf16.safetensors", "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_3_4b_fp8_mixed.safetensors", "type": "lumina2"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},
+        "5": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": text, "clip": ["2", 0]}},
+        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["2", 0]}},
+        "13": {"class_type": "EmptySD3LatentImage", "inputs": {"width": size[0], "height": size[1], "batch_size": 1}},
+        "9": {"class_type": "KSampler", "inputs": {"seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
+              "denoise": 1.0, "model": ["5", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["13", 0]}},
+        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["9", 0], "vae": ["3", 0]}},
+        "10": {"class_type": "SaveImage", "inputs": {"filename_prefix": "nightwire_facetrial/z", "images": ["8", 0]}},
+    }
+
+
+def two_picture_wf(picture: str, face: str, prompt: str, seed: int) -> dict:
+    """Qwen edit with picture 1 as the canvas and picture 2 as the face to bring in."""
+    from narrator.design_sheets import edit_workflow
+    wf = edit_workflow(picture, prompt, seed)
+    wf["16"] = {"class_type": "LoadImage", "inputs": {"image": face}}
+    wf["17"] = {"class_type": "FluxKontextImageScale", "inputs": {"image": ["16", 0]}}
+    for n in ("10", "11"):
+        wf[n]["inputs"]["image2"] = ["17", 0]
+    return wf
+
+
+def anime_wf(photo: str, depth: str, text: str, subject: str, seed: int, denoise: float) -> dict:
+    from tools.imagegen import build
+    neg = "photorealistic, photo, 3d, realistic, text, logo, extra limbs, cleavage, nude, lighter skin"
+    wf = build(text, "portrait", False, neg, "base", seed, subject=subject)
+    wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
+    wf["30"] = {"class_type": "LoadImage", "inputs": {"image": photo}}
+    wf["31"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["30", 0], "vae": ["4", 2]}}
+    wf["40"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": "noob_sdxl_controlnet_depth.safetensors"}}
+    wf["41"] = {"class_type": "LoadImage", "inputs": {"image": depth}}
+    wf["42"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": ["6", 0], "negative": ["7", 0], "control_net": ["40", 0],
+                "image": ["41", 0], "strength": 0.7, "start_percent": 0.0, "end_percent": 0.7}}
+    wf["3"]["inputs"].update(latent_image=["31", 0], denoise=denoise, positive=["42", 0], negative=["42", 1])
+    wf["9"]["inputs"]["filename_prefix"] = "nightwire_facetrial/anime"
+    return wf
+
+
+def backend():
+    from narrator.comfyui_backend import ComfyUIBackend
+    return ComfyUIBackend(base_url=URL, profile="noobai", timeout=900.0)
+
+
+def fit(p: Path, size=SIZE) -> bytes:
+    im = Image.open(p).convert("RGB").resize(size, Image.LANCZOS)
+    b = io.BytesIO(); im.save(b, "PNG"); return b.getvalue()
+
+
+async def faces():
+    OUT.mkdir(parents=True, exist_ok=True)
+    be = backend()
+    for k, (who, _, _) in FACES.items():
+        if not (OUT / f"{k}.png").exists():
+            (OUT / f"{k}.png").write_bytes(await be.run_workflow(zimage_wf(PHOTO.format(who), 7)))
+            print("face", k, flush=True)
+    for k, text in WALLS.items():
+        if not (OUT / f"wall-{k}.png").exists():
+            (OUT / f"wall-{k}.png").write_bytes(await be.run_workflow(zimage_wf(text, 7, (1216, 832))))
+            print("wall", k, flush=True)
+    if not (OUT / "wall-nightwire.png").exists():
+        Image.open(io.BytesIO(urllib.request.urlopen(NIGHTWIRE).read())).convert("RGB").save(OUT / "wall-nightwire.png")
+
+
+def attrs():
+    """Closed-vocabulary reading on the NUC (the AI stays off the GPU box's card)."""
+    schema = {"type": "object", "required": list(VOCAB), "properties": {
+        k: ({"type": "boolean"} if v == [True, False] else {"type": "string", "enum": v}) for k, v in VOCAB.items()}}
+    for k in FACES:
+        img = base64.b64encode((OUT / f"{k}.png").read_bytes()).decode()
+        body = {"model": "qwen3-vl:4b", "stream": False, "format": schema, "options": {"temperature": 0},
+                "messages": [{"role": "user", "images": [img], "content":
+                              "Describe only this person's hair colour, hair length, hair style, eye colour, whether they "
+                              "wear glasses, facial hair and freckles. Answer in the JSON schema."}]}
+        req = urllib.request.Request(f"{NUC}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        a = json.loads(json.loads(urllib.request.urlopen(req, timeout=300).read())["message"]["content"])
+        (OUT / f"{k}.attrs.json").write_text(json.dumps(a, indent=1))
+        print(k, tags(a), flush=True)
+
+
+async def edit():
+    be = backend()
+    for k in FACES:
+        name = await be.upload_image(f"ft-{k}.png", (OUT / f"{k}.png").read_bytes())
+        for s in (1, 2):
+            p = OUT / f"{k}-B-edit-{s}.png"
+            if not p.exists():
+                p.write_bytes(await be.run_workflow(__import__("narrator.design_sheets", fromlist=["x"]).edit_workflow(name, EDIT_B, s)))
+                print("B edit", k, s, flush=True)
+    for wall, ks in PAIRS.items():
+        pic = await be.upload_image(f"ft-wall-{wall}.png", (OUT / f"wall-{wall}.png").read_bytes())
+        for k in ks:
+            face = await be.upload_image(f"ft-{k}.png", (OUT / f"{k}.png").read_bytes())
+            for s in (1, 2, 3):
+                p = OUT / f"W-{wall}-{k}-{s}.png"
+                if not p.exists():
+                    p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, EDIT_W, s)))
+                    print("W edit", wall, k, s, flush=True)
+
+
+async def anime():
+    from tools.shorts.plate_camera import depth_map
+    be = backend()
+    for k, (_, subject, skin) in FACES.items():
+        a = json.loads((OUT / f"{k}.attrs.json").read_text())
+        text = ", ".join(tags(a) + ([skin] if skin else []) + ["black jacket", HOUSE])
+        jobs = [("A", OUT / f"{k}.png", 0.65)] + [(f"B{s}", OUT / f"{k}-B-edit-{s}.png", 0.5) for s in (1, 2)]
+        for label, src, dn in jobs:
+            depth = src.with_suffix(".depth.png")
+            if not depth.exists():
+                Image.open(io.BytesIO(fit(src))).save(src.with_suffix(".fit.png"))
+                depth_map(src.with_suffix(".fit.png")).save(depth)
+            pn = await be.upload_image(f"ft-{src.stem}.png", fit(src))
+            dn_ = await be.upload_image(f"ft-{src.stem}-depth.png", depth.read_bytes())
+            for s in ((5, 6) if label == "A" else (5,)):
+                p = OUT / f"{k}-{label}-anime-{s}.png"
+                if not p.exists():
+                    p.write_bytes(await be.run_workflow(anime_wf(pn, dn_, text, subject, s, dn)))
+                    print("anime", k, label, s, flush=True)
+
+
+def paste():
+    """Keep only the head area of each W edit (face box, grown to take in the hair), feathered, over the original."""
+    from imgutils.detect import detect_faces
+    for wall, ks in PAIRS.items():
+        orig = Image.open(OUT / f"wall-{wall}.png").convert("RGB")
+        found = detect_faces(orig)
+        if not found:
+            print("no face found in", wall); continue
+        (x0, y0, x1, y1), _, _ = max(found, key=lambda f: (f[0][2] - f[0][0]) * (f[0][3] - f[0][1]))
+        w, h = x1 - x0, y1 - y0
+        box = (max(0, int(x0 - .6 * w)), max(0, int(y0 - .9 * h)), min(orig.width, int(x1 + .6 * w)), min(orig.height, int(y1 + .5 * h)))
+        mask = Image.new("L", orig.size, 0)
+        mask.paste(255, box)
+        mask = mask.filter(ImageFilter.GaussianBlur(max(6, w // 6)))
+        for k in ks:
+            for s in (1, 2, 3):
+                src = OUT / f"W-{wall}-{k}-{s}.png"
+                if src.exists():
+                    ed = Image.open(src).convert("RGB").resize(orig.size, Image.LANCZOS)
+                    Image.composite(ed, orig, mask).save(OUT / f"W-{wall}-{k}-{s}.head.png")
+        print("pasted", wall, box, flush=True)
+
+
+if __name__ == "__main__":
+    step = sys.argv[1]
+    try:
+        {"faces": lambda: asyncio.run(faces()), "attrs": attrs, "edit": lambda: asyncio.run(edit()),
+         "anime": lambda: asyncio.run(anime()), "paste": paste}[step]()
+    finally:
+        if step in ("faces", "edit", "anime"):
+            comfy_free()
