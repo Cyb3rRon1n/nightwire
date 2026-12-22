@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from test_character_creator import GOOD, FakeComfy, render
+from test_character_creator import GOOD, FakeComfy, jpeg, render, upload
 
 from tools import character_creator as cc
 from tools.image_studio import Comfy
@@ -373,3 +373,51 @@ def test_options_carry_rules_and_wardrobe():
     from tools.character_creator import options
     o = options()
     assert o["rules"]["budget"] == 12 and "wardrobe" in o
+
+
+@pytest.mark.parametrize("method", ["POST", "DELETE"])
+def test_photo_routes_dont_exist_with_the_flag_off(api, method):
+    url, _, _ = api
+    cid = new(url)
+    for base in (f"{url}/characters/{cid}", f"{url}/owner/{OWNER}/characters/{cid}"):
+        assert call(f"{base}/photo", method, upload()) == NOT_FOUND
+        assert call(f"{base}/photo", method, b"x", ctype="text/plain") == NOT_FOUND
+
+
+def test_photo_upload_and_delete_over_http(api):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url)
+    photo = f"{url}/characters/{cid}/photo"
+    big = upload(jpeg(pad=1_000_000))   # over the ordinary body limit
+    status, record = call(photo, "POST", big)
+    assert status == 200 and record["photos"] == 1 and record["from_photo"] is True
+    assert call(photo, "POST", {"photo": big["photo"]})[0] == 400
+    assert call(photo, "POST", big, ctype="text/plain")[0] == 415
+    assert call(photo, "POST", big, headers={"Origin": "https://evil.example"})[0] == 403
+    status, record = call(photo, "DELETE", {})
+    assert status == 200 and record["photos"] == 0 and record["from_photo"] is True
+
+
+def test_only_photo_routes_take_a_large_body(api):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url)
+    body = b"x" * (16 * 1024 + 1)
+    assert call(f"{url}/characters/{cid}/generate", "POST", body)[0] == 413
+    assert call(f"{url}/characters/{cid}/photo", "POST", body)[0] == 400   # read, then bad JSON
+    host, port = url.split("/")[2].split(":")
+    with socket.create_connection((host, int(port))) as s:   # refused on the declared length alone
+        s.sendall(f"POST /create/api/characters/{cid}/photo HTTP/1.0\r\nContent-Type: application/json\r\n"
+                  f"Content-Length: {4_718_592 + 1}\r\n\r\n".encode())
+        assert b"413" in s.recv(200).split(b"\r\n")[0]
+
+
+@pytest.mark.parametrize("kind", ["npc", "ai"])
+def test_photo_routes_refuse_characters_that_arent_players(api, kind):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url, kind)
+    assert call(f"{url}/characters/{cid}/photo", "POST", upload())[0] == 403
+    assert call(f"{url}/characters/{cid}/photo", "DELETE", {})[0] == 403
+    assert call(f"{url}/owner/{OWNER}/characters/{cid}/photo", "POST", upload())[0] == 400

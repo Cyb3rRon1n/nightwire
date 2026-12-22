@@ -1,5 +1,8 @@
+import base64
+import datetime as dt
 import email
 import http.server
+import re
 import threading
 import urllib.error
 
@@ -1181,3 +1184,151 @@ def test_colour_guide_redo_waits_for_a_turnaround(creator, comfy):
     creator.lock(cid)   # queued, not rendered yet
     with pytest.raises(BadRequest, match="turnaround"):
         creator.redo_sheet(cid, "colorguide")
+
+
+# Photos
+
+CONSENT = {"own_face": True, "adult": True, "stored": True}
+
+
+def jpeg(width=640, height=480, sof=0xC0, pad=0):
+    """The smallest thing the size reader sees as a JPEG: SOI, APP0, SOF, EOI (pad goes in comment segments)."""
+    app0 = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    comments = b""
+    while pad > 0:
+        n = min(pad, 65000)
+        comments += b"\xff\xfe" + (n + 2).to_bytes(2, "big") + bytes(n)
+        pad -= n
+    frame = bytes([0xFF, sof]) + b"\x00\x0b\x08" + height.to_bytes(2, "big") + width.to_bytes(2, "big") + b"\x01\x01\x11\x00"
+    return b"\xff\xd8" + app0 + comments + frame + b"\xff\xd9"
+
+
+def upload(data=None, consent=CONSENT):
+    return {"consent": consent, "photo": base64.b64encode(jpeg() if data is None else data).decode()}
+
+
+class Today:
+    def __init__(self):
+        self.day = 0
+
+    def __call__(self):
+        return (dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc) + dt.timedelta(days=self.day)).isoformat()
+
+
+@pytest.fixture
+def photo(tmp_path, comfy):
+    today, clock = Today(), Clock()
+    creator = cc.Creator(tmp_path, comfy, now=today, clock=clock, photos=True)
+    return creator, creator.create("player", GOOD, by_owner=False)["id"], today, clock
+
+
+def stored(creator, cid):
+    return sorted((creator.root / "characters" / cid / "photos").glob("*"))
+
+
+def test_jpeg_size_reads_baseline_and_progressive():
+    assert cc._jpeg_size(jpeg(640, 480)) == (640, 480)
+    assert cc._jpeg_size(jpeg(30, 1000, sof=0xC2)) == (30, 1000)
+
+
+@pytest.mark.parametrize("data", [
+    b"", b"PNG", b"\xff\xd8\xff\xd9", jpeg()[:-2], b"\x00" + jpeg(), jpeg(0, 10), jpeg(sof=0xC4),
+    b"\xff\xd8\xff\xe0\x00\x00\xff\xd9", b"\xff\xd8\xff\xc0\x00\x0b\x08\xff\xd9", b"\xff\xd8\xffjunk\xff\xd9"])
+def test_jpeg_size_refuses_anything_malformed(data):
+    with pytest.raises(BadRequest):
+        cc._jpeg_size(data)
+
+
+def test_a_photo_is_stored_under_a_random_name(photo):
+    creator, cid, today, _ = photo
+    view = creator.add_photo(cid, upload())
+    assert view["photos"] == 1 and view["from_photo"] is True and view["photo_days_left"] == 30
+    (path,) = stored(creator, cid)
+    assert re.fullmatch(r"[0-9a-f]{32}\.jpg", path.name) and path.read_bytes() == jpeg()
+    assert view["consent_at"] == view["photo_at"] == today()
+    today.day = 3
+    view = creator.add_photo(cid, upload())
+    assert view["photos"] == 2 and view["photo_days_left"] == 27   # counted from the first upload
+
+
+def test_a_character_without_photos_says_so(creator):
+    view = creator.create("player", GOOD, by_owner=False)
+    assert view["photos"] == 0 and view["from_photo"] is False and view["photo_days_left"] is None
+
+
+@pytest.mark.parametrize("consent", [None, True, {}, {**CONSENT, "adult": False}, {**CONSENT, "stored": "yes"},
+                                     {"own_face": True, "adult": True}])
+def test_no_upload_without_full_consent(photo, consent):
+    creator, cid, _, _ = photo
+    with pytest.raises(BadRequest, match="consent|agree"):
+        creator.add_photo(cid, upload(consent=consent))
+    assert not stored(creator, cid) and not creator.get(cid)["from_photo"]
+
+
+@pytest.mark.parametrize("value", [None, 7, "not base64!", "é", base64.b64encode(b"GIF89a").decode(),
+                                   base64.b64encode(jpeg(1025, 10)).decode(), base64.b64encode(jpeg(10, 1025)).decode(),
+                                   base64.b64encode(jpeg(pad=1_600_000)).decode()],
+                         ids=["none", "number", "not-base64", "not-ascii", "gif", "too-wide", "too-tall", "too-heavy"])
+def test_only_a_small_enough_jpeg_is_taken(photo, value):
+    creator, cid, _, _ = photo
+    with pytest.raises(BadRequest):
+        creator.add_photo(cid, {"consent": CONSENT, "photo": value})
+    assert not stored(creator, cid)
+
+
+def test_three_photos_at_most(photo):
+    creator, cid, _, _ = photo
+    for _ in range(3):
+        creator.add_photo(cid, upload())
+    with pytest.raises(BadRequest, match="3"):
+        creator.add_photo(cid, upload())
+    assert len(stored(creator, cid)) == 3
+
+
+def test_photos_are_for_player_characters_before_lock_in(photo, comfy):
+    creator, cid, _, _ = photo
+    npc = creator.create("npc", GOOD, by_owner=True)["id"]
+    with pytest.raises(BadRequest, match="player"):
+        creator.add_photo(npc, upload())
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.pick(cid, 1, 1)
+    creator.add_photo(cid, upload())
+    view = creator.lock(cid)
+    assert view["photos"] == 0 and view["from_photo"] is True and not stored(creator, cid)
+    with pytest.raises(BadRequest, match="locked"):
+        creator.add_photo(cid, upload())
+
+
+def test_deleting_the_photos_keeps_from_photo(photo):
+    creator, cid, _, _ = photo
+    creator.add_photo(cid, upload())
+    view = creator.delete_photos(cid)
+    assert view["photos"] == 0 and view["from_photo"] is True and view["photo_days_left"] is None
+    assert not (creator.root / "characters" / cid / "photos").exists()
+
+
+def test_photos_go_after_30_days_not_29(photo):
+    creator, cid, today, clock = photo
+    creator.add_photo(cid, upload())
+    today.day = 29
+    creator.tick()
+    assert len(stored(creator, cid)) == 1 and creator.get(cid)["photo_days_left"] == 1
+    today.day, clock.t = 30, 3599
+    creator.tick()
+    assert len(stored(creator, cid)) == 1   # looked less than an hour ago
+    clock.t = 3600
+    creator.tick()
+    view = creator.get(cid)
+    assert not stored(creator, cid) and view["photos"] == 0 and view["from_photo"] is True
+
+
+def test_purge_removes_photos_it_cant_date_and_carries_on(photo):
+    creator, cid, today, _ = photo
+    broken = creator.create("player", GOOD, by_owner=False)["id"]
+    for c in (cid, broken):
+        creator.add_photo(c, upload())
+    (creator.root / "characters" / broken / "character.json").write_text("{broken")
+    today.day = 30
+    creator.purge(today())
+    assert not stored(creator, broken) and not stored(creator, cid)

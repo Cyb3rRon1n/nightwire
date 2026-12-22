@@ -1,6 +1,6 @@
 """Character creator backend: players describe a character, see four candidates, redo until happy and
 lock it in. The owner makes NPCs and AI characters the same way and approves players' suggestions.
-Standard library only, so it runs in a bare python container. No photos: see the spec's build order.
+Standard library only, so it runs in a bare python container. Photos are off unless NIGHTWIRE_PHOTOS=1.
 
 Every character is a folder under <root>/characters/<private token>. One worker renders one image at a
 time, and only when ComfyUI's queue is empty, so the owner's batches aren't starved or interleaved.
@@ -11,6 +11,7 @@ See docs/superpowers/specs/2026-11-01-character-creator-design.md.
 """
 
 import argparse
+import base64
 import datetime as dt
 import hmac
 import json
@@ -41,6 +42,13 @@ from tools.image_studio import MAX_SEED, BadRequest, Busy, Comfy
 
 PREFIX = "/create/api"
 MAX_BODY = 16 * 1024
+MAX_PHOTO_BODY = 4_718_592   # 4.5 MiB, on the photo routes only
+MAX_PHOTO_BYTES = 1_500_000
+MAX_PHOTO_SIDE = 1024
+MAX_PHOTOS = 3
+PHOTO_DAYS = 30
+PURGE_SECONDS = 3600
+CONSENT = ("own_face", "adult", "stored")
 KINDS = ("player", "npc", "ai")
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{32}$")
 NAME = re.compile(r"^(r\d+-c\d+-\d+|turnaround|colorguide|expression-\d)\.png$")
@@ -80,11 +88,49 @@ def _write_bytes_atomic(path: Path, data: bytes) -> None:
     os.replace(tmp, path)
 
 
+def _jpeg_size(data: bytes) -> tuple[int, int]:
+    """(width, height) from the frame header (SOF0 or SOF2), walking the segments before it."""
+    if data[:3] == b"\xff\xd8\xff" and data[-2:] == b"\xff\xd9":
+        i = 2
+        while i + 9 <= len(data) and data[i] == 0xFF:
+            marker, length = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+            if marker == 0xFF:   # fill byte
+                i += 1
+                continue
+            if marker in (0xC0, 0xC2):
+                height, width = int.from_bytes(data[i + 5:i + 7], "big"), int.from_bytes(data[i + 7:i + 9], "big")
+                if width and height:
+                    return width, height
+                break
+            if 0xD0 <= marker <= 0xDA or length < 2:   # into the picture data, or nonsense, with no frame header
+                break
+            i += 2 + length
+    raise BadRequest("that isn't a JPEG we can read")
+
+
+def _photo(value) -> bytes:
+    try:
+        data = base64.b64decode(value, validate=True)
+    except (TypeError, ValueError):
+        raise BadRequest("the photo must be a base64 JPEG") from None
+    if len(data) > MAX_PHOTO_BYTES:
+        raise BadRequest("the photo is too big: 1.5 MB at most")
+    if max(_jpeg_size(data)) > MAX_PHOTO_SIDE:
+        raise BadRequest(f"the photo is too big: {MAX_PHOTO_SIDE} px at most on the long side")
+    return data
+
+
+def _age_days(since: str, now: str) -> int:
+    return (dt.datetime.fromisoformat(now) - dt.datetime.fromisoformat(since)).days
+
+
 class Creator:
     # ponytail: one lock also covers ComfyUI calls in tick(), so a slow ComfyUI delays API replies by up to its
     # timeouts; give the worker its own lock if that's ever felt.
-    def __init__(self, root: Path, comfy, rng=random, now=None, clock=time.monotonic):
+    def __init__(self, root: Path, comfy, rng=random, now=None, clock=time.monotonic,
+                 photos: bool = False):
         self.root, self.comfy, self.rng, self.clock = Path(root), comfy, rng, clock
+        self.photos, self._purged = photos, None
         self._quiet_checks, self._quiet_since, self._gpu_owed = 0, 0.0, False
         self.now = now or (lambda: dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
         self._mutex = threading.RLock()
@@ -116,14 +162,16 @@ class Creator:
     def _file(self, cid: str, name: str) -> Path:
         return self._dir(cid) / ("candidates" if name.startswith("r") else "sheets") / name
 
-    @staticmethod
-    def _view(record: dict, jobs: list[dict]) -> dict:
+    def _view(self, record: dict, jobs: list[dict]) -> dict:
         active = [j for j in jobs if j["status"] in ACTIVE]
         job = next((j for j in jobs if j["character"] == record["id"]), None)
         queue = None
         if job:
             queue = {"position": active.index(job) + 1 if job in active else None, "label": job["label"], "error": job["error"]}
-        return {**record, "queue": queue, "lock_warning": Creator._lock_warning(record)}
+        since = record.get("photo_at")
+        return {**record, "queue": queue, "lock_warning": self._lock_warning(record),
+                "photos": len(record.get("photos", [])), "from_photo": record.get("from_photo", False),
+                "photo_days_left": max(0, PHOTO_DAYS - _age_days(since, self.now())) if since else None}
 
     @staticmethod
     def _lock_warning(record: dict) -> str:
@@ -321,6 +369,7 @@ class Creator:
             items = [item for sheet in SHEETS for item in self._sheet_items(record, sheet, record["seed"])]
             self._enqueue(record, "sheets", None, items)
             record["status"] = "locked"
+            self._drop_photos(record)   # the sheets are drawn from the answers, so the face has done its job
             return self._save(record)
 
     def redo_sheet(self, cid: str, sheet) -> dict:
@@ -338,6 +387,53 @@ class Creator:
             # A new seed, or ComfyUI would hand back the same picture.
             self._enqueue(record, "sheets", None, self._sheet_items(record, sheet, self.rng.randint(1, MAX_SEED)))
             return self.get(cid)
+
+    def add_photo(self, cid: str, body: dict) -> dict:
+        consent = body.get("consent")
+        if not isinstance(consent, dict) or any(consent.get(k) is not True for k in CONSENT):
+            raise BadRequest("to use a photo you have to agree: it's your own face, you're an adult, and it may be stored")
+        data = _photo(body.get("photo"))
+        with self._mutex:
+            record = self._load(cid)
+            if record["kind"] != "player":
+                raise BadRequest("photos are only for player characters")
+            self._can_render(record)
+            names = record.setdefault("photos", [])
+            if len(names) >= MAX_PHOTOS:
+                raise BadRequest(f"{MAX_PHOTOS} photos at most; delete them to start again")
+            names.append(f"{uuid.uuid4().hex}.jpg")   # never the uploader's file name
+            _write_bytes_atomic(self._dir(cid) / "photos" / names[-1], data)
+            now = self.now()
+            record.setdefault("consent_at", now)
+            record.setdefault("photo_at", now)
+            record["from_photo"] = True
+            return self._save(record)
+
+    def delete_photos(self, cid: str) -> dict:
+        with self._mutex:
+            record = self._load(cid)
+            self._drop_photos(record)
+            return self._save(record)
+
+    def _drop_photos(self, record: dict) -> None:
+        """from_photo stays for good: what was drawn from a face keeps its stricter rules."""
+        folder = self._dir(record["id"]) / "photos"
+        if folder.exists():
+            shutil.rmtree(folder)
+        record.pop("photos", None)
+        record.pop("photo_at", None)
+
+    def purge(self, now: str) -> None:
+        """Photos last 30 days. Any that can't be dated (damaged record, half-finished upload) go at once."""
+        with self._mutex:
+            for folder in (self.root / "characters").glob("*/photos"):
+                try:
+                    record = self._load(folder.parent.name)
+                    if _age_days(record["photo_at"], now) >= PHOTO_DAYS:
+                        self._drop_photos(record)
+                        self._save(record)
+                except (KeyError, ValueError, TypeError, AttributeError, OSError):
+                    shutil.rmtree(folder, ignore_errors=True)
 
     def accept(self, cid: str) -> dict:
         with self._mutex:
@@ -527,6 +623,9 @@ class Creator:
     def tick(self) -> None:
         """One step of the worker. ComfyUI being down raises, and leaves everything in line for the next tick."""
         with self._mutex:
+            if self._purged is None or self.clock() - self._purged >= PURGE_SECONDS:
+                self._purged = self.clock()
+                self.purge(self.now())
             jobs = self._jobs()
             if not any(j["status"] in ACTIVE for j in jobs) and not self._gpu_owed:
                 self._quiet_checks = 0
@@ -710,7 +809,7 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
                 return self._not_found()
             is_owner, parts = route
             actions = OWNER_ACTIONS if is_owner else PUBLIC_ACTIONS
-            cid, status = None, 200
+            cid, status, limit = None, 200, MAX_BODY
             match (method, parts):
                 case ("POST", ["characters"]):
                     status = 201
@@ -723,6 +822,14 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
                 case ("PUT", ["characters", cid, "answers"]):
                     def run(b):
                         return creator.update_answers(cid, b)
+                case ("POST", ["characters", cid, "photo"]) if creator.photos:
+                    limit = MAX_PHOTO_BODY
+
+                    def run(b):
+                        return creator.add_photo(cid, b)
+                case ("DELETE", ["characters", cid, "photo"]) if creator.photos:
+                    def run(b):
+                        return creator.delete_photos(cid)
                 case ("DELETE", ["characters", cid]):
                     def run(b):
                         creator.delete(cid)
@@ -740,7 +847,7 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
                 length = int(self.headers.get("Content-Length", 0))
             except ValueError:
                 return self._send(400, {"error": "bad length"})
-            if not 0 <= length <= MAX_BODY:
+            if not 0 <= length <= limit:
                 return self._send(413, {"error": "too large"})
             try:
                 raw = self.rfile.read(length)
@@ -802,7 +909,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8768)
     args = parser.parse_args(argv)
-    creator = Creator(args.root, Comfy(args.comfy, args.ollama))
+    creator = Creator(args.root, Comfy(args.comfy, args.ollama), photos=os.environ.get("NIGHTWIRE_PHOTOS") == "1")
     server = make_server(args.host, args.port, creator, owner_token(args.root))
     threading.Thread(target=run_worker, args=(creator, threading.Event()), daemon=True).start()
     server.serve_forever()
