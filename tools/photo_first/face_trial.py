@@ -55,7 +55,8 @@ TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium
        "undercut": "undercut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
 HOUSE = "anime screenshot coloring, cel shading, thick outlines, night, cyberpunk, neon rim light, high contrast"
 EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime screenshot style, cel shading, thick "
-          "outlines, night. Keep their face shape, skin tone, hair, facial hair and glasses exactly.")
+          "outlines, night. Keep their face shape, skin tone, hair and facial hair exactly. Add nothing they are not "
+          "wearing: no glasses, jewellery or face markings unless the photo shows them.")
 EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
           "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
           "the same: pose, clothes, body, background and framing.")
@@ -106,6 +107,9 @@ def two_picture_wf(picture: str, face: str, prompt: str, seed: int) -> dict:
     """Qwen edit with picture 1 as the canvas and picture 2 as the face to bring in."""
     from narrator.design_sheets import edit_workflow
     wf = edit_workflow(picture, prompt, seed)
+    # Keep the picture's shape (the Kontext scale crops to a preset ratio, which shifts the head when pasted back).
+    wf["9"] = {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["8", 0], "upscale_method": "lanczos",
+               "megapixels": 1.0, "resolution_steps": 16}}
     wf["16"] = {"class_type": "LoadImage", "inputs": {"image": face}}
     wf["17"] = {"class_type": "FluxKontextImageScale", "inputs": {"image": ["16", 0]}}
     for n in ("10", "11"):
