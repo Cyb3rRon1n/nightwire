@@ -38,3 +38,10 @@ def test_load_rejects_an_unknown_side_naming_the_row(tmp_path):
     f.write_text(json.dumps({"rows": [{"id": "streak", "part": "hair", "item": "x", "side": "up", "colour": None, "source": "x"}]}))
     with pytest.raises(ValueError, match="streak"):
         load("rin", "signature", root=tmp_path)
+
+
+def test_absent_rows_default_to_false_and_round_trip(tmp_path):
+    rows = [Row("kneepads", "bottom", "knee pads (work outfit only)", "both", None, "owner 2026-12-22", absent=True),
+            Row("shoes", "feet", "white sneakers", "both", "#f2f4f3", "main reference")]
+    save("rin", "signature", rows, root=tmp_path)
+    assert load("rin", "signature", root=tmp_path) == rows and rows[1].absent is False

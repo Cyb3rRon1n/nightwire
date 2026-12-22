@@ -51,8 +51,9 @@ def cut(path: Path) -> dict:
     person = tuple(int(v) for v in max(people, key=lambda p: p[2])[0])
     heads = [h for h in detect_heads(im) if person[0] <= (h[0][0] + h[0][2]) / 2 <= person[2]]
     head = tuple(int(v) for v in max(heads, key=lambda h: h[2])[0]) if heads else None
-    return {"size": im.size, "person": person, "head": head, "facing": facing(head, person) if head else None,
-            "boxes": bands(person, head, im.size)}
+    boxes = bands(person, head, im.size)
+    boxes["headbox"] = head or boxes["head"]  # the head alone, no padding: hair colours without the hood's shading
+    return {"size": im.size, "person": person, "head": head, "facing": facing(head, person) if head else None, "boxes": boxes}
 
 
 def crop(path: Path, box: Box):

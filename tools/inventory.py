@@ -1,6 +1,6 @@
 """The model-sheet keeper's list: every detail of one character's outfit, with its side in the character's own terms.
 
-design-data/<slug>/inventory/<state>.json  {"rows": [{"id", "part", "item", "side", "colour", "source"}]}
+design-data/<slug>/inventory/<state>.json  {"rows": [{"id", "part", "item", "side", "colour", "source", "absent"}]}
 Every checker works from this list (spec 2026-12-22-studio-departments); every detail the owner catches becomes a row.
 Sides are the character's own (right, left, both, centre); `expected_side` turns one into what a view should show, so
 no reviewer has to work out left and right (VLMs score near chance on it).
@@ -23,6 +23,7 @@ class Row:
     side: str
     colour: str | None
     source: str
+    absent: bool = False  # must NOT appear in this outfit (an item from another outfit, a prop): an extra is a fail
 
 
 def _file(slug: str, state: str, root: Path) -> Path:
