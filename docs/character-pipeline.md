@@ -80,6 +80,65 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    new model to `nw_<slug>.safetensors` (old one to `loras/old-<date>/`). Worse → keep the old.
 10. **Stills.** Only now redraw the character's stills, each checked at full size beside the sheet.
 
+## Studio phases, checks and review panel
+
+The steps above, run like an anime studio: fixed phases, each with a role, a person or check, and an exit test. The
+owner is the director; I am the animation director. Spec: `docs/superpowers/specs/2026-12-21-studio-checks-design.md`.
+
+| Phase | Studio role | Who | Exit test | Steps above |
+|---|---|---|---|---|
+| 1 Main reference | director's casting | owner | Keep on a pick card | 1 |
+| 2 Design | character designer (settei) | me | design words match the reference at neutral light: clothes, skin, hair colours; identity questions go to the owner | 2 |
+| 3 Poses | layout | edit model | five views from the reference (Layout reviewer) | 3 |
+| 4 Drawing | key animation in house style | pier recipe from the poses | takes exist | 3 |
+| 5 Checks | model, colour, detail checkers | `tools/sheet_check.py` | per take: pass / flag / hold | 4 |
+| 6 Correction | animation director | me | best take per view at full size beside reference + pier; local fixes; checks re-run | 4-5 |
+| 6b Review panel | layout, model, colour, continuity, acting, style | one blind subagent each | per-view answers; identity/learned issues hold the take | 5-6 |
+| 7 Sheet card | director | owner | Keep / Fix / Redo | 6 |
+| 8 Retake | status | back to the phase the owner's box names | new card says what changed | 6 |
+| 9 Install, retrain, old-vs-new, stills | as steps 7-10 | | | 7-10 |
+
+### Where the checks run
+
+- **Phase 5, after drawing, on every take before picking** (QA venv, CPU only, the GPU keeps rendering):
+  `~/.cache/nightwire-qa/bin/python tools/sheet_check.py check TAKE... --design SLUG:OUTFIT [--start DIR] [--card DIR]`.
+  It writes `checks.json` beside the takes and, with `--card`, into the card folder, and gives one short line
+  ("Model ok, colour ok, details 7/10"). Quiet checks stay off the line. Today every check only flags (holds file is
+  `{}`); a check may hold a take only after `python tools/sheet_check.py calibrate` shows it never flagged an owner-kept
+  view (10+ kept views of that view type). Re-run `calibrate` after new owner Keeps. Held takes stay on disk with reasons.
+- **Phase 6b, after my picks and fixes.** Order matters:
+  1. I write my lean into `opinions.json` first.
+  2. I dispatch the panel: for each reviewer (layout, model, colour, continuity, acting, style) print the brief,
+     `python -m tools.review_panel brief REVIEWER WHO:OUTFIT --views DIR [--facts FILE]`, and give only that text to
+     **one fresh subagent per reviewer**. The reviewer never sees opinions, card text, method or another reviewer's
+     answer. The `opinions.json` timestamp must be earlier than the panel file.
+  3. Save each answer: `python -m tools.review_panel save CARD REVIEWER ANSWER_FILE --views DIR` (bad JSON or an
+     unknown view is rejected, nothing stored).
+  4. Merge into the card: `python -m tools.review_panel notes CARD --card DIR`. Only `identity` and `learned` issues
+     become card notes and hold a take; `cosmetic` never does.
+- **NUC juror, in the background.** `python -m tools.nuc_juror judge CARD model|continuity WHO:OUTFIT --views DIR` sends the Model and Continuity briefs to Qwen3-VL on the
+  NUC, one view per call (~5 min per view on CPU), stored as `nuc-<reviewer>`; `control REVIEWER WHO:OUTFIT` runs negative
+  controls. If the NUC is down the card says "NUC unavailable" and goes without it.
+
+### Retake routing
+
+When the owner's boxes come back, I name the phase they point at: **pose** (phase 3), **drawing** (4), **colour** (4-6),
+or **detail** (6). Work goes back to that phase only, and the next card's first line says it: "redone in Colour: shirt
+now white". No other state to keep.
+
+### Expressions
+
+Each character's own set lives in the design (`expressions`, `expression_tell`, `expression_never`; see
+`docs/character-expressions.md`). A design with none uses the shared set, as before. The Acting reviewer checks every
+panel against the character's set, tell and `never` list. Edit words are face-only (brows, eyes, mouth, head tilt): the
+edit model draws every word it reads, so props, hands and places stay out.
+
+### Weekly
+
+- `python -m tools.review agreement` (me) and `python -m tools.review agreement --panel` (each reviewer against owner
+  verdicts). A reviewer with 20+ answered views that agrees no more often than I do and catches nothing is marked drop.
+- `python tools/sheet_check.py calibrate` after new Keeps.
+
 ## Character creator
 
 The Studio's create-character flow should follow the same template: describe → 4 pier-style candidates → the player

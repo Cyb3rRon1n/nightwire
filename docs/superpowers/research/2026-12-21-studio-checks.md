@@ -93,8 +93,8 @@ are kept.
 ## First run on the 2026-12-21 sheets
 
 `sheet_check.py check` on each character's five picked views (picks file `sheet-picks-2026-12-21.json`, QA venv, no
-`--card`, output to /tmp, nothing written into design-data). The owner said all seven sheets "look good", so every flag
-is a false alarm. All checks are flags only today (holds file is `{}`), so nothing was held. `calibrate` also wrote
+`--card`, output to /tmp, nothing written into design-data). The owner said all seven sheets "look good", so a flag was
+expected to be a false alarm (see Captain Ide below). All checks are flags only today (holds file is `{}`), so nothing was held. `calibrate` also wrote
 `tools/sheet_check_quiet.json` (`looking_back`, `colour`, `detail`: they flag owner-kept views), and those stay off the
 card line; they still go into checks.json for the lead artist. A detail seen on any view counts as present.
 
@@ -109,5 +109,6 @@ card line; they still go into checks.json for the lead artist. A detail seen on 
 | akira-sendo | Model ok, colour ok, details 6/6 (5 unchecked) |
 
 (each also ends "; all checks are flags only" while holds is empty.) Only one flag survives the quiet list: Captain
-Ide's back view "shows a face", a false alarm on a view the owner liked (the same check holds nothing yet; it has only
-3 kept back views). Detail counts depend on the tagger's strict vocabulary: a rough number, not a verdict.
+Ide's back view "shows a face". Not a false alarm: looking at the picked back view (sheet-captain-ide-work-back/51) the
+head is turned, so his glasses and nose show in profile, a true catch (the owner later answered that card Redo). The
+check still holds nothing yet; it has only 3 kept back views. Detail counts depend on the tagger's strict vocabulary: a rough number, not a verdict.
