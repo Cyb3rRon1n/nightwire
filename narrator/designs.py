@@ -14,8 +14,9 @@ KINDS = ("character", "location")
 STATUSES = ("draft", "candidates", "approved")
 PRESENTATIONS = ("feminine", "masculine", "androgynous")
 _ORDER = ("name", "kind", "source", "presentation", "height_cm", "bio", "canon", "tags", "required", "held", "negative", "alt_tags", "props",
-          "status", "seed", "palette", "notes", "main_reference", "look_logic", "habits", "routine", "identity", "appearance", "wardrobe")
-_ART = ("main_reference", "look_logic", "habits", "routine")  # characters only; owner-approved, for consistent art
+          "status", "seed", "palette", "notes", "main_reference", "look_logic", "habits", "routine", "expressions", "expression_tell", "expression_never", "identity", "appearance", "wardrobe")
+MOODS = ("neutral", "smile", "angry", "surprised", "sad", "smirk")  # the game's six moods
+_ART = ("main_reference", "look_logic", "habits", "routine", "expressions", "expression_tell", "expression_never")  # characters only; owner-approved, for consistent art
 _STATE_NAME = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
 
 
@@ -55,6 +56,9 @@ class Design:
     look_logic: list[str] = field(default_factory=list)  # why they look this way (what they show, hide, never wear)
     habits: list[str] = field(default_factory=list)  # posture, hands, mannerisms: what a pose should show
     routine: list[str] = field(default_factory=list)  # calm everyday night moments: where stills come from
+    expressions: list[str] = field(default_factory=list)  # "moods/Label: face words" x6; unset = the shared lists
+    expression_tell: str = ""  # how this character's feeling shows (reviewer brief)
+    expression_never: list[str] = field(default_factory=list)  # booru tags kept out of every expression panel
     identity: list[str] = field(default_factory=list)  # marks that stay constant across every wardrobe state
     appearance: str = ""  # booru tags for the look that never changes (hair, eyes, build, skin, face, marks); used under a wardrobe state
     wardrobe: dict[str, WardrobeState] = field(default_factory=dict)
@@ -62,6 +66,13 @@ class Design:
     @property
     def slug(self) -> str:
         return slugify(self.name)
+
+
+def parse_expression(entry: str) -> tuple[list[str], str, str]:
+    """"moods/Label: face words" -> (moods, label, face words); moods may be empty."""
+    head, _, words = entry.partition(":")
+    moods, _, label = head.partition("/")
+    return [m.strip() for m in moods.split(",") if m.strip()], label.strip(), words.strip()
 
 
 def validate(d: Design) -> None:
@@ -93,6 +104,15 @@ def validate(d: Design) -> None:
             raise ValueError(f"{d.name}: wardrobe state name {state!r} must match [a-z][a-z0-9]*(-[a-z0-9]+)*")
         if not w.text.strip() or not w.tags.strip():
             raise ValueError(f"{d.name}: wardrobe state {state!r} needs text and tags")
+    if d.expressions:
+        if len(d.expressions) > 6:
+            raise ValueError(f"{d.name}: expressions has at most 6 entries")
+        seen = [m for e in d.expressions for m in parse_expression(e)[0]]
+        for mood in MOODS:
+            if seen.count(mood) != 1:
+                raise ValueError(f"{d.name}: expressions must cover mood {mood!r} exactly once (found {seen.count(mood)})")
+        if set(seen) - set(MOODS):
+            raise ValueError(f"{d.name}: unknown moods {sorted(set(seen) - set(MOODS))}")
     if d.height_cm and not 100 <= d.height_cm <= 250:
         raise ValueError(f"{d.name}: height_cm must be between 100 and 250")
     if d.status == "approved" and not d.seed:

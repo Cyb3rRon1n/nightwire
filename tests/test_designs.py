@@ -1,6 +1,6 @@
 import pytest
 
-from narrator.designs import Design, load_design, load_designs, save_design, slugify, validate
+from narrator.designs import Design, load_design, load_designs, parse_expression, save_design, slugify, validate
 
 
 def _char(**kw):
@@ -200,3 +200,34 @@ def test_art_fields_round_trip_and_are_for_characters_only(tmp_path):
     assert not any(k in path.read_text() for k in art)
     with pytest.raises(ValueError, match="characters only"):
         validate(_loc(routine=["x"]))
+
+
+HACHI = ["neutral/Neutral: level, half-lidded, mouth closed",
+         "smile,smirk/Trying to smile: both mouth corners lift evenly, eyes unchanged",
+         "angry/Processing: eyes unfocused to one side", "surprised/Listening: head tilted a few degrees",
+         "sad/Almost sad: lids a little lower, mouth unchanged", "/Worried: blank face, eyes looking down"]
+
+
+def test_expressions_round_trip_and_validate(tmp_path):
+    d = _char(expressions=HACHI, expression_tell="a smile that stops at the mouth",
+              expression_never=["laughing", "open mouth", "tears"])
+    save_design(d, tmp_path / "x.toml")
+    back = load_design(tmp_path / "x.toml")
+    assert back.expressions == d.expressions and back.expression_tell == d.expression_tell
+    assert back.expression_never == d.expression_never
+    assert parse_expression(d.expressions[1]) == (["smile", "smirk"], "Trying to smile", "both mouth corners lift evenly, eyes unchanged")
+    assert parse_expression(d.expressions[5]) == ([], "Worried", "blank face, eyes looking down")
+
+
+def test_expressions_must_cover_each_mood_once():
+    with pytest.raises(ValueError, match="angry"):
+        validate(_char(expressions=["neutral/N: a", "smile,smirk/S: b", "surprised/U: c", "sad/D: e"]))
+    with pytest.raises(ValueError, match="smile"):
+        validate(_char(expressions=["neutral/N: a", "smile/S: b", "smile,smirk/T: b", "angry/A: c", "surprised/U: c", "sad/D: e"]))
+    with pytest.raises(ValueError, match="at most 6"):
+        validate(_char(expressions=[*HACHI, "/Extra: x"]))
+
+
+def test_expressions_are_for_characters_only():
+    with pytest.raises(ValueError):
+        validate(_loc(expressions=HACHI))

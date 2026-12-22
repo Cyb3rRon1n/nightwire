@@ -23,7 +23,7 @@ def _level(jpg: bytes) -> int:
 
 
 def test_each_mood_is_cut_from_its_own_panel_without_the_label():
-    out = faces(_grid([label for label, _ in EXPRESSIONS]), android=False)
+    out = faces(_grid([label for label, _ in EXPRESSIONS]), {})
     assert list(out) == list(MOODS)
     for i, mood in enumerate(MOODS):
         assert abs(_level(out[mood]) - 40 * i) < 6, mood
@@ -33,7 +33,7 @@ def test_each_mood_is_cut_from_its_own_panel_without_the_label():
 
 
 def test_an_android_maps_the_six_moods_onto_her_restrained_faces():
-    out = faces(_grid([label for label, _ in AI_EXPRESSIONS]), android=True)
+    out = faces(_grid([label for label, _ in AI_EXPRESSIONS]), {"tags": "android"})
     labels = [label for label, _ in AI_EXPRESSIONS]
     assert abs(_level(out["smile"]) - 40 * labels.index("Polite")) < 6
     assert abs(_level(out["sad"]) - 40 * labels.index("Almost sad")) < 6
@@ -69,3 +69,13 @@ def test_export_prefers_the_signature_outfit_wherever_the_file_lists_it(tmp_path
         (f / "expressions.png").write_bytes(_grid([label for label, _ in EXPRESSIONS]))
         Image.new("RGB", (64, 64)).save(f / "portrait.png")
     assert export(designs, data, art, is_checked=lambda *a: True) == {"testa": "signature"}
+
+
+def test_faces_maps_moods_from_design():
+    labels = ["Neutral", "Trying to smile", "Processing", "Listening", "Almost sad", "Worried"]
+    hachi = ["neutral/Neutral: a", "smile,smirk/Trying to smile: b", "angry/Processing: c", "surprised/Listening: d",
+             "sad/Almost sad: e", "/Worried: f"]
+    out = faces(_grid(labels), {"expressions": hachi})
+    assert set(out) == set(MOODS)  # smile and smirk both crop "Trying to smile"
+    assert abs(_level(out["smile"]) - 40) < 6 and abs(_level(out["smirk"]) - 40) < 6
+    assert abs(_level(out["sad"]) - 160) < 6

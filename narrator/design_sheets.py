@@ -4,7 +4,7 @@ Pure builders plus two Pillow helpers; no network here."""
 import io
 import re
 
-from narrator.designs import Design
+from narrator.designs import Design, parse_expression
 from narrator.image_prompt import NEGATIVE, QUALITY, STYLE, _below_chest, weight
 
 CHECKPOINT = "NoobAI-XL-Vpred-v1.0.safetensors"
@@ -206,6 +206,8 @@ def sheet_prompt(d: Design, sheet: str, mood: str | None = None, state: str | No
 
 
 def expressions_for(d: Design) -> tuple[tuple[str, str], ...]:
+    if d.expressions:
+        return tuple((label, words) for _, label, words in map(parse_expression, d.expressions))
     return AI_EXPRESSIONS if "android" in d.tags else EXPRESSIONS
 
 
@@ -291,7 +293,8 @@ def expression_prompts(d: Design, state: str | None = None) -> list[tuple[str, s
     tags = [t.strip() for t in d.tags.split(",")]
     face = _face_tags(d, state)
     fang = any(w in tags for w in ("fang", "fangs"))
-    negative = _join(_styled_negative(d, _PORTRAIT_GUARD, scene=True), _EXPRESSION_NEGATIVE, "" if fang else "fang, fangs", ", ".join(held))
+    negative = _join(_styled_negative(d, _PORTRAIT_GUARD, scene=True), _EXPRESSION_NEGATIVE, "" if fang else "fang, fangs", ", ".join(held),
+                     ", ".join(d.expression_never))
     if state:  # neutral light replaces the scene's neon look
         negative = _join(negative, NEUTRAL_NEGATIVE)
     style = _join(_NEUTRAL_STYLE, NEUTRAL_LIGHT) if state else STYLE
@@ -777,7 +780,7 @@ def edit_marks(required: list[str]) -> list[str]:
     return [t for t in required if _EDITED_FEATURES & set(t.split())]
 
 
-def expression_edit_prompt(label: str, marks: list[str] | tuple[str, ...] = ()) -> str:
+def expression_edit_prompt(label: str, marks: list[str] | tuple[str, ...] = (), words: str | None = None) -> str:
     """Words the edit model reads are words it draws (pilots 2026-12-04/05): "sad", any mention of tears and lowered
     eyes brought tears and cleared Old Hara's dark lens, so Sad is described by brows and mouth alone. The same for a
     negative (batch 2026-12-05): "not angry" drew a scowl, "the head does not turn" turned it, "one-sided smirk" winked
@@ -785,7 +788,7 @@ def expression_edit_prompt(label: str, marks: list[str] | tuple[str, ...] = ()) 
     Smirk drew an eye inside Old Hara's dark lens, and "lip colour" in the keep list (it held Nagi's red lips) turned his
     white eyebrows black and cleared the lens, so neither is used. `marks`: see edit_marks."""
     named = f" Keep the {', '.join(marks)}." if marks else ""
-    return (f"Change only the facial expression to {_EXPRESSION_EDITS[label]} (eyebrows, eyes, mouth). Keep the face shape, eye "
+    return (f"Change only the facial expression to {words or _EXPRESSION_EDITS[label]} (eyebrows, eyes, mouth). Keep the face shape, eye "
             f"shape and colour, hair, accessories, colours, line style and framing identical.{named} Add nothing: no marks, symbols or effects.")
 
 

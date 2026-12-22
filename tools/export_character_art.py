@@ -17,9 +17,9 @@ from pathlib import Path
 from PIL import Image
 
 from narrator.design_sheets import AI_EXPRESSIONS, EXPRESSIONS
+from narrator.designs import MOODS, parse_expression
 
 ART_DIR = Path(__file__).resolve().parents[1] / "narrator" / "worlds" / "character_art"
-MOODS = ("neutral", "smile", "angry", "surprised", "sad", "smirk")
 FACE = 384
 # An android's sheet shows restraint instead of full moods (design_sheets.AI_EXPRESSIONS): the nearest face each.
 _ANDROID = {"neutral": "Neutral", "smile": "Polite", "angry": "Attentive", "surprised": "Confused", "sad": "Almost sad",
@@ -27,16 +27,22 @@ _ANDROID = {"neutral": "Neutral", "smile": "Polite", "angry": "Attentive", "surp
 _HUMAN = {m: label for m, (label, _) in zip(MOODS, EXPRESSIONS)}
 
 
-def faces(sheet_png: bytes, android: bool) -> dict[str, bytes]:
-    """The six mood crops (FACE px JPG) from a 3-column expression sheet, label band cut off."""
+def faces(sheet_png: bytes, d: dict) -> dict[str, bytes]:
+    """The six mood crops (FACE px JPG) from a 3-column expression sheet, label band cut off. `d` is the design dict:
+    its own `expressions` say which panel shows each mood, else the shared lists above."""
     sheet = Image.open(io.BytesIO(sheet_png)).convert("RGB")
-    labels = [label for label, _ in (AI_EXPRESSIONS if android else EXPRESSIONS)]
+    own = {}
+    for entry in d.get("expressions", []):
+        moods, label, _ = parse_expression(entry)
+        own.update({m: label for m in moods})
+    android = "android" in d.get("tags", "")
+    labels = [e[1] for e in map(parse_expression, d["expressions"])] if own else [label for label, _ in (AI_EXPRESSIONS if android else EXPRESSIONS)]
     w, h = sheet.width // 3, sheet.height // -(-len(labels) // 3)
     top = 12 + max(18, h // 24) + 10  # below expression_grid's label (drawn at y+12, font max(18, h//24), stroke 3)
     side = h - top
     out = {}
     for mood in MOODS:
-        i = labels.index((_ANDROID if android else _HUMAN)[mood])
+        i = labels.index(own[mood] if own else (_ANDROID if android else _HUMAN)[mood])
         x, y = (i % 3) * w + (w - side) // 2, (i // 3) * h + top
         buf = io.BytesIO()
         sheet.crop((x, y, x + side, y + side)).resize((FACE, FACE), Image.LANCZOS).save(buf, "JPEG", quality=85, optimize=True)
@@ -67,7 +73,7 @@ def export(designs_dir: Path, design_data: Path, art_dir: Path, is_checked=_chec
         (art_dir / slug).mkdir(parents=True, exist_ok=True)
         Image.open(folder / "portrait.png").convert("RGB").resize((256, 256), Image.LANCZOS).save(
             art_dir / f"{slug}.jpg", quality=85, optimize=True)
-        for mood, jpg in faces((folder / "expressions.png").read_bytes(), "android" in d.get("tags", "")).items():
+        for mood, jpg in faces((folder / "expressions.png").read_bytes(), d).items():
             (art_dir / slug / f"{mood}.jpg").write_bytes(jpg)
         done[slug] = state
     return done

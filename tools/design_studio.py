@@ -383,11 +383,12 @@ async def _expressions_from_face(d: Design, state: str, face: Path, seed: int, b
     same in each panel; drawn from words, each panel was a new drawing of the character. That picture is the neutral
     panel. It is the front head angle, in the sheets' grey light, before the portrait: a portrait in the kept stills'
     dark look gave six cyan-washed panels (Old Hara, Rin; pilot 2026-12-05)."""
-    neutral, *moods = [label for label, _ in expressions_for(d)]
+    (neutral, _), *moods = expressions_for(d)
     small = fit_panel(face.read_bytes())
     source = await backend.upload_image(f"nightwire_face_{d.slug}_{state}.png", small)
-    return [(neutral, small)] + [(label, fit_panel(await backend.run_workflow(edit_workflow(source, expression_edit_prompt(label, edit_marks(d.required)), seed))))
-                                 for label in moods]
+    own = bool(d.expressions)  # a design's own words replace the built-in edit text
+    return [(neutral, small)] + [(label, fit_panel(await backend.run_workflow(edit_workflow(
+        source, expression_edit_prompt(label, edit_marks(d.required), words if own else None), seed)))) for label, words in moods]
 
 
 async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, backend) -> list[bytes]:

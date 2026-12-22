@@ -4,10 +4,10 @@ import pytest
 from PIL import Image
 
 from narrator.design_sheets import (
-    EXPRESSIONS, expression_grid, expression_prompts, BASE_SIZE, CHARACTER_MATURE, CHARACTER_SHEET_STYLE, MOOD_SUFFIXES, SHEET_NEGATIVE_EXTRA, SHEET_STYLE, candidate_prompt, candidate_workflow,
+    AI_EXPRESSIONS, EXPRESSIONS, expression_edit_prompt, expression_grid, expression_prompts, expressions_for, BASE_SIZE, CHARACTER_MATURE, CHARACTER_SHEET_STYLE, MOOD_SUFFIXES, SHEET_NEGATIVE_EXTRA, SHEET_STYLE, candidate_prompt, candidate_workflow,
     extract_palette, join_strip, sheet_prompt, sheet_workflow, subject_for,
 )
-from narrator.designs import Design
+from narrator.designs import Design, parse_expression
 from narrator.image_prompt import NEGATIVE, QUALITY, STYLE
 
 
@@ -624,3 +624,24 @@ def test_kept_portrait_keeps_the_chest_up_build_but_the_grey_panels_do_not():
     assert "long legs" not in pos and "narrow waist" not in pos
     grey = ds.expression_prompts(d, "offduty")[0][1]
     assert "large breasts" not in grey and "broad shoulders" not in grey
+
+
+HACHI = ["neutral/Neutral: level, half-lidded, mouth closed",
+         "smile,smirk/Trying to smile: both mouth corners lift evenly, eyes unchanged",
+         "angry/Processing: eyes unfocused to one side", "surprised/Listening: head tilted a few degrees",
+         "sad/Almost sad: lids a little lower, mouth unchanged", "/Worried: blank face, eyes looking down"]
+
+
+def test_expressions_for_uses_design_then_falls_back():
+    assert expressions_for(_char(expressions=HACHI))[1] == ("Trying to smile", "both mouth corners lift evenly, eyes unchanged")
+    assert expressions_for(_char(tags="android")) == AI_EXPRESSIONS
+    assert expressions_for(_char()) == EXPRESSIONS
+
+
+def test_never_words_join_the_expression_negative():
+    neg = expression_prompts(_char(expressions=HACHI, expression_never=["laughing", "tears"]))[0][2]
+    assert "laughing" in neg and "tears" in neg
+
+
+def test_edit_prompt_uses_own_words():
+    assert "both mouth corners lift evenly" in expression_edit_prompt("Trying to smile", words="both mouth corners lift evenly")
