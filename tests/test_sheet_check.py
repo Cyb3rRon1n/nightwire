@@ -185,7 +185,7 @@ def test_check_writes_checks_json_beside_takes_and_refuses_repeated_views_for_a_
     monkeypatch.setattr(sheet_check, "holds", lambda: {})
     for n in ("front.png", "front-2.png"):
         (tmp_path / n).write_bytes(b"")
-    a = argparse.Namespace(takes=[str(tmp_path / "front.png")], design="jun-arakawa:signature", start=None, card=None, out=None)
+    a = argparse.Namespace(takes=[str(tmp_path / "front.png")], design="jun-arakawa:signature", start=None, card=None, out=None, head=False)
     sheet_check.check(a)
     got = json.loads((tmp_path / "checks.json").read_text())
     assert set(got["front.png"]) == {"notes", "numbers", "held"} and got["front.png"]["held"] is False
@@ -194,8 +194,82 @@ def test_check_writes_checks_json_beside_takes_and_refuses_repeated_views_for_a_
         sheet_check.check(a)
 
 
-def test_merge_card_checks_keeps_other_keys_and_skips_duplicates(tmp_path):
-    (tmp_path / "checks.json").write_text(json.dumps({"front.jpg": {"notes": ["a"], "clip": 1}, "side.jpg": {"clip": 2}}))
-    sheet_check.merge_card_checks(tmp_path, {"front.jpg": ["a", "b"], "back.jpg": ["c"]})
+def test_merge_card_checks_replaces_only_the_named_keys(tmp_path):
+    p = tmp_path / "checks.json"
+    p.write_text(json.dumps({"front.jpg": {"notes": ["old"], "panel": ["Model: x (y)"]}, "side.jpg": {"clip": 2}, "tqb.jpg": {"notes": ["z"]}}))
+    sheet_check.merge_card_checks(p, {"front.jpg": {"notes": ["a", "b"]}, "back.jpg": {"notes": ["c"]}, "tqb.jpg": {"notes": None}})
+    got = json.loads(p.read_text())
+    assert got == {"front.jpg": {"notes": ["a", "b"], "panel": ["Model: x (y)"]}, "side.jpg": {"clip": 2}, "back.jpg": {"notes": ["c"]}}
+
+
+def _args(takes):
+    import argparse
+    return argparse.Namespace(takes=[str(t) for t in takes], design="jun-arakawa:signature", start=None, card=None, out=None, head=False)
+
+
+def test_check_default_out_in_a_card_folder_keeps_panel_notes(tmp_path, monkeypatch):  # I3
+    monkeypatch.setattr(sheet_check, "measure", lambda p: _m({"facing away": 0.9}))
+    monkeypatch.setattr(sheet_check, "holds", lambda: {})
+    (tmp_path / "front.png").write_bytes(b"")
+    (tmp_path / "checks.json").write_text(json.dumps({"front.png": {"panel": ["Model: no glasses (face)"]}, "pier.jpg": {"clip": 1}}))
+    sheet_check.check(_args([tmp_path / "front.png"]))
     got = json.loads((tmp_path / "checks.json").read_text())
-    assert got["front.jpg"] == {"notes": ["a", "b"], "clip": 1} and got["side.jpg"] == {"clip": 2} and got["back.jpg"] == {"notes": ["c"]}
+    assert got["front.png"]["panel"] == ["Model: no glasses (face)"] and got["pier.jpg"] == {"clip": 1}
+    assert set(got["front.png"]) == {"notes", "numbers", "held", "panel"}
+
+
+def test_card_merge_leaves_quiet_checks_off_the_card_but_the_takes_file_keeps_them(tmp_path, monkeypatch):  # I4
+    monkeypatch.setattr(sheet_check, "measure", lambda p: _m({"facing away": 0.1, "full body": 0.01}, faces=[0.8]))
+    monkeypatch.setattr(sheet_check, "holds", lambda: {})
+    monkeypatch.setattr(sheet_check, "quiet", lambda: ["full_body"])
+    takes, card = tmp_path / "takes", tmp_path / "card"
+    takes.mkdir(), card.mkdir()
+    (takes / "back.png").write_bytes(b"")
+    (card / "manifest.json").write_text(json.dumps({"files": ["back.jpg"]}))
+    a = _args([takes / "back.png"])
+    a.card = card
+    sheet_check.check(a)
+    beside = json.loads((takes / "checks.json").read_text())["back.png"]["notes"]
+    on_card = json.loads((card / "checks.json").read_text())["back.jpg"]["notes"]
+    assert "cropped, not full body" in beside and "back view is not facing away" in beside
+    assert on_card == ["back view is not facing away"]
+
+
+def test_head_panels_run_face_gender_and_ears_only(tmp_path, monkeypatch, capsys):  # I7
+    monkeypatch.setattr(sheet_check, "holds", lambda: {})
+    monkeypatch.setattr(sheet_check, "quiet", lambda: [])
+    ms = {"Neutral": {"tags": {"animal ears": 0.8}, "faces": [], "person": [0, 0, 10, 10], "size": [8, 8]},
+          "Polite": {"tags": {"1girl": 0.9}, "faces": [0.9], "person": [0, 0, 10, 50], "size": [8, 8]},
+          "Calm": {"tags": {}, "faces": [0.9], "person": [0, 0, 10, 90], "size": [8, 8]}}
+    paths = [tmp_path / f"{n}.png" for n in ms]
+    res = sheet_check.check_takes(paths, IDE, "work", None, measure=lambda p: ms[p.stem], head=True)
+    flags = {Path(k).stem: r["flags"] for k, r in res.items()}
+    assert flags == {"Neutral": ["face", "ears"], "Polite": ["gender"], "Calm": []}
+    assert all(r["view"] == Path(k).stem and r["details"] == {"checked": [], "missing": [], "unchecked": []} for k, r in res.items())
+    assert sheet_check.strip_line(res) == "Model flagged; flagged: Neutral shows no face, Neutral has animal ears, Polite drawn as the wrong gender; all checks are flags only"
+    card = tmp_path / "card"
+    card.mkdir()
+    (card / "manifest.json").write_text(json.dumps({"files": ["Neutral.jpg", "Polite.jpg", "Calm.jpg"]}))
+    for p in paths:
+        p.write_bytes(b"")
+    monkeypatch.setattr(sheet_check, "measure", lambda p: ms[p.stem])
+    a = _args(paths)
+    a.design, a.card, a.head = "captain-ide:work", card, True
+    sheet_check.check(a)
+    got = json.loads((card / "checks.json").read_text())
+    assert got == {"Neutral.jpg": {"notes": ["no face found", "animal ears drawn, not in the design"]},
+                   "Polite.jpg": {"notes": ["reads 1girl, design is masculine"]}}
+
+
+def test_calibration_counts_only_the_newest_answer_of_a_folder(tmp_path):  # I8
+    _card(tmp_path, "rin-sheet-pier", ["front.png"])
+    store = {"test--rin-sheet-pier--old": {"verdict": "redo", "at": "2026-12-01T00:00:00"},
+             "test--rin-sheet-pier--new": {"verdict": "keep", "at": "2026-12-05T00:00:00"},
+             "test--rin-sheet-pier--none": {"verdict": None, "at": "2026-12-09T00:00:00"}}
+    assert [(r["view"], r["kept"]) for r in calibration_rows(store, tmp_path)] == [("front", True)]
+
+
+def test_hidden_from_behind_matches_whole_words_only():  # M6
+    from tools.sheet_check import hidden_from_behind
+    assert hidden_from_behind("magenta necktie") and hidden_from_behind("gold earrings") and hidden_from_behind("t-shirt")
+    assert not hidden_from_behind("hair tie") and not hidden_from_behind("tied hair")

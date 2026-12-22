@@ -5,13 +5,18 @@
     python -m tools.review_panel notes CARD --card DIR
 
 A brief holds only what that reviewer may see: never the lead artist's lean, notes or method, a card's judge/next, or
-another reviewer's answer. Answers are `{view: {"ok": bool, "issues": [{"what", "where", "severity"}]}}`.
+another reviewer's answer; the CLI brief points at copies of the pictures, never into the card folder. Pictures are keyed
+by file stem ("signature-front", "Neutral"). Answers are `{stem: {"ok": bool, "issues": [{"what", "where", "severity"}]}}`,
+stored per card as `{reviewer: {"at": time, "answer": answer}}` (older files: `{reviewer: answer}`).
 """
 
 import argparse
+import datetime as dt
 import json
 import re
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -20,6 +25,7 @@ from tools.image_gate import required_for
 
 ROOT = Path(__file__).resolve().parent.parent
 PANEL_DIR = ROOT / "design-data" / "review" / "panel"
+BRIEFS = Path.home() / ".cache/nightwire-qa/briefs"  # picture copies a brief points at, away from the card's other files
 PIER = ROOT / "design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg"
 SEVERITIES = ("identity", "learned", "cosmetic")
 HOLDING = ("identity", "learned")  # cosmetic is never a note or a hold
@@ -62,12 +68,21 @@ def _locked(d) -> list[str]:
     return [x for x in d.look_logic if "locked" in x.lower()]
 
 
-def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: dict[str, list[str]]) -> str:
+def _label(stem: str) -> str:
+    from tools.sheet_check import view_of_or_none
+    v = view_of_or_none(Path(stem))
+    return f"{stem} ({v} view)" if v and v != stem else stem
+
+
+def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: dict[str, list[str]], attached: bool = False) -> str:
+    """`attached`: the pictures go with the message (the NUC), so no paths and no Read tool."""
     r, d = REVIEWERS[reviewer], load_designs()[who]
     sees, out = r["sees"], [f"You are the {PLAIN[reviewer]} reviewer for a character sheet of {d.name} ({state} outfit).",
-                            f"Your one question: {r['asks']}.", "",
-                            "Read each picture below (use the Read tool on the path):"]
-    out += [f"- {v}: {_abs(p)}" for v, p in views.items()]
+                            f"Your one question: {r['asks']}.", ""]
+    if attached:
+        out += ["The picture is attached:", *[f"- {_label(v)}" for v in views]]
+    else:
+        out += ["Read each picture below (use the Read tool on the path):", *[f"- {_label(v)}: {_abs(p)}" for v, p in views.items()]]
     if "reference" in sees and d.main_reference:
         out += ["", f"The main reference (the truth for this character's look): {_abs(d.main_reference)}"]
     if "pier" in sees:
@@ -115,6 +130,8 @@ def parse_answer(text: str, views: list[str] | None) -> dict:
                 raise ValueError(f"{v}: each issue needs what and where")
             if i.get("severity") not in SEVERITIES:
                 raise ValueError(f"{v}: severity must be one of {', '.join(SEVERITIES)}, got {i.get('severity')!r}")
+        if a["ok"] and any(i["severity"] in HOLDING for i in a["issues"]):
+            raise ValueError(f"{v}: ok true but lists an identity/learned issue")
     return data
 
 
@@ -123,19 +140,27 @@ def _load(card: str) -> dict:
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+def entry(e: dict) -> tuple[str, dict]:
+    """(at, answer) of one stored reviewer entry; the old flat shape {view: answer} has no time ("")."""
+    return (e["at"], e["answer"]) if isinstance(e.get("answer"), dict) and "at" in e else ("", e)
+
+
 def save(card: str, reviewer: str, answer: dict) -> Path:
     PANEL_DIR.mkdir(parents=True, exist_ok=True)
     data = _load(card)
-    data[reviewer] = answer
+    data[reviewer] = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "answer": answer}
     p = PANEL_DIR / f"{card}.json"
     p.write_text(json.dumps(data, indent=1) + "\n")
     return p
 
 
 def card_notes(card: str) -> dict[str, list[str]]:
+    """Identity/learned issues per picture. The NUC (nuc-*) is left out until it is calibrated; agreement still scores it."""
     notes: dict[str, list[str]] = {}
-    for reviewer, answer in _load(card).items():
-        for view, a in answer.items():
+    for reviewer, e in _load(card).items():
+        if reviewer.startswith("nuc-"):
+            continue
+        for view, a in entry(e)[1].items():
             for i in a["issues"]:
                 if i["severity"] in HOLDING:
                     notes.setdefault(view, []).append(f"{PLAIN.get(reviewer, reviewer)}: {i['what']} ({i['where']})")
@@ -147,26 +172,36 @@ def held_views(card: str) -> set[str]:
 
 
 def _view_files(d: Path) -> dict[str, Path]:
-    from tools.sheet_check import view_of
+    """{stem: picture} judged on a card: the manifest's "files" (never sheet-all, never compare pictures) when the folder
+    has a manifest.json, else every image in the folder."""
+    m = d / "manifest.json"
+    paths = [d / f for f in json.loads(m.read_text())["files"]] if m.exists() else sorted(d.iterdir())
     out = {}
-    for p in sorted(d.iterdir()):
-        if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
-            try:
-                out[view_of(p)] = p
-            except ValueError:
-                out[p.stem] = p
+    for p in paths:
+        if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") and p.stem != "sheet-all":
+            if p.stem in out:
+                raise ValueError(f"two pictures share the name {p.stem}: {out[p.stem].name}, {p.name}")
+            out[p.stem] = p
     return out
 
 
+def blind_copies(files: dict[str, Path]) -> dict[str, Path]:
+    """Copies of the pictures in a fresh folder holding nothing else: one Read away from them is no card text."""
+    BRIEFS.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(dir=BRIEFS))
+    return {s: Path(shutil.copy2(p, tmp / p.name)) for s, p in files.items()}
+
+
 def card_facts(d: Path, files: dict[str, Path]) -> dict[str, list[str]]:
-    """Measurement lines per view from the checks.json beside the pictures (sheet_check's output), if there is one."""
+    """Measurement lines per stem from the checks.json beside the pictures: sheet_check's "numbers" and "notes" only,
+    never the panel's notes."""
     p = d / "checks.json"
     data = json.loads(p.read_text()) if p.exists() else {}
     out = {}
-    for view, f in files.items():
+    for stem, f in files.items():
         e = next((v for k, v in data.items() if Path(k).name == f.name), None)
         if e:
-            out[view] = [f"{k} {v}" for k, v in (e.get("numbers") or {}).items()] + list(e.get("notes") or [])
+            out[stem] = [f"{k} {v}" for k, v in (e.get("numbers") or {}).items()] + list(e.get("notes") or [])
     return out
 
 
@@ -182,7 +217,7 @@ def main(argv=None) -> None:
     s.add_argument("card")
     s.add_argument("reviewer", choices=REVIEWERS)
     s.add_argument("answer_file", type=Path)
-    s.add_argument("--views", required=True, type=Path, help="the folder the brief was made from; names the views")
+    s.add_argument("--views", required=True, type=Path, help="the folder the brief was made from; names the pictures")
     n = sub.add_parser("notes")
     n.add_argument("card")
     n.add_argument("--card-dir", "--card", dest="card_dir", required=True, type=Path)
@@ -191,7 +226,7 @@ def main(argv=None) -> None:
         who, _, state = a.target.partition(":")
         files = _view_files(a.views)
         facts = json.loads(a.facts.read_text()) if a.facts else card_facts(a.views, files)
-        print(brief(a.reviewer, who, state, files, facts))
+        print(brief(a.reviewer, who, state, blind_copies(files), facts))
     elif a.cmd == "save":
         try:
             answer = parse_answer(a.answer_file.read_text(), list(_view_files(a.views)))
@@ -200,10 +235,10 @@ def main(argv=None) -> None:
         print(save(a.card, a.reviewer, answer))
     else:
         from tools.sheet_check import merge_card_checks
-        notes = card_notes(a.card)
-        per_file = {f.name: notes[v] for v, f in _view_files(a.card_dir).items() if v in notes}
-        merge_card_checks(a.card_dir, per_file)
-        print(f"{len(per_file)} card files got panel notes")
+        notes = card_notes(a.card)  # replaces the whole "panel" list per picture: a retake's passes clear old complaints
+        files = _view_files(a.card_dir)
+        merge_card_checks(a.card_dir / "checks.json", {f.name: {"panel": notes.get(s) or None} for s, f in files.items()})
+        print(f"{sum(s in notes for s in files)} card files got panel notes")
 
 
 if __name__ == "__main__":

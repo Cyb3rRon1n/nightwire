@@ -6,6 +6,12 @@ from tools import review_panel
 from tools.review_panel import brief, card_notes, held_views, parse_answer, save
 
 
+@pytest.fixture(autouse=True)
+def _briefs_in_tmp(tmp_path, monkeypatch):
+    """brief copies pictures into a cache folder: keep the tests out of the real one"""
+    monkeypatch.setattr(review_panel, "BRIEFS", tmp_path / "briefs", raising=False)
+
+
 def test_brief_is_blind(tmp_path):
     b = brief("model", "jun-arakawa", "signature", {"front": tmp_path / "front.png"}, {"front": ["full body 0.91"]})
     for leak in ("lean", "I lean", "opinions.json", "pier recipe", "INIT"):
@@ -75,7 +81,7 @@ def test_notes_reach_expression_panel_files(tmp_path, monkeypatch):
         {"what": "grin", "where": "mouth", "severity": "identity"}]}})
     review_panel.main(["notes", "c", "--card", str(d)])
     import json
-    assert json.loads((d / "checks.json").read_text()) == {"Polite.png": {"notes": ["Acting: grin (mouth)"]}}
+    assert json.loads((d / "checks.json").read_text()) == {"Polite.png": {"panel": ["Acting: grin (mouth)"]}}
 
 
 def test_brief_cli_reads_checks_json_and_facts_override(tmp_path, capsys):
@@ -89,3 +95,90 @@ def test_brief_cli_reads_checks_json_and_facts_override(tmp_path, capsys):
     review_panel.main(["brief", "acting", "hachi:signature", "--views", str(d), "--facts", str(f)])
     out = capsys.readouterr().out
     assert "custom fact" in out and "full body 0.91" not in out
+
+
+# --- final review fixes (2026-12-21 studio checks) ---
+import json
+
+
+def _two_outfit_card(d):
+    d.mkdir(parents=True, exist_ok=True)
+    for n in ("signature-front.jpg", "offduty-front.jpg", "sheet-all.jpg", "main-reference.jpg", "pier.jpg"):
+        (d / n).write_bytes(b"x")
+    (d / "manifest.json").write_text(json.dumps({"files": ["signature-front.jpg", "offduty-front.jpg", "sheet-all.jpg"],
+                                                 "compare": [{"label": "ref", "file": "main-reference.jpg"}]}))
+    return d
+
+
+def test_brief_cli_never_shows_panel_notes_or_a_path_inside_the_card(tmp_path, monkeypatch, capsys):  # C1
+    monkeypatch.setattr(review_panel, "BRIEFS", tmp_path / "briefs")
+    d = _two_outfit_card(tmp_path / "card")
+    (d / "checks.json").write_text(json.dumps({"signature-front.jpg": {"notes": ["cropped, not full body"],
+                                                                       "panel": ["Acting: grin (mouth)"]}}))
+    (d / "judge").write_text("lead says keep")
+    review_panel.main(["brief", "model", "jun-arakawa:signature", "--views", str(d)])
+    out = capsys.readouterr().out
+    assert "cropped, not full body" in out and "grin" not in out
+    assert str(d) not in out
+    [copies] = list((tmp_path / "briefs").iterdir())
+    assert sorted(p.name for p in copies.iterdir()) == ["offduty-front.jpg", "signature-front.jpg"]
+
+
+def test_nuc_answers_never_become_card_notes_or_holds(tmp_path, monkeypatch):  # I1
+    monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path)
+    save("c1", "nuc-model", {"front": {"ok": False, "issues": [{"what": "x", "where": "y", "severity": "identity"}]}})
+    assert card_notes("c1") == {} and held_views("c1") == set()
+
+
+def test_pictures_are_keyed_by_stem_from_the_manifest_files(tmp_path, capsys):  # I2
+    d = _two_outfit_card(tmp_path / "card")
+    assert set(review_panel._view_files(d)) == {"signature-front", "offduty-front"}
+    b = brief("model", "jun-arakawa", "signature", review_panel._view_files(d), {})
+    assert "signature-front (front view)" in b and "offduty-front (front view)" in b
+    assert "sheet-all" not in b and "- pier" not in b and "- main-reference" not in b
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    for n in ("front.png", "front.jpg"):
+        (plain / n).write_bytes(b"x")
+    with pytest.raises(ValueError, match="front"):
+        review_panel._view_files(plain)
+
+
+def test_two_outfit_answers_and_notes_stay_apart(tmp_path, monkeypatch):  # I2
+    monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path / "panel")
+    d = _two_outfit_card(tmp_path / "card")
+    ans = tmp_path / "a.json"
+    ans.write_text(json.dumps({"signature-front": {"ok": True, "issues": []}, "offduty-front": {"ok": False, "issues": [
+        {"what": "no glasses", "where": "face", "severity": "identity"}]}}))
+    review_panel.main(["save", "c", "model", str(ans), "--views", str(d)])
+    review_panel.main(["notes", "c", "--card", str(d)])
+    assert json.loads((d / "checks.json").read_text()) == {"offduty-front.jpg": {"panel": ["Model: no glasses (face)"]}}
+
+
+def test_notes_replace_only_the_panel_key_so_stale_complaints_leave(tmp_path, monkeypatch):  # I3
+    monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path / "panel")
+    d = _panels(tmp_path)
+    (d / "checks.json").write_text(json.dumps({"Polite.png": {"notes": ["no face"], "numbers": {"face": 0.1}}}))
+    save("c", "acting", {"Neutral": {"ok": True, "issues": []}, "Polite": {"ok": False, "issues": [
+        {"what": "grin", "where": "mouth", "severity": "identity"}]}})
+    review_panel.main(["notes", "c", "--card", str(d)])
+    assert json.loads((d / "checks.json").read_text())["Polite.png"]["panel"] == ["Acting: grin (mouth)"]
+    save("c", "acting", {"Neutral": {"ok": True, "issues": []}, "Polite": {"ok": True, "issues": []}})  # retake passed
+    review_panel.main(["notes", "c", "--card", str(d)])
+    assert json.loads((d / "checks.json").read_text()) == {"Polite.png": {"notes": ["no face"], "numbers": {"face": 0.1}}}
+
+
+def test_save_stamps_each_answer_and_readers_take_the_old_flat_shape(tmp_path, monkeypatch):  # I9
+    monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path)
+    save("c1", "model", {"front": {"ok": True, "issues": []}})
+    stored = json.loads((tmp_path / "c1.json").read_text())["model"]
+    assert set(stored) == {"at", "answer"} and stored["answer"] == {"front": {"ok": True, "issues": []}} and stored["at"] > "2026"
+    (tmp_path / "old.json").write_text(json.dumps({"acting": {"Polite": {"ok": False, "issues": [
+        {"what": "grin", "where": "mouth", "severity": "learned"}]}}}))
+    assert card_notes("old") == {"Polite": ["Acting: grin (mouth)"]}
+
+
+def test_parse_answer_rejects_ok_true_with_a_holding_issue():  # M1
+    with pytest.raises(ValueError, match="ok true but lists an identity/learned issue"):
+        parse_answer('{"front": {"ok": true, "issues": [{"what": "x", "where": "y", "severity": "identity"}]}}', ["front"])
+    assert parse_answer('{"front": {"ok": true, "issues": [{"what": "x", "where": "y", "severity": "cosmetic"}]}}', ["front"])

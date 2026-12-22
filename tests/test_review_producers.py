@@ -843,6 +843,10 @@ def test_experiments_carry_the_automatic_clip_checks_per_picture_without_changin
     [it] = P.experiments(c)
     assert it.id == before.id
     assert it.extra["checks"] == [["her yellow outfit detail fades"], []]
+    (f / "checks.json").write_text(json.dumps({"a.png": {"notes": ["cropped"], "panel": ["Model: no glasses (face)", "cropped"]},
+                                               "b.png": {"panel": ["Acting: grin (mouth)"]}}))
+    [it] = P.experiments(c)
+    assert it.extra["checks"] == [["cropped", "Model: no glasses (face)"], ["Acting: grin (mouth)"]]  # sheet checks + panel, once each
 
 
 def test_experiments_mark_a_one_or_the_other_choice_card_from_layout_json(tmp_path):

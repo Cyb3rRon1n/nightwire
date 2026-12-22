@@ -39,7 +39,11 @@ FLAG_ONLY = ("looking_back", "shape")  # shape needs a start image, which card p
 PIER_ONLY = ("colour", "detail")
 KEPT = ("keep", "original")
 HIDDEN_FROM_BEHIND = ("eyes", "eyebrows", "lips", "mouth", "beard", "goatee", "stubble", "glasses", "earring", "necktie",
-                      "tie", "shirt", "necklace", "beauty mark", "mole")
+                      "shirt", "necklace", "beauty mark", "mole")  # whole words; no bare "tie": a hair tie shows from behind
+
+
+def hidden_from_behind(word: str) -> bool:
+    return any(re.search(rf"\b{re.escape(h)}s?\b", word) for h in HIDDEN_FROM_BEHIND)
 
 
 def measure(path: Path) -> dict:
@@ -68,39 +72,49 @@ def view_of(path: Path) -> str:
     raise ValueError(f"no view ({', '.join(VIEWS)}) in the file name {path.name}")
 
 
-def judge(view: str, m: dict, d, state: str, start: dict | None = None, height: float | None = None) -> dict:
-    tags, notes, flags, numbers = m["tags"], [], [], {}
+def judge(view: str, m: dict, d, state: str, start: dict | None = None, height: float | None = None, head: bool = False) -> dict:
+    """`head`: an expression panel (head crop): face, gender and ears only; body words are out of frame.
+    `why` pairs each note with the check that wrote it."""
+    tags, why, flags, numbers = m["tags"], [], [], {}
 
     def flag(name: str, note: str) -> None:
         flags.append(name)
-        notes.append(note)
+        why.append((name, note))
 
-    numbers["full_body"] = tags.get("full body", 0)
-    if numbers["full_body"] < FULL_BODY_MIN:
-        flag("full_body", "cropped, not full body")
     face = max(m["faces"], default=0)
-    numbers["face"], numbers["facing_away"] = face, tags.get("facing away", 0)
-    if view == "back" and (face >= FACE_MIN or numbers["facing_away"] < FACING_AWAY_MIN):
-        flag("face_away", "back view is not facing away")
-    if view == "tqb" and face >= FACE_MIN:
-        flag("looking_back", "head turned back toward the camera")
+    if head:
+        numbers["face"] = face
+        if face < FACE_MIN:
+            flag("face", "no face found")
+    else:
+        numbers["full_body"] = tags.get("full body", 0)
+        if numbers["full_body"] < FULL_BODY_MIN:
+            flag("full_body", "cropped, not full body")
+        numbers["face"], numbers["facing_away"] = face, tags.get("facing away", 0)
+        if view == "back" and (face >= FACE_MIN or numbers["facing_away"] < FACING_AWAY_MIN):
+            flag("face_away", "back view is not facing away")
+        if view == "tqb" and face >= FACE_MIN:
+            flag("looking_back", "head turned back toward the camera")
     wrong = {"masculine": "1girl", "feminine": "1boy"}.get(d.presentation)
     if wrong and tags.get(wrong, 0) >= GENDER_MIN:
         flag("gender", f"reads {wrong}, design is {d.presentation}")
-    if start and start.get("person") and m["person"]:
+    if start and start.get("person") and m["person"] and not head:
         ratio = lambda b: (b[2] - b[0]) / (b[3] - b[1])
         numbers["shape"] = ratio(m["person"]) / ratio(start["person"])
         if abs(numbers["shape"] - 1) > SHAPE_TOL:
             flag("shape", "body is squashed or stretched compared with the start image")
-    if height is not None:
+    if height is not None and not head:
         numbers["height"] = height
         if abs(height - 1) > HEIGHT_TOL:
             flag("height", "figure height differs from the other views")
     if tags.get("animal ears", 0) >= EARS_MIN and "ears" not in d.tags:
         flag("ears", "animal ears drawn, not in the design")
+    if head:
+        return {"notes": [n for _, n in why], "why": why, "numbers": numbers, "flags": flags,
+                "details": {"checked": [], "missing": [], "unchecked": []}}
 
     behind = view in ("back", "tqb")
-    words = [w for w in detail_words(d, state) if not (behind and any(h in w for h in HIDDEN_FROM_BEHIND))]
+    words = [w for w in detail_words(d, state) if not (behind and hidden_from_behind(w))]
     got = judge_tags(words, [], [tags])
     for base, alts in SYNONYMS.items():  # synonyms are alternatives: one of them seen is enough
         if any(tags.get(w, 0) >= REQUIRED_MIN for w in [base, *alts]):
@@ -125,13 +139,13 @@ def judge(view: str, m: dict, d, state: str, start: dict | None = None, height: 
     for w in colour:
         noun = w.split(" ", 1)[1]
         other = [c for c in COLOURS if tags.get(f"{c} {noun}", 0) >= FORBIDDEN_MIN and f"{c} {noun}" != w]
-        notes.append(f"{noun} reads {other[0]} {noun}, design says {w.split()[0]}" if other else f"{w} not seen")
+        why.append(("colour", f"{noun} reads {other[0]} {noun}, design says {w.split()[0]}" if other else f"{w} not seen"))
     if colour:
         flags.append("colour")
     rest = [w for w in got["missing"] if w not in colour]
     if rest:
         flag("detail", "missing: " + ", ".join(rest))
-    return {"notes": notes, "numbers": numbers, "flags": flags, "details": seen}
+    return {"notes": [n for _, n in why], "why": why, "numbers": numbers, "flags": flags, "details": seen}
 
 
 def design_for(card: str, stem: str, designs: dict, picks: dict) -> tuple[str, str] | None:
@@ -147,12 +161,14 @@ def design_for(card: str, stem: str, designs: dict, picks: dict) -> tuple[str, s
 
 def calibration_rows(store: dict, exp_dir: Path) -> list[dict]:
     """One row per card picture with a readable view: kept or not, from its own verdict else the card's."""
-    rows = []
-    for card_id, rec in store.items():
+    rows, newest = [], {}
+    for card_id, rec in store.items():  # the folder's pictures today belong to its newest answer only (as in agreement)
         parts = card_id.split("--")
-        if "sheet" not in card_id or len(parts) < 3 or not (exp_dir / parts[1] / "manifest.json").exists():
+        if "sheet" not in card_id or len(parts) < 3 or not rec.get("verdict") or not (exp_dir / parts[1] / "manifest.json").exists():
             continue
-        folder = parts[1]
+        if parts[1] not in newest or rec.get("at", "") > newest[parts[1]].get("at", ""):
+            newest[parts[1]] = rec
+    for folder, rec in newest.items():
         verdicts = {Path(u).stem: p for u, p in rec.get("parts", {}).items()}
         for f in json.loads((exp_dir / folder / "manifest.json").read_text())["files"]:
             path, part = exp_dir / folder / f, verdicts.get(Path(f).stem, {})
@@ -192,43 +208,53 @@ def holds() -> dict[str, list[str]]:
     return json.loads(HOLDS_FILE.read_text()) if HOLDS_FILE.exists() else {}
 
 
-def merge_card_checks(card_dir: Path, notes: dict[str, list[str]]) -> None:
-    """Add check notes to the card folder's checks.json: no duplicates, every other key and file stays."""
-    path = card_dir / "checks.json"
+def merge_card_checks(path: Path, per_file: dict[str, dict]) -> None:
+    """Set one producer's keys per file in a checks.json ({file: {key: value}}; None removes the key). Each producer owns
+    its keys (sheet_check: notes/numbers/held, review_panel: panel); every other key and file stays."""
     data = json.loads(path.read_text()) if path.exists() else {}
-    for name, new in notes.items():
-        entry = data.setdefault(name, {})
-        entry["notes"] = [*entry.get("notes", []), *[n for n in dict.fromkeys(new) if n not in entry.get("notes", [])]]
+    for name, keys in per_file.items():
+        entry = data.get(name, {})
+        for k, v in keys.items():
+            if v is None:
+                entry.pop(k, None)
+            else:
+                entry[k] = v
+        if entry:
+            data[name] = entry
+        else:
+            data.pop(name, None)
     path.write_text(json.dumps(data, indent=1) + "\n")
 
 
-def check_takes(paths: list[Path], d, state: str, start_dir: Path | None, measure=measure) -> dict[str, dict]:
-    """{take path: notes, numbers, held, plus flags/details/view for the strip}. Heights are compared across views."""
-    views = [view_of(p) for p in paths]
+def check_takes(paths: list[Path], d, state: str, start_dir: Path | None, measure=measure, head: bool = False) -> dict[str, dict]:
+    """{take path: notes, numbers, held, plus flags/details/view/why for the strip}. Heights are compared across views.
+    `head`: expression panels, each keyed by its stem as its "view"; no start images, no heights."""
+    views = [p.stem if head else view_of(p) for p in paths]
     ms = [measure(p) for p in paths]
     starts = {}
-    for f in sorted(start_dir.iterdir()) if start_dir else []:
+    for f in sorted(start_dir.iterdir()) if start_dir and not head else []:
         try:
             starts[view_of(f)] = measure(f)
         except Exception as e:  # not an image, or no view in its name
             print(f"start image skipped: {f.name} ({e})")
     boxes = {}
-    for v, m in zip(views, ms):
+    for v, m in zip(views, ms) if not head else []:
         if m["person"]:
             boxes.setdefault(v, []).append(m["person"][3] - m["person"][1])
     mid = statistics.median(statistics.median(b) for b in boxes.values()) if len(boxes) >= 3 else None
     out, held = {}, holds()
     for p, v, m in zip(paths, views, ms):
         h = (m["person"][3] - m["person"][1]) / mid if mid and m["person"] else None
-        r = judge(v, m, d, state, start=starts.get(v), height=h)
+        r = judge(v, m, d, state, start=starts.get(v), height=h, head=head)
         stop = [c for c in r["flags"] if c not in FLAG_ONLY and v in held.get(c, [])]
-        out[str(p)] = {"notes": r["notes"], "numbers": r["numbers"], "held": bool(stop), "flags": r["flags"], "details": r["details"], "view": v}
+        out[str(p)] = {"notes": r["notes"], "numbers": r["numbers"], "held": bool(stop), "flags": r["flags"], "details": r["details"],
+                       "view": v, "why": r["why"]}
     return out
 
 
 PHRASES = {"full_body": "is not full body", "face_away": "shows a face", "looking_back": "looks back",
            "gender": "drawn as the wrong gender", "shape": "body shape changed", "height": "height differs",
-           "ears": "has animal ears", "colour": "colour off"}
+           "ears": "has animal ears", "colour": "colour off", "face": "shows no face"}
 VIEW_WORDS = {"front": "front", "tqf": "three-quarter front", "side": "side", "tqb": "three-quarter back", "back": "back"}
 
 
@@ -239,9 +265,11 @@ def strip_line(results: dict[str, dict]) -> str:
     seen = {k: {w for r in results.values() for w in r["details"][k]} for k in ("checked", "unchecked")}
     present = {w for r in results.values() for w in r["details"]["checked"] if w not in r["details"]["missing"]}
     left = len(seen["unchecked"] - seen["checked"])
-    line = (f"{group('Model', any(f != 'colour' for _, f in flags))}, {group('colour', any(f == 'colour' for _, f in flags))}, "
-            f"details {len(present)}/{len(seen['checked'])}" + (f" ({left} unchecked)" if left else ""))
-    line += "; flagged: " + ", ".join(f"{VIEW_WORDS[v]} {PHRASES[f]}" for v, f in flags) if flags else ""
+    line = group('Model', any(f != 'colour' for _, f in flags))
+    if seen["checked"] or seen["unchecked"]:  # head panels check no colour or detail words
+        line += (f", {group('colour', any(f == 'colour' for _, f in flags))}, "
+                 f"details {len(present)}/{len(seen['checked'])}" + (f" ({left} unchecked)" if left else ""))
+    line += "; flagged: " + ", ".join(f"{VIEW_WORDS.get(v, v)} {PHRASES[f]}" for v, f in flags) if flags else ""
     return line + ("" if holds() else "; all checks are flags only")
 
 
@@ -250,20 +278,21 @@ def check(args) -> None:
     slug, state = args.design.split(":")
     paths = [Path(t) for t in args.takes]
     out = args.out or paths[0].parent / "checks.json"
-    res = check_takes(paths, load_designs()[slug], state, args.start, measure=measure)
+    res = check_takes(paths, load_designs()[slug], state, args.start, measure=measure, head=args.head)
     for name, r in res.items():
         print(f"{os.path.basename(name)}: {'HELD ' if r['held'] else ''}{'; '.join(r['notes']) or 'ok'}")
     print(strip_line(res))
     if args.card and len({r["view"] for r in res.values()}) != len(res):
         sys.exit("--card needs exactly one take per view; these takes repeat a view")
     keep = {os.path.relpath(Path(n).resolve(), out.resolve().parent): {k: r[k] for k in ("notes", "numbers", "held")} for n, r in res.items()}
-    out.write_text(json.dumps(keep, indent=1) + "\n")
+    merge_card_checks(out, keep)  # only our keys: a card folder's panel notes stay
     print(f"wrote {out}")
-    if args.card:
-        by_view = {r["view"]: r for r in res.values()}
+    if args.card:  # the card gets notes only, and none from quiet checks (they flag views the owner kept)
+        by_view, q = {r["view"]: r for r in res.values()}, quiet()
+        key = (lambda f: Path(f).stem) if args.head else (lambda f: view_of_or_none(args.card / f))
         files = json.loads((args.card / "manifest.json").read_text())["files"]
-        merge_card_checks(args.card, {f: by_view[view_of_or_none(args.card / f)]["notes"] for f in files
-                                      if view_of_or_none(args.card / f) in by_view})
+        merge_card_checks(args.card / "checks.json", {f: {"notes": [n for c, n in by_view[key(f)]["why"] if c not in q] or None}
+                                                      for f in files if key(f) in by_view})
 
 
 def view_of_or_none(path: Path) -> str | None:
@@ -323,7 +352,8 @@ if __name__ == "__main__":
     c.add_argument("takes", nargs="+")
     c.add_argument("--design", required=True, help="SLUG:OUTFIT")
     c.add_argument("--start", type=Path, help="folder of start images named by view")
-    c.add_argument("--card", type=Path, help="card folder: merge notes into its checks.json")
+    c.add_argument("--card", type=Path, help="card folder: set the notes (not numbers, not quiet checks) in its checks.json")
+    c.add_argument("--head", action="store_true", help="expression panels (head crops): face, gender and ears only, by file stem")
     c.add_argument("--out", type=Path, help="where to write {file: notes, numbers, held} (default: checks.json beside the first take)")
     c.set_defaults(run=check)
     args = parser.parse_args()
