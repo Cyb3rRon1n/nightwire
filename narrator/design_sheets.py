@@ -721,6 +721,29 @@ def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> di
     return wf
 
 
+# One-canvas turnaround (spec 2026-12-22-studio-departments): every view drawn in one picture, so the model keeps one
+# character across them. Recipe from the add-on's own example sheets (tarn59/character_turnaround_sheet_qwen_edit_2511,
+# Apache-2.0; workflow read from ComfyUI_00166_.png 2026-12-22): a ~600x1080 figure in, an empty 2608x1088 canvas, the bare
+# trigger, 4 Lightning steps; widen the result to 3300 after (2511 draws the figures ~20% too narrow).
+EDIT_TURNAROUND = "character-turnaround-sheet-qwen-edit-2511.safetensors"
+CANVAS = (2608, 1088)
+CANVAS_STRETCH = 3300
+
+
+def canvas_workflow(image: str, seed: int, prompt: str = "Character turnaround sheet") -> dict:
+    wf = edit_workflow(image, prompt, seed)
+    wf["3"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": EDIT_TURNAROUND, "strength_model": 1.0}}
+    wf["2"]["inputs"]["model"] = ["3", 0]
+    wf["13"]["inputs"]["model"] = ["2", 0]  # no shift or CFG norm: the example runs the plain chain
+    for k in ("4", "5", "9", "12"):
+        del wf[k]
+    for k in ("10", "11"):
+        wf[k]["inputs"]["image1"] = ["8", 0]
+    wf["12"] = {"class_type": "EmptySD3LatentImage", "inputs": {"width": CANVAS[0], "height": CANVAS[1], "batch_size": 1}}
+    wf["13"]["inputs"]["latent_image"] = ["12", 0]
+    return wf
+
+
 # Head angles as edits of the kept front head (owner 2026-12-05; test on four): name, the add-on's view words, its strength.
 # Looking up or down comes back as a copy of the front at 0.9, so those two run stronger. Plain words on top ("the camera
 # looks up at the face from below") overshoot: a bird's-eye view, Old Hara's mask moved over his mouth.

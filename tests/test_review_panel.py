@@ -197,3 +197,13 @@ def test_part_brief_lists_each_item_per_view_with_code_given_sides():
     assert "must NOT appear: a second coloured streak" in b and "pants" not in b
     assert "character's left" not in b and "character's right" not in b
     assert "/x/front-head.png" in b and "/x/ref.png" in b and '"ok"' in b
+
+
+def test_far_side_and_back_items_may_be_hidden():
+    from tools.review_panel import may_hide
+    assert may_hide("tqf", "image-left", "image-left") == "image-left-maybe"
+    assert may_hide("tqf", "image-right", "image-left") == "image-right"
+    assert may_hide("tqb", "image-left", "image-right") == "image-left-maybe"
+    assert may_hide("tqb", "image-right", "image-right") == "image-right"
+    assert may_hide("back", "image-right", None) == "image-right-maybe"
+    assert may_hide("front", "image-left", None) == "image-left" and may_hide("side", "visible", "image-left") == "visible"

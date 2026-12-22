@@ -46,3 +46,19 @@ def test_extras_match_tags_to_absent_rows_only():
             Row("pants", "bottom", "black cargo pants", "both", None, "m")]
     assert extras({"knee pads": 0.6, "pants": 0.9, "choker": 0.8}, rows) == {"no-kneepads": "knee pads"}
     assert extras({"knee pads": 0.2}, rows) == {}
+
+
+def test_colour_near_the_face_centre_has_no_side():
+    im = _canvas()
+    im[20:60, 95:115] = (242, 68, 130)
+    assert colour_side(im, "#f24482")[0] == "centre"
+    assert colour_side(im, "#f24482", centre=60.0)[0] == "image-right"
+    assert cell("image-right", "centre", "front") == "unchecked" and cell("visible", "centre", "side") == "ok"
+
+
+def test_ground_pixels_never_count_as_the_figure():
+    from tools.part_check import figure_only
+    im = np.full((100, 200, 3), (106, 118, 123), np.uint8)  # a grey-blue ground the colour of the shave
+    im[20:60, 150:190] = (106, 118, 123)
+    assert colour_side(im, "#6a767b", keep=figure_only(im, (106, 118, 123)))[0] is None
+    assert colour_side(im, "#6a767b")[0] is not None

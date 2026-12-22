@@ -36,7 +36,18 @@ PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity":
 PART_REVIEWERS = {"hair": ("hair", "face"), "clothes": ("top", "bottom", "feet", "hands"), "accessories": ("accessory",)}
 SHOWN_IN = {"hair": "head", "face": "head", "accessory": "head", "top": "top", "hands": "top", "bottom": "bottom", "feet": "feet"}
 WHERE = {"image-left": "on the LEFT of the picture", "image-right": "on the RIGHT of the picture", "both": "on both sides",
-         "visible": "visible in this view", "hidden": "hidden in this view (it is on the far side)"}
+         "visible": "visible in this view", "hidden": "hidden in this view (it is on the far side)",
+         "image-left-maybe": "on the LEFT of the picture, or hidden from this angle",
+         "image-right-maybe": "on the RIGHT of the picture, or hidden from this angle"}
+
+
+def may_hide(view: str, side: str | None, facing: str | None) -> str | None:
+    """`side` with "-maybe" where the view can hide it: the back (the bob may cover a shave), a tqf's far side (the way
+    the face points) and a tqb's far side (away from the face)."""
+    if side not in ("image-left", "image-right"):
+        return side
+    far = (view == "tqf" and side == facing) or (view == "tqb" and facing in ("image-left", "image-right") and side != facing)
+    return side + "-maybe" if view == "back" or far else side
 
 REVIEWERS = {
     "layout": {"asks": "full body head to toe, one figure, right view angle, start image portrait 2:3, same height",
@@ -278,14 +289,17 @@ def main(argv=None) -> None:
         tmp = Path(tempfile.mkdtemp(dir=BRIEFS))
         keys = list(dict.fromkeys(SHOWN_IN[p] for p in PART_REVIEWERS[a.reviewer]))
         crops, expect = {}, {}
+        fj = a.views / "facing.json"  # known facings (one-canvas sheets): a hood behind a profile fools the head-box guess
+        known = json.loads(fj.read_text()) if fj.exists() else {}
         for v, f in files.items():
             c = cut(f)
+            c["facing"] = known.get(v) or c["facing"]
             crops[v] = {}
             for k in keys:
                 out = tmp / f"{v}-{k}.png"
                 crop(f, c["boxes"][k]).save(out)
                 crops[v][k] = out
-            expect[v] = {r.id: expected_side(r.side, v, c["facing"]) for r in rows}
+            expect[v] = {r.id: may_hide(v, expected_side(r.side, v, c["facing"]), c["facing"]) for r in rows}
         ref = load_designs()[who].main_reference
         print(part_brief(a.reviewer, who, state, crops, rows, expect, Path(ref) if ref else None))
     elif a.cmd == "brief":

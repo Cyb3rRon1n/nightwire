@@ -17,6 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.inventory import Row, expected_side, load
 
+GROUND_TOL = 12.0  # pixels this close (CIE76) to the plain ground are background, never part of the figure
+DEAD_ZONE = 0.05  # a colour this close to the face's centre (share of the head width) has no measurable side
 MIN_PIXELS = 40  # fewer matching pixels than this: the colour is not there
 SIDE_TOL = 22.0  # CIE76 distance from the chip for a pixel to count as that colour
 NEAR = 40.0  # pixels this close to a chip are "the part" when judging its colour
@@ -26,6 +28,7 @@ TAG_MIN = 0.35
 FAILS = ("wrong side", "missing", "colour off", "extra")
 CROP_OF = {"hair": "headbox", "face": "headbox", "accessory": "head", "top": "top", "hands": "top", "bottom": "bottom", "feet": "feet"}
 BACK = ("back", "tqb")
+QUARTER = ("tqf", "tqb")
 
 
 def _lab(rgb):
@@ -52,15 +55,32 @@ def _near(rgb, chip: str, tol: float):
     return (d < tol).reshape(rgb.shape[:2])
 
 
-def colour_side(rgb, hex_colour: str, tol: float = SIDE_TOL) -> tuple[str | None, int]:
-    """Image side of the chip colour's centroid against the crop's centre; (None, count) under MIN_PIXELS."""
+def figure_only(rgb, ground, tol: float = GROUND_TOL):
+    """The crop with every pixel near the plain ground colour (RGB) blacked out of the count: a teal ground reads as a
+    grey-blue shave otherwise (2026-12-22, 30% of every head box)."""
     import numpy as np
+    keep = np.linalg.norm(_lab(rgb.reshape(-1, 3)) - _lab([ground]), axis=1).reshape(rgb.shape[:2]) >= tol
+    return keep
+
+
+def colour_side(rgb, hex_colour: str, tol: float = SIDE_TOL, centre: float | None = None, keep=None,
+                clean: bool = False) -> tuple[str | None, int]:
+    """Image side of the chip colour's centroid against `centre` (default the crop's middle); (None, count) under
+    MIN_PIXELS, ("centre", count) within DEAD_ZONE of it: too close to call, left to the Hair checker."""
+    import numpy as np
+    import cv2
     m = _near(rgb, hex_colour, tol)
+    if keep is not None:
+        m &= keep
+    if clean:  # opening drops hair shine and outline specks; a drawn patch survives (2026-12-22: shine <=34 px, a patch 83+).
+        k = max(3, rgb.shape[1] // 50)  # Only for "should be hidden": it would also wipe a profile's thin pink strands.
+        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((k, k), np.uint8)).astype(bool)
     n = int(m.sum())
     if n < MIN_PIXELS:
         return None, n
-    cx = float(np.nonzero(m)[1].mean())
-    return ("image-left" if cx < rgb.shape[1] / 2 else "image-right"), n
+    mid = rgb.shape[1] / 2 if centre is None else centre
+    off = (float(np.nonzero(m)[1].mean()) - mid) / rgb.shape[1]
+    return ("centre" if abs(off) < DEAD_ZONE else "image-left" if off < 0 else "image-right"), n
 
 
 def cell(expected: str | None, found: str | None, view: str) -> str:
@@ -70,6 +90,8 @@ def cell(expected: str | None, found: str | None, view: str) -> str:
         return "hidden" if found is None else "wrong side"
     if found is None:
         return "not seen" if view in BACK else "missing"
+    if found == "centre" and expected not in ("visible", "both"):
+        return "unchecked"
     if expected in ("visible", "both") or expected == found:
         return "ok"
     return "wrong side"
@@ -89,11 +111,12 @@ def extras(tags: dict[str, float], rows: list[Row]) -> dict[str, str]:
     return out
 
 
-def dominant(rgb, chip: str):
+def dominant(rgb, chip: str, keep=None):
     """The part's own colour: of the pixels near the chip, the darkest half for a dark chip, else the brightest half
     (shading pulls a plain median towards grey)."""
     import numpy as np
-    px = rgb[_near(rgb, chip, NEAR)]
+    m = _near(rgb, chip, NEAR)
+    px = rgb[m & keep if keep is not None else m]
     if len(px) < MIN_PIXELS:
         return None
     light = px.mean(1)
@@ -102,12 +125,28 @@ def dominant(rgb, chip: str):
     return tuple(int(v) for v in np.median(px[half], 0))
 
 
-def check_view(path: Path, view: str, rows: list[Row], tag=None) -> tuple[dict[str, str], dict[str, tuple]]:
-    """({row id: cell}, {row id: dominant colour}) for one view picture."""
+def _face_centre(rgb) -> float | None:
+    """x of the face's centre in a head crop: sides are measured from it, since a shaved side widens the head box."""
+    from imgutils.detect import detect_faces
+    from PIL import Image
+    f = detect_faces(Image.fromarray(rgb))
+    return (f[0][0][0] + f[0][0][2]) / 2 if f else None
+
+
+def check_view(path: Path, view: str, rows: list[Row], tag=None, facing: str | None = None) -> tuple[dict[str, str], dict[str, tuple]]:
+    """({row id: cell}, {row id: dominant colour}) for one view picture. `facing` overrides the head-box guess (a hood
+    behind a profile pulls it to "front"); one-canvas sheets know it from the add-on's figure order."""
     import numpy as np
     from tools.parts import crop, cut
     c = cut(path)
+    if facing:
+        c["facing"] = facing
     crops = {k: np.asarray(crop(path, b)) for k, b in c["boxes"].items()}
+    from PIL import Image
+    full = Image.open(path).convert("RGB")
+    ground = tuple(int(v) for v in np.median([full.getpixel(p) for p in ((2, 2), (full.width - 3, 2))], 0))
+    keeps = {k: figure_only(v, ground) for k, v in crops.items()}
+    face = _face_centre(crops["headbox"]) if view not in BACK else None
     out, colours = {}, {}
     for r in rows:
         if r.absent:
@@ -119,14 +158,18 @@ def check_view(path: Path, view: str, rows: list[Row], tag=None) -> tuple[dict[s
             out[r.id] = "unchecked"
             continue
         exp = "both" if r.side == "centre" else expected_side(r.side, view, c["facing"])
+        if view in QUARTER and CROP_OF[r.part] == "headbox" and exp in ("image-left", "image-right"):
+            exp = "both"  # a three-quarter head puts the fringe off the face's centre: presence only, sides by the Hair checker
         rgb = crops[CROP_OF[r.part]]
-        found, _ = colour_side(rgb, r.colour)
-        if found is None and dominant(rgb, r.colour) is not None and exp not in ("hidden",):
+        keep = keeps[CROP_OF[r.part]]
+        found, _ = colour_side(rgb, r.colour, centre=face if CROP_OF[r.part] == "headbox" else None, keep=keep,
+                               clean=exp == "hidden")
+        if found is None and dominant(rgb, r.colour, keep) is not None and exp not in ("hidden",):
             out[r.id] = "colour off" if view not in BACK else "not seen"  # something close but not the chip: drifted
             continue
         out[r.id] = cell(exp, found, view)
         if out[r.id] == "ok" and r.part not in ("hair", "face"):
-            colours[r.id] = dominant(rgb, r.colour)
+            colours[r.id] = dominant(rgb, r.colour, keep)
     if tag is not None:
         for part, im in crops.items():
             for rid, t in extras(tag(im), [r for r in rows if CROP_OF[r.part] == part]).items():
@@ -144,9 +187,9 @@ def _tagger():
                                          character_threshold=1.0, no_underline=True)[1])
 
 
-def check_sheet(views: dict[str, Path], rows: list[Row], tag=None) -> dict:
+def check_sheet(views: dict[str, Path], rows: list[Row], tag=None, facing: dict | None = None) -> dict:
     """{view: {row id: cell}}; part colours are compared with the same part in the front view."""
-    res = {v: check_view(p, v, rows, tag) for v, p in views.items()}
+    res = {v: check_view(p, v, rows, tag, (facing or {}).get(v)) for v, p in views.items()}
     cells = {v: c for v, (c, _) in res.items()}
     base = res.get("front", (None, {}))[1]
     for v, (c, colours) in res.items():
@@ -197,7 +240,9 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     rows = load(a.who, a.state)
     files = _card_views(a.card)
-    cells = check_sheet({v: a.card / f for v, f in files.items()}, rows, None if a.no_tags else _tagger())
+    fj = a.card / "facing.json"  # {view: image-left|image-right}, written by sheet_canvas for its figures
+    cells = check_sheet({v: a.card / f for v, f in files.items()}, rows, None if a.no_tags else _tagger(),
+                        json.loads(fj.read_text()) if fj.exists() else None)
     for n in write_checklist(a.card, cells, rows, files) or ["all measured items pass"]:
         print(n)
     return 0
