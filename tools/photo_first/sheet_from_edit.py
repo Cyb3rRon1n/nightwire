@@ -32,7 +32,15 @@ def front_prompt(d, state: str) -> str:
             + (f" True hair colour: {hair}." if hair else "") + (f" Keep every one of these visible: {keep}." if keep else ""))
 
 
-KEEP_ALSO = {"hoshikawa-tadamori": ["red tinted round glasses", "white chin beard", "both hands resting on a cane"]}
+# What the review panel found lost on the 2026-12-21 sheets (2026-12-22): named so the edit keeps it.
+KEEP_ALSO = {"hoshikawa-tadamori": ["red tinted round glasses", "white chin beard", "both hands resting on a cane",
+                                    "long loose wavy hair falling to the collar, never tied"],
+             "rin-kageyama": ["shaved grey-blue side of the head clearly showing", "short hair above the jaw",
+                              "pink only in one section of the fringe", "black lipstick"],
+             "mei-lan": ["hair in a high bun on top of the head"],
+             "kenji-moro": ["short spiked black hair", "plain chest with no symbols, letters or glowing marks"],
+             "captain-ide": ["short swept-back hair", "one armband on his left upper arm only"],
+             "akira-sendo": ["plain coat with no extra glowing patches"]}
 
 
 def turn_prompt(view: str) -> str:
