@@ -93,6 +93,9 @@ def test_face_picture_pastes_only_the_grown_head_box():
     assert (at["x"], at["y"], at["operation"]) == (280, 96, "add")
     feather = _only(wf, "FeatherMask")
     assert [feather[s] for s in ("left", "top", "right", "bottom")] == [33, 33, 33, 33]
+    assert wf["9"]["class_type"] == "ImageScaleToTotalPixels"  # no crop, so the pasted head lines up
+    assert wf["12"]["inputs"]["pixels"] == ["9", 0]
+    assert wf["10"]["inputs"]["image1"] == wf["11"]["inputs"]["image1"] == ["9", 0]
     paste = _only(wf, "ImageCompositeMasked")
     assert paste["destination"] == ["40", 0] and (paste["x"], paste["y"], paste["resize_source"]) == (0, 0, False)
     assert wf[paste["mask"][0]]["class_type"] == "MaskComposite"
@@ -108,3 +111,10 @@ def test_box_is_clipped_and_not_feathered_along_the_picture_edge():
     feather = _only(wf, "FeatherMask")
     assert (at["x"], at["y"]) == (0, 0)
     assert [feather[s] for s in ("left", "top", "right", "bottom")] == [0, 0, 33, 33]
+
+
+@pytest.mark.parametrize("box", [(0.6, 0.3, 0.4, 0.5), (0.4, 0.5, 0.6, 0.5), (-0.1, 0.3, 0.6, 0.5), (0.4, 0.3, 0.6, 1.1),
+                                 (400, 240, 600, 400)])
+def test_face_picture_rejects_a_bad_box(box):
+    with pytest.raises(ValueError):
+        face_picture_workflow("p.jpg", "f.jpg", box, 1, (1000, 800))

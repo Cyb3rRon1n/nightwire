@@ -90,10 +90,14 @@ def face_picture_workflow(picture: str, face: str, box: tuple[float, float, floa
                           size: tuple[int, int]) -> dict:
     """The face from `face` drawn into `picture`, then only the head area pasted over the untouched original.
     `box` is the face in fractions (x0, y0, x1, y1) of the picture, `size` the picture's pixels."""
+    if not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
+        raise ValueError(f"face box must be fractions x0 < x1, y0 < y1: {box!r}")
     wf = edit_workflow(picture, EDIT_W, seed)
     del wf["15"]
     wf["40"] = wf.pop("8")
-    wf["9"]["inputs"]["image"] = ["40", 0]
+    # not the edit graph's FluxKontextImageScale: it centre-crops to a preset ratio, so the stretched-back head would miss
+    wf["9"] = _node("ImageScaleToTotalPixels", image=["40", 0], upscale_method="lanczos", megapixels=1.0,
+                    resolution_steps=16)
     wf["41"] = _node("LoadImage", image=face)
     wf["42"] = _node("FluxKontextImageScale", image=["41", 0])
     for n in ("10", "11"):
