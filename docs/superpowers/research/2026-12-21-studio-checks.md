@@ -112,3 +112,26 @@ card line; they still go into checks.json for the lead artist. A detail seen on 
 Ide's back view "shows a face". Not a false alarm: looking at the picked back view (sheet-captain-ide-work-back/51) the
 head is turned, so his glasses and nose show in profile, a true catch (the owner later answered that card Redo). The
 check still holds nothing yet; it has only 3 kept back views. Detail counts depend on the tagger's strict vocabulary: a rough number, not a verdict.
+
+## First panel scores (2026-12-22)
+
+`python -m tools.review agreement --panel`, scored against the owner's answers on the six Redo sheets, Rin's two
+retakes and Hachi's expressions. Every reviewer is still under the 20-view bar, so nothing is dropped yet.
+
+| Reviewer | Agreed with owner | Lead artist on the same views | Caught a miss of mine |
+|---|---|---|---|
+| Model | 9 of 11 | 5 of 11 | 4 |
+| Continuity | 5 of 5 | 0 of 5 | 5 |
+| Acting | 3 of 6 | 5 of 6 | 0 |
+| Style | 0 of 5 | 0 of 5 | 0 |
+
+- Continuity and Model earned their seats: they flagged what the owner later sent back (props, colour drift between
+  views, a face in the back view, invented details) on cards I leaned Keep.
+- Style passed both items the owner rejected (Rin's third sheet, Hachi's Trying-to-smile). It judged each picture
+  against the pier artist, not against the other pictures of the same set. The gap the owner saw was *within* a set:
+  one face rounder and softer than its siblings. Model's and Continuity's questions now ask for one head and face shape
+  in every view and no props on a sheet; Style needs the same "same set, same hand" question before its next run.
+- The lead artist matched the owner on 3 of the last 20 cards (511 of 602 overall): I leaned Keep on sheets whose small
+  differences the owner now rules learned, not cosmetic. Until the recent number recovers, a sheet card goes out with
+  the lean the panel's strictest reviewer supports, not mine alone.
+- The Staff room (`/review/staff/`) shows these numbers per reviewer and marks anyone overruled more often than not.

@@ -45,7 +45,8 @@ REVIEWERS = {
                    "sees": ["views", "locked", "sides"]},
     "acting": {"asks": "each panel matches its named expression and the character's tell; no `never` face",
                "sees": ["views", "expressions"]},
-    "style": {"asks": "same line weight, shading and light as the pier artist",
+    "style": {"asks": "same line weight, shading and light as the pier artist; every picture of this set drawn by the "
+                      "same hand as its siblings (face construction, line, colouring): name the one that stands out",
               "sees": ["views", "pier"]},
 }
 

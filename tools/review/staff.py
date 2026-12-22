@@ -31,7 +31,7 @@ STAFF = [
     ("layout", "Layout reviewer", "AI, works blind", "Full body, same size and framing across views; nothing cut off.",
      ["Design", "Stage"], "#60a5fa"),
     ("style", "Style reviewer", "AI, works blind", "Same line weight, shading and light as the pier artist (Hachi at the "
-     "pier).", ["Design", "Render"], "#facc15"),
+     "pier), and every picture of a set drawn by the same hand.", ["Design", "Render"], "#facc15"),
     ("nuc", "Second opinion", "Different AI on the NUC", "A separate model on another machine re-checks likeness and "
      "continuity, so one model's blind spots are not the only ones.", ["Design"], "#34d399"),
     ("loops", "Loop checker", "Program, no AI", "Checks a loop's seam and drift before a video card goes out.",
