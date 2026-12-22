@@ -52,6 +52,7 @@ from tools.design_picks import write_json_atomic
 from tools.image_studio import MAX_SEED, BadRequest, Busy, Comfy
 
 PREFIX = "/create/api"
+FACE_PAGE = Path(__file__).with_name("face_picture.html")
 MAX_BODY = 16 * 1024
 MAX_PHOTO_BODY = 4_718_592   # 4.5 MiB, on the photo routes only
 MAX_PHOTO_BYTES = 1_500_000
@@ -1285,8 +1286,8 @@ OWNER_ACTIONS = {
 }
 
 
-def options() -> dict:
-    return {"questions": QUESTIONS, "strengths": list(DENOISE), "sheets": list(SHEETS), "expressions": [e[0] for e in EXPRESSIONS],
+def options(photos: bool = False) -> dict:
+    return {"photos": photos, "questions": QUESTIONS, "strengths": list(DENOISE), "sheets": list(SHEETS), "expressions": [e[0] for e in EXPRESSIONS],
             "candidates": CANDIDATES_PER_ROUND, "rules": page_rules(), "wardrobe": wardrobe_options()}
 
 
@@ -1338,9 +1339,12 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
             return True, parts[2:]
 
         def do_GET(self):
+            # The one page served from here; the creator's own page is a static file in front of this service.
+            if creator.photos and self.path.split("?", 1)[0] == "/create/face/":
+                return self._bytes(200, FACE_PAGE.read_bytes(), "text/html; charset=utf-8", "no-store")
             match self._route():
                 case (_, ["options"]):
-                    self._send(200, options())
+                    self._send(200, options(creator.photos))
                 case (True, ["characters"]):
                     self._guarded(lambda: self._send(200, {"characters": creator.list_all()}))
                 case (_, ["characters", cid]):

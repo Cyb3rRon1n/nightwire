@@ -551,3 +551,14 @@ def test_a_player_can_delete_with_a_damaged_queue(api):
     cid = new(url)
     creator.queue_file.write_text("{")
     assert call(f"{url}/characters/{cid}", "DELETE", {}) == (200, {})
+
+
+def test_the_face_page_and_the_photo_option_follow_the_flag(api):
+    url, creator, _ = api
+    page = url.removesuffix("/api") + "/face/"
+    assert call(page) == NOT_FOUND and call(f"{url}/options")[1]["photos"] is False
+    creator.photos = True
+    assert call(f"{url}/options")[1]["photos"] is True
+    for address in (page, page + "?s=" + "a" * 32):
+        status, body = call(address)
+        assert status == 200 and b"Your face in a picture" in body
