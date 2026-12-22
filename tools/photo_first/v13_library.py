@@ -363,7 +363,7 @@ REF_IDENTITY = {
     "captain-ide": "(middle-aged man:1.3), (rectangular glasses:1.3), (thin mustache and short goatee:1.2), stubble, grey temples, (no text:1.2)",
     "hoshikawa-tadamori": "(very old man:1.4), (deeply wrinkled face:1.3), (frail:1.2), (short stature:1.2), thin white mustache, "
                           "small white chin beard, (round gold-rimmed glasses with red lenses:1.2), white hair slicked back",
-    "rin-kageyama": "(pixie cut:1.3), (undercut:1.3), (shaved side:1.2), short swept fringe, (pink hair tips:1.3), black lips, "
+    "rin-kageyama": "(short bob:1.3), (undercut:1.3), (shaved side:1.2), (pink streak in fringe:1.3), black lips, "
                     "pale grey eyes, silver ear cuff, lean",
 }
 for _slug, _w in REF_IDENTITY.items():
