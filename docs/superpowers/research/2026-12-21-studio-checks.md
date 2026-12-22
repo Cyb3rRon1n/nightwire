@@ -89,3 +89,24 @@ a check was not evaluated never count as clean). `looking_back` is a flag only. 
 too (detail on all 15, so its vocabulary is too strict to hold anything); `face_away` catches 2 not-kept views without
 touching kept ones. `full_body`, `gender`, `height` and `ears` never fire in this set. Recalibrate when more sheets
 are kept.
+
+## First run on the 2026-12-21 sheets
+
+`sheet_check.py check` on each character's five picked views (picks file `sheet-picks-2026-12-21.json`, QA venv, no
+`--card`, nothing written into design-data). The owner said all seven sheets "look good", so every flag below is a
+false alarm on a view he already liked. All checks are flags only today (holds file is `{}`), so nothing was held.
+
+| Character | Strip line |
+|---|---|
+| jun-arakawa | Model ok, colour 3 flags, details 2/9 (5 unchecked); flagged: front colour off, tqf colour off, side colour off, tqb looks back |
+| rin-kageyama | Model ok, colour 2 flags, details 3/10 (5 unchecked); flagged: front colour off, side colour off, tqb looks back |
+| kenji-moro | Model ok, colour ok, details 3/7 (4 unchecked); flagged: tqb looks back |
+| mei-lan | Model ok, colour 2 flags, details 5/8 (4 unchecked); flagged: tqf colour off, side colour off, tqb looks back |
+| captain-ide | Model 1 flag, colour 2 flags, details 1/9 (8 unchecked); flagged: tqf colour off, side colour off, tqb looks back, back shows a face |
+| hoshikawa-tadamori | Model ok, colour 3 flags, details 1/9 (5 unchecked); flagged: front colour off, tqf colour off, side colour off, tqb looks back |
+| akira-sendo | Model ok, colour 3 flags, details 3/6 (5 unchecked); flagged: front colour off, tqf colour off, tqb looks back, back colour off |
+
+False alarms: `tqb looks back` on 7 of 7 (the three-quarter-back pose shows a face on kept views, as the calibration
+already showed; it stays a flag only). `colour off` on 15 views across 6 characters (eye/lip colours "not seen" in
+shaded views, Akira's grey hair read as blue/aqua), and `back shows a face` on Captain Ide's back view. Detail counts
+are low everywhere (the tagger vocabulary is strict), so "details N/M" is a rough number, not a verdict.

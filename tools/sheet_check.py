@@ -103,7 +103,22 @@ def judge(view: str, m: dict, d, state: str, start: dict | None = None, height: 
     for base, alts in SYNONYMS.items():  # synonyms are alternatives: one of them seen is enough
         if any(tags.get(w, 0) >= REQUIRED_MIN for w in [base, *alts]):
             got["missing"] = {w: n for w, n in got["missing"].items() if w not in [base, *alts]}
-    numbers["details_unchecked"] = len(got["unchecked"])
+    seen = {"checked": [w for w in words if w not in got["unchecked"]], "missing": list(got["missing"]), "unchecked": list(got["unchecked"])}
+    for base, alts in SYNONYMS.items():  # a synonym group is one word, named by its base
+        if base not in words:
+            continue
+        group = [base, *alts]
+        ok = any(tags.get(w, 0) >= REQUIRED_MIN for w in group)
+        known = ok or any(w in seen["checked"] for w in group)
+        for key in seen:
+            seen[key] = [w for w in seen[key] if w not in group]
+        if known:
+            seen["checked"].append(base)
+        else:
+            seen["unchecked"].append(base)
+        if known and not ok:
+            seen["missing"].append(base)
+    numbers["details_unchecked"] = len(seen["unchecked"])
     colour = [w for w in got["missing"] if w.split()[0] in COLOURS and len(w.split()) > 1]
     for w in colour:
         noun = w.split(" ", 1)[1]
@@ -114,7 +129,7 @@ def judge(view: str, m: dict, d, state: str, start: dict | None = None, height: 
     rest = [w for w in got["missing"] if w not in colour]
     if rest:
         flag("detail", "missing: " + ", ".join(rest))
-    return {"notes": notes, "numbers": numbers, "flags": flags}
+    return {"notes": notes, "numbers": numbers, "flags": flags, "details": seen}
 
 
 def design_for(card: str, stem: str, designs: dict, picks: dict) -> tuple[str, str] | None:
@@ -175,6 +190,79 @@ def holds() -> dict[str, list[str]]:
     return json.loads(HOLDS_FILE.read_text()) if HOLDS_FILE.exists() else {}
 
 
+def merge_card_checks(card_dir: Path, notes: dict[str, list[str]]) -> None:
+    """Add check notes to the card folder's checks.json: no duplicates, every other key and file stays."""
+    path = card_dir / "checks.json"
+    data = json.loads(path.read_text()) if path.exists() else {}
+    for name, new in notes.items():
+        entry = data.setdefault(name, {})
+        entry["notes"] = [*entry.get("notes", []), *[n for n in dict.fromkeys(new) if n not in entry.get("notes", [])]]
+    path.write_text(json.dumps(data, indent=1) + "\n")
+
+
+def check_takes(paths: list[Path], d, state: str, start_dir: Path | None, measure=measure) -> dict[str, dict]:
+    """{file name: notes, numbers, held, plus flags/details/view for the strip}. Heights are compared across views."""
+    views = [view_of(p) for p in paths]
+    ms = [measure(p) for p in paths]
+    starts = {view_of(p): measure(p) for p in start_dir.iterdir() if p.is_file()} if start_dir else {}
+    boxes = {}
+    for v, m in zip(views, ms):
+        if m["person"]:
+            boxes.setdefault(v, []).append(m["person"][3] - m["person"][1])
+    mid = statistics.median(statistics.median(b) for b in boxes.values()) if len(boxes) >= 3 else None
+    out, held = {}, holds()
+    for p, v, m in zip(paths, views, ms):
+        h = (m["person"][3] - m["person"][1]) / mid if mid and m["person"] else None
+        r = judge(v, m, d, state, start=starts.get(v), height=h)
+        stop = [c for c in r["flags"] if c not in FLAG_ONLY and v in held.get(c, [])]
+        out[p.name] = {"notes": r["notes"], "numbers": r["numbers"], "held": bool(stop), "flags": r["flags"], "details": r["details"], "view": v}
+    return out
+
+
+PHRASES = {"full_body": "is not full body", "face_away": "shows a face", "looking_back": "looks back",
+           "gender": "drawn as the wrong gender", "shape": "body shape changed", "height": "height differs",
+           "ears": "has animal ears", "colour": "colour off"}
+
+
+def strip_line(results: dict[str, dict]) -> str:
+    flags = [(r["view"], f) for r in results.values() for f in r["flags"] if f in PHRASES]
+    # flag-only checks are listed but don't turn "Model" from ok (brief's exact string)
+    plural = lambda name, n: f"{name} ok" if not n else f"{name} {n} flag{'s' * (n > 1)}"
+    colour = sum(f == "colour" for _, f in flags)
+    seen = {k: {w for r in results.values() for w in r["details"][k]} for k in ("checked", "missing", "unchecked")}
+    total = len(seen["checked"])
+    left = len(seen["unchecked"] - seen["checked"])
+    line = f"{plural('Model', sum(f not in FLAG_ONLY + ('colour',) for _, f in flags))}, {plural('colour', colour)}, details {total - len(seen['missing'])}/{total}"
+    line += f" ({left} unchecked)" if left else ""
+    line += "; flagged: " + ", ".join(f"{v} {PHRASES[f]}" for v, f in flags) if flags else ""
+    return line + ("" if holds() else "; all checks are flags only")
+
+
+def check(args) -> None:
+    from narrator.designs import load_designs
+    slug, state = args.design.split(":")
+    paths = [Path(t) for t in args.takes]
+    res = check_takes(paths, load_designs()[slug], state, args.start)
+    for name, r in res.items():
+        print(f"{name}: {'HELD ' if r['held'] else ''}{'; '.join(r['notes']) or 'ok'}")
+    print(strip_line(res))
+    keep = {n: {k: r[k] for k in ("notes", "numbers", "held")} for n, r in res.items()}
+    if args.out:
+        args.out.write_text(json.dumps(keep, indent=1) + "\n")
+    if args.card:
+        by_view = {r["view"]: r for r in res.values()}
+        files = json.loads((args.card / "manifest.json").read_text())["files"]
+        merge_card_checks(args.card, {f: by_view[view_of(args.card / f)]["notes"] for f in files
+                                      if view_of_or_none(args.card / f) in by_view})
+
+
+def view_of_or_none(path: Path) -> str | None:
+    try:
+        return view_of(path)
+    except ValueError:
+        return None
+
+
 def calibrate() -> None:
     from narrator.designs import load_designs
     designs, picks = load_designs(), json.loads(PICKS.read_text()) if PICKS.exists() else {}
@@ -216,4 +304,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("calibrate", help="measure kept/not-kept sheet views and write the holds file").set_defaults(run=calibrate)
-    parser.parse_args().run()
+    c = sub.add_parser("check", help="check takes of one design, print the one-line result")
+    c.add_argument("takes", nargs="+")
+    c.add_argument("--design", required=True, help="SLUG:OUTFIT")
+    c.add_argument("--start", type=Path, help="folder of start images named by view")
+    c.add_argument("--card", type=Path, help="card folder: merge notes into its checks.json")
+    c.add_argument("--out", type=Path, help="also write {file: notes, numbers, held} here")
+    c.set_defaults(run=check)
+    args = parser.parse_args()
+    args.run(args) if args.cmd == "check" else args.run()
