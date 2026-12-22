@@ -1,6 +1,6 @@
 # Character expressions (draft 2026-12-21)
 
-**Status:** In the designs since 2026-12-22; the designs are the source from now on.
+**Status:** In the designs since 2026-12-22; the designs are the source from now on. Rewritten 2026-12-22 by the Character writer so no two characters share a face (`python -m tools.cast_check`); the panels below are the first draft and may differ from the designs.
 
 Owner 2026-12-21: "everyone looks like they follow a baseline with no uniqueness... for characters like hachi whose an
 android ... she would not be able to comprehend and maybe have difficulty with all expressions. Every character should
