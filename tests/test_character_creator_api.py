@@ -421,3 +421,62 @@ def test_photo_routes_refuse_characters_that_arent_players(api, kind):
     assert call(f"{url}/characters/{cid}/photo", "POST", upload())[0] == 403
     assert call(f"{url}/characters/{cid}/photo", "DELETE", {})[0] == 403
     assert call(f"{url}/owner/{OWNER}/characters/{cid}/photo", "POST", upload())[0] == 400
+
+
+@pytest.mark.parametrize("action", ["read_photo", "generate_photo"])
+def test_photo_actions_dont_exist_with_the_flag_off(api, action):
+    url, _, _ = api
+    cid = new(url)
+    for base in (f"{url}/characters/{cid}", f"{url}/owner/{OWNER}/characters/{cid}"):
+        assert call(f"{base}/{action}", "POST", {}) == NOT_FOUND
+
+
+def test_reading_and_generating_from_a_photo_over_http(api):
+    url, creator, comfy = api
+    creator.photos = True
+    creator.vision = lambda *_: {"glasses": True}
+    cid = new(url)
+    base = f"{url}/characters/{cid}"
+    assert call(f"{base}/read_photo", "POST", {})[0] == 400
+    assert call(f"{base}/generate_photo", "POST", {})[0] == 400
+    assert call(f"{base}/photo", "POST", upload())[0] == 200
+    assert call(f"{base}/read_photo", "POST", {}) == (200, {"attributes": {"glasses": True}, "tags": ["glasses"]})
+    status, record = call(f"{base}/generate_photo", "POST", {"note": "smiling", "attributes": {}})
+    assert status == 200 and record["queue"]["position"] == 1
+
+    def down(*_):
+        raise urllib.error.URLError("down")
+
+    creator.vision = down
+    status, body = call(f"{base}/read_photo", "POST", {})
+    assert status == 502 and "skip" in body["error"]
+
+
+def test_a_deeply_nested_body_is_a_bad_request(api):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url)
+    deep = b"[" * 1_000_000 + b"]" * 1_000_000
+    assert call(f"{url}/characters/{cid}/photo", "POST", deep)[0] == 400
+
+
+@pytest.mark.parametrize("value,on", [(None, False), ("0", False), ("1", True)])
+def test_main_turns_photos_on_only_for_1(monkeypatch, tmp_path, value, on):
+    made = []
+
+    class Server:
+        def serve_forever(self):
+            pass
+
+    monkeypatch.setattr(cc, "make_server", lambda host, port, creator, owner: made.append(creator) or Server())
+    monkeypatch.setattr(cc, "run_worker", lambda *a: None)
+    monkeypatch.delenv("COMFY_INPUT", raising=False)
+    if value is None:
+        monkeypatch.delenv("NIGHTWIRE_PHOTOS", raising=False)
+    else:
+        monkeypatch.setenv("NIGHTWIRE_PHOTOS", value)
+    cc.main(["--root", str(tmp_path)])
+    assert made[0].photos is on and made[0].comfy_input is None
+    monkeypatch.setenv("COMFY_INPUT", str(tmp_path / "in"))
+    cc.main(["--root", str(tmp_path)])
+    assert made[1].comfy_input == tmp_path / "in"

@@ -2,6 +2,9 @@ import base64
 import datetime as dt
 import email
 import http.server
+import io
+import json
+import os
 import re
 import threading
 import urllib.error
@@ -51,9 +54,9 @@ class FakeComfy:
             raise self.image_error
         return b"PNG:" + ref["filename"].encode()
 
-    def upload(self, name, data):
+    def upload(self, name, data, subfolder="character_creator"):
         self.uploads[name] = data
-        return f"character_creator/{name}"
+        return f"{subfolder}/{name}"
 
     def free_ollama(self):
         self.ollama_freed += 1
@@ -994,7 +997,8 @@ def test_worker_logs_errors_and_keeps_going(creator, comfy, capsys):
     assert len(calls) == 2 and "ComfyUI is down" in capsys.readouterr().err
 
 
-def test_comfy_upload_posts_multipart_to_comfyui():
+@pytest.mark.parametrize("kwargs,folder", [({}, "character_creator"), ({"subfolder": "nw_photos"}, "nw_photos")])
+def test_comfy_upload_posts_multipart_to_comfyui(kwargs, folder):
     seen = {}
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -1012,12 +1016,12 @@ def test_comfy_upload_posts_multipart_to_comfyui():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        got = Comfy(f"http://127.0.0.1:{server.server_port}", "http://127.0.0.1:9").upload("a.png", b"\x89PNG\r\n\x00")
+        got = Comfy(f"http://127.0.0.1:{server.server_port}", "http://127.0.0.1:9").upload("a.png", b"\x89PNG\r\n\x00", **kwargs)
     finally:
         server.shutdown()
-    assert got == "character_creator/a.png" and seen["path"] == "/upload/image"
+    assert got == f"{folder}/a.png" and seen["path"] == "/upload/image"
     parts = {p.get_param("name", header="content-disposition"): p for p in seen["msg"].get_payload()}
-    assert parts["subfolder"].get_payload() == "character_creator" and parts["overwrite"].get_payload() == "true"
+    assert parts["subfolder"].get_payload() == folder and parts["overwrite"].get_payload() == "true"
     assert parts["image"].get_filename() == "a.png" and parts["image"].get_payload(decode=True) == b"\x89PNG\r\n\x00"
 
 
@@ -1332,3 +1336,269 @@ def test_purge_removes_photos_it_cant_date_and_carries_on(photo):
     today.day = 30
     creator.purge(today())
     assert not stored(creator, broken) and not stored(creator, cid)
+
+
+# Photo start: reading attributes, photo rounds and the copies left in ComfyUI's input folder.
+
+READ = {"hair_colour": "black", "hair_length": "short", "hair_style": "curly", "eye_colour": "brown", "glasses": True,
+        "facial_hair": "beard", "freckles": False}
+
+
+class FakeVision:
+    def __init__(self, answer=READ):
+        self.answer, self.calls = answer, []
+
+    def __call__(self, image_b64, prompt, schema):
+        self.calls.append((image_b64, prompt, schema))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+@pytest.fixture
+def shot(tmp_path, comfy):
+    today, clock, inputs = Today(), Clock(), tmp_path / "nw_photos"
+    inputs.mkdir()
+    creator = cc.Creator(tmp_path / "state", comfy, now=today, clock=clock, photos=True, comfy_input=inputs,
+                         vision=FakeVision())
+    # like ComfyUI, put what's uploaded into its input folder
+    plain = comfy.upload
+
+    def upload_to_disk(name, data, subfolder="character_creator"):
+        if subfolder == "nw_photos":
+            (inputs / name).write_bytes(data)
+        return plain(name, data, subfolder)
+
+    comfy.upload = upload_to_disk
+    cid = creator.create("player", {"name": "Vex", "presentation": "feminine"}, by_owner=False)["id"]
+    creator.add_photo(cid, upload())
+    return creator, cid, inputs
+
+
+def test_a_photo_round_uploads_the_photo_and_uses_node_40(shot, comfy):
+    creator, cid, inputs = shot
+    view = creator.generate_from_photo(cid, "smiling")
+    assert view["queue"]["label"] == "candidates"
+    for _ in range(cc.CANDIDATES_PER_ROUND):
+        creator.tick()
+        wf = comfy.submitted[-1]
+        image = wf["40"]["inputs"]["image"]
+        assert re.fullmatch(r"nw_photos/[0-9a-f]{32}\.jpg", image)
+        assert comfy.uploads[image.split("/")[1]] == jpeg()
+        assert wf["50"]["class_type"] == "ControlNetLoader" and "5" not in wf
+        assert cc.FROM_PHOTO_NEGATIVE in text(wf, "7") and "smiling" in text(wf)
+        assert wf["9"]["inputs"]["filename_prefix"] == "character_creator/c"
+        comfy.finish()
+    creator.tick()
+    assert len(creator.get(cid)["rounds"][0]["images"]) == cc.CANDIDATES_PER_ROUND
+    assert not list(inputs.iterdir())
+
+
+def test_no_photo_round_without_a_photo(shot):
+    creator, cid, _ = shot
+    creator.delete_photos(cid)
+    for call in (creator.generate_from_photo, creator.read_photo):
+        with pytest.raises(BadRequest, match="photo"):
+            call(cid)
+
+
+def test_reading_a_photo_stores_only_the_vocabulary(shot):
+    creator, cid, _ = shot
+    creator.vision.answer = {**READ, "hair_colour": "plaid", "glasses": 1, "freckles": [], "age": 40, "gender": "f"}
+    result = creator.read_photo(cid)
+    kept = {"hair_length": "short", "hair_style": "curly", "eye_colour": "brown", "facial_hair": "beard"}
+    assert result["attributes"] == kept and creator.get(cid)["photo_attributes"] == kept
+    assert result["tags"] == ["short hair", "curly hair", "brown eyes", "beard"]
+    ((image, prompt, schema),) = creator.vision.calls
+    assert base64.b64decode(image) == jpeg() and "skin" not in prompt and schema == cc.attribute_schema()
+    assert "photo_attributes" not in creator.delete_photos(cid)
+
+
+@pytest.mark.parametrize("answer", [urllib.error.URLError("down"), KeyError("message"), ValueError("not json"), ["no"]])
+def test_a_reader_that_is_down_or_garbled_can_be_skipped(shot, answer):
+    creator, cid, _ = shot
+    creator.vision.answer = answer
+    for _ in range(2):   # and it isn't left busy
+        with pytest.raises(cc.VisionDown, match="skip"):
+            creator.read_photo(cid)
+    assert "photo_attributes" not in creator.get(cid)
+
+
+def test_photos_deleted_while_being_read_leave_no_attributes(shot):
+    creator, cid, _ = shot
+
+    def vision(*_):
+        creator.delete_photos(cid)
+        return READ
+
+    creator.vision = vision
+    with pytest.raises(BadRequest, match="photo"):
+        creator.read_photo(cid)
+    assert "photo_attributes" not in creator.get(cid)
+
+
+def photo_prompt(creator, comfy, cid, **kw):
+    creator.generate_from_photo(cid, **kw)
+    creator.tick()
+    return text(comfy.submitted[-1])
+
+
+def test_read_attributes_reach_the_prompt(shot, comfy):
+    creator, cid, _ = shot
+    creator.read_photo(cid)
+    pos = photo_prompt(creator, comfy, cid)
+    assert all(t in pos for t in ("black hair", "curly hair", "brown eyes", "glasses", "beard"))
+
+
+def test_the_players_own_answers_beat_the_photo(shot, comfy):
+    creator, cid, _ = shot
+    creator.read_photo(cid)
+    creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "hair": "silver hair", "eyes": "red eyes",
+                                 "face_extras": "eyeliner"})
+    pos = photo_prompt(creator, comfy, cid)
+    assert "glasses" in pos and not any(t in pos for t in ("black hair", "curly hair", "brown eyes", "beard"))
+
+
+def test_only_the_attributes_the_player_kept_are_used(shot, comfy):
+    creator, cid, _ = shot
+    creator.read_photo(cid)
+    pos = photo_prompt(creator, comfy, cid, attributes={"eye_colour": "green", "glasses": False})
+    assert "green eyes" in pos and not any(t in pos for t in ("glasses", "black hair", "beard"))
+    with pytest.raises(BadRequest):
+        creator.generate_from_photo(cid, attributes=["glasses"])
+
+
+def test_from_photo_characters_are_general_rated_everywhere(shot, comfy):
+    creator, cid, _ = shot
+    creator.delete_photos(cid)   # from_photo stays
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.pick(cid, 1, 1)
+    creator.vary(cid, 1, 1, "subtle")
+    render(creator, comfy)
+    creator.lock(cid)
+    render(creator, comfy)
+    assert len(comfy.submitted) > 8
+    for wf in comfy.submitted:
+        assert cc.FROM_PHOTO_NEGATIVE in text(wf, "7")
+        assert cc.CHARACTER_QUALITY not in text(wf) and cc.QUALITY in text(wf)
+
+
+@pytest.mark.parametrize("end", ["fail", "refuse", "delete", "delete_photos"])
+def test_the_comfyui_copy_goes_however_the_job_ends(shot, comfy, end):
+    creator, cid, inputs = shot
+    creator.generate_from_photo(cid)
+    if end == "refuse":
+        comfy.refuse = True
+    creator.tick()
+    if end == "fail":
+        assert len(list(inputs.iterdir())) == 1
+        comfy.fail()
+        creator.tick()
+    elif end == "delete":
+        creator.delete(cid)
+    elif end == "delete_photos":
+        creator.delete_photos(cid)
+    assert comfy.uploads and not list(inputs.iterdir())
+
+
+def test_the_hourly_purge_sweeps_old_comfyui_copies(shot):
+    creator, _, inputs = shot
+    now = dt.datetime.fromisoformat(creator.now()).timestamp()
+    for name, age in (("old.jpg", 3601), ("new.jpg", 3599)):
+        (inputs / name).write_bytes(b"x")
+        os.utime(inputs / name, (now - age, now - age))
+    creator.tick()
+    assert [p.name for p in inputs.iterdir()] == ["new.jpg"]
+
+
+def test_without_comfy_input_nothing_is_swept(photo, tmp_path):
+    creator, _, today, _ = photo
+    bystander = tmp_path / "old.jpg"
+    bystander.write_bytes(b"x")
+    os.utime(bystander, (0, 0))
+    creator.purge(today())
+    assert creator.comfy_input is None and bystander.exists()
+
+
+def test_purge_says_so_when_a_folder_will_not_go(photo, monkeypatch, capsys):
+    creator, cid, today, _ = photo
+    creator.add_photo(cid, upload())
+    monkeypatch.setattr(cc.shutil, "rmtree", lambda *a, **k: None)
+    today.day = 30
+    creator.purge(today())
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1 and "photo" in err and cid not in err
+
+
+def test_lock_saves_before_dropping_photos(photo, comfy, monkeypatch):
+    creator, cid, _, _ = photo
+    creator.add_photo(cid, upload())
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.pick(cid, 1, 1)
+
+    def broken(record):
+        raise OSError("disk")
+
+    monkeypatch.setattr(creator, "_drop_photos", broken)
+    with pytest.raises(OSError):
+        creator.lock(cid)
+    assert creator.get(cid)["status"] == "locked"
+
+
+def test_a_busy_lock_keeps_the_photos(photo, comfy):
+    creator, cid, _, _ = photo
+    creator.add_photo(cid, upload())
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.pick(cid, 1, 1)
+    creator.generate(cid)
+    with pytest.raises(Busy):
+        creator.lock(cid)
+    assert len(stored(creator, cid)) == 1
+
+
+def segment(marker, payload):
+    return bytes([0xFF, marker]) + (len(payload) + 2).to_bytes(2, "big") + payload
+
+
+def test_no_location_metadata_reaches_disk(photo):
+    creator, cid, _, _ = photo
+    exif = segment(0xE1, b"Exif\0\0GPS-SECRET")
+    plain = jpeg()
+    frame_end = len(plain) - 2
+    scan = segment(0xDA, b"\x01\x01\x00\x00\x3f\x00") + b"\x12\xff\x00\x34\xff\xd0\x56"
+    dirty = (plain[:2] + exif + plain[2:frame_end] + segment(0xED, b"GPS-SECRET") + scan + exif + b"\xff\xd9"
+             + b"\xff\xd8" + exif + b"\xff\xd9")   # a second picture stuck on the end, as some phones do
+    creator.add_photo(cid, upload(dirty))
+    (path,) = stored(creator, cid)
+    assert path.read_bytes() == plain[:frame_end] + scan + b"\xff\xd9"
+
+
+@pytest.mark.parametrize("progressive", [False, True])
+def test_a_real_jpeg_still_opens_once_stripped(progressive):
+    Image = pytest.importorskip("PIL.Image")
+    picture = Image.effect_noise((64, 48), 90).convert("RGB")
+    exif = Image.Exif()
+    exif[0x010E] = "GPS-SECRET"
+    raw = io.BytesIO()
+    picture.save(raw, "JPEG", progressive=progressive, exif=exif)
+    clean = cc._photo(base64.b64encode(raw.getvalue()).decode())
+    assert b"GPS-SECRET" in raw.getvalue() and b"GPS-SECRET" not in clean
+    stripped, original = Image.open(io.BytesIO(clean)), Image.open(io.BytesIO(raw.getvalue()))
+    assert stripped.tobytes() == original.tobytes() and not stripped.getexif()
+
+
+def test_the_reader_asks_ollama_for_the_schema(monkeypatch):
+    seen = {}
+
+    def fake(req, timeout):
+        seen.update(url=req.full_url, body=json.loads(req.data), timeout=timeout)
+        return io.BytesIO(json.dumps({"message": {"content": json.dumps(READ)}}).encode())
+
+    monkeypatch.setattr(cc.urllib.request, "urlopen", fake)
+    assert cc.ollama_vision("http://ollama:1/")("aW1n", "look", {"type": "object"}) == READ
+    assert seen["url"] == "http://ollama:1/api/chat" and seen["timeout"] >= 120
+    assert seen["body"] == {"model": "qwen3-vl:4b", "stream": False, "format": {"type": "object"}, "options": {"temperature": 0},
+                            "messages": [{"role": "user", "content": "look", "images": ["aW1n"]}]}

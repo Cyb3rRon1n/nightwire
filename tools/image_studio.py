@@ -192,18 +192,18 @@ class Comfy:
         """Stops what's running. ComfyUI versions that don't read the id stop whatever is running, so check it's yours first."""
         self._json(f"{self.comfy}/interrupt", {"prompt_id": prompt_id})
 
-    def upload(self, name: str, data: bytes) -> str:
+    def upload(self, name: str, data: bytes, subfolder: str = UPLOAD_SUBFOLDER) -> str:
         """Puts an image in ComfyUI's input folder and returns the name LoadImage wants."""
         boundary = uuid.uuid4().hex
         fields = "".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
-                         for k, v in (("subfolder", UPLOAD_SUBFOLDER), ("overwrite", "true")))
+                         for k, v in (("subfolder", subfolder), ("overwrite", "true")))
         body = (f'{fields}--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\n'
                 f"Content-Type: image/png\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
         req = urllib.request.Request(f"{self.comfy}/upload/image", data=body,
                                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         with urllib.request.urlopen(req, timeout=60) as r:
             r.read()
-        return f"{UPLOAD_SUBFOLDER}/{name}"
+        return f"{subfolder}/{name}"
 
     def free_ollama(self) -> None:
         for model in self._json(f"{self.ollama}/api/ps").get("models", []):
