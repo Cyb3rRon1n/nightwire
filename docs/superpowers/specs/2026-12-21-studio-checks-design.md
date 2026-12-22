@@ -111,10 +111,41 @@ Owner delegated the choice; A is the lead artist's call.
 | 4 Drawing | key animation in house style | pier recipe from the poses | takes exist |
 | 5 Checks | model, colour, detail checkers | automatic | per take: pass / flag / hold |
 | 6 Correction | animation director | lead artist | best take per view at full size beside reference + pier; local fixes; checks re-run |
-| 6b Second opinion | independent checker | blind subagent | its per-view answers beside the lead artist's lean |
+| 6b Review panel | layout, model, colour, continuity, acting, style checkers | one blind subagent each (see Review panel) | per-view answers; identity/learned issues hold the take |
 | 7 Sheet card | director | owner | Keep / Fix / Redo |
 | 8 Retake | status | back to the phase the box names | new card says what changed |
 | 9 Install, retrain, old-vs-new, stills | as in docs/character-pipeline.md steps 7-10 | | |
+
+## Review panel (owner 2026-12-21: "a very well planned or thoroughly planned process to help eliminate this small
+## margin of error ... agents that thoroughly review specific things as the production process moves")
+
+The single blind second reviewer (goal 5) becomes a panel. Each reviewer is a fresh subagent with one narrow brief and
+only the inputs that brief needs; none sees the lead artist's lean, notes or method, or another reviewer's answer.
+Each answers per view in a fixed form (`{view: {"ok": bool, "issues": [{"what", "where", "severity": "identity" |
+"learned" | "cosmetic"}]}}`), so answers can be scored against owner verdicts with `tools.review agreement`.
+Severity follows the owner's rule of 2026-12-21: only `identity` (who the character is) and `learned` (would teach the
+character model something wrong) hold a take back; `cosmetic` (light-dependent colour, embroidery, which hand) is listed
+on the card at most.
+
+| Reviewer | Studio role | Gate | Sees | Asks |
+|---|---|---|---|---|
+| Layout | layout checker | after phase 3 (poses), before any drawing | the five pose images, the main reference | full body head to toe, one figure, right view angle, start image portrait 2:3, same height |
+| Model | sakkan (model sheet) | after phase 4 | takes, main reference, design `identity`/`required` | same face, age, gender, build, hair shape as the reference; nothing grown or lost |
+| Colour | colour checker | after phase 4 | takes, design colour words (true colours, phase 2) | each named colour present at neutral reading, no forbidden colour (white shirt not blue) |
+| Continuity | detail / settei checker | after phase 4 and again after phase 6 fixes | takes, the locked-details list, which side each one-sided detail is on | every locked detail in every view where it should show, on the correct side; no invented extras (text, lights, props) |
+| Acting | expression checker (new, docs/character-expressions.md) | expression sheets and stills | panels, the character's expression set and `never` list | each panel matches its named expression and the character's tell; no `never` face |
+| Style | animation director's eye | after phase 6 | finished views, the pier picture, one kept sheet | same line weight, shading and light as the pier artist |
+
+Measured checks (goal 1-2) run first and their numbers go to the reviewers as facts, so an agent never argues with a
+measurement. Where a reviewer and a measurement disagree, the card says so. A reviewer that, after 20 owner verdicts,
+neither agrees with the owner more often than the lead artist nor catches a miss of his, is dropped. The NUC's Qwen3-VL
+answers the Model and Continuity briefs as a different-family juror once it passes the same bar.
+
+Today's slips (2026-12-21) and who would have caught them: squashed start images (Layout: aspect), Ide and Akira drawn
+as girls (Model: gender/age; measured 1girl tag), Tadamori young with a sword and flames (Model; Continuity: invented
+props), Rin's streak cyan not pink (Colour), Mei's gold earrings (Colour/Continuity), garbled sleeve text and Akira's
+boot lights (Continuity: invented extras), red soles on one view (Continuity), the armband side (Continuity: sides),
+Kenji's long bangs (Model: hair shape). Each one is a test case for the reviewer that owns it.
 
 ## Decisions (lead artist's calls)
 
