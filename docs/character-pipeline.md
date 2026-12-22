@@ -154,6 +154,42 @@ model redraws the whole face even when only the mouth should change (rounder jaw
 three more seeds did the same. When an expression only moves the mouth, keep the kept Neutral panel and redraw the
 mouth line by hand: inpaint the old line (cv2 TELEA), draw the new one in the sampled line colour with tapered ends,
 and check that the changed pixels stay inside the mouth box. The Style reviewer now also names the panel that stands out.
+Neutral is edited too when the set's other panels are: a single untouched panel stands out. A mouth-only expression can
+bend the kept mouth line with a small warp instead of a redraw.
+
+### Detail list, part checks and the gate (spec 2026-12-22-studio-departments)
+
+Sheets kept failing on small details that differed between views (owner: hair, clothes, earrings). The fix is a studio
+model-sheet department:
+
+1. **Detail list first.** `design-data/<slug>/inventory/<state>.json` (`tools/inventory.py`): every detail with its side
+   in the character's own terms, its colour chip, and the items that must NOT appear (another outfit's knee pads, props).
+   Write it from the main picture at FULL size, part by part. Rin's first list, written from memory and the design text,
+   had three wrong rows (pink side, no sleeve print, socks); the main picture is the truth, then the design text is fixed
+   to match it (Rin's said "pink next to the shaved side", which pulled generators to paint pink over the shave).
+2. **Never mirror a view.** A character's two sides differ; a flip swaps every one-sided detail at once.
+3. **Draw every view on one canvas.** `tools/photo_first/sheet_canvas.py WHO:OUTFIT SEED...` (turnaround add-on for
+   Qwen-Edit 2511; recipe read from the add-on's own example sheets: empty 2608x1088 canvas, bare trigger "Character
+   turnaround sheet", 4 Lightning steps, then widen to 3300). Figures come out as front, profile facing image-left, back,
+   three-quarter back (facing image-right), three-quarter front (facing image-left). Clothes, pants and shoes held across
+   all five views on all six first seeds; the per-view edits never did. Extra words overshoot (half her hair went pink)
+   and a scene picture as input carries the scene into every figure: the input is a plain full-body front.
+4. **The input front is the design.** The canvas copies the input's details faithfully, wrong ones too (both of Rin's
+   first canvases carried the input's marks on both sleeves and flaps on the gloves). Check and fix the input against the
+   detail list before drawing.
+5. **Measured part checks** (`python -m tools.part_check CARD_DIR --who SLUG --state STATE`, qa venv): band crops per
+   view (`tools/parts.py`), the plain ground left out of every count (a teal ground read as a grey shave in 30% of every
+   head box), sides measured from the face's centre with a 5% dead zone, hair sides only in front, back and profiles
+   (a three-quarter head puts the fringe off-centre), speck removal only when an item must be hidden (hair shine read as
+   a shave). Writes `checklist.json`, shown as a grid on the card.
+6. **Part checkers.** `python -m tools.review_panel partbrief hair|clothes|accessories WHO:OUTFIT --views DIR` (qa venv):
+   each sees only its parts' crops beside the main picture and answers every list row per view; code tells it where a
+   one-sided item should be ("on the LEFT of the picture, or hidden from this angle"), so it never works out sides. On
+   the rejected pier-5 sheet they found what the old panel let through: knee pads, sleeve straps, shoes changing between
+   high and low tops, extra pockets, different earrings per view, the shave missing from behind.
+7. **The gate.** `python -m tools.review build` holds any unanswered card with a failing part check or an open
+   identity/learned panel note and prints it as `held:`. A `question` file beside the manifest releases a card that asks
+   the owner about the flag on purpose.
 
 ### Weekly
 
