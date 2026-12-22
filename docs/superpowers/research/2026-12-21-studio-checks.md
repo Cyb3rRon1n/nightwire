@@ -62,3 +62,26 @@ start, not a calibration.
 - Sakugabooru blog, KyoAni character designers and chief supervisors roundtable (2020-07-22; snippet only)
 - SmilingWolf/wd-eva02-large-tagger-v3 model card; deepghs/ccip model card
 - Verga et al. 2024, arXiv 2404.18796; ViStoryBench arXiv 2505.24862; arXiv 2509.12204
+
+## Calibration 2026-12-22
+
+`~/.cache/nightwire-qa/bin/python tools/sheet_check.py calibrate` against the shared store: 15 owner-kept views
+(hachi-both-sheets-2: 10, jun-sheet-white: 5, i.e. 3 per view type), the rest not kept (redo/reject cards). No view
+type reaches the bar of 10 kept views, so `tools/sheet_check_holds.json` is `{}`: every check is a flag only.
+
+```
+check         kept views  flags on kept  flags on not kept
+full_body             15              0                  0
+face_away             15              0                  2
+looking_back          15              1                  9
+gender                15              0                  0
+shape                 15              0                  0
+height                15              0                  0
+ears                  15              0                  0
+colour                15              4                 21
+detail                15             15                 44
+```
+
+Reading: `looking_back`, `colour` and `detail` flag kept views too (detail on all 15, so its vocabulary is too strict
+to hold anything), and `face_away` catches 2 not-kept views without touching kept ones. `full_body`, `gender`, `shape`,
+`height` and `ears` never fire in this set. Recalibrate when more sheets are kept.

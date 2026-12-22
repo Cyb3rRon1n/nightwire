@@ -7,10 +7,16 @@ numbers and the names of the checks that tripped. The thresholds come from the 2
 decides which checks may hold a take back, it doesn't change them.
 """
 
+import argparse
+import hashlib
+import json
 import re
 import statistics
+import sys
+import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets `python tools/sheet_check.py` find tools/
 from tools.design_check import COLOURS, FORBIDDEN_MIN, REQUIRED_MIN, TAG_MODEL, judge_tags
 from tools.image_gate import required_for
 
@@ -19,6 +25,15 @@ HEIGHT_TOL = 0.08  # person-box height vs the median of the five views
 SHAPE_TOL = 0.25  # relative change of person-box width/height vs the start image's
 VIEWS = ("front", "tqf", "side", "tqb", "back")
 SYNONYMS = {"thick gold chain necklace": ["chain necklace", "gold chain"]}
+STORE_URL = "http://192.168.10.41:8080/designs/api/images"
+EXPERIMENTS = Path(__file__).resolve().parent.parent / "design-data" / "review" / "experiments"
+PICKS = Path.home() / ".cache/nightwire-heads-2026-12-05/turn-1216/sheet-picks-2026-12-21.json"
+MEASURE_CACHE = Path.home() / ".cache/nightwire-qa/sheet-measure.json"
+HOLDS_FILE = Path(__file__).with_name("sheet_check_holds.json")
+MIN_KEPT = 10  # kept views of one view type, all clean, before a check may hold a take
+CHECKS = ("full_body", "face_away", "looking_back", "gender", "shape", "height", "ears", "colour", "detail")
+PIER_ONLY = ("colour", "detail")
+KEPT = ("keep", "original")
 HIDDEN_FROM_BEHIND = ("eyes", "eyebrows", "lips", "mouth", "beard", "goatee", "stubble", "glasses", "earring", "necktie",
                       "tie", "shirt", "necklace", "beauty mark", "mole")
 
@@ -44,7 +59,7 @@ def detail_words(d, state: str) -> list[str]:
 def view_of(path: Path) -> str:
     for part in (path.parent.name, path.stem):
         for v in VIEWS:
-            if part == v or part.startswith("sheet-") and part.endswith("-" + v):
+            if part == v or part.endswith("-" + v):  # "signature-front", "sheet-jun-signature-tqb"
                 return v
     raise ValueError(f"no view in {path}")
 
@@ -98,3 +113,96 @@ def judge(view: str, m: dict, d, state: str, start: dict | None = None, height: 
     if rest:
         flag("detail", "missing: " + ", ".join(rest))
     return {"notes": notes, "numbers": numbers, "flags": flags}
+
+
+def design_for(card: str, stem: str, designs: dict, picks: dict) -> tuple[str, str] | None:
+    """(slug, state) a card picture shows: stem prefix, else the picks file, else the card's first token."""
+    pick = next((k.split(":", 1) for k, p in picks.items() if p.get("card") == card), None)
+    first = card.split("-")[0]
+    slug = pick[0] if pick else next((s for s, d in designs.items() if d.wardrobe and (s == first or s.startswith(first + "-"))), None)
+    if slug not in designs:
+        return None
+    prefix = stem.split("-")[0]
+    return slug, prefix if "-" in stem and prefix in designs[slug].wardrobe else pick[1] if pick else "signature"
+
+
+def calibration_rows(store: dict, exp_dir: Path) -> list[dict]:
+    """One row per card picture with a readable view: kept or not, from its own verdict else the card's."""
+    rows = []
+    for card_id, rec in store.items():
+        parts = card_id.split("--")
+        if "sheet" not in card_id or len(parts) < 3 or not (exp_dir / parts[1] / "manifest.json").exists():
+            continue
+        folder = parts[1]
+        verdicts = {Path(u).stem: p for u, p in rec.get("parts", {}).items()}
+        for f in json.loads((exp_dir / folder / "manifest.json").read_text())["files"]:
+            path, part = exp_dir / folder / f, verdicts.get(Path(f).stem, {})
+            try:
+                view = view_of(path)
+            except ValueError:
+                continue
+            if part.get("marks"):
+                continue
+            pier = "pier" in folder or "white" in folder  # jun-sheet-white was drawn with the pier recipe
+            rows.append({"card": folder, "file": f, "path": str(path), "view": view, "pier": pier,
+                         "kept": part.get("verdict", rec.get("verdict")) in KEPT})
+    return rows
+
+
+def may_hold(results: list[dict]) -> dict[str, list[str]]:
+    """check -> views where it may hold: enough kept views of that type, none of them flagged."""
+    out = {}
+    for check in CHECKS:
+        if check == "looking_back":
+            continue
+        for view in VIEWS:
+            if check == "face_away" and view != "back":
+                continue
+            kept = [r for r in results if r["view"] == view and r["kept"] and (r["pier"] or check not in PIER_ONLY)]
+            if len(kept) >= MIN_KEPT and not any(check in r["flags"] for r in kept):
+                out.setdefault(check, []).append(view)
+    return out
+
+
+def holds() -> dict[str, list[str]]:
+    return json.loads(HOLDS_FILE.read_text()) if HOLDS_FILE.exists() else {}
+
+
+def calibrate() -> None:
+    from narrator.designs import load_designs
+    designs, picks = load_designs(), json.loads(PICKS.read_text()) if PICKS.exists() else {}
+    store = json.load(urllib.request.urlopen(STORE_URL, timeout=30))
+    rows = calibration_rows(store.get("images", store), EXPERIMENTS)
+    cache = json.loads(MEASURE_CACHE.read_text()) if MEASURE_CACHE.exists() else {}
+    found = []
+    for r in rows:
+        who = design_for(r["card"], Path(r["file"]).stem, designs, picks)
+        if not who:
+            print(f"skipped {r['card']}/{r['file']}: no design found")
+            continue
+        key = hashlib.sha256(Path(r["path"]).read_bytes()).hexdigest()
+        if key not in cache:
+            cache[key] = measure(Path(r["path"]))
+            MEASURE_CACHE.write_text(json.dumps(cache))
+        found.append({**r, "slug": who[0], "state": who[1], "m": cache[key]})
+    boxes = {}
+    for r in found:
+        if r["m"]["person"]:
+            boxes.setdefault((r["card"], r["slug"], r["state"]), []).append(r["m"]["person"][3] - r["m"]["person"][1])
+    for r in found:
+        mid = statistics.median(boxes.get((r["card"], r["slug"], r["state"]), [0]) or [0])
+        h = (r["m"]["person"][3] - r["m"]["person"][1]) / mid if r["m"]["person"] and mid and len(boxes[(r["card"], r["slug"], r["state"])]) >= 3 else None
+        r["flags"] = judge(r["view"], r["m"], designs[r["slug"]], r["state"], height=h)["flags"]
+    HOLDS_FILE.write_text(json.dumps(may_hold(found), indent=1) + "\n")
+    print(f"{'check':<13}{'kept views':>11}{'flags on kept':>15}{'flags on not kept':>19}")
+    for c in CHECKS:
+        kept = [r for r in found if r["kept"]]
+        print(f"{c:<13}{len(kept):>11}{sum(c in r['flags'] for r in kept):>15}{sum(c in r['flags'] for r in found if not r['kept']):>19}")
+    print("holds:", may_hold(found) or "{} (all checks are flags only)")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("calibrate", help="measure kept/not-kept sheet views and write the holds file").set_defaults(run=calibrate)
+    parser.parse_args().run()

@@ -1,7 +1,9 @@
 from pathlib import Path
 
 from narrator.designs import load_designs
-from tools.sheet_check import judge, view_of
+import json
+
+from tools.sheet_check import calibration_rows, design_for, judge, may_hold, view_of
 
 JUN = load_designs()["jun-arakawa"]
 IDE = load_designs()["captain-ide"]
@@ -51,3 +53,46 @@ def test_animal_ears_flagged_unless_designed():
 def test_view_of_reads_render_folder_and_card_file():
     assert view_of(Path("out/v13-pier/x/sheet-jun-arakawa-signature-tqb/33-w0.3-h0.6.png")) == "tqb"
     assert view_of(Path("design-data/review/experiments/kenji-sheet-pier/side.jpg")) == "side"
+
+
+def _card(root, name, files):
+    (root / name).mkdir()
+    (root / name / "manifest.json").write_text(json.dumps({"files": files}))
+
+
+def test_whole_card_verdict_applies_to_unmarked_views_and_marked_views_are_left_out(tmp_path):
+    store = {"test--rin-sheet-pier--1": {"verdict": "keep", "parts": {"/review/media/experiments/rin-sheet-pier/back.jpg": {"verdict": "keep", "marks": [[0, 0, 5, 5]]}}}}
+    _card(tmp_path, "rin-sheet-pier", ["front.png", "back.png"])
+    rows = calibration_rows(store, tmp_path)
+    assert [(r["view"], r["kept"]) for r in rows] == [("front", True)]
+
+
+def test_may_hold_needs_ten_clean_kept_views():
+    rows = [{"view": "back", "pier": True, "kept": True, "flags": []}] * 10
+    assert may_hold(rows)["face_away"] == ["back"]
+    assert "face_away" not in may_hold(rows[:9])
+    assert "face_away" not in may_hold(rows + [{"view": "back", "pier": True, "kept": True, "flags": ["face_away"]}])
+
+
+def test_colour_calibrates_on_pier_only_and_looking_back_never_holds():
+    rows = [{"view": "front", "pier": False, "kept": True, "flags": []}] * 12 + [{"view": "tqb", "pier": True, "kept": True, "flags": []}] * 12
+    h = may_hold(rows)
+    assert "front" not in h.get("colour", []) and "looking_back" not in h
+
+
+def test_design_for_prefix_then_picks_then_first_token():
+    designs = {"hachi": JUN, "jun-arakawa": JUN, "captain-ide": IDE}
+    picks = {"captain-ide:work": {"card": "ide-sheet-pier"}}
+    assert design_for("hachi-both-sheets-2", "signature-front", designs, picks) == ("hachi", "signature")
+    assert design_for("ide-sheet-pier", "front", designs, picks) == ("captain-ide", "work")
+    assert design_for("hachi-pier-sheet", "front", designs, picks) == ("hachi", "signature")
+    assert design_for("nobody-sheet", "front", designs, picks) is None
+
+
+def test_view_of_reads_wardrobe_prefixed_card_files():
+    assert view_of(Path("x/hachi-both-sheets-2/signature-tqb.jpg")) == "tqb"
+    try:
+        view_of(Path("x/card/signature-sheet.jpg"))
+    except ValueError:
+        return
+    raise AssertionError
