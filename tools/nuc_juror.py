@@ -50,14 +50,23 @@ def ask(prompt: str, images: list[Path], host: str = NUC, model: str = "qwen3-vl
 
 
 def judge(reviewer: str, prompt: str, images: dict[str, Path], **kw) -> dict:
-    """Ask the NUC and validate the reply. Raises JurorUnavailable or ValueError."""
+    """Ask the NUC about ONE picture per call (a view took ~5 min on CPU) and merge the answers.
+    Raises JurorUnavailable, or ValueError naming the view whose reply was rejected."""
     if reviewer not in ALLOWED:
         raise ValueError(f"the NUC only judges {', '.join(ALLOWED)}, not {reviewer}")
-    head = f"The pictures are attached in this order: {', '.join(images)}.\n\n"
-    return review_panel.parse_answer(ask(head + prompt, list(images.values()), **kw), list(images))
+    merged = {}
+    for view, path in images.items():
+        head = (f"One picture is attached: the {view} view. Judge only that picture and answer with one entry, "
+                f'"{view}".\n\n')
+        try:
+            merged.update(review_panel.parse_answer(ask(head + prompt, [path], **kw), [view]))
+        except ValueError as e:
+            raise ValueError(f"{view}: {e}") from e
+    return merged
 
 
 def judge_card(card: str, reviewer: str, prompt: str, images: dict[str, Path], **kw) -> dict | None:
+    """All-or-nothing: any view unavailable or rejected -> None and nothing stored."""
     try:
         answer = judge(reviewer, prompt, images, **kw)
     except JurorUnavailable as e:
@@ -72,8 +81,8 @@ def judge_card(card: str, reviewer: str, prompt: str, images: dict[str, Path], *
     return answer
 
 
-def controls(who: str, state: str) -> list[tuple[str, Path, bool]]:
-    """Two pictures the juror must fail: another character's front, and this front with its hue turned 120 degrees."""
+def controls(who: str, state: str) -> list[tuple[str, Path, bool, str]]:
+    """(label, path, expected_ok, reviewer) - two pictures the juror must fail: another character's front, and this front with its hue turned 120 degrees."""
     from PIL import Image
     rel = Path("wardrobe") / state / "sheet" / "front.png"
     own = DESIGN_DATA / who / rel
@@ -84,7 +93,8 @@ def controls(who: str, state: str) -> list[tuple[str, Path, bool]]:
     h = h.point(lambda x: (x + 85) % 256)  # 120/360 of the 0-255 hue range
     shifted = CONTROLS / f"{who}-{state}-hue120.png"
     Image.merge("HSV", (h, s, v)).convert("RGB").save(shifted)
-    return [(f"another character ({other.parents[2].name})", other, False), ("hue shifted 120 degrees", shifted, False)]
+    return [(f"another character ({other.parents[3].name})", other, False, "model"),
+            ("hue shifted 120 degrees", shifted, False, "continuity")]
 
 
 def main(argv=None) -> None:
@@ -104,7 +114,9 @@ def main(argv=None) -> None:
         prompt = review_panel.brief(a.reviewer, who, state, files, review_panel.card_facts(a.views, files))
         print(json.dumps(judge_card(a.card, a.reviewer, prompt, files), indent=1))
         return
-    for label, path, expected in controls(who, state):
+    for label, path, expected, reviewer in controls(who, state):
+        if reviewer != a.reviewer:
+            continue
         prompt = review_panel.brief(a.reviewer, who, state, {"front": path}, {})
         try:
             ok = judge(a.reviewer, prompt, {"front": path})["front"]["ok"]
