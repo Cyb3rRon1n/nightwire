@@ -17,8 +17,8 @@ TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium
        "undercut": "undercut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
 FROM_PHOTO_NEGATIVE = "nude, nsfw, cleavage, revealing clothes, see-through, suggestive, lighter skin"
 EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime screenshot style, cel shading, thick "
-          "outlines, night. Keep their face shape, skin tone, hair and facial hair exactly. Add nothing they are not "
-          "wearing: no glasses, jewellery or face markings unless the photo shows them.")
+          "outlines, night. Keep the face exactly as it is in the photo. Add nothing the photo does not show: no beard, "
+          "moustache, glasses, jewellery, tattoos or face markings unless they are in the photo.")
 EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
           "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
           "the same: pose, clothes, body, background and framing.")

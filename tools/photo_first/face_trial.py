@@ -55,8 +55,8 @@ TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium
        "undercut": "undercut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
 HOUSE = "anime screenshot coloring, cel shading, thick outlines, night, cyberpunk, neon rim light, high contrast"
 EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime screenshot style, cel shading, thick "
-          "outlines, night. Keep their face shape, skin tone, hair and facial hair exactly. Add nothing they are not "
-          "wearing: no glasses, jewellery or face markings unless the photo shows them.")
+          "outlines, night. Keep the face exactly as it is in the photo. Add nothing the photo does not show: no beard, "
+          "moustache, glasses, jewellery, tattoos or face markings unless they are in the photo.")
 EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
           "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
           "the same: pose, clothes, body, background and framing.")
@@ -216,6 +216,31 @@ async def anime():
                     print("anime", k, label, s, flush=True)
 
 
+# Round 2 (lead 2026-12-22): B dropped (the edit model's own cartoon look survives the repaint); A in the pier
+# artist's words (the one-artist target) at two strengths, to see how far the style can move before the likeness goes.
+PIER = "anime screenshot, anime coloring, soft cel shading, thin lineart, low contrast, muted colors, night, dim lighting"
+
+
+async def pier():
+    from tools.shorts.plate_camera import depth_map
+    be = backend()
+    for k, (_, subject, skin) in FACES.items():
+        a = json.loads((OUT / f"{k}.attrs.json").read_text())
+        text = ", ".join(tags(a) + ([skin] if skin else []) + ["black jacket", PIER])
+        src = OUT / f"{k}.png"
+        depth = src.with_suffix(".depth.png")
+        if not depth.exists():
+            Image.open(io.BytesIO(fit(src))).save(src.with_suffix(".fit.png"))
+            depth_map(src.with_suffix(".fit.png")).save(depth)
+        pn = await be.upload_image(f"ft-{src.stem}.png", fit(src))
+        dn_ = await be.upload_image(f"ft-{src.stem}-depth.png", depth.read_bytes())
+        for dn in (0.65, 0.75):
+            p = OUT / f"{k}-P{int(dn * 100)}-5.png"
+            if not p.exists():
+                p.write_bytes(await be.run_workflow(anime_wf(pn, dn_, text, subject, 5, dn)))
+                print("pier", k, dn, flush=True)
+
+
 def paste():
     """Keep only the head area of each W edit (face box, grown to take in the hair), feathered, over the original."""
     from imgutils.detect import detect_faces
@@ -243,7 +268,7 @@ if __name__ == "__main__":
     step = sys.argv[1]
     try:
         {"faces": lambda: asyncio.run(faces()), "attrs": attrs, "edit": lambda: asyncio.run(edit()),
-         "anime": lambda: asyncio.run(anime()), "paste": paste}[step]()
+         "anime": lambda: asyncio.run(anime()), "pier": lambda: asyncio.run(pier()), "paste": paste}[step]()
     finally:
-        if step in ("faces", "edit", "anime"):
+        if step in ("faces", "edit", "anime", "pier"):
             comfy_free()
