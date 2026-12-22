@@ -62,6 +62,7 @@ MAX_PICTURE_SIDE = 2048
 MAX_PICTURES = 3
 PICTURE_TRIES = 3
 MIN_BOX = 0.02
+MAX_KEPT = 6   # per picture
 PHOTO_DAYS = 30
 PURGE_SECONDS = 3600
 CONSENT = ("own_face", "adult", "stored")
@@ -630,7 +631,7 @@ class Creator:
         return {"id": record["id"], "kind": "picture", "created": record["created"], "consent_at": record["consent_at"],
                 "days_left": max(0, PHOTO_DAYS - _age_days(record["created"], self.now())), "faces": len(record["faces"]),
                 "pictures": [{"box": p["box"], "results": p["results"], "kept": p["kept"],
-                              "nothing_passed": p["tried"] and not p["results"]} for p in record["pictures"]],
+                              "nothing_passed": p["nothing_passed"]} for p in record["pictures"]],
                 "queue": self._queue_view(record["id"], self._jobs())}
 
     def create_session(self, body: dict) -> dict:
@@ -669,7 +670,7 @@ class Creator:
             if len(record["pictures"]) >= MAX_PICTURES:
                 raise BadRequest(f"{MAX_PICTURES} pictures at most")
             record["pictures"].append({"name": self._store_upload(pid, "pictures", data), "size": size, "box": box,
-                                       "results": [], "kept": [], "tried": False})
+                                       "results": [], "kept": [], "nothing_passed": False})
             return self._save_session(record)
 
     def make(self, pid: str, face=None, picture=None) -> dict:
@@ -709,20 +710,41 @@ class Creator:
         """Marks a result kept (again to unmark), so the next make leaves it."""
         with self._mutex:
             record = self._session(pid)
-            entry = next((p for p in record["pictures"] if name in p["results"]), None)
-            if entry is None:
-                raise BadRequest("no such result")
+            entry = self._result(record, name)
             if name in entry["kept"]:
                 entry["kept"].remove(name)
+            elif len(entry["kept"]) >= MAX_KEPT:
+                raise BadRequest(f"{MAX_KEPT} kept results per picture at most; remove one first")
             else:
                 entry["kept"].append(name)
             return self._save_session(record)
+
+    def remove_result(self, pid: str, name) -> dict:
+        with self._mutex:
+            record = self._session(pid)
+            entry = self._result(record, name)
+            entry["results"].remove(name)
+            if name in entry["kept"]:
+                entry["kept"].remove(name)
+            view = self._save_session(record)
+            self._unlink(self._pdir(pid) / "candidates" / name)
+            return view
+
+    @staticmethod
+    def _result(record: dict, name) -> dict:
+        entry = next((p for p in record["pictures"] if name in p["results"]), None)
+        if entry is None:
+            raise BadRequest("no such result")
+        return entry
 
     def session_image(self, pid: str, name: str) -> Path:
         with self._mutex:
             if not any(name in p["results"] for p in self._session(pid)["pictures"]):
                 raise KeyError(name)
-        return self.image_path(pid, name)
+        path = self._pdir(pid) / "candidates" / name
+        if not path.is_file():
+            raise KeyError(name)
+        return path
 
     def list_sessions(self) -> list[dict]:
         """For the owner: ids, dates and counts, never an image or a face."""
@@ -744,7 +766,7 @@ class Creator:
             folder = self._pdir(pid)
             if not folder.exists():
                 raise KeyError(pid)
-            self._drop_jobs(pid)
+            self._try_drop_jobs(pid)
             shutil.rmtree(folder)
 
     def _purge_sessions(self, now: str) -> None:
@@ -755,10 +777,7 @@ class Creator:
                     continue
             except (KeyError, ValueError, TypeError, AttributeError, OSError):
                 pass
-            try:
-                self._drop_jobs(folder.name)
-            except (ValueError, OSError):
-                pass   # the worker reports a damaged queue; the files still go
+            self._try_drop_jobs(folder.name)
             shutil.rmtree(folder, ignore_errors=True)
             if folder.exists():
                 print("an expired picture session could not be removed", file=sys.stderr, flush=True)
@@ -841,8 +860,15 @@ class Creator:
             folder = self._dir(cid)
             if not folder.exists():
                 raise KeyError(cid)
-            self._drop_jobs(cid)
+            self._try_drop_jobs(cid)
             shutil.rmtree(folder)
+
+    def _try_drop_jobs(self, cid: str) -> None:
+        """Deleting files mustn't depend on the queue being readable."""
+        try:
+            self._drop_jobs(cid)
+        except (ValueError, OSError) as e:   # the worker reports a damaged queue; the hourly sweep gets the copies
+            print(f"a deleted batch may still be queued: {type(e).__name__}", file=sys.stderr, flush=True)
 
     def _drop_jobs(self, cid: str) -> None:
         """Takes a character's batches out of line, stopping what ComfyUI is drawing for them."""
@@ -855,8 +881,21 @@ class Creator:
                 for item in job["items"]:
                     if item["comfy_id"] and not item["done"]:
                         self._cancel_render(item["comfy_id"])
+            if job.get("from_photo"):
+                for item in job["items"]:
+                    if item["comfy_id"] and not item["done"]:
+                        self._forget_unfetched(item["comfy_id"])
             self._drop_copies(job)
         self._write_jobs([j for j in jobs if j["character"] != cid])
+
+    def _forget_unfetched(self, comfy_id: str) -> None:
+        """A render that finished before it was polled goes too."""
+        try:
+            entry = self.comfy.history(comfy_id)
+        except (OSError, ValueError, http.client.HTTPException):
+            return   # best effort: the hourly sweep gets the file
+        if entry:
+            self._forget_render(comfy_id, entry)
 
     def _cancel_render(self, comfy_id: str) -> None:
         try:
@@ -869,7 +908,7 @@ class Creator:
             pass   # best effort: it finishes unseen, and deleting mustn't depend on ComfyUI being up
 
     def image_path(self, cid: str, name: str) -> Path:
-        if not NAME.fullmatch(name):
+        if not NAME.fullmatch(name) or not (self._dir(cid) / "character.json").is_file():   # never a picture session's
             raise KeyError(name)
         path = self._file(cid, name)
         if not path.is_file():
@@ -992,10 +1031,13 @@ class Creator:
                 if new:
                     stale += [n for n in entry["results"] if n not in entry["kept"] and n not in new]
                 entry["results"] = [n for n in entry["results"] if n not in stale and n not in new] + new
-                entry["tried"] = True
+                entry["nothing_passed"] = not new
             self._save_session(record)
-            for name in stale:
-                self._unlink(self._file(record["id"], name))
+            # one batch per session at a time, so a file no picture lists is stale or left by a replaced batch
+            listed = {n for p in record["pictures"] for n in p["results"]}
+            for path in (self._pdir(record["id"]) / "candidates").glob("*"):
+                if path.name not in listed:
+                    self._unlink(path)
         except KeyError:   # the session's gone, and its images with it
             jobs.remove(job)
         except (ValueError, TypeError, AttributeError, IndexError):
@@ -1229,6 +1271,7 @@ PICTURE_ACTIONS = {   # picture sessions, only when photos are on; the ones taki
     "picture": lambda c, pid, b: c.add_picture(pid, b),
     "make": lambda c, pid, b: c.make(pid, b.get("face"), b.get("picture")),
     "keep": lambda c, pid, b: c.keep(pid, b.get("name")),
+    "remove": lambda c, pid, b: c.remove_result(pid, b.get("name")),
     "retry": lambda c, pid, b: c.retry_session(pid),
 }
 PHOTO_ACTIONS = {   # only when photos are on
@@ -1387,7 +1430,7 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
             def respond():
                 # A character link reads its own record, but NPCs and AI characters only change on the owner route,
                 # so whoever suggested one can't re-roll it after it's accepted.
-                if cid is not None and not is_owner and creator.get(cid)["kind"] != "player":
+                if cid is not None and not is_owner and creator._load(cid)["kind"] != "player":
                     return self._send(403, {"error": "only the owner can change this character"})
                 self._send(status, run(body))
 

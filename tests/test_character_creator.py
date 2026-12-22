@@ -2098,3 +2098,88 @@ def test_an_output_folder_with_another_name_is_not_swept(tmp_path, comfy, capsys
     creator.purge(today())
     assert left() == ["new.png", "old.png", "sub/old.png"]
     assert "COMFY_OUTPUT" in capsys.readouterr().err
+
+
+def test_the_next_batch_removes_result_files_nothing_lists(session, comfy):
+    creator, pid, _ = session
+    creator.make(pid)
+    creator.tick()
+    comfy.finish()
+    creator.tick()   # one result saved, then the batch is failed and replaced
+    creator.tick()
+    comfy.fail()
+    creator.tick()
+    assert list(pdir(creator, pid).glob("candidates/*"))
+    creator.make(pid)
+    render(creator, comfy)
+    assert sorted(p.name for p in pdir(creator, pid).glob("candidates/*")) == \
+        sorted(creator.get_session(pid)["pictures"][0]["results"])
+
+
+def test_a_remake_that_passes_nothing_says_so_and_keeps_the_old_results(session, comfy):
+    creator, pid, _ = session
+    creator.make(pid)
+    render(creator, comfy)
+    old = creator.get_session(pid)["pictures"][0]["results"]
+    creator.vision.ratings = [{"clothed": False, "suggestive": False}] * 6
+    creator.make(pid)
+    render(creator, comfy)
+    picture = creator.get_session(pid)["pictures"][0]
+    assert picture["nothing_passed"] and picture["results"] == old
+    creator.make(pid)
+    render(creator, comfy)
+    assert not creator.get_session(pid)["pictures"][0]["nothing_passed"]
+
+
+@pytest.mark.parametrize("what", ["session", "character"])
+def test_deleting_forgets_a_finished_render_that_was_never_fetched(session, comfy, what):
+    creator, pid, _ = session
+    if what == "session":
+        creator.make(pid)
+        delete = creator.delete_session
+    else:
+        pid = creator.create("player", GOOD, by_owner=False)["id"]
+        creator.add_photo(pid, upload())
+        creator.generate_from_photo(pid)
+        delete = creator.delete
+    creator.tick()
+    comfy.finish()
+    output = creator.comfy_output / "c1.png"
+    output.write_bytes(b"x")
+    delete(pid)
+    assert comfy.forgotten == ["c1"] and not output.exists()
+
+
+@pytest.mark.parametrize("what", ["session", "character"])
+def test_a_damaged_queue_doesnt_stop_a_delete(session, what):
+    creator, pid, _ = session
+    if what == "session":
+        folder, delete = pdir(creator, pid), creator.delete_session
+    else:
+        pid = creator.create("player", GOOD, by_owner=False)["id"]
+        folder, delete = creator.root / "characters" / pid, creator.delete
+    creator.queue_file.write_text("{")
+    delete(pid)
+    assert not folder.exists()
+
+
+def test_six_kept_results_per_picture_and_removing_one(session, comfy):
+    creator, pid, _ = session
+    for _ in range(3):
+        creator.make(pid)
+        render(creator, comfy)
+        for name in creator.get_session(pid)["pictures"][0]["results"]:
+            picture = creator.get_session(pid)["pictures"][0]
+            if name not in picture["kept"] and len(picture["kept"]) < 6:
+                creator.keep(pid, name)
+    picture = creator.get_session(pid)["pictures"][0]
+    assert len(picture["kept"]) == 6
+    extra = next(n for n in picture["results"] if n not in picture["kept"])
+    with pytest.raises(BadRequest, match="remove one first"):
+        creator.keep(pid, extra)
+    gone = picture["kept"][0]
+    after = creator.remove_result(pid, gone)["pictures"][0]
+    assert gone not in after["results"] + after["kept"] and not (pdir(creator, pid) / "candidates" / gone).exists()
+    assert extra in creator.keep(pid, extra)["pictures"][0]["kept"]
+    with pytest.raises(BadRequest):
+        creator.remove_result(pid, gone)

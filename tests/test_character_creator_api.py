@@ -525,3 +525,29 @@ def test_a_picture_session_over_http(api):
     assert call(f"{url}/owner/{OWNER}/pictures/{other}", "DELETE", {})[0] == 200
     assert call(base, "DELETE", {})[0] == 200
     assert call(base) == NOT_FOUND
+
+
+def test_the_character_routes_never_serve_or_touch_a_session(api):
+    url, creator, comfy = api
+    creator.photos, creator.vision = True, lambda *_: {"clothed": True, "suggestive": False}
+    pid = call(f"{url}/pictures", "POST", {"consent": CONSENT})[1]["id"]
+    photo = base64.b64encode(jpeg()).decode()
+    call(f"{url}/pictures/{pid}/face", "POST", {"photo": photo})
+    call(f"{url}/pictures/{pid}/picture", "POST", {"picture": photo, "box": [0.3, 0.1, 0.7, 0.5]})
+    call(f"{url}/pictures/{pid}/make", "POST", {})
+    render(creator, comfy)
+    name = call(f"{url}/pictures/{pid}")[1]["pictures"][0]["results"][0]
+    for on in (True, False):
+        creator.photos = on
+        for base in (url, f"{url}/owner/{OWNER}"):
+            assert call(f"{base}/characters/{pid}/image/{name}") == NOT_FOUND
+    creator.photos = True
+    assert call(f"{url}/pictures/{pid}/remove", "POST", {"name": name})[0] == 200
+    assert call(f"{url}/pictures/{pid}/image/{name}") == NOT_FOUND
+
+
+def test_a_player_can_delete_with_a_damaged_queue(api):
+    url, creator, _ = api
+    cid = new(url)
+    creator.queue_file.write_text("{")
+    assert call(f"{url}/characters/{cid}", "DELETE", {}) == (200, {})
