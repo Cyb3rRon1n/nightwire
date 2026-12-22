@@ -52,6 +52,7 @@ def main(argv=None) -> int:
     m.add_argument("--card", help="just this card id (or id prefix)")
     g = sub.add_parser("agreement", help="how often my lean matched the owner's answer, and the misses to learn from")
     g.add_argument("--recent", type=int, default=20)
+    g.add_argument("--panel", action="store_true", help="score each panel reviewer against your verdicts instead")
     a = ap.parse_args(argv)
     if a.cmd == "migrate":
         return migrate.run()
@@ -59,6 +60,12 @@ def main(argv=None) -> int:
     if a.cmd == "agreement":
         from tools.review import agreement
         ops = dd / "review" / "opinions.json"
+        if a.panel:
+            pd = dd / "review" / "panel"
+            panels = {f.stem: json.loads(f.read_text()) for f in sorted(pd.glob("*.json"))} if pd.exists() else {}
+            print(agreement.panel_report(agreement.panel_summary(agreement.panel_rows(
+                panels, _fetch_images(), json.loads(ops.read_text()) if ops.exists() else {}))))
+            return 0
         lf = dd / "review" / "_site" / "leans.json"
         picks = json.loads(lf.read_text()).get("picks", {}) if lf.exists() else {}
         rows = agreement.pairs(json.loads(ops.read_text()) if ops.exists() else {}, _fetch_images(), picks)

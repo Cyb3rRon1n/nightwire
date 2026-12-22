@@ -42,3 +42,39 @@ def test_on_a_choice_card_keeping_the_picture_i_picked_is_agreement_and_keeping_
     }
     got = {p["id"]: p["lean"] == p["verdict"] for p in A.pairs(ops, store, picks)}
     assert got == {"choice-1": True, "choice-2": False, "choice-3": True}  # both kept: my pick stands (nothing says which)
+
+
+def _panel(**who):
+    return {"jun-sheet": {r: {v: {"ok": ok, "issues": []} for v, ok in views.items()} for r, views in who.items()}}
+
+
+P_STORE = {"test--jun-sheet--ab12": {"verdict": "redo", "at": "x", "parts": {
+    "/review/media/experiments/jun-sheet/front.jpg": {"verdict": "keep"},
+    "/review/media/experiments/jun-sheet/signature-side.jpg": {"verdict": "redo"}}},
+    "test--none--1": {"verdict": None}}
+P_OPS = {"test--jun-sheet-": {"lean": "keep"}}
+
+
+def test_panel_rows_use_part_verdict_else_card_verdict_and_skip_unanswered():
+    panels = _panel(model={"front": True, "side": True, "back": False}) | {"none": {"model": {"front": True}}}
+    rows = {(r["view"]): r for r in A.panel_rows(panels, P_STORE, P_OPS)}
+    assert set(rows) == {"front", "side", "back"}
+    assert rows["front"]["owner_ok"] and not rows["side"]["owner_ok"] and not rows["back"]["owner_ok"]  # back: card verdict redo
+    assert rows["side"]["said_ok"] and rows["side"]["lead_ok"] and rows["side"]["card"] == "jun-sheet"
+
+
+def test_panel_summary_counts_a_catch_when_reviewer_flags_what_the_owner_redid_and_lead_missed():
+    s = A.panel_summary(A.panel_rows(_panel(model={"front": True, "side": False}), P_STORE, P_OPS))["model"]
+    assert (s["answered"], s["agreed"], s["lead_agreed"], s["caught"]) == (2, 2, 1, 1)
+    assert s["verdict"] == "too few"
+
+
+def _rows(n, agree, lead_agree, caught=0):
+    return [{"reviewer": "r", "said_ok": i < agree, "owner_ok": True, "lead_ok": i < lead_agree} for i in range(n)]
+
+
+def test_panel_summary_drops_after_20_when_no_better_than_lead_and_nothing_caught():
+    assert A.panel_summary(_rows(20, 10, 15))["r"]["verdict"] == "drop"
+    assert A.panel_summary(_rows(19, 10, 15))["r"]["verdict"] == "too few"
+    assert A.panel_summary(_rows(20, 16, 15))["r"]["verdict"] == "keep"
+    assert "too few" in A.panel_report(A.panel_summary(_rows(3, 1, 1)))
