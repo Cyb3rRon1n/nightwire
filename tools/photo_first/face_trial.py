@@ -241,34 +241,73 @@ async def pier():
                 print("pier", k, dn, flush=True)
 
 
-def paste():
-    """Keep only the head area of each W edit (face box, grown to take in the hair), feathered, over the original."""
+def head_mask(orig: Image.Image) -> Image.Image | None:
+    """The head area (face box, grown to take in the hair), feathered."""
     from imgutils.detect import detect_faces
+    found = detect_faces(orig)
+    if not found:
+        return None
+    (x0, y0, x1, y1), _, _ = max(found, key=lambda f: (f[0][2] - f[0][0]) * (f[0][3] - f[0][1]))
+    w, h = x1 - x0, y1 - y0
+    box = (max(0, int(x0 - .6 * w)), max(0, int(y0 - .9 * h)), min(orig.width, int(x1 + .6 * w)), min(orig.height, int(y1 + .5 * h)))
+    mask = Image.new("L", orig.size, 0)
+    mask.paste(255, box)
+    return mask.filter(ImageFilter.GaussianBlur(max(6, w // 6)))
+
+
+def paste_heads(orig_path: Path, edits: list[Path]):
+    orig = Image.open(orig_path).convert("RGB")
+    mask = head_mask(orig)
+    if mask is None:
+        print("no face found in", orig_path.name); return
+    for src in edits:
+        if src.exists():
+            ed = Image.open(src).convert("RGB").resize(orig.size, Image.LANCZOS)
+            Image.composite(ed, orig, mask).save(src.with_suffix(".head.png"))
+
+
+def paste():
+    """Keep only the head area of each W edit, over the original."""
     for wall, ks in PAIRS.items():
-        orig = Image.open(OUT / f"wall-{wall}.png").convert("RGB")
-        found = detect_faces(orig)
-        if not found:
-            print("no face found in", wall); continue
-        (x0, y0, x1, y1), _, _ = max(found, key=lambda f: (f[0][2] - f[0][0]) * (f[0][3] - f[0][1]))
-        w, h = x1 - x0, y1 - y0
-        box = (max(0, int(x0 - .6 * w)), max(0, int(y0 - .9 * h)), min(orig.width, int(x1 + .6 * w)), min(orig.height, int(y1 + .5 * h)))
-        mask = Image.new("L", orig.size, 0)
-        mask.paste(255, box)
-        mask = mask.filter(ImageFilter.GaussianBlur(max(6, w // 6)))
-        for k in ks:
-            for s in (1, 2, 3):
-                src = OUT / f"W-{wall}-{k}-{s}.png"
-                if src.exists():
-                    ed = Image.open(src).convert("RGB").resize(orig.size, Image.LANCZOS)
-                    Image.composite(ed, orig, mask).save(OUT / f"W-{wall}-{k}-{s}.head.png")
-        print("pasted", wall, box, flush=True)
+        paste_heads(OUT / f"wall-{wall}.png", [OUT / f"W-{wall}-{k}-{s}.png" for k in ks for s in (1, 2, 3)])
+        print("pasted", wall, flush=True)
+
+
+# Round 3 (lead 2026-12-22): the repaint never left its semi-real look, so method C draws the character in house words
+# from the photo reader's description (no photo pixels), then puts the face on with the W edit that held our style.
+async def c():
+    from tools.imagegen import build
+    be = backend()
+    neg = "photorealistic, photo, 3d, realistic, text, logo, extra limbs, cleavage, nude, tattoo, facial mark, glowing lines on skin"
+    for k, (_, subject, skin) in FACES.items():
+        a = json.loads((OUT / f"{k}.attrs.json").read_text())
+        text = ", ".join(tags(a) + ([skin] if skin else []) + ["black jacket", "upper body, looking at viewer, city street at night", PIER])
+        base = OUT / f"{k}-C-base.png"
+        if not base.exists():
+            wf = build(text, "portrait", False, neg, "base", 5, subject=subject)
+            wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
+            base.write_bytes(await be.run_workflow(wf))
+            print("C base", k, flush=True)
+        pic = await be.upload_image(f"ft-{k}-C-base.png", base.read_bytes())
+        face = await be.upload_image(f"ft-{k}.png", (OUT / f"{k}.png").read_bytes())
+        for s in (1, 2):
+            p = OUT / f"{k}-C-{s}.png"
+            if not p.exists():
+                p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, EDIT_W, s)))
+                print("C edit", k, s, flush=True)
+
+
+def c_paste():
+    for k in FACES:
+        paste_heads(OUT / f"{k}-C-base.png", [OUT / f"{k}-C-{s}.png" for s in (1, 2)])
 
 
 if __name__ == "__main__":
     step = sys.argv[1]
     try:
         {"faces": lambda: asyncio.run(faces()), "attrs": attrs, "edit": lambda: asyncio.run(edit()),
-         "anime": lambda: asyncio.run(anime()), "pier": lambda: asyncio.run(pier()), "paste": paste}[step]()
+         "anime": lambda: asyncio.run(anime()), "pier": lambda: asyncio.run(pier()), "paste": paste,
+         "c": lambda: asyncio.run(c()), "c_paste": c_paste}[step]()
     finally:
-        if step in ("faces", "edit", "anime", "pier"):
+        if step in ("faces", "edit", "anime", "pier", "c"):
             comfy_free()
