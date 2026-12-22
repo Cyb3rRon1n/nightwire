@@ -46,7 +46,7 @@ from narrator.face_import import (
 )
 from ruleset.chargen import page_rules
 from tools.character_answers import (
-    _PROMPT_FIELDS, QUESTIONS, _check_revealing, clean_answers, clean_note, rated, to_design, wardrobe_options,
+    QUESTIONS, check_revealing, clean_answers, clean_note, rated, to_design, wardrobe_options,
 )
 from tools.design_picks import write_json_atomic
 from tools.image_studio import MAX_SEED, BadRequest, Busy, Comfy
@@ -78,6 +78,10 @@ RATING_PROMPT = ("Look at the person in this picture. Are they fully clothed? Is
 RATING_SCHEMA = {"type": "object", "required": ["clothed", "suggestive"],
                  "properties": {"clothed": {"type": "boolean"}, "suggestive": {"type": "boolean"}}}
 UNSAFE = "None of these pictures passed the safety check; try again, or change the look"
+CHECK_DOWN = "The safety check isn't answering; press Retry later."
+CHECK_DOWN_UPLOAD = "The safety check isn't answering; try again later."
+REVEALING_PICTURE = "This picture can't be used: it must show people fully clothed."
+VISION_SECONDS = 100   # inside a request: below nginx's 120 s proxy_read_timeout
 NUC_OLLAMA = "http://192.168.10.21:11434"
 VISION_MODEL = "qwen3-vl:4b"
 VISION_PROMPT = ("Describe only this person's hair colour, hair length, hair style, eye colour, whether they wear glasses, "
@@ -190,13 +194,22 @@ def _box(value) -> list[float]:
 
 
 def ollama_vision(url: str):
-    def vision(image_b64: str, prompt: str, schema: dict):
+    def vision(image_b64: str, prompt: str, schema: dict, timeout: float = 300):   # the NUC has no GPU
         body = {"model": VISION_MODEL, "stream": False, "format": schema, "options": {"temperature": 0},
                 "messages": [{"role": "user", "content": prompt, "images": [image_b64]}]}
         req = urllib.request.Request(f"{url.rstrip('/')}/api/chat", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=300) as r:   # the NUC has no GPU
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(json.loads(r.read())["message"]["content"])
+
+    def up() -> bool:
+        try:
+            with urllib.request.urlopen(f"{url.rstrip('/')}/api/tags", timeout=3) as r:
+                return any(m["name"] == VISION_MODEL for m in json.loads(r.read())["models"])
+        except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
+            return False
+
+    vision.up = up
     return vision
 
 
@@ -345,6 +358,8 @@ class Creator:
             if record["status"] in ("locked", "declined"):
                 raise BadRequest(f"this character is {record['status']}, so its answers can't change")
             record["answers"] = clean_answers(answers)
+            if record.get("from_photo"):   # say so now, not when the next render refuses
+                check_revealing(record["answers"], "", "Characters made with a photo")
             return self._save(record)
 
     @staticmethod
@@ -374,6 +389,8 @@ class Creator:
             raise Busy(f"this {what} already has a batch in line; let it finish first")
         if len(active) >= MAX_WAITING:
             raise Busy(f"{MAX_WAITING} batches are already waiting; please try again in a few minutes")
+        if record.get("from_photo") and label != "sheets":
+            self._need_check()
         jobs = [j for j in jobs if j["character"] != cid]   # what's left of it is a failed batch this replaces
         self._write_jobs(jobs + [{"id": uuid.uuid4().hex, "character": cid, "label": label, "round": round_no, "status": "waiting",
                                   "items": items, "error": "", "note": note, "from": source, "answers": record.get("answers", {}),
@@ -384,10 +401,7 @@ class Creator:
         """What a face was ever part of is general rated for good, and refuses revealing words like 50+ does."""
         pos = rated(pos, record["answers"])
         if record.get("from_photo"):
-            who = "Characters made with a photo"
-            _check_revealing(note, "the note", who)
-            for field in _PROMPT_FIELDS:
-                _check_revealing(record["answers"].get(field, ""), field.replace("_", " "), who)
+            check_revealing(record["answers"], note, "Characters made with a photo")
             pos, neg = pos.replace(CHARACTER_QUALITY, QUALITY), f"{neg}, {FROM_PHOTO_NEGATIVE}, {PHOTO_EXTRA_NEGATIVE}"
         return pos, neg
 
@@ -447,7 +461,7 @@ class Creator:
         if not self._reading.acquire(blocking=False):
             raise Busy("another photo is being read; try again in a minute, or skip this step")
         try:   # outside the store's lock: it takes a while
-            answers = self.vision(base64.b64encode(data).decode(), VISION_PROMPT, attribute_schema())
+            answers = self.vision(base64.b64encode(data).decode(), VISION_PROMPT, attribute_schema(), VISION_SECONDS)
             attributes = _known(answers)
         except (OSError, ValueError, KeyError, TypeError, BadRequest, RecursionError, http.client.HTTPException) as e:
             print(f"photo reader: {type(e).__name__}", file=sys.stderr, flush=True)
@@ -484,6 +498,12 @@ class Creator:
             self._enqueue(record, "candidates", round_no, items, note)
             return self.get(cid)
 
+    def _need_check(self) -> None:
+        """Nothing is drawn that couldn't be checked afterwards."""
+        up = getattr(self.vision, "up", None)
+        if up and not up():
+            raise VisionDown(CHECK_DOWN)
+
     def retry(self, cid: str) -> dict:
         with self._mutex:
             self._load(cid)
@@ -497,6 +517,8 @@ class Creator:
             raise BadRequest("there's no failed batch to retry")
         if sum(j["status"] in ACTIVE for j in jobs) >= MAX_WAITING:
             raise Busy(f"{MAX_WAITING} batches are already waiting; please try again in a few minutes")
+        if job.get("from_photo") and job["label"] != "sheets":
+            self._need_check()
         job.update(status="waiting", error="")
         for item in job["items"]:
             item["attempts"] = 0
@@ -604,11 +626,14 @@ class Creator:
             shutil.rmtree(folder)
         for key in ("photos", "photo_at", "photo_attributes"):
             record.pop(key, None)
-        if self.comfy_input:   # and whatever of them is still in ComfyUI
-            try:
-                jobs = self._jobs()
-            except ValueError:
-                return   # the worker reports a damaged queue, and the hourly sweep gets the copies
+        try:
+            jobs = self._jobs()
+        except ValueError:
+            return   # the worker reports a damaged queue, and the hourly sweep gets the copies
+        # a batch drawn from a photo (only uploads are .jpg) can't go on without it
+        if any(j["character"] == record["id"] and any(i.get("source", "").endswith(".jpg") for i in j["items"]) for j in jobs):
+            self._try_drop_jobs(record["id"])
+        elif self.comfy_input:   # and whatever of them is still in ComfyUI
             mine = [j for j in jobs if j["character"] == record["id"] and j.get("copies")]
             for job in mine:
                 self._drop_copies(job)
@@ -666,10 +691,27 @@ class Creator:
     def add_picture(self, pid: str, body: dict) -> dict:
         data, size = _upload(body.get("picture"), MAX_PICTURE_BYTES, MAX_PICTURE_SIDE)
         box = _box(body.get("box"))
-        with self._mutex:
+
+        def room() -> dict:
             record = self._session(pid)
             if len(record["pictures"]) >= MAX_PICTURES:
                 raise BadRequest(f"{MAX_PICTURES} pictures at most")
+            return record
+
+        with self._mutex:
+            room()
+        if not self._reading.acquire(blocking=False):
+            raise Busy("another photo is being checked; try again in a minute")
+        try:   # outside the store's lock: it takes a while
+            passed = self._passes(data, VISION_SECONDS)
+        finally:
+            self._reading.release()
+        if passed is None:
+            raise VisionDown(CHECK_DOWN_UPLOAD)
+        if not passed:
+            raise BadRequest(REVEALING_PICTURE)
+        with self._mutex:
+            record = room()
             record["pictures"].append({"name": self._store_upload(pid, "pictures", data), "size": size, "box": box,
                                        "results": [], "kept": [], "nothing_passed": False})
             return self._save_session(record)
@@ -797,7 +839,7 @@ class Creator:
         except OSError as e:
             print(f"a ComfyUI file wasn't removed: {e.strerror}", file=sys.stderr, flush=True)
 
-    def _sweep(self, folder: Path | None, expected: str, variable: str, now: str) -> None:
+    def _sweep(self, folder: Path | None, expected: str, variable: str, now: str, keep=()) -> None:
         """Removes files older than an hour directly in a ComfyUI folder of ours. Never below it."""
         if not folder:
             return
@@ -808,7 +850,7 @@ class Creator:
         try:
             for path in folder.iterdir():
                 try:
-                    if path.is_file() and path.stat().st_mtime < oldest:
+                    if path.name not in keep and path.is_file() and path.stat().st_mtime < oldest:
                         self._unlink(path)
                 except OSError as e:   # gone meanwhile, or unreadable: the rest still get swept
                     print(f"a ComfyUI file wasn't swept: {e.strerror}", file=sys.stderr, flush=True)
@@ -820,7 +862,11 @@ class Creator:
     def purge(self, now: str) -> None:
         """Photos last 30 days. Any that can't be dated (damaged record, half-finished upload) go at once."""
         with self._mutex:
-            self._sweep(self.comfy_input, COPY_FOLDER, "COMFY_INPUT", now)
+            try:
+                in_use = {n for j in self._jobs() if j["status"] in ACTIVE for n in j.get("copies", [])}
+            except ValueError:
+                in_use = set()   # a damaged queue mustn't keep photos around
+            self._sweep(self.comfy_input, COPY_FOLDER, "COMFY_INPUT", now, in_use)
             # the creator keeps its own copies, so a render nobody fetched within an hour is a failed job's
             self._sweep(self.comfy_output, OUTPUT_SUBFOLDER, "COMFY_OUTPUT", now)
             self._purge_sessions(now)
@@ -949,10 +995,10 @@ class Creator:
         except (OSError, ValueError, http.client.HTTPException) as e:
             print(f"ComfyUI's history entry wasn't removed: {type(e).__name__}", file=sys.stderr, flush=True)
 
-    def _passes(self, data: bytes) -> bool | None:
+    def _passes(self, data: bytes, *timeout: float) -> bool | None:
         """Is this picture of a photo character clothed and not suggestive? None if the reader couldn't say."""
         try:
-            answer = self.vision(base64.b64encode(data).decode(), RATING_PROMPT, RATING_SCHEMA)
+            answer = self.vision(base64.b64encode(data).decode(), RATING_PROMPT, RATING_SCHEMA, *timeout)
             return answer["clothed"] is True and answer["suggestive"] is False
         except Exception as e:   # whatever went wrong, an unchecked picture is never shown
             print(f"rating check: {type(e).__name__}", file=sys.stderr, flush=True)
@@ -964,13 +1010,14 @@ class Creator:
         if job is None:   # deleted while it was being checked
             return
         item = next(i for i in job["items"] if i["name"] == name)
-        if passed is False and not item.get("rerolled"):
+        # a picture try differs only in the face's seed, so a second draw would get the same verdict
+        if passed is False and not item.get("rerolled") and job["label"] != "faces":
             item.update(rerolled=True, comfy_id=None, attempts=0)
             self._reseed(item)
         else:
             if passed:
                 _write_bytes_atomic(self._file(job["character"], name), data)
-            item.update(done=True, dropped=not passed)
+            item.update(done=True, dropped=not passed, unchecked=passed is None)
         self._advance(jobs, job)
         self._write_jobs(jobs)
 
@@ -988,14 +1035,13 @@ class Creator:
 
     def _finish_batch(self, jobs: list[dict], job: dict) -> None:
         """All its images are saved: put them on the record, or fail the batch if the record can't take them."""
+        if all(i.get("unchecked") for i in job["items"]):   # the vision model was down: nothing was judged
+            return self._redraw(job, CHECK_DOWN)
         if job["label"] == "faces":
             return self._finish_pictures(jobs, job)
         names = [i["name"] for i in job["items"] if not i.get("dropped")]
-        if not names:   # a retry draws them all afresh
-            for item in job["items"]:
-                item.update(done=False, dropped=False, rerolled=False, comfy_id=None)
-                self._reseed(item)
-            return self._fail(job, UNSAFE)
+        if not names:
+            return self._redraw(job, UNSAFE)
         self._drop_copies(job)   # every image is saved, so the renders are over
         try:
             record = self._load(job["character"])
@@ -1019,6 +1065,13 @@ class Creator:
             self._fail(job, "This character's record is damaged")
         else:
             jobs.remove(job)
+
+    def _redraw(self, job: dict, error: str) -> None:
+        """Fails the batch with nothing kept: a retry draws them all afresh."""
+        for item in job["items"]:
+            item.update(done=False, dropped=False, rerolled=False, unchecked=False, comfy_id=None)
+            self._reseed(item)
+        self._fail(job, error)
 
     def _finish_pictures(self, jobs: list[dict], job: dict) -> None:
         """Each picture gets what passed. Older results that weren't kept go, unless nothing new passed."""
@@ -1118,13 +1171,15 @@ class Creator:
                 # A random name: ComfyUI's input folder is shared, and it must not reveal the private link.
                 if source.endswith(".jpg"):   # something uploaded to us; renders are PNG
                     path = self._home(job["character"]) / (source if "/" in source else f"photos/{source}")
-                    data = path.read_bytes()
-                    name = f"{uuid.uuid4().hex}.jpg"
+                else:
+                    path = self._file(job["character"], source)
+                data = path.read_bytes()
+                name = f"{uuid.uuid4().hex}{path.suffix}"
+                if job.get("from_photo"):   # the photo, or a picture that may show its face: gone when the job ends
                     job.setdefault("copies", []).append(name)   # noted first: a failed upload may still have landed
                     image = self.comfy.upload(name, data, COPY_FOLDER)
                 else:
-                    data = self._file(job["character"], source).read_bytes()
-                    image = self.comfy.upload(f"{uuid.uuid4().hex}.png", data)
+                    image = self.comfy.upload(name, data)
                 item["workflow"][node]["inputs"]["image"] = image
             item["comfy_id"] = self.comfy.submit(item["workflow"])
             job["status"] = "rendering"
@@ -1350,13 +1405,14 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
                 case (_, ["characters", cid]):
                     self._guarded(lambda: self._send(200, creator.get(cid)))
                 case (_, ["characters", cid, "image", name]):
-                    self._guarded(lambda: self._bytes(200, creator.image_path(cid, name).read_bytes(), "image/png", "private"))
+                    self._guarded(lambda: self._bytes(200, creator.image_path(cid, name).read_bytes(), "image/png",
+                                                      "no-store" if creator.get(cid)["from_photo"] else "private"))
                 case (True, ["pictures"]) if creator.photos:
                     self._guarded(lambda: self._send(200, {"sessions": creator.list_sessions()}))
                 case (_, ["pictures", pid]) if creator.photos:
                     self._guarded(lambda: self._send(200, creator.get_session(pid)))
                 case (_, ["pictures", pid, "image", name]) if creator.photos:
-                    self._guarded(lambda: self._bytes(200, creator.session_image(pid, name).read_bytes(), "image/png", "private"))
+                    self._guarded(lambda: self._bytes(200, creator.session_image(pid, name).read_bytes(), "image/png", "no-store"))
                 case _:
                     self._not_found()
 
@@ -1483,7 +1539,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8768)
     args = parser.parse_args(argv)
-    creator = Creator(args.root, Comfy(args.comfy, args.ollama), photos=os.environ.get("NIGHTWIRE_PHOTOS") == "1",
+    # a client_id of our own: ComfyUI then keeps our output names off the Studio's websocket viewers
+    creator = Creator(args.root, Comfy(args.comfy, args.ollama, client_id=uuid.uuid4().hex), photos=os.environ.get("NIGHTWIRE_PHOTOS") == "1",
                       comfy_input=os.environ.get("COMFY_INPUT"), comfy_output=os.environ.get("COMFY_OUTPUT"),
                       vision=ollama_vision(os.environ.get("OLLAMA_URL") or NUC_OLLAMA))
     server = make_server(args.host, args.port, creator, owner_token(args.root))

@@ -45,8 +45,9 @@ def test_the_photo_step_is_absent_with_photos_off(page):
 @pytest.mark.parametrize("name", ["character_creator.html", "face_picture.html"])
 def test_consent_comes_before_any_upload(name):
     text = (REPO / "tools" / name).read_text()
-    for words in ("This is my own face.", "I am 18 or older.",
-                  "I understand it is stored up to 30 days and deleted at lock-in or when I press Delete."):
+    stored = {"character_creator.html": "I understand it is stored up to 30 days and deleted at lock-in or when I press Delete.",
+              "face_picture.html": "I understand it is stored up to 30 days, and deleted when I press Delete everything."}
+    for words in ("This is my own face.", "I am 18 or older.", stored[name]):
         assert words in text
     assert 'imageOrientation: "from-image"' in text and '"image/jpeg"' in text
 
@@ -93,6 +94,8 @@ for (const [w, h] of [[2048, 300], [2048, 100], [100, 2048]])   // the server's 
     const [x0, y0, x1, y1] = boxFrom([i / 1000, i / 1000], [i / 1000, i / 1000], w, h);
     assert(0 <= x0 && x0 < x1 && x1 <= 1 && 0 <= y0 && y0 < y1 && y1 <= 1 && x1 - x0 >= 0.02 && y1 - y0 >= 0.02, `${w}x${h} ${i}`);
   }
+assert.deepStrictEqual(headBox(100, 200), [0, 0.1, 1, 0.6]);      // portrait: full width, near the top
+assert.deepStrictEqual(headBox(200, 100), [0.25, 0, 0.75, 1]);   // landscape: the middle
 assert.deepStrictEqual(consentBody({own_face: true, adult: false}), {own_face: true, adult: false, stored: false});
 assert.strictEqual(batchNote(null), "");
 assert(batchNote({position: 1}).includes("being made") && batchNote({position: null}).includes("failed"));
@@ -216,9 +219,14 @@ def test_the_box_canvas_stays_small_enough_for_a_phone(page):
         assert "fitSize(bitmap.width, bitmap.height, 2048)" in text and 'el("canvas", {width: bitmap.width' not in text
 
 
-def test_a_photo_can_be_chosen_again_and_used_whole(page):
+def test_a_photo_can_be_chosen_again_and_starts_on_the_head(page):
     for text, field in ((page, "file"), (face_page(), "input")):
-        assert f'{field}.value = "";' in text and "Use whole photo" in text
+        assert f'{field}.value = "";' in text and "Use whole photo" not in text
+        assert "onBox(picker.place(headBox(bitmap.width, bitmap.height)));" in text
+
+
+def test_a_new_character_says_why_nothing_is_being_drawn(page):
+    assert page.count("`draw-error:${id}`") == 3
 
 
 def test_the_poll_keeps_a_chosen_photo_and_the_delete_is_confirmed(page):

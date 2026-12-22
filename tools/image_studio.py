@@ -160,8 +160,9 @@ def workflow(spec: dict) -> dict:
 class Comfy:
     """The few ComfyUI and Ollama calls the studio needs."""
 
-    def __init__(self, comfy_url: str, ollama_url: str):
+    def __init__(self, comfy_url: str, ollama_url: str, client_id: str | None = None):
         self.comfy, self.ollama = comfy_url.rstrip("/"), ollama_url.rstrip("/")
+        self.client_id = client_id   # ComfyUI sends a prompt's events to this client alone, instead of to everyone
 
     def _json(self, url: str, body=None, timeout=15):
         data = None if body is None else json.dumps(body).encode()
@@ -171,7 +172,8 @@ class Comfy:
         return json.loads(raw) if raw else None
 
     def submit(self, wf: dict) -> str:
-        return self._json(f"{self.comfy}/prompt", {"prompt": wf})["prompt_id"]
+        body = {"prompt": wf, **({"client_id": self.client_id} if self.client_id else {})}
+        return self._json(f"{self.comfy}/prompt", body)["prompt_id"]
 
     def queue(self) -> dict:
         return self._json(f"{self.comfy}/queue")

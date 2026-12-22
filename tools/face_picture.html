@@ -163,6 +163,12 @@ async function encodeUnder(encode, w, h, maxBytes) {
 
 // What the server is told the player agreed to: the boxes as they are ticked now.
 const consentBody = ticks => ({own_face: ticks.own_face === true, adult: ticks.adult === true, stored: ticks.stored === true});
+// The crop a face photo starts with: an upper-centre square, for head and shoulders.
+function headBox(w, h) {
+  const side = Math.min(w, h);
+  const x = (w - side) / 2, y = (h - side) / 5;
+  return [x / w, y / h, (x + side) / w, (y + side) / h];
+}
 /* pure: end */
 
 async function openPicture(file) {
@@ -208,27 +214,21 @@ function boxPicker(bitmap, label, onBox) {
     const r = canvas.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   };
-  const show = e => {
-    const box = boxFrom(from, point(e), bitmap.width, bitmap.height);
+  const place = box => {
     const [x0, y0, x1, y1] = box;
     Object.assign(mark.style, {left: `${x0 * 100}%`, top: `${y0 * 100}%`, width: `${(x1 - x0) * 100}%`, height: `${(y1 - y0) * 100}%`});
     mark.hidden = false;
     return box;
   };
+  const show = e => place(boxFrom(from, point(e), bitmap.width, bitmap.height));
   canvas.addEventListener("pointerdown", e => { from = point(e); canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener("pointermove", e => { if (from) show(e); });
   canvas.addEventListener("pointerup", e => { if (from) { onBox(show(e)); from = null; } });
   canvas.addEventListener("pointercancel", () => { from = null; });
   const picker = el("div", {class: "pick"}, canvas, mark);
-  picker.clear = () => { mark.hidden = true; };
+  picker.place = place;
   return picker;
 }
-
-const CONSENT_WORDS = {
-  own_face: "This is my own face.",
-  adult: "I am 18 or older.",
-  stored: "I understand it is stored up to 30 days and deleted at lock-in or when I press Delete.",
-};
 
 // The three boxes that come before any upload. `onChange` gets whether all are ticked, and each one's state.
 function consentBoxes(onChange) {
@@ -241,14 +241,20 @@ function consentBoxes(onChange) {
   return el("div", {}, ...boxes.map(([, , line]) => line));
 }
 
-// A crop box with its way back to the whole photo. `onBox` gets null for the whole of it.
+// A crop box for a face photo, already on the head and shoulders.
 function cropPicker(bitmap, onBox) {
   const picker = boxPicker(bitmap, "Your photo: drag to crop", onBox);
-  return el("div", {}, picker,
-    el("div", {class: "row"}, el("button", {type: "button", text: "Use whole photo", onclick: () => { picker.clear(); onBox(null); }})));
+  onBox(picker.place(headBox(bitmap.width, bitmap.height)));
+  return picker;
 }
 
 /* ---------- Photos: end of the shared block ---------- */
+
+const CONSENT_WORDS = {
+  own_face: "This is my own face.",
+  adult: "I am 18 or older.",
+  stored: "I understand it is stored up to 30 days, and deleted when I press Delete everything.",
+};
 
 /* ---------- This page ---------- */
 
@@ -322,7 +328,7 @@ function faceStep() {
     session.faces < 3 ? fileField("Add a photo of your face", bitmap => {
       let crop = null;
       chosen.replaceChildren(
-        el("p", {class: "small", text: "Drag a square around your head and shoulders, or leave it to use the whole photo."}),
+        el("p", {class: "small", text: "Only the boxed part is used. If it misses your head and shoulders, drag a new square around them."}),
         cropPicker(bitmap, b => { crop = b; }),
         el("div", {class: "row"}, press("Use this photo", "go", async () =>
           api("POST", `${path()}/face`, {photo: await base64Of(await toJpeg(bitmap, crop, 1024, 1500000))}))));

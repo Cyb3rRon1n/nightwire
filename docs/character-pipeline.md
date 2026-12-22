@@ -210,15 +210,20 @@ Two features share one photo core in `tools/character_creator.py`: **photo start
 their character's first candidates) and **your face in a picture** (`/create/face/`: up to three pictures and up to three
 face photos; the main figure's face is replaced in each picture's own style).
 - Off unless `NIGHTWIRE_PHOTOS=1`; every photo route is 404 while off. Gate: the owner limits player Tailscale accounts
-  to the Studio (:8080) first; outsiders need their own web address with a login.
+  to the Studio (:8080) first, and the face trial has a winner (owner's pick); outsiders need their own web address
+  with a login.
 - Consent (own face, 18+, stored up to 30 days) before any upload. The browser re-encodes to JPEG; the server strips
-  every metadata segment again and gives files random names.
+  every metadata segment except the JFIF header and gives files random names.
 - Only hair, eyes, glasses, facial hair and freckles are read (qwen3-vl on the NUC, closed vocabulary). Never age,
   gender, ethnicity or skin; no face embeddings. The player's own answers win over the photo.
 - From-photo pictures stay clothed and general: revealing words are refused, a negative prompt is added, and every
-  picture is rated by the NUC vision model (one re-roll, then dropped; fails closed).
+  picture is rated by the NUC vision model (one re-roll, then dropped; fails closed). An uploaded picture is rated
+  before it is stored, and its results get no re-roll. Sheets of photo characters are not rated (they contain no face
+  from the photo: they are drawn from the answers).
 - Photos are deleted at lock-in, on Delete, or after 30 days. ComfyUI copies (`COMFY_INPUT` = input/nw_photos) and
   renders (`COMFY_OUTPUT` = output/character_creator) are removed after each job and swept hourly.
+- Owner API for picture sessions (no page yet): `GET /create/api/owner/<token>/pictures` lists them,
+  `DELETE /create/api/owner/<token>/pictures/<id>` removes one.
 
 ## Lessons (keep adding)
 

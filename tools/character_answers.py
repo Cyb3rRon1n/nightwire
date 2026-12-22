@@ -137,6 +137,13 @@ def _check_revealing(text: str, label: str, who: str = "Characters who are 50+")
         raise BadAnswers(f"{label} can't use: {', '.join(bad)}. {who} are never drawn in a revealing way.")
 
 
+def check_revealing(answers: dict, note: str, who: str) -> None:
+    """Refuses revealing words in the note and in every answer that reaches a prompt."""
+    _check_revealing(note, "the note", who)
+    for field in _PROMPT_FIELDS:
+        _check_revealing(answers.get(field, ""), field.replace("_", " "), who)
+
+
 def clean_note(note, answers: dict) -> str:
     """A note on a reroll or variation, which reaches the prompt like any other tag field."""
     note = clean_text(note or "", "the note", _NOTE_MAX)

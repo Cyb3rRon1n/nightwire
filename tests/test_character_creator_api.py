@@ -178,6 +178,10 @@ def test_image_responses_are_private_pngs(api):
         assert r.headers["Content-Type"] == "image/png" and r.headers["Cache-Control"].startswith("private")
         assert r.read().startswith(b"PNG:")
     assert call(f"{url}/characters/{cid}/image/..%2fcharacter.json") == NOT_FOUND
+    creator.photos = True
+    assert call(f"{url}/characters/{cid}/photo", "POST", upload())[0] == 200
+    with urllib.request.urlopen(f"{url}/characters/{cid}/image/{name}") as r:
+        assert r.headers["Cache-Control"] == "no-store"
 
 
 def test_suggester_cant_generate_after_acceptance_owner_can(api):
@@ -513,6 +517,8 @@ def test_a_picture_session_over_http(api):
     status, view = call(base)
     name = view["pictures"][0]["results"][0]
     assert status == 200 and call(f"{base}/image/{name}")[1].startswith(b"PNG:")
+    with urllib.request.urlopen(f"{base}/image/{name}") as r:
+        assert r.headers["Cache-Control"] == "no-store"
     assert call(f"{base}/keep", "POST", {"name": name})[1]["pictures"][0]["kept"] == [name]
     assert call(f"{base}/retry", "POST", {})[0] == 400
     other = call(f"{url}/pictures", "POST", {"consent": CONSENT})[1]["id"]

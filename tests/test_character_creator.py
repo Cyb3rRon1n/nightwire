@@ -1359,8 +1359,10 @@ class FakeVision:
     def __init__(self, answer=READ):
         self.answer, self.calls = answer, []
         self.ratings, self.rated = [], []   # ratings are used up in order, then everything is safe
+        self.timeouts = []
 
-    def __call__(self, image_b64, prompt, schema):
+    def __call__(self, image_b64, prompt, schema, *timeout):
+        self.timeouts.extend(timeout)
         if "clothed" in schema["properties"]:
             self.rated.append((base64.b64decode(image_b64), schema))
             verdict = self.ratings.pop(0) if self.ratings else SAFE
@@ -1634,7 +1636,11 @@ def test_from_photo_characters_refuse_revealing_words_on_every_render(shot, comf
                  lambda: creator.generate_from_photo(cid, words)):
         with pytest.raises(BadRequest, match="revealing way"):
             call()
-    creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "outfit": words})
+    with pytest.raises(BadRequest, match="revealing way"):
+        creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "outfit": words})
+    record = creator._load(cid)   # as if saved before the photo was added
+    record["answers"]["outfit"] = words
+    creator._save(record)
     for call in (lambda: creator.generate(cid), lambda: creator.vary(cid, 1, 1, "subtle"),
                  lambda: creator.generate_from_photo(cid), lambda: creator.lock(cid)):
         with pytest.raises(BadRequest, match="revealing way"):
@@ -1796,7 +1802,8 @@ def test_nothing_passing_fails_the_batch_and_retry_draws_again(shot, comfy, rati
     creator.generate_from_photo(cid)
     render(creator, comfy)
     view = creator.get(cid)
-    assert view["rounds"] == [] and "safety check" in view["queue"]["error"] and not list(inputs.iterdir())
+    assert view["rounds"] == [] and not list(inputs.iterdir())
+    assert view["queue"]["error"] == (cc.CHECK_DOWN if isinstance(ratings[0], Exception) else cc.UNSAFE)
     assert len(comfy.submitted) == renders
     creator.retry(cid)
     render(creator, comfy)
@@ -1976,18 +1983,18 @@ def test_make_needs_a_face_and_a_picture(shot):
 def test_a_try_is_rerolled_once_then_dropped_and_a_picture_can_have_nothing(session, comfy):
     creator, pid, _ = session
     creator.add_picture(pid, picture_upload())
-    creator.vision.ratings = [{"clothed": False, "suggestive": False}] * 6   # every try of the first picture, twice
+    creator.vision.ratings = [{"clothed": False, "suggestive": False}] * 3   # every try of the first picture: no re-roll
     creator.make(pid)
     render(creator, comfy)
-    assert len(comfy.submitted) == 9
+    assert len(comfy.submitted) == 6
     seeds = [wf["13"]["inputs"]["seed"] for wf in comfy.submitted]
-    assert len(set(seeds)) == 9
+    assert len(set(seeds)) == 6
     first, second = creator.get_session(pid)["pictures"]
     assert first["results"] == [] and first["nothing_passed"]
     assert len(second["results"]) == 3 and not second["nothing_passed"]
     creator.make(pid, picture=0)   # Retry, for that picture alone
     render(creator, comfy)
-    assert len(comfy.submitted) == 12
+    assert len(comfy.submitted) == 9
     first, again = creator.get_session(pid)["pictures"]
     assert len(first["results"]) == 3 and not first["nothing_passed"] and again == second
 
@@ -1997,8 +2004,12 @@ def test_an_unchecked_result_is_never_kept(session, comfy):
     creator.vision.ratings = [OSError("down")] * 3
     creator.make(pid)
     render(creator, comfy)
-    assert creator.get_session(pid)["pictures"][0]["nothing_passed"]
+    view = creator.get_session(pid)
+    assert view["queue"]["error"] == cc.CHECK_DOWN and not view["pictures"][0]["nothing_passed"]
     assert not list(pdir(creator, pid).glob("candidates/*"))
+    creator.retry_session(pid)
+    render(creator, comfy)
+    assert len(creator.get_session(pid)["pictures"][0]["results"]) == 3
 
 
 def test_keeping_a_result_saves_it_from_the_next_make(session, comfy):
@@ -2121,7 +2132,7 @@ def test_a_remake_that_passes_nothing_says_so_and_keeps_the_old_results(session,
     creator.make(pid)
     render(creator, comfy)
     old = creator.get_session(pid)["pictures"][0]["results"]
-    creator.vision.ratings = [{"clothed": False, "suggestive": False}] * 6
+    creator.vision.ratings = [{"clothed": False, "suggestive": False}] * 3
     creator.make(pid)
     render(creator, comfy)
     picture = creator.get_session(pid)["pictures"][0]
@@ -2183,3 +2194,95 @@ def test_six_kept_results_per_picture_and_removing_one(session, comfy):
     assert extra in creator.keep(pid, extra)["pictures"][0]["kept"]
     with pytest.raises(BadRequest):
         creator.remove_result(pid, gone)
+
+
+# Final review fixes.
+
+@pytest.mark.parametrize("ending", ["job ends", "delete"])
+def test_a_variation_of_a_photo_character_leaves_no_copy(shot, comfy, ending):
+    creator, cid, inputs = shot
+    creator.generate_from_photo(cid)
+    render(creator, comfy)
+    creator.vary(cid, 1, 1, "subtle")
+    creator.tick()
+    assert comfy.submitted[-1]["40"]["inputs"]["image"].startswith("nw_photos/") and len(list(inputs.iterdir())) == 1
+    creator.delete(cid) if ending == "delete" else render(creator, comfy)
+    assert not list(inputs.iterdir())
+
+
+@pytest.mark.parametrize("verdict,error,words", [
+    ({"clothed": False, "suggestive": False}, BadRequest, "fully clothed"),
+    ({"clothed": True, "suggestive": True}, BadRequest, "fully clothed"),
+    (OSError("down"), cc.VisionDown, "try again later"),
+])
+def test_an_uploaded_picture_is_checked_first(session, verdict, error, words):
+    creator, pid, _ = session
+    creator.vision.ratings = [verdict]
+    creator.vision.timeouts.clear()
+    with pytest.raises(error, match=words):
+        creator.add_picture(pid, picture_upload())
+    assert len(creator.get_session(pid)["pictures"]) == 1 and len(list((pdir(creator, pid) / "pictures").iterdir())) == 1
+    assert creator.vision.timeouts == [cc.VISION_SECONDS]
+
+
+def test_nothing_is_queued_while_the_vision_model_is_down(shot, comfy):
+    creator, cid, _ = shot
+    pid = creator.create_session({"consent": CONSENT})["id"]
+    creator.add_face(pid, face_upload())
+    creator.add_picture(pid, picture_upload())
+    creator.vision.up = lambda: False
+    for call in (lambda: creator.generate_from_photo(cid), lambda: creator.generate(cid), lambda: creator.make(pid)):
+        with pytest.raises(cc.VisionDown, match="Retry later"):
+            call()
+    assert creator._jobs() == []
+    with_round(creator, comfy)   # a character without a photo doesn't need it
+
+
+def test_a_photo_character_cant_save_revealing_answers(shot):
+    creator, cid, _ = shot
+    with pytest.raises(BadRequest, match="made with a photo"):
+        creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "outfit": "bikini"})
+    assert "outfit" not in creator.get(cid)["answers"]
+
+
+def test_the_sweep_leaves_the_copies_of_a_job_in_line(shot, comfy):
+    creator, cid, inputs = shot
+    creator.generate_from_photo(cid)
+    creator.tick()
+    (copy,) = inputs.iterdir()
+    stray = inputs / "old.jpg"
+    stray.write_bytes(b"x")
+    for path in (copy, stray):
+        os.utime(path, (0, 0))
+    creator.purge(creator.now())
+    assert copy.exists() and not stray.exists()
+
+
+def test_deleting_the_photos_drops_the_batch_drawn_from_them(shot, comfy):
+    creator, cid, inputs = shot
+    creator.generate_from_photo(cid)
+    creator.tick()
+    view = creator.delete_photos(cid)
+    assert view["queue"] is None and creator._jobs() == [] and comfy.interrupted == ["c1"] and not list(inputs.iterdir())
+
+
+def test_prompts_carry_the_client_id_only_when_there_is_one(monkeypatch):
+    sent = []
+
+    def fake(req, timeout):
+        sent.append(json.loads(req.data))
+        return io.BytesIO(b'{"prompt_id": "p1"}')
+
+    monkeypatch.setattr(cc.urllib.request, "urlopen", fake)
+    Comfy("http://comfy:1", "http://ollama:1", client_id="me").submit({})
+    Comfy("http://comfy:1", "http://ollama:1").submit({})
+    assert sent == [{"prompt": {}, "client_id": "me"}, {"prompt": {}}]
+
+
+def test_the_vision_model_is_up_only_if_ollama_lists_it(monkeypatch):
+    listed = [{"name": cc.VISION_MODEL}]
+    monkeypatch.setattr(cc.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(json.dumps({"models": listed}).encode()))
+    up = cc.ollama_vision("http://ollama:1").up
+    assert up()
+    listed.clear()
+    assert not up()
