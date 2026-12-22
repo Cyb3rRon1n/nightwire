@@ -76,7 +76,8 @@ a.button{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;f
 const API = "/create/api";
 const STEPS = [["face", "1. Your face"], ["pictures", "2. Pictures"], ["results", "3. Results"]];
 const app = document.getElementById("app");
-let id = new URLSearchParams(location.search).get("s");   // the private link's key
+const wanted = new URLSearchParams(location.search).get("s");
+let id = /^[A-Za-z0-9_-]{32}$/.test(wanted || "") ? wanted : null;   // the private link's key
 let session = null;
 let step = "face";
 let shownKey = "";
@@ -138,10 +139,12 @@ function boxFrom(a, b, w, h) {
   let y0 = clamp(Math.min(a[1], b[1])), y1 = clamp(Math.max(a[1], b[1]));
   if (x1 - x0 < 0.03 || y1 - y0 < 0.03) {   // a tap: a square a quarter of the short side, kept inside the picture
     const side = Math.min(w, h) / 4;
-    x0 = Math.min(clamp(a[0] - side / w / 2), 1 - side / w);
-    y0 = Math.min(clamp(a[1] - side / h / 2), 1 - side / h);
-    x1 = x0 + side / w;
-    y1 = y0 + side / h;
+    // Never under the server's 2%, on a very long picture too; a hair over, so that rounding can't take it under.
+    const bw = Math.max(side / w, 0.0202), bh = Math.max(side / h, 0.0202);
+    x0 = Math.min(clamp(a[0] - bw / 2), 1 - bw);
+    y0 = Math.min(clamp(a[1] - bh / 2), 1 - bh);
+    x1 = x0 + bw;
+    y1 = y0 + bh;
   }
   return [x0, y0, x1, y1].map(round);
 }
@@ -157,6 +160,9 @@ async function encodeUnder(encode, w, h, maxBytes) {
     [w, h] = [Math.round(w * 0.8), Math.round(h * 0.8)];
   }
 }
+
+// What the server is told the player agreed to: the boxes as they are ticked now.
+const consentBody = ticks => ({own_face: ticks.own_face === true, adult: ticks.adult === true, stored: ticks.stored === true});
 /* pure: end */
 
 async function openPicture(file) {
@@ -192,8 +198,10 @@ function base64Of(blob) {
 
 // The picture with a box the player taps or drags. `onBox` gets fractions of the picture.
 function boxPicker(bitmap, label, onBox) {
-  const canvas = el("canvas", {width: bitmap.width, height: bitmap.height, role: "img", "aria-label": label});
-  canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  // Shown no bigger than 2048 px: iOS leaves a very large canvas blank. The boxes are fractions, so they don't care.
+  const [cw, ch] = fitSize(bitmap.width, bitmap.height, 2048);
+  const canvas = el("canvas", {width: cw, height: ch, role: "img", "aria-label": label});
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, cw, ch);
   const mark = el("div", {class: "box", hidden: true});
   let from = null;
   const point = e => {
@@ -211,7 +219,9 @@ function boxPicker(bitmap, label, onBox) {
   canvas.addEventListener("pointermove", e => { if (from) show(e); });
   canvas.addEventListener("pointerup", e => { if (from) { onBox(show(e)); from = null; } });
   canvas.addEventListener("pointercancel", () => { from = null; });
-  return el("div", {class: "pick"}, canvas, mark);
+  const picker = el("div", {class: "pick"}, canvas, mark);
+  picker.clear = () => { mark.hidden = true; };
+  return picker;
 }
 
 const CONSENT_WORDS = {
@@ -220,19 +230,32 @@ const CONSENT_WORDS = {
   stored: "I understand it is stored up to 30 days and deleted at lock-in or when I press Delete.",
 };
 
-// The three boxes that come before any upload. `onChange` gets true once all are ticked.
+// The three boxes that come before any upload. `onChange` gets whether all are ticked, and each one's state.
 function consentBoxes(onChange) {
   const boxes = Object.entries(CONSENT_WORDS).map(([key, words]) => {
     const box = el("input", {type: "checkbox", id: `consent-${key}`});
-    box.addEventListener("change", () => onChange(boxes.every(([b]) => b.checked)));
-    return [box, el("label", {class: "check", for: box.id}, box, el("span", {text: words}))];
+    box.addEventListener("change", () => onChange(boxes.every(([, b]) => b.checked),
+      Object.fromEntries(boxes.map(([k, b]) => [k, b.checked]))));
+    return [key, box, el("label", {class: "check", for: box.id}, box, el("span", {text: words}))];
   });
-  return el("div", {}, ...boxes.map(([, line]) => line));
+  return el("div", {}, ...boxes.map(([, , line]) => line));
 }
 
-const consentBody = () => Object.fromEntries(Object.keys(CONSENT_WORDS).map(key => [key, true]));
+// A crop box with its way back to the whole photo. `onBox` gets null for the whole of it.
+function cropPicker(bitmap, onBox) {
+  const picker = boxPicker(bitmap, "Your photo: drag to crop", onBox);
+  return el("div", {}, picker,
+    el("div", {class: "row"}, el("button", {type: "button", text: "Use whole photo", onclick: () => { picker.clear(); onBox(null); }})));
+}
+
+/* ---------- Photos: end of the shared block ---------- */
 
 /* ---------- This page ---------- */
+
+/* pure: start */
+const batchNote = queue => !queue ? "" : queue.position === null ? "The last batch failed. Retry it under Results, or press Make again."
+  : "A batch is being made. Make comes back when it's done.";
+/* pure: end */
 
 const message = el("p", {class: "msg", role: "alert", tabIndex: -1});
 const path = () => `/pictures/${id}`;
@@ -259,8 +282,10 @@ const isActive = () => Boolean(session && session.queue && session.queue.positio
 
 function start() {
   let agreed = false;
+  let ticks = {};
   const next = el("button", {type: "button", class: "go", text: "Start", disabled: true, onclick: e => act(e.currentTarget, async () => {
-    const made = await api("POST", "/pictures", {consent: consentBody()});
+    if (!agreed) throw new Error("Tick all three boxes first.");
+    const made = await api("POST", "/pictures", {consent: consentBody(ticks)});
     id = made.id;
     history.replaceState(null, "", `?s=${id}`);
     return made;
@@ -270,17 +295,19 @@ function start() {
     el("p", {text: "Put your own face into pictures you like, in each picture's own style."}),
     el("ul", {}, ...["Only use your own face. You must be 18 or older.", "Your photos, pictures and results are stored on the owner's server.",
       "Everything is deleted after 30 days.", "You can delete it all any time."].map(text => el("li", {text}))),
-    consentBoxes(all => { agreed = all; next.disabled = !agreed; }),
+    consentBoxes((all, now) => { agreed = all; ticks = now; next.disabled = !all; }),
     el("div", {class: "row"}, next)), message);
 }
 
 function fileField(label, onPicked) {
   const input = el("input", {type: "file", accept: "image/*", id: "file"});
   input.addEventListener("change", async () => {
-    if (!input.files[0]) return;
+    const picked = input.files[0];
+    input.value = "";   // so the same file can be chosen again
+    if (!picked) return;
     say(message, "");
     try {
-      await onPicked(await openPicture(input.files[0]));
+      await onPicked(await openPicture(picked));
     } catch (error) {
       say(message, error.message, true);
     }
@@ -296,7 +323,7 @@ function faceStep() {
       let crop = null;
       chosen.replaceChildren(
         el("p", {class: "small", text: "Drag a square around your head and shoulders, or leave it to use the whole photo."}),
-        boxPicker(bitmap, "Your photo: drag to crop", b => { crop = b; }),
+        cropPicker(bitmap, b => { crop = b; }),
         el("div", {class: "row"}, press("Use this photo", "go", async () =>
           api("POST", `${path()}/face`, {photo: await base64Of(await toJpeg(bitmap, crop, 1024, 1500000))}))));
     }) : null,
@@ -336,8 +363,9 @@ function pictureStep() {
         const view = await api("POST", `${path()}/make`, {face});
         step = "results";
         return view;
-      }, {disabled: !count || isActive()}),
+      }, {disabled: !count || isActive(), id: "make"}),
       el("button", {type: "button", text: "See results", disabled: !count, onclick: go("results")})),
+    el("p", {class: "dim small", id: "batch", role: "status", text: batchNote(session.queue)}),
   ];
 }
 
@@ -430,7 +458,14 @@ async function refresh() {
     const line = document.getElementById("line");
     // Only the results screen is redrawn under the player: the others may hold a photo they just chose.
     if (changed && step === "results") draw();
-    else if (line && isActive()) line.textContent = queueLine().textContent;
+    else {
+      if (line && isActive()) line.textContent = queueLine().textContent;
+      const make = document.getElementById("make");
+      if (make) {   // the pictures screen is not redrawn, so its Make button is brought up to date here
+        make.disabled = !session.pictures.length || isActive();
+        document.getElementById("batch").textContent = batchNote(session.queue);
+      }
+    }
   } catch (error) {
     say(message, error.message, true);
     if (error.status === 404) return stopPolling();
@@ -448,8 +483,10 @@ async function open() {
   try {
     session = await api("GET", path());
   } catch (error) {
-    app.replaceChildren(el("p", {class: "msg err", text: error.status === 404 ? "This link doesn't match anything. It may have been deleted." : error.message}),
-      el("p", {}, el("a", {href: "/create/face/", text: "Start again"})));
+    const gone = error.status === 404;
+    app.replaceChildren(el("p", {class: "msg err", text: gone ? "This link doesn't match anything. It may have been deleted." : error.message}),
+      gone ? el("p", {}, el("a", {href: "/create/face/", text: "Start again"}))
+        : el("div", {class: "row"}, el("button", {type: "button", class: "go", text: "Try again", onclick: () => location.reload()})));
     return;
   }
   step = session.queue || session.pictures.some(p => p.results.length || p.nothing_passed) ? "results" : session.faces ? "pictures" : "face";

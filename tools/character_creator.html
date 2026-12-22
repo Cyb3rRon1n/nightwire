@@ -277,10 +277,12 @@ function boxFrom(a, b, w, h) {
   let y0 = clamp(Math.min(a[1], b[1])), y1 = clamp(Math.max(a[1], b[1]));
   if (x1 - x0 < 0.03 || y1 - y0 < 0.03) {   // a tap: a square a quarter of the short side, kept inside the picture
     const side = Math.min(w, h) / 4;
-    x0 = Math.min(clamp(a[0] - side / w / 2), 1 - side / w);
-    y0 = Math.min(clamp(a[1] - side / h / 2), 1 - side / h);
-    x1 = x0 + side / w;
-    y1 = y0 + side / h;
+    // Never under the server's 2%, on a very long picture too; a hair over, so that rounding can't take it under.
+    const bw = Math.max(side / w, 0.0202), bh = Math.max(side / h, 0.0202);
+    x0 = Math.min(clamp(a[0] - bw / 2), 1 - bw);
+    y0 = Math.min(clamp(a[1] - bh / 2), 1 - bh);
+    x1 = x0 + bw;
+    y1 = y0 + bh;
   }
   return [x0, y0, x1, y1].map(round);
 }
@@ -296,6 +298,9 @@ async function encodeUnder(encode, w, h, maxBytes) {
     [w, h] = [Math.round(w * 0.8), Math.round(h * 0.8)];
   }
 }
+
+// What the server is told the player agreed to: the boxes as they are ticked now.
+const consentBody = ticks => ({own_face: ticks.own_face === true, adult: ticks.adult === true, stored: ticks.stored === true});
 /* pure: end */
 
 async function openPicture(file) {
@@ -331,8 +336,10 @@ function base64Of(blob) {
 
 // The picture with a box the player taps or drags. `onBox` gets fractions of the picture.
 function boxPicker(bitmap, label, onBox) {
-  const canvas = el("canvas", {width: bitmap.width, height: bitmap.height, role: "img", "aria-label": label});
-  canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  // Shown no bigger than 2048 px: iOS leaves a very large canvas blank. The boxes are fractions, so they don't care.
+  const [cw, ch] = fitSize(bitmap.width, bitmap.height, 2048);
+  const canvas = el("canvas", {width: cw, height: ch, role: "img", "aria-label": label});
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, cw, ch);
   const mark = el("div", {class: "box", hidden: true});
   let from = null;
   const point = e => {
@@ -350,7 +357,9 @@ function boxPicker(bitmap, label, onBox) {
   canvas.addEventListener("pointermove", e => { if (from) show(e); });
   canvas.addEventListener("pointerup", e => { if (from) { onBox(show(e)); from = null; } });
   canvas.addEventListener("pointercancel", () => { from = null; });
-  return el("div", {class: "pick"}, canvas, mark);
+  const picker = el("div", {class: "pick"}, canvas, mark);
+  picker.clear = () => { mark.hidden = true; };
+  return picker;
 }
 
 const CONSENT_WORDS = {
@@ -359,17 +368,25 @@ const CONSENT_WORDS = {
   stored: "I understand it is stored up to 30 days and deleted at lock-in or when I press Delete.",
 };
 
-// The three boxes that come before any upload. `onChange` gets true once all are ticked.
+// The three boxes that come before any upload. `onChange` gets whether all are ticked, and each one's state.
 function consentBoxes(onChange) {
   const boxes = Object.entries(CONSENT_WORDS).map(([key, words]) => {
     const box = el("input", {type: "checkbox", id: `consent-${key}`});
-    box.addEventListener("change", () => onChange(boxes.every(([b]) => b.checked)));
-    return [box, el("label", {class: "check", for: box.id}, box, el("span", {text: words}))];
+    box.addEventListener("change", () => onChange(boxes.every(([, b]) => b.checked),
+      Object.fromEntries(boxes.map(([k, b]) => [k, b.checked]))));
+    return [key, box, el("label", {class: "check", for: box.id}, box, el("span", {text: words}))];
   });
-  return el("div", {}, ...boxes.map(([, line]) => line));
+  return el("div", {}, ...boxes.map(([, , line]) => line));
 }
 
-const consentBody = () => Object.fromEntries(Object.keys(CONSENT_WORDS).map(key => [key, true]));
+// A crop box with its way back to the whole photo. `onBox` gets null for the whole of it.
+function cropPicker(bitmap, onBox) {
+  const picker = boxPicker(bitmap, "Your photo: drag to crop", onBox);
+  return el("div", {}, picker,
+    el("div", {class: "row"}, el("button", {type: "button", text: "Use whole photo", onclick: () => { picker.clear(); onBox(null); }})));
+}
+
+/* ---------- Photos: end of the shared block ---------- */
 
 /* ---------- Start from a photo ---------- */
 
@@ -422,7 +439,7 @@ function photoPanel({photo, ensure, onRead, changed}) {
           await api("DELETE", `/characters/${photo.id}/photo`);
           photo.count = 0;
           draw();
-          if (changed) await changed();
+          if (changed) await changed("Your photo is deleted.");
           return "Your photo is deleted.";
         })),
       onRead ? el("p", {class: "dim small", text: "You can skip the reading and choose the look yourself."}) : null,
@@ -430,20 +447,28 @@ function photoPanel({photo, ensure, onRead, changed}) {
   }
 
   function upload() {
-    const chosen = el("div");
+    const chosen = el("div", {class: "chosen"});
+    let agreed = false;
+    let ticks = {};
     const file = el("input", {type: "file", accept: "image/*", id: "face-file", disabled: true});
     file.addEventListener("change", async () => {
-      if (!file.files[0]) return;
+      const picked = file.files[0];
+      file.value = "";   // so the same photo can be chosen again
+      if (!picked) return;
       try {
-        const bitmap = await openPicture(file.files[0]);
+        const bitmap = await openPicture(picked);
+        if (!agreed) return;   // a box was unticked while the photo was opening
         let crop = null;
         chosen.replaceChildren(
           el("p", {class: "small", text: "Drag a square around your head and shoulders, or leave it to use the whole photo."}),
-          boxPicker(bitmap, "Your photo: drag to crop", b => { crop = b; }),
+          cropPicker(bitmap, b => { crop = b; }),
           el("div", {class: "row"}, act("Use this photo", "go", async () => {
-            const jpeg = await toJpeg(bitmap, crop, 1024, 1500000);
+            const mustAgree = () => { if (!agreed) throw new Error("Tick all three boxes first."); };
+            mustAgree();
+            const jpeg = await base64Of(await toJpeg(bitmap, crop, 1024, 1500000));
             photo.id = await ensure();
-            const record = await api("POST", `/characters/${photo.id}/photo`, {consent: consentBody(), photo: await base64Of(jpeg)});
+            mustAgree();   // again: a box can be unticked while the photo is being prepared
+            const record = await api("POST", `/characters/${photo.id}/photo`, {consent: consentBody(ticks), photo: jpeg});
             photo.count = record.photos;
             photo.days = record.photo_days_left;
             draw();
@@ -458,7 +483,12 @@ function photoPanel({photo, ensure, onRead, changed}) {
       el("p", {class: "label", text: "What happens to your photo (optional)"}),
       el("ul", {class: "small"}, ...["Only use your own face. You must be 18 or older.", "It is stored on the owner's server.",
         "It is deleted when you lock in, or after 30 days.", "You can delete it any time."].map(text => el("li", {text}))),
-      consentBoxes(all => { file.disabled = !all; }),
+      consentBoxes((all, now) => {
+        agreed = all;
+        ticks = now;
+        file.disabled = !all;
+        if (!all) chosen.replaceChildren();   // consent withdrawn: the chosen photo goes too
+      }),
       el("div", {class: "field"}, el("label", {for: "face-file", text: "Your photo"}), file),
       chosen,
     ];
@@ -580,7 +610,7 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel, record
   const worldly = kind === "npc" || kind === "ai";
   const questions = options.questions.filter(q => (!q.world_only || worldly) && (!q.player_only || kind === "player"));
   const steps = STEPS.filter(([id]) => questions.some(q => q.step === id));   // a form with no stats question has no Stats step
-  const photo = {id: record ? record.id : null, count: record ? record.photos : 0, days: record ? record.photo_days_left : 0};
+  const photo = {id: record ? record.id : null, count: options.photos && record ? record.photos : 0, days: record ? record.photo_days_left : 0};
   if (options.photos && kind === "player" && !owner) steps.splice(1, 0, ["photo", "Start from a photo"]);
   async function ensure() {   // a photo needs a character to belong to, so it is made early and its link kept
     if (photo.id) return photo.id;
@@ -661,7 +691,7 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel, record
       ...questions.filter(q => q.step === stepId).map(field),
       stepId === "photo" ? photoPanel({photo, ensure, onRead: tags => {
         for (const [key, text] of Object.entries(lookFromTags(tags))) if (text && !values[key]) values[key] = text;   // their words win
-      }, changed: draw}) : null,
+      }, changed: note => { draw(); say(message, note || ""); }}) : null,
       photo.id && !record ? el("p", {class: "status small", text: "Bookmark this page. It's your private link to this character."}) : null,
       el("div", {class: "row"}, back, next, onCancel ? el("button", {type: "button", text: "Cancel", onclick: onCancel}) : null),
       message);
@@ -858,10 +888,14 @@ function toolbar(record) {
 
 function ownPhoto(record, busy) {
   const photo = {id: record.id, count: record.photos, days: record.photo_days_left};
-  const panel = photoPanel({photo, ensure: async () => record.id, changed: () => refresh(true)});
+  const panel = photoPanel({photo, ensure: async () => record.id, changed: async note => {
+    await refresh(true);
+    const message = document.getElementById("message");
+    if (message && note) say(message, note);
+  }});
   if (!record.photos) return el("details", {style: "margin-top:12px"}, el("summary", {class: "label", style: "min-height:44px", text: "Start from a photo"}), panel);
   return el("div", {style: "margin-top:12px"}, panel,
-    el("div", {class: "row"}, el("button", {class: "go", text: "Make from my photo", disabled: busy,
+    !options.photos ? null : el("div", {class: "row"}, el("button", {class: "go", text: "Make from my photo", disabled: busy,
       onclick: () => act(async () => {
         const made = await drawCandidates(record.id, true, typed.reroll);
         typed.reroll = "";
@@ -1008,7 +1042,8 @@ async function refresh(forceDraw) {
     if (error.status === 404) stopPolling();
     return;
   }
-  if (forceDraw || keyOf(current) !== shownKey) {
+  const choosing = document.querySelector(".chosen canvas");   // a redraw would throw the chosen photo away
+  if (forceDraw || (!choosing && keyOf(current) !== shownKey)) {
     draw();
   } else {
     const line = document.getElementById("line");
