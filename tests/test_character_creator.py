@@ -2232,7 +2232,7 @@ def test_nothing_is_queued_while_the_vision_model_is_down(shot, comfy):
     creator.add_picture(pid, picture_upload())
     creator.vision.up = lambda: False
     for call in (lambda: creator.generate_from_photo(cid), lambda: creator.generate(cid), lambda: creator.make(pid)):
-        with pytest.raises(cc.VisionDown, match="Retry later"):
+        with pytest.raises(cc.VisionDown, match="try again later"):
             call()
     assert creator._jobs() == []
     with_round(creator, comfy)   # a character without a photo doesn't need it
@@ -2282,7 +2282,11 @@ def test_prompts_carry_the_client_id_only_when_there_is_one(monkeypatch):
 def test_the_vision_model_is_up_only_if_ollama_lists_it(monkeypatch):
     listed = [{"name": cc.VISION_MODEL}]
     monkeypatch.setattr(cc.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(json.dumps({"models": listed}).encode()))
+    clock = [1000.0]
+    monkeypatch.setattr(cc.time, "monotonic", lambda: clock[0])
     up = cc.ollama_vision("http://ollama:1").up
     assert up()
     listed.clear()
+    assert up()   # cached for 30 s: it runs under the store lock
+    clock[0] += 31
     assert not up()

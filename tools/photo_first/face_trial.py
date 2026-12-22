@@ -119,7 +119,8 @@ def two_picture_wf(picture: str, face: str, prompt: str, seed: int) -> dict:
 
 def anime_wf(photo: str, depth: str, text: str, subject: str, seed: int, denoise: float) -> dict:
     from tools.imagegen import build
-    neg = "photorealistic, photo, 3d, realistic, text, logo, extra limbs, cleavage, nude, lighter skin"
+    neg = ("photorealistic, photo, 3d, realistic, text, logo, extra limbs, cleavage, nude, lighter skin, "
+           "tattoo, facial tattoo, facial mark, glowing lines on skin, circuitry on skin")  # as the product (PHOTO_EXTRA_NEGATIVE)
     wf = build(text, "portrait", False, neg, "base", seed, subject=subject)
     wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
     wf["30"] = {"class_type": "LoadImage", "inputs": {"image": photo}}

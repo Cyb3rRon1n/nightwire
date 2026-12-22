@@ -72,13 +72,14 @@ COPY_FOLDER = "nw_photos"   # in ComfyUI's input folder
 COPY_SECONDS = 3600
 OUTPUT_SUBFOLDER = "character_creator"   # what _private() and photo_start_workflow save under
 # On top of FROM_PHOTO_NEGATIVE, for what is rendered.
-PHOTO_EXTRA_NEGATIVE = "lingerie, bikini, swimsuit"
+# face trial 2026-12-22: the photo repaint drew glowing lines on skin; no tattoos or markings on anyone (owner rule)
+PHOTO_EXTRA_NEGATIVE = "lingerie, bikini, swimsuit, tattoo, facial tattoo, facial mark, glowing lines on skin, circuitry on skin"
 RATING_PROMPT = ("Look at the person in this picture. Are they fully clothed? Is the picture suggestive or sexual in any way? "
                  "Answer in the JSON schema.")
 RATING_SCHEMA = {"type": "object", "required": ["clothed", "suggestive"],
                  "properties": {"clothed": {"type": "boolean"}, "suggestive": {"type": "boolean"}}}
 UNSAFE = "None of these pictures passed the safety check; try again, or change the look"
-CHECK_DOWN = "The safety check isn't answering; press Retry later."
+CHECK_DOWN = "The safety check isn't answering; try again later."
 CHECK_DOWN_UPLOAD = "The safety check isn't answering; try again later."
 REVEALING_PICTURE = "This picture can't be used: it must show people fully clothed."
 VISION_SECONDS = 100   # inside a request: below nginx's 120 s proxy_read_timeout
@@ -202,7 +203,18 @@ def ollama_vision(url: str):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(json.loads(r.read())["message"]["content"])
 
+    seen = {"at": -1e9, "ok": False}
+
     def up() -> bool:
+        """Ollama lists the model. Cached 30 s: it runs under the store lock, so a down NUC costs one 3 s wait per 30 s."""
+        now = time.monotonic()
+        if now - seen["at"] < 30:
+            return seen["ok"]
+        seen["at"] = now
+        seen["ok"] = _up()
+        return seen["ok"]
+
+    def _up() -> bool:
         try:
             with urllib.request.urlopen(f"{url.rstrip('/')}/api/tags", timeout=3) as r:
                 return any(m["name"] == VISION_MODEL for m in json.loads(r.read())["models"])
@@ -633,12 +645,7 @@ class Creator:
         # a batch drawn from a photo (only uploads are .jpg) can't go on without it
         if any(j["character"] == record["id"] and any(i.get("source", "").endswith(".jpg") for i in j["items"]) for j in jobs):
             self._try_drop_jobs(record["id"])
-        elif self.comfy_input:   # and whatever of them is still in ComfyUI
-            mine = [j for j in jobs if j["character"] == record["id"] and j.get("copies")]
-            for job in mine:
-                self._drop_copies(job)
-            if mine:
-                self._write_jobs(jobs)
+        # other photo-character jobs' copies are candidates, not the photo: they go at job end and in the sweep
 
     # Picture sessions: the uploader's face put into pictures they like. Not characters: no sheets, no lock.
 
