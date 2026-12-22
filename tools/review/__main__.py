@@ -129,6 +129,11 @@ def main(argv=None) -> int:
         build_cast(ctx)  # /review/cast/: the cast as it stands now
     except Exception as e:  # never lose the Dailies build over the cast page
         errors.append(f"cast page: {e}")
+    try:
+        from tools.review.staff import build_staff
+        build_staff(ctx, ops, picks)  # /review/staff/: who checks what, and how often you agree with them
+    except Exception as e:  # never lose the Dailies build over the staff page
+        errors.append(f"staff page: {e}")
     for e in errors:
         print(f"warning: {e}", file=sys.stderr)
     print(f"{len(items)} item(s); publish with:\nrsync -a {site}/ {REMOTE}")
