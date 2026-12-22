@@ -3,10 +3,10 @@ kind = "character"
 source = "npc:Shinji Okubo"
 presentation = "masculine"
 height_cm = 181
-bio = "A jaded police detective, half-owned by the Hoshikawa. Tired eyes, long coat, one mechanical eye."
+bio = "A jaded police detective, half-owned by the Hoshikawa. Tired eyes, long coat, a mechanical right eye built to match the left."
 canon = ["His mechanical eye was paid for by the Hoshikawa and records for them; when he wants privacy he simply shuts it", "Still carries a paper notebook and a pencil stub, and will not file a report from memory", "Drinks at Mama Sato's, never in uniform; she calls him 'child' and he lets her", "Knows about Captain Ide's private army and has not decided who to sell it to"]
-tags = "messy hair, dark grey hair, stubble, tired eyes, mature male, 40 years old, lean, tall, police detective, long black trench coat, loose necktie, holster, badge, cigarette, mechanical right eye, human left eye"
-required = ["messy hair", "dark grey hair", "stubble", "mechanical right eye"]
+tags = "messy hair, dark grey hair, stubble, tired eyes, mature male, 40 years old, lean, tall, police detective, long black trench coat, loose necktie, holster, badge, cigarette, glowing yellow eyes"
+required = ["messy hair", "dark grey hair", "stubble", "yellow eyes"]
 held = ["cigarette"]
 negative = "scar, facial scar, eyepatch, eye patch, visor, goggles, circuit lines on face, cybernetic face lines, yellow necktie, yellow tie, two mechanical eyes, child, teen, young, bishounen, pretty boy, tattoo, tattoos, body markings, long hair, white hair, streaked hair, multicolored hair, ponytail, one eye closed, closed eyes, shoulder patch, emblem, name tag, clothes writing"
 status = "approved"
@@ -17,8 +17,8 @@ main_reference = "design-data/shinji-okubo/main-reference.png"
 expressions = ["neutral/Neutral: half-lidded eyes, brows flat, mouth relaxed", "smile/Embarrassed: small shy smile, brows slightly raised", "smirk/Private: one eye closed, the other eye watching, one corner of the mouth slightly raised", "angry/Suspicious: eyes narrowed, head tilted, brows low", "surprised/Caught: brows raised, eyes open, mouth closed", "sad/Deciding: jaw set, brows drawn up in the middle, gaze fixed on nothing"]
 expression_tell = "one eye closed, the other watching, when he wants privacy"
 expression_never = ["grin", "laughing", "open mouth", "crying", "tears"]
-identity = ["messy dark hair", "rough stubble and a deeply lined, tired face", "one mechanical eye with a glowing yellow iris", "heavy-shouldered large build in the turnaround, mid-forties"]
-appearance = "1boy, mature male, black hair, short hair, messy hair, stubble, bags under eyes, single mechanical eye, heterochromia, yellow eyes, glowing eye, tall, broad shoulders"
+identity = ["messy dark hair", "rough stubble and a deeply lined, tired face", "both eyes glow yellow; the right one is mechanical, built to match the left", "heavy-shouldered large build in the turnaround, mid-forties"]
+appearance = "1boy, mature male, black hair, short hair, messy hair, stubble, bags under eyes, yellow eyes, glowing eye, tall, broad shoulders"
 
 [wardrobe.signature]
 text = "Long black trench coat, loose necktie, holster and badge; cigarette. The original night look from the kept library stills: for local stills, not filter-safe for paid video."

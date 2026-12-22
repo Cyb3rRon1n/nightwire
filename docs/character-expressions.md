@@ -254,6 +254,7 @@ Tell: laughing about her crashes.
 6. Stubborn: chin out, brows down.
 Never: a cold, calculating face.
 
-## Open questions for the owner (identity)
-- Kenji's canon says his mechanical eye crackles when he lies ("Static"), but his design forbids a mechanical eye. Which is right?
-- Shinji: the design says one mechanical eye, his picture shows two glowing yellow eyes (asked before).
+## Identity questions (settled)
+- Kenji (settled 2026-12-22, lead artist): plain blue eyes as in his main picture; "Static" is now the light bars in his shaved sides flickering when he lies.
+- Shinji (settled 2026-12-22, lead artist): both eyes glow yellow as in his main picture; the right one is mechanical, built to match the left, so he can still shut it for privacy.
+- Goro (settled 2026-12-22): the mechanical arm is his right.
