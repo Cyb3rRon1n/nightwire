@@ -28,7 +28,7 @@ def measure(path: Path) -> dict:
     from imgutils.tagging import get_wd14_tags
     from PIL import Image
     im = Image.open(path).convert("RGB")
-    tags = get_wd14_tags(im, model_name=TAG_MODEL, general_threshold=0.01, no_underline=True)[1]
+    tags = get_wd14_tags(im, model_name=TAG_MODEL, general_threshold=0.0, character_threshold=1.0, no_underline=True)[1]
     people = detect_person(im)
     best = max(people, key=lambda p: p[2])[0] if people else None
     return {"tags": dict(tags), "faces": [f[2] for f in detect_faces(im)], "person": list(best) if best else None,
