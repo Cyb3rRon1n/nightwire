@@ -203,6 +203,23 @@ The Studio's create-character flow should follow the same template: describe →
 locks one (= `main_reference`) → a local model drafts `look_logic`, `habits`, `routine` and the locked details from
 the description and the picture, as drafts the player edits → steps 3-5 automatically → sheets for the player to keep.
 
+### Photos (built 2026-12-22, switched off)
+
+Spec `docs/superpowers/specs/2026-12-22-face-import-design.md`, plan `docs/superpowers/plans/2026-12-22-face-import.md`.
+Two features share one photo core in `tools/character_creator.py`: **photo start** (a player's own face photo seeds
+their character's first candidates) and **your face in a picture** (`/create/face/`: up to three pictures and up to three
+face photos; the main figure's face is replaced in each picture's own style).
+- Off unless `NIGHTWIRE_PHOTOS=1`; every photo route is 404 while off. Gate: the owner limits player Tailscale accounts
+  to the Studio (:8080) first; outsiders need their own web address with a login.
+- Consent (own face, 18+, stored up to 30 days) before any upload. The browser re-encodes to JPEG; the server strips
+  every metadata segment again and gives files random names.
+- Only hair, eyes, glasses, facial hair and freckles are read (qwen3-vl on the NUC, closed vocabulary). Never age,
+  gender, ethnicity or skin; no face embeddings. The player's own answers win over the photo.
+- From-photo pictures stay clothed and general: revealing words are refused, a negative prompt is added, and every
+  picture is rated by the NUC vision model (one re-roll, then dropped; fails closed).
+- Photos are deleted at lock-in, on Delete, or after 30 days. ComfyUI copies (`COMFY_INPUT` = input/nw_photos) and
+  renders (`COMFY_OUTPUT` = output/character_creator) are removed after each job and swept hourly.
+
 ## Lessons (keep adding)
 
 - Style words that ask for thick outlines or high contrast pull away from the pier look; the pier picture measures
