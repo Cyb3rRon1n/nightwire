@@ -78,8 +78,9 @@ class FakeComfy:
         self.interrupted.append(cid)
 
     def finish(self):
+        node = next(k for k, n in self.submitted[int(self.current[1:]) - 1].items() if n["class_type"] == "SaveImage")
         self.done[self.current] = {"status": {"completed": True, "status_str": "success"},
-                                   "outputs": {"9": {"images": [{"filename": f"{self.current}.png", "subfolder": "character_creator", "type": "output"}]}}}
+                                   "outputs": {node: {"images": [{"filename": f"{self.current}.png", "subfolder": "character_creator", "type": "output"}]}}}
         self.current = None
 
     def fail(self):
@@ -1856,3 +1857,244 @@ def test_a_refused_photo_leaves_the_queue_alone(photo):
     with pytest.raises(BadRequest):
         creator.add_photo(cid, upload(b"GIF89a"))
     assert creator.get(cid)["queue"]["position"] == 1
+
+
+# Picture sessions: the player's face in pictures they upload.
+
+BOX = [0.4, 0.2, 0.6, 0.45]
+
+
+def picture_upload(data=None, box=BOX):
+    return {"picture": base64.b64encode(jpeg(1600, 1200) if data is None else data).decode(), "box": box}
+
+
+def face_upload(data=None):
+    return {"photo": base64.b64encode(jpeg() if data is None else data).decode()}
+
+
+@pytest.fixture
+def session(shot):
+    creator, _, inputs = shot
+    pid = creator.create_session({"consent": CONSENT})["id"]
+    creator.add_face(pid, face_upload())
+    creator.add_picture(pid, picture_upload())
+    return creator, pid, inputs
+
+
+def pdir(creator, pid):
+    return creator.root / "pictures" / pid
+
+
+@pytest.mark.parametrize("consent", [None, {}, {**CONSENT, "adult": False}, {**CONSENT, "stored": 1}])
+def test_a_picture_session_needs_full_consent(shot, consent):
+    creator = shot[0]
+    with pytest.raises(BadRequest, match="agree"):
+        creator.create_session({"consent": consent})
+    assert not list((creator.root / "pictures").glob("*"))
+
+
+def test_a_picture_session_is_not_a_character(session):
+    creator, pid, _ = session
+    view = creator.get_session(pid)
+    assert view["kind"] == "picture" and view["faces"] == 1 and view["days_left"] == 30 and view["consent_at"]
+    assert pid not in [c["id"] for c in creator.list_all()]
+    for call in (creator.get, creator.generate, creator.lock, creator.delete, creator.retry):
+        with pytest.raises(KeyError):
+            call(pid)
+    cid = creator.create("player", GOOD, by_owner=False)["id"]
+    with pytest.raises(KeyError):
+        creator.get_session(cid)
+
+
+def test_three_faces_and_three_pictures_at_most(session):
+    creator, pid, _ = session
+    for _ in range(2):
+        creator.add_face(pid, face_upload())
+        creator.add_picture(pid, picture_upload())
+    with pytest.raises(BadRequest, match="at most"):
+        creator.add_face(pid, face_upload())
+    with pytest.raises(BadRequest, match="at most"):
+        creator.add_picture(pid, picture_upload())
+    assert len(list((pdir(creator, pid) / "photos").iterdir())) == 3
+    assert len(list((pdir(creator, pid) / "pictures").iterdir())) == 3
+
+
+def test_picture_and_face_size_rules(session):
+    creator, pid, _ = session
+    creator.add_picture(pid, picture_upload(jpeg(2048, 2048, pad=2_500_000)))
+    for data in (jpeg(2049, 100), jpeg(pad=3_000_001), b"nope"):
+        with pytest.raises(BadRequest):
+            creator.add_picture(pid, picture_upload(data))
+    for data in (jpeg(1025, 100), jpeg(pad=1_500_001)):
+        with pytest.raises(BadRequest):
+            creator.add_face(pid, face_upload(data))
+
+
+@pytest.mark.parametrize("box", [None, "box", [0, 0, 1], [0, 0, 1, "1"], [0, 0, 1, True], [0.5, 0, 0.5, 1], [0.6, 0, 0.5, 1],
+                                 [-0.1, 0, 1, 1], [0, 0, 1.1, 1], [0, 0, 0.019, 1], [0, 0, 1, 0.019],
+                                 [float("nan"), 0, 1, 1]])
+def test_a_bad_face_box_is_refused(session, box):
+    creator, pid, _ = session
+    with pytest.raises(BadRequest, match="box"):
+        creator.add_picture(pid, picture_upload(box=box))
+    assert len(creator.get_session(pid)["pictures"]) == 1
+
+
+def test_make_draws_three_tries_per_picture_from_the_chosen_face(session, comfy):
+    creator, pid, inputs = session
+    second = jpeg(320, 320)
+    creator.add_face(pid, face_upload(second))
+    creator.add_picture(pid, picture_upload())
+    for bad in (2, -1, True, "0"):
+        with pytest.raises(BadRequest):
+            creator.make(pid, face=bad)
+    assert creator.make(pid, face=1)["queue"]["position"] == 1
+    render(creator, comfy)
+    assert len(comfy.submitted) == 6
+    for wf in comfy.submitted:
+        picture, face = (wf[n]["inputs"]["image"] for n in ("40", "41"))
+        assert re.fullmatch(r"nw_photos/[0-9a-f]{32}\.jpg", picture) and re.fullmatch(r"nw_photos/[0-9a-f]{32}\.jpg", face)
+        assert comfy.uploads[picture.split("/")[1]] == jpeg(1600, 1200) and comfy.uploads[face.split("/")[1]] == second
+        assert wf["67"]["inputs"]["filename_prefix"] == "character_creator/f"
+    view = creator.get_session(pid)
+    assert [len(p["results"]) for p in view["pictures"]] == [3, 3] and view["queue"] is None
+    assert not list(inputs.iterdir()) and len(comfy.forgotten) == 6
+    for name in view["pictures"][0]["results"]:
+        assert creator.session_image(pid, name).read_bytes().startswith(b"PNG:")
+
+
+def test_make_needs_a_face_and_a_picture(shot):
+    creator = shot[0]
+    pid = creator.create_session({"consent": CONSENT})["id"]
+    with pytest.raises(BadRequest, match="face"):
+        creator.make(pid)
+    creator.add_face(pid, face_upload())
+    with pytest.raises(BadRequest, match="picture"):
+        creator.make(pid)
+
+
+def test_a_try_is_rerolled_once_then_dropped_and_a_picture_can_have_nothing(session, comfy):
+    creator, pid, _ = session
+    creator.add_picture(pid, picture_upload())
+    creator.vision.ratings = [{"clothed": False, "suggestive": False}] * 6   # every try of the first picture, twice
+    creator.make(pid)
+    render(creator, comfy)
+    assert len(comfy.submitted) == 9
+    seeds = [wf["13"]["inputs"]["seed"] for wf in comfy.submitted]
+    assert len(set(seeds)) == 9
+    first, second = creator.get_session(pid)["pictures"]
+    assert first["results"] == [] and first["nothing_passed"]
+    assert len(second["results"]) == 3 and not second["nothing_passed"]
+    creator.make(pid, picture=0)   # Retry, for that picture alone
+    render(creator, comfy)
+    assert len(comfy.submitted) == 12
+    first, again = creator.get_session(pid)["pictures"]
+    assert len(first["results"]) == 3 and not first["nothing_passed"] and again == second
+
+
+def test_an_unchecked_result_is_never_kept(session, comfy):
+    creator, pid, _ = session
+    creator.vision.ratings = [OSError("down")] * 3
+    creator.make(pid)
+    render(creator, comfy)
+    assert creator.get_session(pid)["pictures"][0]["nothing_passed"]
+    assert not list(pdir(creator, pid).glob("candidates/*"))
+
+
+def test_keeping_a_result_saves_it_from_the_next_make(session, comfy):
+    creator, pid, _ = session
+    creator.make(pid)
+    render(creator, comfy)
+    old = creator.get_session(pid)["pictures"][0]["results"]
+    with pytest.raises(BadRequest):
+        creator.keep(pid, "r1-c1-1.png")
+    assert creator.keep(pid, old[1])["pictures"][0]["kept"] == [old[1]]
+    creator.make(pid)
+    render(creator, comfy)
+    new = creator.get_session(pid)["pictures"][0]["results"]
+    assert new[0] == old[1] and len(new) == 4
+    assert sorted(p.name for p in (pdir(creator, pid) / "candidates").iterdir()) == sorted(new)
+    with pytest.raises(KeyError):
+        creator.session_image(pid, old[0])
+
+
+def test_a_failed_picture_batch_can_be_retried(session, comfy):
+    creator, pid, inputs = session
+    with pytest.raises(BadRequest):
+        creator.retry_session(pid)
+    creator.make(pid)
+    creator.tick()
+    comfy.fail()
+    creator.tick()
+    assert creator.get_session(pid)["queue"]["error"] and not list(inputs.iterdir())
+    creator.retry_session(pid)
+    render(creator, comfy)
+    assert len(creator.get_session(pid)["pictures"][0]["results"]) == 3
+
+
+def test_the_owner_list_is_ids_dates_and_counts_only(session, comfy):
+    creator, pid, _ = session
+    creator.make(pid)
+    render(creator, comfy)
+    assert creator.list_sessions() == [{"id": pid, "created": creator.now(), "faces": 1, "pictures": 1, "results": 3}]
+    (pdir(creator, pid) / "session.json").write_text("{")
+    assert creator.list_sessions() == [{"id": pid, "damaged": True}]
+
+
+def test_deleting_a_session_removes_everything_and_stops_its_render(session, comfy):
+    creator, pid, inputs = session
+    creator.make(pid)
+    creator.tick()
+    creator.delete_session(pid)
+    assert not pdir(creator, pid).exists() and not list(inputs.iterdir()) and creator._jobs() == []
+    assert comfy.interrupted == ["c1"]
+    with pytest.raises(KeyError):
+        creator.delete_session(pid)
+
+
+def test_a_session_goes_after_30_days(session):
+    creator, pid, _ = session
+    creator.make(pid)
+    creator.purge(creator.now())
+    assert pdir(creator, pid).exists()
+    creator.now.day = 29
+    creator.purge(creator.now())
+    assert pdir(creator, pid).exists()
+    creator.now.day = 30
+    creator.purge(creator.now())
+    assert not pdir(creator, pid).exists() and creator._jobs() == []
+
+
+@pytest.mark.parametrize("damage", ["{", "[]", "{}"])
+def test_purge_removes_a_session_it_cant_date(session, damage):
+    creator, pid, _ = session
+    (pdir(creator, pid) / "session.json").write_text(damage)
+    creator.purge(creator.now())
+    assert not pdir(creator, pid).exists()
+
+
+def old_and_new(folder, now):
+    folder.mkdir(exist_ok=True)
+    stamp = dt.datetime.fromisoformat(now).timestamp()
+    (folder / "sub").mkdir()
+    for name, age in (("old.png", 3601), ("new.png", 3599), ("sub/old.png", 9999)):
+        (folder / name).write_bytes(b"x")
+        os.utime(folder / name, (stamp - age, stamp - age))
+    return lambda: sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+
+
+def test_the_hourly_purge_sweeps_old_renders_but_never_below_the_folder(tmp_path, comfy):
+    today = Today()
+    creator = cc.Creator(tmp_path / "state", comfy, now=today, comfy_output=tmp_path / "character_creator")
+    left = old_and_new(tmp_path / "character_creator", today())
+    creator.purge(today())
+    assert left() == ["new.png", "sub/old.png"]
+
+
+def test_an_output_folder_with_another_name_is_not_swept(tmp_path, comfy, capsys):
+    today = Today()
+    creator = cc.Creator(tmp_path / "state", comfy, now=today, comfy_output=tmp_path / "output")
+    left = old_and_new(tmp_path / "output", today())
+    creator.purge(today())
+    assert left() == ["new.png", "old.png", "sub/old.png"]
+    assert "COMFY_OUTPUT" in capsys.readouterr().err

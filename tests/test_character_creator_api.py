@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import socket
@@ -11,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from test_character_creator import GOOD, FakeComfy, jpeg, render, upload
+from test_character_creator import CONSENT, GOOD, FakeComfy, jpeg, render, upload
 
 from tools import character_creator as cc
 from tools.image_studio import Comfy
@@ -482,3 +483,45 @@ def test_main_turns_photos_on_only_for_1(monkeypatch, tmp_path, value, on):
     monkeypatch.setenv("COMFY_INPUT", str(tmp_path / "in"))
     cc.main(["--root", str(tmp_path)])
     assert made[1].comfy_input == tmp_path / "in" and made[1].comfy_output == tmp_path / "out"
+
+
+@pytest.mark.parametrize("method,path", [("POST", ""), ("GET", "/{pid}"), ("POST", "/{pid}/face"), ("POST", "/{pid}/picture"),
+                                         ("POST", "/{pid}/make"), ("DELETE", "/{pid}")])
+def test_picture_routes_dont_exist_with_the_flag_off(api, method, path):
+    url, _, _ = api
+    body = None if method == "GET" else {}
+    for base in (url, f"{url}/owner/{OWNER}"):
+        assert call(f"{base}/pictures{path.format(pid='x' * 32)}", method, body) == NOT_FOUND
+    assert call(f"{url}/owner/{OWNER}/pictures") == NOT_FOUND
+
+
+def test_a_picture_session_over_http(api):
+    url, creator, comfy = api
+    creator.photos, creator.vision = True, lambda *_: {"clothed": True, "suggestive": False}
+    assert call(f"{url}/pictures", "POST", {})[0] == 400
+    status, session = call(f"{url}/pictures", "POST", {"consent": CONSENT})
+    assert status == 201
+    base = f"{url}/pictures/{session['id']}"
+    photo = base64.b64encode(jpeg(pad=1_000_000)).decode()   # over the ordinary body limit
+    assert call(f"{base}/face", "POST", {"photo": photo})[0] == 200
+    assert call(f"{base}/picture", "POST", {"picture": photo, "box": [1, 0, 0, 1]})[0] == 400
+    assert call(f"{base}/picture", "POST", {"picture": photo, "box": [0.3, 0.1, 0.7, 0.5]})[0] == 200
+    assert call(f"{base}/make", "POST", {"face": 5})[0] == 400
+    assert call(f"{base}/make", "POST", b"x" * (16 * 1024 + 1))[0] == 413
+    assert call(f"{base}/make", "POST", {})[0] == 200
+    render(creator, comfy)
+    status, view = call(base)
+    name = view["pictures"][0]["results"][0]
+    assert status == 200 and call(f"{base}/image/{name}")[1].startswith(b"PNG:")
+    assert call(f"{base}/keep", "POST", {"name": name})[1]["pictures"][0]["kept"] == [name]
+    assert call(f"{base}/retry", "POST", {})[0] == 400
+    other = call(f"{url}/pictures", "POST", {"consent": CONSENT})[1]["id"]
+    assert call(f"{url}/pictures/{other}/image/{name}") == NOT_FOUND
+    assert call(f"{url}/characters/{session['id']}") == NOT_FOUND
+    assert call(f"{url}/pictures") == NOT_FOUND   # only the owner lists them
+    status, listed = call(f"{url}/owner/{OWNER}/pictures")
+    assert status == 200 and {s["id"] for s in listed["sessions"]} == {session["id"], other}
+    assert set(listed["sessions"][0]) == {"id", "created", "faces", "pictures", "results"}
+    assert call(f"{url}/owner/{OWNER}/pictures/{other}", "DELETE", {})[0] == 200
+    assert call(base, "DELETE", {})[0] == 200
+    assert call(base) == NOT_FOUND

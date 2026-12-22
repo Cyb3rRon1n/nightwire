@@ -3,7 +3,8 @@ lock it in. The owner makes NPCs and AI characters the same way and approves pla
 Standard library only, so it runs in a bare python container. Photos are off unless NIGHTWIRE_PHOTOS=1. A photo is
 read by the Ollama at OLLAMA_URL, and the copy each render puts in ComfyUI is removed from COMFY_INPUT, which is the
 "nw_photos" folder of ComfyUI's input folder (anything older than an hour there is swept). What ComfyUI draws for a
-photo character is removed from COMFY_OUTPUT, its output/character_creator folder, once fetched.
+photo character is removed from COMFY_OUTPUT, its output/character_creator folder, once fetched; anything else there is
+swept after an hour. Picture sessions (a face put into uploaded pictures) live under <root>/pictures/<private token>.
 
 Every character is a folder under <root>/characters/<private token>. One worker renders one image at a
 time, and only when ComfyUI's queue is empty, so the owner's batches aren't starved or interleaved.
@@ -40,7 +41,9 @@ from narrator.design_sheets import (
     sheet_prompt, sheet_workflow,
 )
 from narrator.designs import save_design, validate
-from narrator.face_import import FROM_PHOTO_NEGATIVE, VOCAB, attribute_schema, attribute_tags, photo_start_workflow
+from narrator.face_import import (
+    FROM_PHOTO_NEGATIVE, VOCAB, attribute_schema, attribute_tags, face_picture_workflow, photo_start_workflow,
+)
 from ruleset.chargen import page_rules
 from tools.character_answers import (
     _PROMPT_FIELDS, QUESTIONS, _check_revealing, clean_answers, clean_note, rated, to_design, wardrobe_options,
@@ -54,6 +57,11 @@ MAX_PHOTO_BODY = 4_718_592   # 4.5 MiB, on the photo routes only
 MAX_PHOTO_BYTES = 1_500_000
 MAX_PHOTO_SIDE = 1024
 MAX_PHOTOS = 3
+MAX_PICTURE_BYTES = 3_000_000
+MAX_PICTURE_SIDE = 2048
+MAX_PICTURES = 3
+PICTURE_TRIES = 3
+MIN_BOX = 0.02
 PHOTO_DAYS = 30
 PURGE_SECONDS = 3600
 CONSENT = ("own_face", "adult", "stored")
@@ -148,17 +156,35 @@ def _clean_jpeg(data: bytes) -> tuple[bytes, tuple[int, int]]:
     raise BadRequest("that isn't a JPEG we can read")
 
 
-def _photo(value) -> bytes:
+def _photo(value, max_bytes: int = MAX_PHOTO_BYTES, max_side: int = MAX_PHOTO_SIDE) -> bytes:
+    return _upload(value, max_bytes, max_side)[0]
+
+
+def _upload(value, max_bytes: int, max_side: int) -> tuple[bytes, tuple[int, int]]:
     try:
         data = base64.b64decode(value, validate=True)
     except (TypeError, ValueError):
         raise BadRequest("the photo must be a base64 JPEG") from None
-    if len(data) > MAX_PHOTO_BYTES:
-        raise BadRequest("the photo is too big: 1.5 MB at most")
+    if len(data) > max_bytes:
+        raise BadRequest(f"the photo is too big: {max_bytes / 1_000_000:g} MB at most")
     clean, size = _clean_jpeg(data)
-    if max(size) > MAX_PHOTO_SIDE:
-        raise BadRequest(f"the photo is too big: {MAX_PHOTO_SIDE} px at most on the long side")
-    return clean
+    if max(size) > max_side:
+        raise BadRequest(f"the photo is too big: {max_side} px at most on the long side")
+    return clean, size
+
+
+def _consented(body: dict) -> None:
+    consent = body.get("consent")
+    if not isinstance(consent, dict) or any(consent.get(k) is not True for k in CONSENT):
+        raise BadRequest("to use a photo you have to agree: it's your own face, you're an adult, and it may be stored")
+
+
+def _box(value) -> list[float]:
+    """The face in a picture, as fractions (x0, y0, x1, y1)."""
+    if (isinstance(value, list) and len(value) == 4 and all(type(v) in (int, float) and 0 <= v <= 1 for v in value)
+            and value[2] - value[0] >= MIN_BOX and value[3] - value[1] >= MIN_BOX):
+        return value
+    raise BadRequest(f"the face box must be [x0, y0, x1, y1] fractions of the picture, at least {MIN_BOX:.0%} of each side")
 
 
 def ollama_vision(url: str):
@@ -210,6 +236,14 @@ class Creator:
             raise KeyError(cid)
         return self.root / "characters" / cid
 
+    def _pdir(self, pid: str) -> Path:
+        return self.root / "pictures" / self._dir(pid).name   # the same token rule
+
+    def _home(self, cid: str) -> Path:
+        """Where a batch's files live: a picture session's folder, or a character's."""
+        folder = self._pdir(cid)
+        return folder if folder.exists() else self._dir(cid)
+
     def _load(self, cid: str) -> dict:
         try:
             # Unreadable data raises instead of reading as empty, so it can't be overwritten.
@@ -229,14 +263,18 @@ class Creator:
         write_json_atomic(self.queue_file, jobs)
 
     def _file(self, cid: str, name: str) -> Path:
-        return self._dir(cid) / ("candidates" if name.startswith("r") else "sheets") / name
+        return self._home(cid) / ("candidates" if name.startswith("r") else "sheets") / name
+
+    @staticmethod
+    def _queue_view(cid: str, jobs: list[dict]) -> dict | None:
+        active = [j for j in jobs if j["status"] in ACTIVE]
+        job = next((j for j in jobs if j["character"] == cid), None)
+        if job:
+            return {"position": active.index(job) + 1 if job in active else None, "label": job["label"], "error": job["error"]}
+        return None
 
     def _view(self, record: dict, jobs: list[dict]) -> dict:
-        active = [j for j in jobs if j["status"] in ACTIVE]
-        job = next((j for j in jobs if j["character"] == record["id"]), None)
-        queue = None
-        if job:
-            queue = {"position": active.index(job) + 1 if job in active else None, "label": job["label"], "error": job["error"]}
+        queue = self._queue_view(record["id"], jobs)
         since = record.get("photo_at")
         return {**record, "queue": queue, "lock_warning": self._lock_warning(record),
                 "photos": len(record.get("photos", [])), "from_photo": record.get("from_photo", False),
@@ -330,12 +368,13 @@ class Creator:
         cid = record["id"]
         active = [j for j in jobs if j["status"] in ACTIVE]
         if any(j["character"] == cid for j in active):
-            raise Busy("this character already has a batch in line; let it finish first")
+            what = "picture set" if record.get("kind") == "picture" else "character"
+            raise Busy(f"this {what} already has a batch in line; let it finish first")
         if len(active) >= MAX_WAITING:
             raise Busy(f"{MAX_WAITING} batches are already waiting; please try again in a few minutes")
         jobs = [j for j in jobs if j["character"] != cid]   # what's left of it is a failed batch this replaces
         self._write_jobs(jobs + [{"id": uuid.uuid4().hex, "character": cid, "label": label, "round": round_no, "status": "waiting",
-                                  "items": items, "error": "", "note": note, "from": source, "answers": record["answers"],
+                                  "items": items, "error": "", "note": note, "from": source, "answers": record.get("answers", {}),
                                   "from_photo": record.get("from_photo", False)}])
 
     @staticmethod
@@ -446,17 +485,20 @@ class Creator:
     def retry(self, cid: str) -> dict:
         with self._mutex:
             self._load(cid)
-            jobs = self._jobs()
-            job = next((j for j in jobs if j["character"] == cid and j["status"] == "failed"), None)
-            if job is None:
-                raise BadRequest("there's no failed batch to retry")
-            if sum(j["status"] in ACTIVE for j in jobs) >= MAX_WAITING:
-                raise Busy(f"{MAX_WAITING} batches are already waiting; please try again in a few minutes")
-            job.update(status="waiting", error="")
-            for item in job["items"]:
-                item["attempts"] = 0
-            self._write_jobs(jobs)
+            self._requeue(cid)
             return self.get(cid)
+
+    def _requeue(self, cid: str) -> None:
+        jobs = self._jobs()
+        job = next((j for j in jobs if j["character"] == cid and j["status"] == "failed"), None)
+        if job is None:
+            raise BadRequest("there's no failed batch to retry")
+        if sum(j["status"] in ACTIVE for j in jobs) >= MAX_WAITING:
+            raise Busy(f"{MAX_WAITING} batches are already waiting; please try again in a few minutes")
+        job.update(status="waiting", error="")
+        for item in job["items"]:
+            item["attempts"] = 0
+        self._write_jobs(jobs)
 
     def pick(self, cid: str, round_no, n) -> dict:
         with self._mutex:
@@ -528,9 +570,7 @@ class Creator:
             return self.get(cid)
 
     def add_photo(self, cid: str, body: dict) -> dict:
-        consent = body.get("consent")
-        if not isinstance(consent, dict) or any(consent.get(k) is not True for k in CONSENT):
-            raise BadRequest("to use a photo you have to agree: it's your own face, you're an adult, and it may be stored")
+        _consented(body)
         data = _photo(body.get("photo"))
         with self._mutex:
             record = self._load(cid)
@@ -573,6 +613,156 @@ class Creator:
             if mine:
                 self._write_jobs(jobs)
 
+    # Picture sessions: the uploader's face put into pictures they like. Not characters: no sheets, no lock.
+
+    def _session(self, pid: str) -> dict:
+        try:
+            return json.loads((self._pdir(pid) / "session.json").read_text())
+        except FileNotFoundError:
+            raise KeyError(pid) from None
+
+    def _save_session(self, record: dict) -> dict:
+        write_json_atomic(self._pdir(record["id"]) / "session.json", record)
+        return self._session_view(record)
+
+    def _session_view(self, record: dict) -> dict:
+        """Never the stored names of faces or uploaded pictures."""
+        return {"id": record["id"], "kind": "picture", "created": record["created"], "consent_at": record["consent_at"],
+                "days_left": max(0, PHOTO_DAYS - _age_days(record["created"], self.now())), "faces": len(record["faces"]),
+                "pictures": [{"box": p["box"], "results": p["results"], "kept": p["kept"],
+                              "nothing_passed": p["tried"] and not p["results"]} for p in record["pictures"]],
+                "queue": self._queue_view(record["id"], self._jobs())}
+
+    def create_session(self, body: dict) -> dict:
+        _consented(body)
+        with self._mutex:
+            folder = self.root / "pictures"
+            if folder.exists() and sum(1 for _ in folder.iterdir()) >= MAX_CHARACTERS:
+                raise Busy("the creator is full; please ask the owner to clear some out")
+            now = self.now()
+            return self._save_session({"id": secrets.token_urlsafe(24), "kind": "picture", "created": now,
+                                       "consent_at": now, "faces": [], "pictures": []})
+
+    def get_session(self, pid: str) -> dict:
+        with self._mutex:
+            return self._session_view(self._session(pid))
+
+    def _store_upload(self, pid: str, folder: str, data: bytes) -> str:
+        name = f"{uuid.uuid4().hex}.jpg"   # never the uploader's file name
+        _write_bytes_atomic(self._pdir(pid) / folder / name, data)
+        return name
+
+    def add_face(self, pid: str, body: dict) -> dict:
+        data = _photo(body.get("photo"))
+        with self._mutex:
+            record = self._session(pid)
+            if len(record["faces"]) >= MAX_PHOTOS:
+                raise BadRequest(f"{MAX_PHOTOS} face photos at most")
+            record["faces"].append(self._store_upload(pid, "photos", data))
+            return self._save_session(record)
+
+    def add_picture(self, pid: str, body: dict) -> dict:
+        data, size = _upload(body.get("picture"), MAX_PICTURE_BYTES, MAX_PICTURE_SIDE)
+        box = _box(body.get("box"))
+        with self._mutex:
+            record = self._session(pid)
+            if len(record["pictures"]) >= MAX_PICTURES:
+                raise BadRequest(f"{MAX_PICTURES} pictures at most")
+            record["pictures"].append({"name": self._store_upload(pid, "pictures", data), "size": size, "box": box,
+                                       "results": [], "kept": [], "tried": False})
+            return self._save_session(record)
+
+    def make(self, pid: str, face=None, picture=None) -> dict:
+        """PICTURE_TRIES tries for every picture, or for the one at `picture`, with the face at `face` (the first)."""
+        face = 0 if face is None else face
+        with self._mutex:
+            record = self._session(pid)
+            if not record["faces"]:
+                raise BadRequest("add a face photo first")
+            if not record["pictures"]:
+                raise BadRequest("add a picture first")
+            if type(face) is not int or not 0 <= face < len(record["faces"]):
+                raise BadRequest("no such face photo")
+            every = range(len(record["pictures"]))
+            if picture is not None and (type(picture) is not int or picture not in every):
+                raise BadRequest("no such picture")
+            items = []
+            for i in every if picture is None else [picture]:
+                entry = record["pictures"][i]
+                uploads = {"40": f"pictures/{entry['name']}", "41": f"photos/{record['faces'][face]}"}
+                for t in range(1, PICTURE_TRIES + 1):
+                    seed = self.rng.randint(1, MAX_SEED)
+                    items.append({"name": f"r{i + 1}-c{t}-{seed}.png", "comfy_id": None, "done": False, "picture": i,
+                                  "uploads": uploads,
+                                  "workflow": face_picture_workflow("", "", entry["box"], seed, entry["size"])})
+            # from_photo: every result is rating-checked and leaves ComfyUI once fetched
+            self._enqueue({**record, "from_photo": True}, "faces", None, items)
+            return self._session_view(record)
+
+    def retry_session(self, pid: str) -> dict:
+        with self._mutex:
+            record = self._session(pid)
+            self._requeue(pid)
+            return self._session_view(record)
+
+    def keep(self, pid: str, name) -> dict:
+        """Marks a result kept (again to unmark), so the next make leaves it."""
+        with self._mutex:
+            record = self._session(pid)
+            entry = next((p for p in record["pictures"] if name in p["results"]), None)
+            if entry is None:
+                raise BadRequest("no such result")
+            if name in entry["kept"]:
+                entry["kept"].remove(name)
+            else:
+                entry["kept"].append(name)
+            return self._save_session(record)
+
+    def session_image(self, pid: str, name: str) -> Path:
+        with self._mutex:
+            if not any(name in p["results"] for p in self._session(pid)["pictures"]):
+                raise KeyError(name)
+        return self.image_path(pid, name)
+
+    def list_sessions(self) -> list[dict]:
+        """For the owner: ids, dates and counts, never an image or a face."""
+        with self._mutex:
+            folder = self.root / "pictures"
+            found = []
+            for p in folder.iterdir() if folder.exists() else ():
+                try:
+                    record = self._session(p.name)
+                    found.append({"id": p.name, "created": record["created"], "faces": len(record["faces"]),
+                                  "pictures": len(record["pictures"]),
+                                  "results": sum(len(x["results"]) for x in record["pictures"])})
+                except (KeyError, ValueError, TypeError, AttributeError, OSError):
+                    found.append({"id": p.name, "damaged": True})
+        return sorted(found, key=lambda r: (r.get("created", ""), r["id"]))
+
+    def delete_session(self, pid: str) -> None:
+        with self._mutex:
+            folder = self._pdir(pid)
+            if not folder.exists():
+                raise KeyError(pid)
+            self._drop_jobs(pid)
+            shutil.rmtree(folder)
+
+    def _purge_sessions(self, now: str) -> None:
+        """A whole session goes after 30 days; one that can't be dated goes at once."""
+        for folder in (self.root / "pictures").glob("*"):
+            try:
+                if _age_days(self._session(folder.name)["created"], now) < PHOTO_DAYS:
+                    continue
+            except (KeyError, ValueError, TypeError, AttributeError, OSError):
+                pass
+            try:
+                self._drop_jobs(folder.name)
+            except (ValueError, OSError):
+                pass   # the worker reports a damaged queue; the files still go
+            shutil.rmtree(folder, ignore_errors=True)
+            if folder.exists():
+                print("an expired picture session could not be removed", file=sys.stderr, flush=True)
+
     def _drop_copies(self, job: dict) -> None:
         """A job's photo copies leave ComfyUI's input folder as soon as it's over; the hourly sweep catches the rest."""
         if not self.comfy_input:
@@ -587,29 +777,33 @@ class Creator:
         except OSError as e:
             print(f"a ComfyUI file wasn't removed: {e.strerror}", file=sys.stderr, flush=True)
 
-    def _sweep_copies(self, now: str) -> None:
-        if not self.comfy_input:
+    def _sweep(self, folder: Path | None, expected: str, variable: str, now: str) -> None:
+        """Removes files older than an hour directly in a ComfyUI folder of ours. Never below it."""
+        if not folder:
             return
-        if self.comfy_input.name != COPY_FOLDER:   # anything else may hold other people's files
-            print(f"COMFY_INPUT isn't a {COPY_FOLDER} folder, so nothing there is swept", file=sys.stderr, flush=True)
+        if folder.name != expected:   # anything else may hold other people's files
+            print(f"{variable} isn't a {expected} folder, so nothing there is swept", file=sys.stderr, flush=True)
             return
         oldest = dt.datetime.fromisoformat(now).timestamp() - COPY_SECONDS
         try:
-            for path in self.comfy_input.iterdir():
+            for path in folder.iterdir():
                 try:
                     if path.is_file() and path.stat().st_mtime < oldest:
                         self._unlink(path)
                 except OSError as e:   # gone meanwhile, or unreadable: the rest still get swept
                     print(f"a ComfyUI file wasn't swept: {e.strerror}", file=sys.stderr, flush=True)
         except FileNotFoundError:
-            pass   # nothing uploaded yet
+            pass   # nothing there yet
         except OSError as e:
-            print(f"ComfyUI's photo folder wasn't swept: {e.strerror}", file=sys.stderr, flush=True)
+            print(f"{variable} wasn't swept: {e.strerror}", file=sys.stderr, flush=True)
 
     def purge(self, now: str) -> None:
         """Photos last 30 days. Any that can't be dated (damaged record, half-finished upload) go at once."""
         with self._mutex:
-            self._sweep_copies(now)
+            self._sweep(self.comfy_input, COPY_FOLDER, "COMFY_INPUT", now)
+            # the creator keeps its own copies, so a render nobody fetched within an hour is a failed job's
+            self._sweep(self.comfy_output, OUTPUT_SUBFOLDER, "COMFY_OUTPUT", now)
+            self._purge_sessions(now)
             for folder in (self.root / "characters").glob("*/photos"):
                 try:
                     record = self._load(folder.parent.name)
@@ -744,7 +938,7 @@ class Creator:
         """A new picture: ComfyUI would hand back the same one for the same workflow."""
         seed = self.rng.randint(1, MAX_SEED)
         item["name"] = f"{item['name'].rsplit('-', 1)[0]}-{seed}.png"
-        item["workflow"]["3"]["inputs"]["seed"] = seed
+        next(n for n in item["workflow"].values() if n["class_type"] == "KSampler")["inputs"]["seed"] = seed
 
     def _advance(self, jobs: list[dict], job: dict) -> None:
         if all(i["done"] for i in job["items"]):
@@ -754,6 +948,8 @@ class Creator:
 
     def _finish_batch(self, jobs: list[dict], job: dict) -> None:
         """All its images are saved: put them on the record, or fail the batch if the record can't take them."""
+        if job["label"] == "faces":
+            return self._finish_pictures(jobs, job)
         names = [i["name"] for i in job["items"] if not i.get("dropped")]
         if not names:   # a retry draws them all afresh
             for item in job["items"]:
@@ -784,6 +980,29 @@ class Creator:
         else:
             jobs.remove(job)
 
+    def _finish_pictures(self, jobs: list[dict], job: dict) -> None:
+        """Each picture gets what passed. Older results that weren't kept go, unless nothing new passed."""
+        self._drop_copies(job)
+        try:
+            record = self._session(job["character"])
+            stale = []
+            for index in {i["picture"] for i in job["items"]}:
+                entry = record["pictures"][index]
+                new = [i["name"] for i in job["items"] if i["picture"] == index and not i.get("dropped")]
+                if new:
+                    stale += [n for n in entry["results"] if n not in entry["kept"] and n not in new]
+                entry["results"] = [n for n in entry["results"] if n not in stale and n not in new] + new
+                entry["tried"] = True
+            self._save_session(record)
+            for name in stale:
+                self._unlink(self._file(record["id"], name))
+        except KeyError:   # the session's gone, and its images with it
+            jobs.remove(job)
+        except (ValueError, TypeError, AttributeError, IndexError):
+            self._fail(job, "This picture set's record is damaged")
+        else:
+            jobs.remove(job)
+
     def _fail(self, job: dict, error: str) -> None:
         self._drop_copies(job)
         job.update(status="failed", error=error)
@@ -806,7 +1025,8 @@ class Creator:
         in_comfy = {q[1] for q in queue["queue_running"] + queue["queue_pending"]}
         entry = self.comfy.history(item["comfy_id"])
         if entry and entry.get("status", {}).get("completed"):
-            images = entry.get("outputs", {}).get("9", {}).get("images", [])
+            save = next(k for k, n in item["workflow"].items() if n["class_type"] == "SaveImage")
+            images = entry.get("outputs", {}).get(save, {}).get("images", [])
             if images:
                 try:
                     data = self.comfy.image(images[0])
@@ -849,17 +1069,20 @@ class Creator:
                 pass   # best effort: a model left loaded slows the render, it doesn't stop it
         item["attempts"] = item.get("attempts", 0) + 1
         try:
-            if item.get("source"):
-                # A random name: ComfyUI's input folder is shared, and it must not reveal the character's link.
-                if item["source"].endswith(".jpg"):   # a photo; renders are PNG
-                    data = (self._dir(job["character"]) / "photos" / item["source"]).read_bytes()
+            # node id -> file in the batch's folder. A "source" is the one picture of a character batch, for node 40.
+            uploads = item.get("uploads") or ({"40": item["source"]} if item.get("source") else {})
+            for node, source in uploads.items():
+                # A random name: ComfyUI's input folder is shared, and it must not reveal the private link.
+                if source.endswith(".jpg"):   # something uploaded to us; renders are PNG
+                    path = self._home(job["character"]) / (source if "/" in source else f"photos/{source}")
+                    data = path.read_bytes()
                     name = f"{uuid.uuid4().hex}.jpg"
                     job.setdefault("copies", []).append(name)   # noted first: a failed upload may still have landed
                     image = self.comfy.upload(name, data, COPY_FOLDER)
                 else:
-                    data = self._file(job["character"], item["source"]).read_bytes()
+                    data = self._file(job["character"], source).read_bytes()
                     image = self.comfy.upload(f"{uuid.uuid4().hex}.png", data)
-                item["workflow"]["40"]["inputs"]["image"] = image
+                item["workflow"][node]["inputs"]["image"] = image
             item["comfy_id"] = self.comfy.submit(item["workflow"])
             job["status"] = "rendering"
         except FileNotFoundError:
@@ -1001,6 +1224,13 @@ PUBLIC_ACTIONS = {
     "sheet": lambda c, cid, b: c.redo_sheet(cid, b.get("sheet")),
     "retry": lambda c, cid, b: c.retry(cid),
 }
+PICTURE_ACTIONS = {   # picture sessions, only when photos are on; the ones taking an upload get the large body limit
+    "face": lambda c, pid, b: c.add_face(pid, b),
+    "picture": lambda c, pid, b: c.add_picture(pid, b),
+    "make": lambda c, pid, b: c.make(pid, b.get("face"), b.get("picture")),
+    "keep": lambda c, pid, b: c.keep(pid, b.get("name")),
+    "retry": lambda c, pid, b: c.retry_session(pid),
+}
 PHOTO_ACTIONS = {   # only when photos are on
     "read_photo": lambda c, cid, b: c.read_photo(cid),
     "generate_photo": lambda c, cid, b: c.generate_from_photo(cid, b.get("note", ""), b.get("attributes")),
@@ -1074,6 +1304,12 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
                     self._guarded(lambda: self._send(200, creator.get(cid)))
                 case (_, ["characters", cid, "image", name]):
                     self._guarded(lambda: self._bytes(200, creator.image_path(cid, name).read_bytes(), "image/png", "private"))
+                case (True, ["pictures"]) if creator.photos:
+                    self._guarded(lambda: self._send(200, {"sessions": creator.list_sessions()}))
+                case (_, ["pictures", pid]) if creator.photos:
+                    self._guarded(lambda: self._send(200, creator.get_session(pid)))
+                case (_, ["pictures", pid, "image", name]) if creator.photos:
+                    self._guarded(lambda: self._bytes(200, creator.session_image(pid, name).read_bytes(), "image/png", "private"))
                 case _:
                     self._not_found()
 
@@ -1092,6 +1328,21 @@ def make_server(host: str, port: int, creator: Creator, owner: str) -> Threading
 
                     def run(b):
                         return creator.create(b.get("kind"), b.get("answers"), by_owner=is_owner)
+                case ("POST", ["pictures"]) if creator.photos:
+                    status = 201
+
+                    def run(b):
+                        return creator.create_session(b)
+                case ("POST", ["pictures", pid, action]) if creator.photos and action in PICTURE_ACTIONS:
+                    if action in ("face", "picture"):
+                        limit = MAX_PHOTO_BODY
+
+                    def run(b):
+                        return PICTURE_ACTIONS[action](creator, pid, b)
+                case ("DELETE", ["pictures", pid]) if creator.photos:
+                    def run(b):
+                        creator.delete_session(pid)
+                        return {}
                 case ("POST", ["characters", cid, action]) if action in actions:
                     def run(b):
                         return actions[action](creator, cid, b)
