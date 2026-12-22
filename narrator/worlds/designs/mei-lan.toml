@@ -14,6 +14,9 @@ seed = 3425832934
 palette = ["#f7e7d8", "#444829", "#020203", "#131d1b", "#a6a074", "#cfc1a6"]
 notes = ["2026-11-01 draft: Hanabira-cho club singer and information broker", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 3425832934)", "2026-11-01 eye colour recorded from earlier sheets: blue eyes, panels drifted without one", "2026-11-01 light skin: renders came out darker than her design", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 main_reference = "design-data/mei-lan/main-reference.png"
+expressions = ["neutral/Stage: half-closed eyes, red lips closed in a faint knowing curve", "smile/Singing: eyes closed, lips softly parted in a smile, chin lifted", "smirk/Reading the room: smile held, eyes sliding to one side", "angry/Cold: chin up, mouth straight, eyes looking down along the nose", "surprised/Unguarded: brows lifted softly, eyes open and distant, lips slightly parted", "sad/The mask slips: smile fading, tired eyes, lids low"]
+expression_tell = "a knowing stage smile under half-closed eyes; only her beauty mark is true"
+expression_never = ["grin", "laughing", "crying", "tears"]
 identity = ["black hair in a high bun with a gold hair ornament, long face-framing side locks and swept bangs", "glowing blue eyes", "red lips and a beauty mark under the eye on the viewer's-left cheek", "light skin, slender with narrow waist and long legs", "gold drop earrings"]
 appearance = "1girl, mature female, black hair, hair bun, hair ornament, sidelocks, swept bangs, blue eyes, glowing eyes, red lips, mole under eye, drop earrings, light skin, slender, narrow waist, long legs, large breasts"
 

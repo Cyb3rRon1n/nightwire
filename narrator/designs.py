@@ -107,7 +107,12 @@ def validate(d: Design) -> None:
     if d.expressions:
         if len(d.expressions) > 6:
             raise ValueError(f"{d.name}: expressions has at most 6 entries")
-        seen = [m for e in d.expressions for m in parse_expression(e)[0]]
+        parsed = [parse_expression(e) for e in d.expressions]
+        if any(not label or not words for _, label, words in parsed):
+            raise ValueError(f"{d.name}: every expression needs a label and words")
+        if len({label for _, label, _ in parsed}) != len(parsed):
+            raise ValueError(f"{d.name}: expression labels must be unique")
+        seen = [m for moods, _, _ in parsed for m in moods]
         for mood in MOODS:
             if seen.count(mood) != 1:
                 raise ValueError(f"{d.name}: expressions must cover mood {mood!r} exactly once (found {seen.count(mood)})")

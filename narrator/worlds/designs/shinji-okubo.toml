@@ -14,6 +14,9 @@ seed = 1784598690
 palette = ["#151413", "#000000", "#373532", "#cbc8c3", "#6f6c68", "#242220"]
 notes = ["2026-12-04 appearance tags swapped for ones the model knows (black hair, short hair, heterochromia, yellow eyes, glowing eye): dark grey hair drew long white-grey hair, and mechanical eye, glowing yellow eye and large build have no posts. The identity text is unchanged", "2026-11-01 draft: jaded KPD detective, half-owned by the Hoshikawa", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #3 (seed 1784598690)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 main_reference = "design-data/shinji-okubo/main-reference.png"
+expressions = ["neutral/Neutral: tired, half-lidded eyes, mouth relaxed", "smile/Embarrassed: small shy smile, brows slightly raised", "smirk/Private: one eye closed, the other eye watching, one corner of the mouth slightly raised", "angry/Suspicious: eyes narrowed, head tilted, brows low", "surprised/Caught: brows raised, eyes open, mouth closed", "sad/Deciding: jaw set, brows drawn up in the middle, gaze fixed on nothing"]
+expression_tell = "one eye closed, the other watching, when he wants privacy"
+expression_never = ["grin", "laughing", "open mouth", "crying", "tears"]
 identity = ["messy dark hair", "rough stubble and a deeply lined, tired face", "one mechanical eye with a glowing yellow iris", "heavy-shouldered large build in the turnaround, mid-forties"]
 appearance = "1boy, mature male, black hair, short hair, messy hair, stubble, bags under eyes, single mechanical eye, heterochromia, yellow eyes, glowing eye, tall, broad shoulders"
 

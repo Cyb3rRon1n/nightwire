@@ -14,6 +14,9 @@ seed = 2109678757
 palette = ["#f95793", "#83474c", "#f5f3f1", "#a73153", "#f6a86e", "#d98e63"]
 notes = ["2026-11-01 draft: Yomi Line courier and street racer", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 2109678757)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 main_reference = "design-data/kaede-mori/main-reference.png"
+expressions = ["neutral/Neutral: relaxed face, bright eyes forward, mouth closed", "smile,smirk/Grin: big sunny grin, wind-burned cheeks", "/Laughing: head back, eyes squeezed shut, mouth open in a laugh", "angry/Stubborn: chin out, brows down, mouth set", "surprised/Wide-eyed: eyes wide, brows high, mouth open", "sad/Yomi Line: the laugh stopped, flat eyes, brows raised at the inner ends, mouth flat"]
+expression_tell = "laughing about her crashes"
+expression_never = ["expressionless", "sneer", "cold eyes"]
 identity = ["very long bright orange hair in a high ponytail, with a yellow-lime streak in a front lock", "green eyes, wide cheerful grin", "slender with narrow waist, long legs and an athletic build", "fair skin, bright open face"]
 appearance = "1girl, mature female, very long hair, orange hair, high ponytail, streaked hair, yellow streak, green eyes, grin, slender, narrow waist, long legs, athletic, large breasts, light skin"
 

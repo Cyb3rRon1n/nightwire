@@ -228,6 +228,19 @@ def test_expressions_must_cover_each_mood_once():
         validate(_char(expressions=[*HACHI, "/Extra: x"]))
 
 
+def test_expression_entries_need_label_words_and_unique_labels():
+    ok = ["neutral/N: a", "smile,smirk/S: b", "angry/A: c", "surprised/U: d", "sad/D: e"]
+    with pytest.raises(ValueError, match="label"):
+        validate(_char(expressions=[*ok, "/: x"]))
+    with pytest.raises(ValueError, match="words"):
+        validate(_char(expressions=[*ok, "/Extra:  "]))
+    with pytest.raises(ValueError, match="words"):
+        validate(_char(expressions=[*ok, "/Extra"]))
+    with pytest.raises(ValueError, match="unique"):
+        validate(_char(expressions=[*ok, "/N: x"]))
+    validate(_char(expressions=[*ok, "/Extra: x"]))
+
+
 def test_expressions_are_for_characters_only():
     with pytest.raises(ValueError):
         validate(_loc(expressions=HACHI))

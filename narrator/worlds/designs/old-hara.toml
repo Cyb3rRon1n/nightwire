@@ -13,6 +13,9 @@ seed = 1024394434
 palette = ["#384c40", "#232a28", "#2c3d33", "#0b0f0f", "#c7d0c4", "#62695d"]
 notes = ["2026-10-28 draft from world card", "2026-10-29 round 1: 4 candidates", "2026-10-29 art direction: mature cyberpunk pass", "2026-10-29 round 2: 4 candidates", "2026-10-29 approved r2 #1 (seed 1024394433)", "2026-11-01 owner style pick: seed 2 (seed 1024394434)", "2026-11-01 eye colour recorded from earlier sheets: black eyes, panels drifted without one", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
 main_reference = "design-data/old-hara/main-reference.png"
+expressions = ["neutral/Neutral: peering, brows slightly lowered, mouth relaxed", "smile,smirk/Crooked smile: one side of the mouth up, lips closed", "angry/Stern doctor: brows down, lips thin", "surprised/Startled: brows raised, mouth slightly open", "sad/Haunted: looking away, brows raised at the inner ends, mouth closed", "/Content: eyes half-closed, a soft closed-mouth smile"]
+expression_tell = "a crooked smile on one side"
+expression_never = ["grin", "teeth", "wide-eyed"]
 identity = ["completely bald head", "bushy white eyebrows, deep wrinkles and heavy bags under black eyes", "mechanical right eye behind a gold monocle ring with a glowing spiral", "old, thin and slightly hunched"]
 appearance = "1boy, old man, bald, white eyebrows, thick eyebrows, bags under eyes, wrinkled skin, black eyes, mechanical right eye, monocle, thin, hunched over"
 

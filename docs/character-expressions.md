@@ -1,5 +1,7 @@
 # Character expressions (draft 2026-12-21)
 
+**Status:** In the designs since 2026-12-22; the designs are the source from now on.
+
 Owner 2026-12-21: "everyone looks like they follow a baseline with no uniqueness... for characters like hachi whose an
 android ... she would not be able to comprehend and maybe have difficulty with all expressions. Every character should
 have somewhat a uniqueness and that should be consistent from the start and stay for future for reference and
