@@ -33,8 +33,9 @@ def front_prompt(d, state: str) -> str:
 
 
 # What the review panel found lost on the 2026-12-21 sheets (2026-12-22): named so the edit keeps it.
-KEEP_ALSO = {"hoshikawa-tadamori": ["red tinted round glasses", "both hands resting on a cane",
-                                    "shoulder-length wavy white hair swept back and loose, ending at the collar, never tied", "short white chin beard"],
+KEEP_ALSO = {"hoshikawa-tadamori": ["red tinted round glasses",  # his cane is a scene prop, never on a sheet (owner 2026-12-22)
+                                    "shoulder-length wavy white hair swept back and loose, ending at the collar, never tied",
+                                    "pointed white goatee with a moustache"],
              "rin-kageyama": ["shaved grey-blue side of the head clearly showing", "short hair above the jaw",
                               "pink only in one section of the fringe", "black lipstick"],
              "mei-lan": ["hair in a high bun on top of the head"],
