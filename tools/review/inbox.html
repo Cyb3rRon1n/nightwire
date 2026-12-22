@@ -127,11 +127,32 @@ button.fix,button.reroll,button.redo{color:#16130a}  /* dark text on yellow and 
 details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:inherit;font-size:.85em;color:var(--dim);margin:.4em 0}
 
 /* viewer */
-#view{position:fixed;inset:0;z-index:25;background:#05060a;display:none;grid-template-rows:auto minmax(0,1fr) auto auto;color:var(--fg)}
-.mid{min-height:0;display:grid;grid-template-columns:minmax(0,1fr)} .mid.withtext{grid-template-columns:minmax(0,1fr) minmax(300px,32rem)}
-.vtext{min-height:0;overflow:auto;border-left:1px solid var(--line);padding:10px 14px;background:#0b0c13}
-.vtext:focus-visible{outline:2px solid var(--label);outline-offset:-2px} .vtext pre{margin:0;color:var(--fg);font-size:.88em}
-@media (max-width:900px){.mid.withtext{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.vtext{max-height:34vh;border-left:0;border-top:1px solid var(--line)}}
+#view{position:fixed;inset:0;z-index:25;background:#05060a;display:none;grid-template-rows:auto minmax(0,1fr);color:var(--fg)}
+/* the big view (owner 2026-12-22: "easier to read ... without scrolling"): pictures left, one panel right holding what you
+   judge, the reviewers and the answer buttons, which stay pinned at its foot. Phones: pictures on top, panel below. */
+.mid.withside{grid-template-columns:minmax(0,1fr) minmax(300px,27rem)}
+.vpics{min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.vside{min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--line);background:#0b0c13}
+.vinfo{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.vinfo>*{margin:0} .vctl{flex:none;border-top:1px solid var(--line);padding:8px 12px 10px;background:#0b0c13}
+.vctl .ctl{margin:0;padding:0;max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:6px} .vctl .ctl>:not(button){grid-column:1/-1}
+.vctl .ctl button{min-height:42px;padding:6px 8px}
+.sub{display:block;font:700 .68rem Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
+.brief .judge{font-size:1rem;line-height:1.35;margin:0 0 6px}
+.rvrow{display:flex;flex-wrap:wrap;gap:5px}
+.rv{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:#ffffff08;color:var(--fg);font:600 .78rem Inter,sans-serif;cursor:pointer}
+.rv i{width:9px;height:9px;border-radius:50%;background:var(--dim)} .rv.pass i{background:#4ade80} .rv.note i{background:#facc15} .rv.problem i{background:#f87171}
+.rv.hidden{color:var(--dim)} .rv[aria-expanded=true]{border-color:var(--fg);background:#ffffff18}
+.rvnotes{margin-top:6px;padding:6px 8px;border-left:3px solid var(--line);background:#ffffff06;font-size:.86rem}
+.rvnotes .why{margin:0;border:0;padding:0;background:none} .rvnotes .hl1{font-weight:600}
+.rvpic{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:start;margin:3px 0} .rvpic ul{margin:0;padding-left:16px} .rvpic li{margin:2px 0}
+.rvpic .ltr{position:static} .rvpic small{color:var(--dim)} .rvok{color:#7ddc8a}
+li.sev-cosmetic{color:var(--dim)} li.sev-identity::marker,li.sev-learned::marker{color:#f87171}
+.vinfo details>summary{cursor:pointer;color:var(--dim);font:600 .8rem Inter,sans-serif;min-height:30px;display:flex;align-items:center}
+.vinfo details[open]>summary{color:var(--fg)} .ctxbox pre{white-space:pre-wrap;font-size:.85rem;margin:4px 0 0}
+@media (max-width:900px){.mid.withside{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,auto)}
+  .vside{border-left:0;border-top:1px solid var(--line);max-height:52vh} .keysbox{display:none}}
+.mid{min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
 #pair{position:fixed;inset:0;z-index:40;background:#05060a;color:var(--fg);display:none;grid-template-rows:auto minmax(0,1fr) auto}
 #pair.on{display:grid} #pair:focus{outline:none} #pair .ph,#pair .pf{padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 #pair .pp{display:flex;gap:8px;padding:0 8px;min-height:0} #pair .pp .won{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);border-radius:8px;padding:4px}
@@ -162,8 +183,6 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .strip button[aria-current="true"]{border-color:var(--accent)}
 .strip img,.strip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block} .strip .anote{position:absolute;inset:0}
 .strip i{position:relative;flex:1 1 auto;min-width:0;text-align:left;font:600 11px Inter;background:#000b;color:#ddd;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
-.vfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:8px 12px 12px;border-top:1px solid var(--line);max-height:30vh;overflow:auto}
-.vfoot pre{margin:0} .vfoot .ctl{margin:0;padding:0;align-self:start;max-width:34rem}
 .keys{color:var(--dim);font-size:.8rem}
 #status{position:fixed;left:50%;top:calc(var(--tb,44px) + 8px);transform:translateX(-50%);z-index:30;max-width:min(92vw,46rem);padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#1b1e2b;color:var(--fg);font-size:.9rem;pointer-events:none;box-shadow:0 4px 18px #000a}
 #status:empty{display:none} #status.bad{border-color:var(--no);color:#ffb4b7}
@@ -234,7 +253,7 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .stage.cmp img{width:100%;height:calc(100% - 1.8em);max-height:none;object-fit:contain;transform-origin:center;cursor:grab;user-select:none}
 .stage.cmp figcaption{position:relative;z-index:1;width:100%;background:#05060a}
 @media (max-width:760px){.pane{flex-direction:column}.rail{width:auto;flex-direction:row;padding:0 8px 6px;overflow-x:auto}.rail button{width:96px;height:56px}}
-@media (max-width:760px){.vfoot{grid-template-columns:1fr}.vfoot>.ctl{order:-1}.nav{width:36px;height:52px}.keys{display:none}}
+@media (max-width:760px){.nav{width:36px;height:52px}}
 /* small screens (owner 2026-12-13: phone and Steam Deck): the picture gets the room. Same test as compact() below. */
 #view{grid-template-columns:minmax(0,1fr)}  /* without it the strip's width widened the viewer past the screen */
 .vbar .sec{display:contents} .vbar .dots{display:none}
@@ -249,21 +268,19 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
   .stage.side figure{overflow:hidden}  /* a label wider than its picture stays inside it */
   .strip{padding:4px 8px} .strip button{height:48px;min-width:72px;max-width:120px}
   .rail{display:none} .pane:has(.cmp) .rail{display:flex}
-  .vfoot{grid-template-columns:minmax(0,1fr);align-content:start;padding:6px 8px max(8px,env(safe-area-inset-bottom,0px));max-height:34vh} .keys{display:none}
-  .vfoot>.ctl{order:-1;max-width:none}
-  .vfoot .prow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .vfoot .prow>*{grid-column:1/-1}
-  .vfoot .prow>button:not(.undo){grid-column:auto;min-height:48px;padding:2px 4px;font-size:.9rem;line-height:1.15}
-  .vfoot .prow:not(.whole)>.rest{grid-column:1/-1;order:3} .prow>.lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vctl{padding:6px 8px max(8px,env(safe-area-inset-bottom,0px))} .vinfo{padding:8px}
+  .vctl .prow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .vctl .prow>*{grid-column:1/-1}
+  .vctl .prow>button:not(.undo){grid-column:auto;min-height:48px;padding:2px 4px;font-size:.9rem;line-height:1.15}
+  .vctl .prow:not(.whole)>.rest{grid-column:1/4;order:3} .vctl .prow>.undo{grid-column:4/5;order:3;min-height:48px} .prow>.lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .prow>.pnote,.prow>.marks{order:1} .prow>.counts{order:2} .prow>.undo{order:4}
   #view input,.ctl input{font-size:16px;min-height:44px}  /* under 16px an iPhone zooms the page when you tap the field */
 }
 /* wide but short (phone on its side, Steam Deck): answers in a column beside the picture */
 @media (min-width:640px) and (max-width:1300px) and (max-height:820px){
-  #view{grid-template-columns:minmax(0,1fr) clamp(230px,27vw,340px);grid-template-rows:auto minmax(0,1fr) auto}
-  .vbar{grid-column:1/-1} .mid{grid-column:1;grid-row:2} .strip{grid-column:1;grid-row:3}
-  .vfoot{grid-column:2;grid-row:2/4;max-height:none;border-left:1px solid var(--line);border-top:0} .vfoot .prow{grid-template-columns:1fr 1fr}
+  .mid.withside{grid-template-columns:minmax(0,1fr) clamp(250px,30vw,360px);grid-template-rows:minmax(0,1fr)}
+  .vside{max-height:none;border-left:1px solid var(--line);border-top:0} .vctl .prow{grid-template-columns:1fr 1fr}
 }
-@media (max-height:480px){.strip button{height:40px} .vbar button{min-height:40px} .vfoot .prow>button:not(.undo){min-height:44px}}
+@media (max-height:480px){.strip button{height:40px} .vbar button{min-height:40px} .vctl .prow>button:not(.undo){min-height:44px}}
 @media (max-width:600px){
   main{padding:8px 10px 24px} main>.state{display:none}
   .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -357,7 +374,7 @@ const feats = (it, i) => {
       return el("button", {type: "button", className: `chip ${a}`, title: f.mark, "data-mark": f.mark, textContent: MARK[a],
                            onclick: e => { e.stopPropagation(); e.currentTarget.classList.toggle("open"); }}); }));
 };
-const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), face(it, i)?.text, it.title].filter(Boolean).join(" · "), name: nameOf(it, i), own: true, ask: true})),
+const frames = it => [...it.files.map((u, i) => ({url: u, label: [nameOf(it, i), face(it, i)?.text].filter(Boolean).join(" · ") || it.title, name: nameOf(it, i), own: true, ask: true})),
                       ...it.compare.map(c => ({url: c.url, label: c.label, own: false, ask: !!c.judge}))];
 // The letter of a picture in card order (A, B, ... compare pictures carry on); none on a card with one picture
 const ltr = (it, url) => { const fs = frames(it), i = fs.length > 1 ? fs.findIndex(g => g.url === url) : -1;
@@ -393,11 +410,42 @@ function grid(it) {
     el("table", {}, el("tr", {}, el("th", {textContent: "Detail"}), ...g.views.map(v => el("th", {textContent: v}))),
       ...g.rows.map(r => el("tr", {}, el("td", {textContent: r.item, title: r.item}), ...r.cells.map(cell)))));
 }
+// Who checked this card (owner 2026-12-22): a dot per reviewer, me and the second opinion included; a tap opens their
+// notes, one line each, by picture letter. Green passed, yellow small notes only, red a problem worth holding a card for.
+const RV = {pass: "passed", note: "small notes", problem: "found a problem"};
+const LEANV = {keep: "pass", pick: "pass", fix: "note", redo: "problem", reject: "problem"};
+function reviewersRow(it) {
+  const rv = it.extra?.reviewers || [], o = it.extra?.opinion;
+  if (!rv.length && !(o && LEAN[o.lean])) return "";
+  const notes = el("div", {className: "rvnotes", hidden: true}), row = el("div", {className: "rvrow", role: "group", "aria-label": "Reviewers"});
+  let open = null;
+  const chip = (id, name, verdict, title, fill) => { const b = el("button", {type: "button", className: `rv ${verdict}`, title, "aria-expanded": "false",
+    onclick: e => { e.stopPropagation(); const again = open === b; row.querySelectorAll(".rv").forEach(x => x.setAttribute("aria-expanded", "false"));
+      open = again ? null : b; notes.hidden = again; notes.textContent = ""; if (!again) { b.setAttribute("aria-expanded", "true"); fill(notes); } }},
+    el("i", {}), name); return b; };
+  if (o && LEAN[o.lean]) row.append(opened(it)
+    ? chip("lead", `Claude: ${LEAN[o.lean]}`, LEANV[o.lean] || "note", "My suggestion and why", n => { const w = take(it, true); if (w) n.append(w); })
+    : el("button", {type: "button", className: "rv hidden", title: "My suggestion stays hidden until you answer, so it doesn't sway you. Tap to see it (A).",
+        onclick: e => { e.stopPropagation(); reveal(it.id); }}, el("i", {}), "Claude: ?"));
+  for (const r of rv) row.append(chip(r.id, r.name.replace(/ (reviewer|checker)$/, ""), r.verdict, `${r.name}: ${RV[r.verdict]}`, n => {
+    if (!r.issues.length) return n.append(el("p", {className: "rvok", textContent: `${r.name} checked every picture and found nothing.`}));
+    const fs = frames(it), by = {};
+    r.issues.forEach(i => (by[i.at] ??= []).push(i));
+    for (const [at, list] of Object.entries(by)) n.append(el("div", {className: "rvpic"},
+      at >= 0 && fs[at] ? ltrTag(it, fs[at].url) : el("b", {textContent: "Card"}),
+      el("ul", {}, ...list.map(i => el("li", {className: `sev-${i.severity}`}, i.what.replace(/^\[[^\]]+\]\s*/, ""), i.where ? el("small", {textContent: ` · ${i.where}`}) : "")))));
+  }));
+  const bad = rv.filter(r => r.verdict === "problem").length;
+  return el("div", {className: "rvbox"}, el("b", {className: "sub", textContent: rv.length ? `Reviewers · ${rv.length - bad} of ${rv.length} passed` : "Reviewers"}), row, notes);
+}
 function brief(it) {
-  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]), r = roles(it), k = checks(it), g = grid(it);
+  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]), r = roles(it), g = grid(it);
+  const k = it.extra?.reviewers?.length ? "" : checks(it);  // the measuring tool is one of the reviewers now
   if (!j && !rows.length && !r && !k && !g) return "";
-  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "", r, k, g,
-    rows.length ? el("dl", {}, ...rows.flatMap(([k, w]) => [el("dt", {className: `a-${k}`, textContent: `${w} →`}), el("dd", {textContent: n[k]})])) : "");
+  const gd = g ? el("details", {className: "gridbox"}, el("summary", {textContent: `Detail check · ${it.extra.checklist.rows.reduce((a, x) => a + x.cells.filter(c => ["wrong side", "missing", "colour off", "extra"].includes(c)).length, 0)} problems`}), g) : "";
+  return el("div", {className: "brief"}, j ? el("p", {className: "judge"}, el("b", {className: "sub", textContent: "You are judging"}), j) : "", r, k, gd,
+    rows.length ? el("details", {className: "nextbox"}, el("summary", {textContent: "What each answer does"}),
+      el("dl", {}, ...rows.flatMap(([k, w]) => [el("dt", {className: `a-${k}`, textContent: `${w} →`}), el("dd", {textContent: n[k]})]))) : "");
 }
 // The pictures a card asks about. The rest are references (a turnaround, a "before", a kept still): answered only if you
 // choose to, never by Keep all / Redo all / Reject all, so a rejected still does not send its turnaround to be redrawn.
@@ -851,9 +899,10 @@ function one(j) { V.side = false; V.i = j; drawView(); }
 // Rough = a first pass to judge pose, story and staging; Finished = fixed, detailed and upscaled (owner 2026-11-29)
 const STEP = {rough: "Rough: judge pose, story and staging", finished: "Finished: fixed, detailed and upscaled"};
 const LEAN = {keep: "keep", fix: "needs a fix", redo: "redo", reject: "reject", pick: "pick"};
-function take(it) {  // my suggestion and why; the reason opens on click so the owner's own look comes first
+function take(it, bare = false) {  // my suggestion and why; the reason opens on click so the owner's own look comes first
   const o = it.extra?.opinion;
   if (!o || !LEAN[o.lean]) return "";
+  if (bare && !opened(it)) return "";
   if (!opened(it)) return el("div", {}, el("button", {type: "button", className: "reveal plain", textContent: "Claude's view",
     title: "Show my suggestion (A). It stays hidden until you answer so it doesn't sway you.", onclick: e => { e.stopPropagation(); reveal(it.id); }}));
   // the why, then a line per picture I looked at (opinions.json "parts": {url: words}; owner 2026-12-04 wanted detail)
@@ -863,6 +912,7 @@ function take(it) {  // my suggestion and why; the reason opens on click so the 
   if (o.fix) why.prepend(el("p", {className: "fixline"}, el("b", {textContent: "What I'd fix: "}), o.fix));
   if (!done(it) && claudeAnswer(it)) why.append(el("button", {type: "button", className: "agree", textContent: `Agree: ${LEAN[o.lean]}` + (o.fix ? " as written" : ""),
     title: "Answer this card the way I suggest, and save it (A). Undo works as usual.", onclick: e => { e.stopPropagation(); agree(it); }}));
+  if (bare) { why.hidden = false; const hl = headlineOf(o); if (hl) why.prepend(el("p", {className: "hl1", textContent: `${hl} (${confidenceWord(o) || "my lean"})`})); return why; }
   // top line (spec 5.4.1): my lean as a chip, how sure I am, and a one-line headline (old opinions: the why's first sentence)
   const conf = confidenceWord(o), hl = headlineOf(o);
   const b = el("button", {type: "button", className: "tl", "aria-expanded": "false",
@@ -1088,22 +1138,25 @@ function drawView() {
   const left = el("div", {});
   if (v) left.append(answerLine(it, v));
   if (tab(it) === "inuse" && (V.side || installedOf(it)[f?.url])) left.append(inUseLine());  // one at a time: on the installed picture only
-  left.append(brief(it), take(it), newsLine(it));
+  left.append(brief(it), reviewersRow(it), newsLine(it));
   if (V.i < it.files.length) left.append(feats(it, V.i));
-  left.append(el("p", {className: "keys", innerHTML: caps(V.side
+  if (it.context) left.append(el("details", {className: "ctxbox", open: !!V.text}, el("summary", {textContent: ["bible", "character"].includes(it.kind) ? "Bible text" : "Card notes"}),
+    el("pre", {textContent: it.context})));
+  left.append(el("details", {className: "keysbox"}, el("summary", {textContent: "Keys"}), el("p", {className: "keys", innerHTML: caps(V.side
     ? "Whole card: {A} agree with Claude · {K} keep all (Done if some are answered) · {F} needs a fix (go to the picture) · {R} redo all · {X} reject all · click a picture to answer it on its own · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} one at a time · {T} text · {Shift+F} full screen · {?} every key · {Esc} close"
-    : "{A} agree with Claude (whole card) · This picture: {K} keep · {F} needs a fix (drag boxes on it) · {R} redo (make it again) · {X} reject · {Shift+K} done (the rest count as Keep) · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} side by side · phone: swipe the picture right = keep, left = reject · {T} text · {Shift+F} full screen · click a picture to zoom · {?} every key · {Esc} close")}));
+    : "{A} agree with Claude (whole card) · This picture: {K} keep · {F} needs a fix (drag boxes on it) · {R} redo (make it again) · {X} reject · {Shift+K} done (the rest count as Keep) · {←} {→} pictures · {J} or {↓} next card · {P} previous card · {C} compare · {S} side by side · phone: swipe the picture right = keep, left = reject · {T} text · {Shift+F} full screen · click a picture to zoom · {?} every key · {Esc} close")})));
   const perPic = !V.side && perPicCard(it);
-  const foot = el("div", {className: "vfoot"}, left, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
-  if (miss) foot.append(missRow());
+  left.className = "vinfo";
+  const ctl = el("div", {className: "vctl"}, perPic ? pictureRow(it) : V.side && perPicCard(it) ? sideRow(it) : controls(it, goOn));
+  if (miss) ctl.append(missRow());
+  const panel = el("aside", {className: "vside", "aria-label": "About this card"}, left, ctl);
   // the rail beside the picture (a row under it on phones); a click compares against that sheet
   const rail = !V.side && f && rails.length ? el("div", {className: "rail", role: "group", "aria-label": "References"}, ...rails.map(c =>
     el("button", {type: "button", title: `Compare with ${c.label} (C)`, "aria-pressed": String(ref?.url === c.url),
                   onclick: () => { V.ref = c.url; if (V.cmp) drawView(); else compare(); }}, thumb(c.url), el("i", {}, ageTag(c, it, true), c.label)))) : null;
-  const showText = it.context && V.text && f, mid = el("div", {className: showText ? "mid withtext" : "mid"}, rail ? el("div", {className: "pane"}, stage, rail) : stage);
-  if (showText) mid.append(el("aside", {className: "vtext", tabIndex: 0, role: "region", "aria-label": ["bible", "character"].includes(it.kind) ? "Bible text" : "Notes"},
-    el("pre", {textContent: it.context})));
-  view.append(bar, mid, fs.length > 1 ? strip : el("div"), foot);
+  const pics = el("div", {className: "vpics"}, rail ? el("div", {className: "pane"}, stage, rail) : stage, fs.length > 1 ? strip : "");
+  const mid = el("div", {className: "mid withside"}, pics, panel);
+  view.append(bar, mid);
   view.append(statusEl);
   if (V.focusNote) { V.focusNote = false; view.querySelector(".prow .pnote")?.focus(); }
   if (V.focusMark != null) { view.querySelectorAll(".marks input")[V.focusMark]?.focus(); V.focusMark = null; }
@@ -1177,7 +1230,7 @@ function swipeOn(stage) {
     ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
   stage.addEventListener("touchend", e => { const t = e.changedTouches[0]; if (!p || !t) return;
     const w = swipeOf(t.clientX - p[0], t.clientY - p[1]); p = null; if (!w) return;
-    if (verdictKey(w === "keep" ? "k" : "x", view.querySelector(".prow") || view.querySelector(".vfoot .ctl"), e)) {
+    if (verdictKey(w === "keep" ? "k" : "x", view.querySelector(".prow") || view.querySelector(".vctl .ctl"), e)) {
       view.classList.add("flash-" + w); setTimeout(() => view.classList.remove("flash-" + w), 400); } }, {passive: true});
   stage.addEventListener("touchcancel", () => { p = null; }, {passive: true});
 }
@@ -1213,7 +1266,7 @@ document.addEventListener("keydown", e => {
   if (k === "a") { const ag = view.querySelector(".agree, .reveal"); if (ag) { ag.click(); return; } }
   const row = view.querySelector(".prow");
   if (row && k === "K") { row.querySelector(".rest")?.click(); return; }
-  if (verdictKey(k, row || view.querySelector(".vfoot .ctl"), e)) return;
+  if (verdictKey(k, row || view.querySelector(".vctl .ctl"), e)) return;
   if (k === "Escape" && !document.fullscreenElement) closeView();
   else if (k === "ArrowRight") step(1); else if (k === "ArrowLeft") step(-1);
   else if (k === "F") toggleFs();

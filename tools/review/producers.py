@@ -638,6 +638,41 @@ def _names(folder: Path) -> dict:
     return {k: v.strip() for k, v in d.items() if isinstance(v, str) and v.strip()} if isinstance(d, dict) else {}
 
 
+SEVERE = ("identity", "learned")  # tools.review_panel.HOLDING
+
+
+def reviewers(folder: Path, files: list[str]) -> list[dict]:
+    """Every reviewer who looked at this card (owner 2026-12-22: "does it also show the other reviewers' opinions"): the
+    blind panel (review/panel/<card>.json), the NUC folded into one "Second opinion", and the measuring tool (checks.json
+    notes, checklist fails). [{id, name, verdict: pass|note|problem, issues: [{at: file index, what, where, severity}]}],
+    in Staff order. Problem = an identity or learned issue; note = cosmetic only; pass = nothing found."""
+    from tools.review.staff import STAFF
+    stems = {Path(f).stem: i for i, f in enumerate(files)}
+    names = {f: i for i, f in enumerate(Path(x).name for x in files)}
+    found: dict[str, list[dict]] = {}
+    panel = _json(folder.parent.parent / "panel" / f"{folder.name}.json")
+    for who, e in (panel.items() if isinstance(panel, dict) else []):
+        answer = e.get("answer", e) if isinstance(e, dict) else {}
+        rows = found.setdefault("nuc" if who.startswith("nuc-") else who, [])
+        for view, a in (answer.items() if isinstance(answer, dict) else []):
+            for i in (a.get("issues") or []) if isinstance(a, dict) else []:
+                rows.append({"at": stems.get(view, -1), "what": i.get("what", ""), "where": i.get("where", ""),
+                             "severity": i.get("severity", "cosmetic")})
+    ck = _json(folder / "checks.json")
+    if isinstance(ck, dict) and any(isinstance(v, dict) and (v.get("notes") or v.get("parts")) for v in ck.values()):
+        rows = found.setdefault("measure", [])
+        for f, e in ck.items():
+            for n in (e.get("notes") or []) + (e.get("parts") or []) if isinstance(e, dict) else []:
+                rows.append({"at": names.get(Path(f).name, -1), "what": n, "where": "", "severity": "learned" if n in (e.get("parts") or []) else "cosmetic"})
+    out = []
+    for mid, name, *_ in STAFF:
+        if mid in found:
+            rows = found[mid]
+            verdict = "problem" if any(r["severity"] in SEVERE for r in rows) else "note" if rows else "pass"
+            out.append({"id": mid, "name": name if mid != "nuc" else "Second opinion", "verdict": verdict, "issues": rows})
+    return out
+
+
 def _extra(folder: Path, d: dict) -> dict:
     names = _names(folder)
     out = {"step": _step(folder), "versus": _versus(folder, d), "labels": [names.get(f) or _file_label(f) for f in d["files"]]}
@@ -659,6 +694,8 @@ def _extra(folder: Path, d: dict) -> dict:
     if any(Path(f).name in ck for f in d["files"]):  # automatic clip checks per picture, from tools.review.clip_check
         out["checks"] = [list(dict.fromkeys(ck[Path(f).name].get("notes", []) + ck[Path(f).name].get("panel", [])))
                          if Path(f).name in ck else None for f in d["files"]]  # measured checks, then the review panel's notes
+    if rv := reviewers(folder, d["files"]):  # who checked this card and what each found (the card's Reviewers row)
+        out["reviewers"] = rv
     cl = _json(folder / "checklist.json")
     if isinstance(cl, dict) and cl.get("rows"):  # item-by-item part checks, rows x views (tools.part_check)
         out["checklist"] = cl

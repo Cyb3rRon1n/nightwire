@@ -901,3 +901,22 @@ def test_gate_lets_clean_and_unchecked_cells_through(tmp_path):
     (f / "checklist.json").write_text(json.dumps({"views": ["front"], "rows": [{"id": "a", "item": "a", "cells": ["ok"]},
                                                                                    {"id": "b", "item": "b", "cells": ["unchecked"]}]}))
     assert len(P.experiments(c)) == 1
+
+
+def test_reviewers_row_lists_each_reviewer_with_a_verdict_and_their_notes(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "rin-x")
+    panel = tmp_path / "dd" / "review" / "panel"
+    panel.mkdir(parents=True)
+    (panel / "rin-x.json").write_text(json.dumps({
+        "model": {"at": "t", "answer": {"front": {"ok": True, "issues": []}}},
+        "hair": {"at": "t", "answer": {"front": {"ok": False, "issues": [{"what": "[streak] missing", "where": "fringe", "severity": "identity"}]}}},
+        "nuc-likeness": {"at": "t", "answer": {"front": {"ok": True, "issues": [{"what": "lips a shade light", "where": "mouth", "severity": "cosmetic"}]}}}}))
+    (f / "checks.json").write_text(json.dumps({"front.png": {"notes": ["cropped feet"]}}))
+    (f / "question").write_text("released on purpose")
+    [it] = P.experiments(c)
+    rv = {r["id"]: r for r in it.extra["reviewers"]}
+    assert [r["id"] for r in it.extra["reviewers"]] == ["measure", "model", "hair", "nuc"]  # Staff order
+    assert rv["model"]["verdict"] == "pass" and rv["hair"]["verdict"] == "problem" and rv["nuc"]["verdict"] == "note"
+    assert rv["nuc"]["name"] == "Second opinion" and rv["hair"]["issues"] == [{"at": 0, "what": "[streak] missing", "where": "fringe", "severity": "identity"}]
+    assert rv["measure"]["issues"][0]["what"] == "cropped feet"
