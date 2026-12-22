@@ -93,7 +93,7 @@ owner is the director; I am the animation director. Spec: `docs/superpowers/spec
 | 4 Drawing | key animation in house style | pier recipe from the poses | takes exist | 3 |
 | 5 Checks | model, colour, detail checkers | `tools/sheet_check.py` | per take: pass / flag / hold | 4 |
 | 6 Correction | animation director | me | best take per view at full size beside reference + pier; local fixes; checks re-run | 4-5 |
-| 6b Review panel | layout, model, colour, continuity, acting, style | one blind subagent each | per-view answers; identity/learned issues hold the take | 5-6 |
+| 6b Review panel | layout, model, colour, continuity, acting, style | one blind subagent each | per-picture answers; identity/learned issues become card notes | 5-6 |
 | 7 Sheet card | director | owner | Keep / Fix / Redo | 6 |
 | 8 Retake | status | back to the phase the owner's box names | new card says what changed | 6 |
 | 9 Install, retrain, old-vs-new, stills | as steps 7-10 | | | 7-10 |
@@ -101,24 +101,35 @@ owner is the director; I am the animation director. Spec: `docs/superpowers/spec
 ### Where the checks run
 
 - **Phase 5, after drawing, on every take before picking** (QA venv, CPU only, the GPU keeps rendering):
-  `~/.cache/nightwire-qa/bin/python tools/sheet_check.py check TAKE... --design SLUG:OUTFIT [--start DIR] [--card DIR]`.
-  It writes `checks.json` beside the takes and, with `--card`, into the card folder, and gives one short line
-  ("Model ok, colour ok, details 7/10"). Quiet checks stay off the line. Today every check only flags (holds file is
-  `{}`); a check may hold a take only after `python tools/sheet_check.py calibrate` shows it never flagged an owner-kept
+  `~/.cache/nightwire-qa/bin/python tools/sheet_check.py check TAKE... --design SLUG:OUTFIT [--start DIR] [--card DIR] [--head]`.
+  It writes notes, numbers and held per take into `checks.json` beside the takes (other keys there, like the panel's,
+  stay) and gives one short line ("Model ok, colour ok, details 7/10"). With `--card` it sets only the notes in the card
+  folder's `checks.json`, and leaves out notes from quiet checks. Quiet checks stay off the line too. `--head` is for
+  expression panels (head crops): face, gender and ears only, matched to the card's files by file stem. Today every
+  check only flags (holds file is `{}`); a check may hold a take only after `python tools/sheet_check.py calibrate` shows it never flagged an owner-kept
   view (10+ kept views of that view type). Re-run `calibrate` after new owner Keeps. Held takes stay on disk with reasons.
 - **Phase 6b, after my picks and fixes.** Order matters:
   1. I write my lean into `opinions.json` first.
   2. I dispatch the panel: for each reviewer (layout, model, colour, continuity, acting, style) print the brief,
      `python -m tools.review_panel brief REVIEWER WHO:OUTFIT --views DIR [--facts FILE]`, and give only that text to
-     **one fresh subagent per reviewer**. The reviewer never sees opinions, card text, method or another reviewer's
-     answer. The `opinions.json` timestamp must be earlier than the panel file.
-  3. Save each answer: `python -m tools.review_panel save CARD REVIEWER ANSWER_FILE --views DIR` (bad JSON or an
-     unknown view is rejected, nothing stored).
+     **one fresh subagent per reviewer**. The brief points at copies of the pictures in a fresh folder under
+     `~/.cache/nightwire-qa/briefs/`, never into the card folder, and its facts are the measured checks only. The
+     reviewer never sees opinions, card text, method or another reviewer's answer. Pictures are named by file stem
+     (`signature-front`, `Neutral`): on a card, the manifest's `files` without `sheet-all`. My lean must be written
+     before the panel runs; nothing checks this, I check it by hand.
+  3. Save each answer: `python -m tools.review_panel save CARD REVIEWER ANSWER_FILE --views DIR` (bad JSON, an
+     unknown or missing picture, or `ok: true` beside an identity/learned issue is rejected, nothing stored). Each answer
+     is stored with the time it was saved.
   4. Merge into the card: `python -m tools.review_panel notes CARD --card DIR`. Only `identity` and `learned` issues
-     become card notes and hold a take; `cosmetic` never does.
+     become card notes, under the `panel` key of the card's `checks.json`; each run replaces that list, so a retake
+     that passes clears the old complaint. `cosmetic` never becomes a note, and NUC answers never do (not calibrated).
+  5. Nothing holds a take automatically. Rule: I may not lean keep on a picture that carries a panel note unless my
+     lean says why the note is wrong or does not matter; otherwise I change the lean.
 - **NUC juror, in the background.** `python -m tools.nuc_juror judge CARD model|continuity WHO:OUTFIT --views DIR` sends the Model and Continuity briefs to Qwen3-VL on the
   NUC, one view per call (~5 min per view on CPU), stored as `nuc-<reviewer>`; `control REVIEWER WHO:OUTFIT` runs negative
-  controls. If the NUC is down the card says "NUC unavailable" and goes without it.
+  controls. Each view gets its own brief, worded for an attached picture; an empty or unreadable reply is asked once
+  more. If the NUC is down, or a view's reply is still rejected, the command prints "NUC unavailable" or "NUC answer
+  rejected" (with the start of the reply), stores nothing, and the card goes without it.
 
 ### Retake routing
 
@@ -135,8 +146,8 @@ edit model draws every word it reads, so props, hands and places stay out.
 
 ### Weekly
 
-- `python -m tools.review agreement` (me) and `python -m tools.review agreement --panel` (each reviewer against owner
-  verdicts). A reviewer with 20+ answered views that agrees no more often than I do and catches nothing is marked drop.
+- `python -m tools.review agreement` (me) and `python -m tools.review agreement --panel` (each reviewer, the NUC
+  included, against owner verdicts; only answers given before the owner's newest answer on that card count). A reviewer with 20+ answered views that agrees no more often than I do and catches nothing is marked drop.
 - `python tools/sheet_check.py calibrate` after new Keeps.
 
 ## Character creator
