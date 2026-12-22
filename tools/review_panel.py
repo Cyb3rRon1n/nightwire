@@ -103,6 +103,8 @@ def parse_answer(text: str, views: list[str] | None) -> dict:
         raise ValueError(f"answer is not valid JSON: {e}") from e
     if not isinstance(data, dict):
         raise ValueError("answer must be a JSON object of views")
+    if views is not None and (missing := [v for v in views if v not in data]):
+        raise ValueError(f"answer is missing views: {', '.join(missing)}")
     for v, a in data.items():
         if views is not None and v not in views:
             raise ValueError(f"answer names a view that was not on the card: {v} (views: {', '.join(views)})")
@@ -156,6 +158,18 @@ def _view_files(d: Path) -> dict[str, Path]:
     return out
 
 
+def card_facts(d: Path, files: dict[str, Path]) -> dict[str, list[str]]:
+    """Measurement lines per view from the checks.json beside the pictures (sheet_check's output), if there is one."""
+    p = d / "checks.json"
+    data = json.loads(p.read_text()) if p.exists() else {}
+    out = {}
+    for view, f in files.items():
+        e = next((v for k, v in data.items() if Path(k).name == f.name), None)
+        if e:
+            out[view] = [f"{k} {v}" for k, v in (e.get("numbers") or {}).items()] + list(e.get("notes") or [])
+    return out
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -163,37 +177,31 @@ def main(argv=None) -> None:
     b.add_argument("reviewer", choices=REVIEWERS)
     b.add_argument("target", help="WHO:OUTFIT")
     b.add_argument("--views", required=True, type=Path)
+    b.add_argument("--facts", type=Path, help="JSON {view: [lines]}; default: checks.json beside the pictures")
     s = sub.add_parser("save")
     s.add_argument("card")
     s.add_argument("reviewer", choices=REVIEWERS)
     s.add_argument("answer_file", type=Path)
-    s.add_argument("--views", type=Path, help="the folder the brief was made from; names the views allowed")
+    s.add_argument("--views", required=True, type=Path, help="the folder the brief was made from; names the views")
     n = sub.add_parser("notes")
     n.add_argument("card")
     n.add_argument("--card-dir", "--card", dest="card_dir", required=True, type=Path)
     a = ap.parse_args(argv)
     if a.cmd == "brief":
         who, _, state = a.target.partition(":")
-        print(brief(a.reviewer, who, state, _view_files(a.views), {}))
+        files = _view_files(a.views)
+        facts = json.loads(a.facts.read_text()) if a.facts else card_facts(a.views, files)
+        print(brief(a.reviewer, who, state, files, facts))
     elif a.cmd == "save":
-        text = a.answer_file.read_text()
-        views = list(_view_files(a.views)) if a.views else None  # no DIR: the answer's own views are all we know
         try:
-            answer = parse_answer(text, views)
+            answer = parse_answer(a.answer_file.read_text(), list(_view_files(a.views)))
         except ValueError as e:
             sys.exit(f"rejected, nothing stored: {e}")
         print(save(a.card, a.reviewer, answer))
     else:
-        from tools.sheet_check import merge_card_checks, view_of
+        from tools.sheet_check import merge_card_checks
         notes = card_notes(a.card)
-        per_file = {}
-        for p in a.card_dir.iterdir():
-            try:
-                v = view_of(p)
-            except ValueError:
-                continue
-            if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") and v in notes:
-                per_file[p.name] = notes[v]
+        per_file = {f.name: notes[v] for v, f in _view_files(a.card_dir).items() if v in notes}
         merge_card_checks(a.card_dir, per_file)
         print(f"{len(per_file)} card files got panel notes")
 
