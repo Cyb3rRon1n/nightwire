@@ -229,12 +229,17 @@ def _installed(design_dir: Path, src: dict[str, Path], site: Path, rel: str) -> 
     return out
 
 
+FRESH = "fresh.json"  # written when a character's fresh set (one-canvas sheet, own expressions) passed the reviewers and gate
+
+
 def characters(ctx) -> list[Item]:
-    """One card per approved character (owner 2026-12-01): every state's portrait to judge, its sheets and the kept
-    library stills to compare, the bible text and canon to read. Shown once every state with a portrait is checked."""
+    """One card per approved character (owner 2026-12-01): every state's portrait to judge, its sheets and the main
+    reference to compare, the bible text and canon to read. Shown once every state with a portrait is checked.
+    Fresh start (owner 2026-12-22: "remove all the old stuff and just start fresh"): only characters whose fresh set
+    passed the studio checks get a card, and old pictures (grey studio portraits, November stills) are not shown."""
     out = []
     for slug, d in sorted(ctx["designs"].items()):
-        if d.kind != "character" or d.status != "approved":
+        if d.kind != "character" or d.status != "approved" or not (ctx["design_dir"] / slug / FRESH).exists():
             continue
         wd = ctx["design_dir"] / slug / "wardrobe"
         folders = {s: wd / s for s in states(d) if (wd / s / "portrait.png").exists()}
@@ -264,11 +269,9 @@ def characters(ctx) -> list[Item]:
                                 {"label": f"{s.capitalize()}: {label} before", "url": web_copy(before, site, f"{rel}/{s}/before-{n}.jpg")}]
                 else:
                     compare.append({"label": f"{s.capitalize()}: {label}", "url": url, "judge": True})
-            if (f / "portrait-grey.png").exists():
-                compare.append({"label": f"{s.capitalize()}: portrait before (grey studio look)",
-                                "url": web_copy(f / "portrait-grey.png", site, f"{rel}/{s}/portrait-grey.jpg")})
-        compare += [{"label": f"Kept still: {k.name.removesuffix('-full.jpg')}", "url": web_copy(k, site, f"{rel}/kept/{k.stem}.jpg")}
-                    for k in ctx.get("kept", {}).get(slug, [])[:3]]
+        main = ctx["design_dir"] / slug / "main-reference.png"
+        if main.exists():
+            compare.append({"label": "Main reference (the truth)", "url": web_copy(main, site, f"{rel}/main-reference.jpg")})
         text = "\n\n".join(t for t in (canon_text(d), bible_text(d)) if t)
         dec = ctx["design_dir"] / "bibles" / f"{slug}-decisions.md"
         if dec.exists():

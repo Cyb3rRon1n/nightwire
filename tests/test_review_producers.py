@@ -366,6 +366,8 @@ def test_canon_only_for_drafts_and_they_show_their_whole_bible(tmp_path):
 
 def _state(c, slug, state, check=True):
     w = c["design_dir"] / slug / "wardrobe" / state
+    w.mkdir(parents=True, exist_ok=True)
+    (c["design_dir"] / slug / P.FRESH).write_text("{}")  # the fresh set passed: character cards only exist for these
     for s in ("turnaround", "portrait", "expressions", "props", "headangles"):
         png(w / f"{s}.png")
     if check:
@@ -386,15 +388,16 @@ def test_one_character_card_needs_every_portrait_state_checked_and_changes_with_
     assert P.characters(c) == []  # signature has a portrait but no check yet
     sig = _state(c, "mama", "signature")
     png(work / "portrait-grey.png")
+    png(c["design_dir"] / "mama" / "main-reference.png")
     (item,) = P.characters(c)
     bh = P.bible_id(d, "mama").rsplit("--", 1)[1]
     assert item.kind == "character" and item.stage == "designs" and item.id.startswith(f"character--mama--{bh}--")
     assert item.extra["labels"] == ["Signature", "Work"] and len(item.files) == 2  # signature first
     labels = [x["label"] for x in item.compare]
-    assert "Work: Head angles" in labels and "Work: portrait before (grey studio look)" in labels
-    assert sum(x.startswith("Kept still") for x in labels) == 3
-    # the current sheets are asked about ("judge"); a "before" and the kept stills are references the page never answers for you
-    assert {x["label"] for x in item.compare if x.get("judge")} == {x for x in labels if "before" not in x and not x.startswith("Kept still")}
+    assert "Work: Head angles" in labels and "Main reference (the truth)" in labels
+    assert not any("grey studio" in x or x.startswith("Kept still") for x in labels)  # fresh start: no old pictures
+    # the current sheets are asked about ("judge"); the main reference is a reference the page never answers for you
+    assert {x["label"] for x in item.compare if x.get("judge")} == {x for x in labels if x != "Main reference (the truth)"}
     assert "ladle" in item.context and "calls everyone child" in item.context and "Runs the izakaya." in item.context
     d.canon = ["calls everyone child", "never sits down"]
     canon_changed = P.characters(c)[0].id
@@ -920,3 +923,13 @@ def test_reviewers_row_lists_each_reviewer_with_a_verdict_and_their_notes(tmp_pa
     assert rv["model"]["verdict"] == "pass" and rv["hair"]["verdict"] == "problem" and rv["nuc"]["verdict"] == "note"
     assert rv["nuc"]["name"] == "Second opinion" and rv["hair"]["issues"] == [{"at": 0, "what": "[streak] missing", "where": "fringe", "severity": "identity"}]
     assert rv["measure"]["issues"][0]["what"] == "cropped feet"
+
+
+def test_character_card_only_once_the_fresh_set_passed(tmp_path):
+    c = ctx(tmp_path, {"mama": warded()})
+    c["kept"] = {}
+    _state(c, "mama", "work")
+    (c["design_dir"] / "mama" / P.FRESH).unlink()
+    assert P.characters(c) == []  # old sheets alone never make a card (owner 2026-12-22: start fresh)
+    (c["design_dir"] / "mama" / P.FRESH).write_text("{}")
+    assert len(P.characters(c)) == 1
