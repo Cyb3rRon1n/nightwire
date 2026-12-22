@@ -32,6 +32,8 @@ MEASURE_CACHE = Path.home() / ".cache/nightwire-qa/sheet-measure.json"
 HOLDS_FILE = Path(__file__).with_name("sheet_check_holds.json")
 MIN_KEPT = 10  # kept views of one view type, all clean, before a check may hold a take
 CHECKS = ("full_body", "face_away", "looking_back", "gender", "shape", "height", "ears", "colour", "detail")
+PIER_CARDS = ("hachi-both-sheets", "hachi-both-sheets-2", "hachi-pier-sheet", "jun-sheet-white")
+FLAG_ONLY = ("looking_back", "shape")  # shape needs a start image, which card pictures don't have
 PIER_ONLY = ("colour", "detail")
 KEPT = ("keep", "original")
 HIDDEN_FROM_BEHIND = ("eyes", "eyebrows", "lips", "mouth", "beard", "goatee", "stubble", "glasses", "earring", "necktie",
@@ -143,23 +145,28 @@ def calibration_rows(store: dict, exp_dir: Path) -> list[dict]:
                 continue
             if part.get("marks"):
                 continue
-            pier = "pier" in folder or "white" in folder  # jun-sheet-white was drawn with the pier recipe
+            # pier recipe: by name, plus Hachi's sheets and jun-sheet-white (controller ruling 2026-12-22)
+            pier = "pier" in folder or folder in PIER_CARDS
             rows.append({"card": folder, "file": f, "path": str(path), "view": view, "pier": pier,
                          "kept": part.get("verdict", rec.get("verdict")) in KEPT})
     return rows
+
+
+def eligible(results: list[dict], check: str, view: str | None = None) -> list[dict]:
+    """Rows a check is judged on: its view type(s), pier rows for colour/detail, only rows where it was evaluated.
+    A row without "checked" counts as evaluated for every check."""
+    only = {"face_away": "back", "looking_back": "tqb"}.get(check)
+    return [r for r in results if (view or r["view"]) == r["view"] and only in (None, r["view"]) and check in r.get("checked", CHECKS)
+            and (r["pier"] or check not in PIER_ONLY)]
 
 
 def may_hold(results: list[dict]) -> dict[str, list[str]]:
     """check -> views where it may hold: enough kept views of that type, none of them flagged."""
     out = {}
     for check in CHECKS:
-        if check == "looking_back":
-            continue
         for view in VIEWS:
-            if check == "face_away" and view != "back":
-                continue
-            kept = [r for r in results if r["view"] == view and r["kept"] and (r["pier"] or check not in PIER_ONLY)]
-            if len(kept) >= MIN_KEPT and not any(check in r["flags"] for r in kept):
+            kept = [r for r in eligible(results, check, view) if r["kept"]]
+            if check not in FLAG_ONLY and len(kept) >= MIN_KEPT and not any(check in r["flags"] for r in kept):
                 out.setdefault(check, []).append(view)
     return out
 
@@ -193,11 +200,15 @@ def calibrate() -> None:
         mid = statistics.median(boxes.get((r["card"], r["slug"], r["state"]), [0]) or [0])
         h = (r["m"]["person"][3] - r["m"]["person"][1]) / mid if r["m"]["person"] and mid and len(boxes[(r["card"], r["slug"], r["state"])]) >= 3 else None
         r["flags"] = judge(r["view"], r["m"], designs[r["slug"]], r["state"], height=h)["flags"]
+        r["checked"] = [c for c in CHECKS if c != "shape" and (c != "height" or h is not None)]
     HOLDS_FILE.write_text(json.dumps(may_hold(found), indent=1) + "\n")
-    print(f"{'check':<13}{'kept views':>11}{'flags on kept':>15}{'flags on not kept':>19}")
+    print(f"{'check':<13}{'eligible kept':>14}{'per view (front/tqf/side/tqb/back)':>36}{'flags on kept':>15}{'flags on not kept':>19}")
     for c in CHECKS:
-        kept = [r for r in found if r["kept"]]
-        print(f"{c:<13}{len(kept):>11}{sum(c in r['flags'] for r in kept):>15}{sum(c in r['flags'] for r in found if not r['kept']):>19}")
+        kept = [r for r in eligible(found, c) if r["kept"]]
+        per = "/".join(str(sum(r["view"] == v for r in kept)) for v in VIEWS)
+        miss = [r for r in eligible(found, c) if not r["kept"]]
+        note = "  (flag only" + (": not measurable on card pictures)" if c == "shape" else ")") if c in FLAG_ONLY else ""
+        print(f"{c:<13}{len(kept):>14}{per:>36}{sum(c in r['flags'] for r in kept):>15}{sum(c in r['flags'] for r in miss):>19}{note}")
     print("holds:", may_hold(found) or "{} (all checks are flags only)")
 
 

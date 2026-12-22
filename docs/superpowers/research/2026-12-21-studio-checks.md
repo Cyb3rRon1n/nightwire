@@ -66,22 +66,26 @@ start, not a calibration.
 ## Calibration 2026-12-22
 
 `~/.cache/nightwire-qa/bin/python tools/sheet_check.py calibrate` against the shared store: 15 owner-kept views
-(hachi-both-sheets-2: 10, jun-sheet-white: 5, i.e. 3 per view type), the rest not kept (redo/reject cards). No view
-type reaches the bar of 10 kept views, so `tools/sheet_check_holds.json` is `{}`: every check is a flag only.
+(hachi-both-sheets-2: 10, jun-sheet-white: 5, i.e. 3 per view type), the rest not kept (redo/reject cards). Pier-recipe
+cards = name contains "pier" plus hachi-both-sheets, hachi-both-sheets-2, hachi-pier-sheet, jun-sheet-white. Counts are
+over the rows each check is judged on (same filter `may_hold` uses). No view type reaches the bar of 10 kept views, so
+`tools/sheet_check_holds.json` is `{}`: every check is a flag only.
 
 ```
-check         kept views  flags on kept  flags on not kept
-full_body             15              0                  0
-face_away             15              0                  2
-looking_back          15              1                  9
-gender                15              0                  0
-shape                 15              0                  0
-height                15              0                  0
-ears                  15              0                  0
-colour                15              4                 21
-detail                15             15                 44
+check         eligible kept  per view (front/tqf/side/tqb/back)  flags on kept  flags on not kept
+full_body                15                           3/3/3/3/3              0                  0
+face_away                 3                           0/0/0/0/3              0                  2
+looking_back              3                           0/0/0/3/0              1                  9  (flag only)
+gender                   15                           3/3/3/3/3              0                  0
+shape                     0                           0/0/0/0/0              0                  0  (flag only: not measurable on card pictures)
+height                   15                           3/3/3/3/3              0                  0
+ears                     15                           3/3/3/3/3              0                  0
+colour                   15                           3/3/3/3/3              4                 15
+detail                   15                           3/3/3/3/3             15                 34
 ```
 
-Reading: `looking_back`, `colour` and `detail` flag kept views too (detail on all 15, so its vocabulary is too strict
-to hold anything), and `face_away` catches 2 not-kept views without touching kept ones. `full_body`, `gender`, `shape`,
-`height` and `ears` never fire in this set. Recalibrate when more sheets are kept.
+Reading: `shape` needs a start image, which card pictures lack, so it is never evaluated and can never hold (rows where
+a check was not evaluated never count as clean). `looking_back` is a flag only. `colour` and `detail` flag kept views
+too (detail on all 15, so its vocabulary is too strict to hold anything); `face_away` catches 2 not-kept views without
+touching kept ones. `full_body`, `gender`, `height` and `ears` never fire in this set. Recalibrate when more sheets
+are kept.

@@ -3,7 +3,7 @@ from pathlib import Path
 from narrator.designs import load_designs
 import json
 
-from tools.sheet_check import calibration_rows, design_for, judge, may_hold, view_of
+from tools.sheet_check import calibration_rows, design_for, eligible, judge, may_hold, view_of
 
 JUN = load_designs()["jun-arakawa"]
 IDE = load_designs()["captain-ide"]
@@ -96,3 +96,15 @@ def test_view_of_reads_wardrobe_prefixed_card_files():
     except ValueError:
         return
     raise AssertionError
+
+
+def test_a_check_never_evaluated_does_not_become_holdable():
+    rows = [{"view": "front", "pier": True, "kept": True, "flags": [], "checked": ["full_body"]}] * 12
+    h = may_hold(rows)
+    assert h == {"full_body": ["front"]}
+    assert "shape" not in may_hold([{"view": "front", "pier": True, "kept": True, "flags": []}] * 12)
+
+
+def test_eligible_counts_follow_the_same_filter_as_may_hold():
+    rows = [{"view": "back", "pier": False, "kept": True, "flags": []}, {"view": "front", "pier": True, "kept": True, "flags": []}]
+    assert len(eligible(rows, "colour")) == 1 and len(eligible(rows, "face_away")) == 1 and len(eligible(rows, "full_body")) == 2
