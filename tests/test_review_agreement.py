@@ -56,15 +56,15 @@ P_OPS = {"test--jun-sheet-": {"lean": "keep"}}
 
 
 def test_panel_rows_use_part_verdict_else_card_verdict_and_skip_unanswered():
-    panels = _panel(model={"front": True, "side": True, "back": False}) | {"none": {"model": {"front": True}}}
+    panels = _panel(model={"front": True, "signature-side": True, "back": False}) | {"none": {"model": {"front": True}}}
     rows = {(r["view"]): r for r in A.panel_rows(panels, P_STORE, P_OPS)}
-    assert set(rows) == {"front", "side", "back"}
-    assert rows["front"]["owner_ok"] and not rows["side"]["owner_ok"] and not rows["back"]["owner_ok"]  # back: card verdict redo
-    assert rows["side"]["said_ok"] and rows["side"]["lead_ok"] and rows["side"]["card"] == "jun-sheet"
+    assert set(rows) == {"front", "signature-side", "back"}
+    assert rows["front"]["owner_ok"] and not rows["signature-side"]["owner_ok"] and not rows["back"]["owner_ok"]  # back: card verdict redo
+    assert rows["signature-side"]["said_ok"] and rows["signature-side"]["lead_ok"] and rows["signature-side"]["card"] == "jun-sheet"
 
 
 def test_panel_summary_counts_a_catch_when_reviewer_flags_what_the_owner_redid_and_lead_missed():
-    s = A.panel_summary(A.panel_rows(_panel(model={"front": True, "side": False}), P_STORE, P_OPS))["model"]
+    s = A.panel_summary(A.panel_rows(_panel(model={"front": True, "signature-side": False}), P_STORE, P_OPS))["model"]
     assert (s["answered"], s["agreed"], s["lead_agreed"], s["caught"]) == (2, 2, 1, 1)
     assert s["verdict"] == "too few"
 
@@ -91,3 +91,19 @@ def test_panel_rows_never_count_a_boxed_view_as_kept():
         "/review/media/experiments/jun-sheet/front.jpg": {"verdict": "keep", "marks": [{"box": [0, 0, 1, 1]}]}}}}
     rows = A.panel_rows(_panel(model={"front": True, "back": True}), store, P_OPS)
     assert {r["view"]: r["owner_ok"] for r in rows} == {"front": False, "back": True}
+
+
+def test_panel_rows_key_parts_by_stem_so_two_outfits_stay_apart():  # I2
+    store = {"test--jun-sheet--a": {"verdict": "fix", "at": "2026-12-05", "parts": {
+        "/review/media/experiments/jun-sheet/signature-front.jpg": {"verdict": "keep"},
+        "/review/media/experiments/jun-sheet/offduty-front.jpg": {"verdict": "redo"}}}}
+    rows = A.panel_rows(_panel(model={"signature-front": True, "offduty-front": True}), store, P_OPS)
+    assert {r["view"]: r["owner_ok"] for r in rows} == {"signature-front": True, "offduty-front": False}
+
+
+def test_panel_rows_count_an_answer_only_when_the_owner_answered_after_the_reviewer_judged():  # I9
+    store = {"test--jun-sheet--a": {"verdict": "keep", "at": "2026-12-05T10:00:00+00:00"}}
+    stamped = lambda at: {"jun-sheet": {"model": {"at": at, "answer": {"front": {"ok": True, "issues": []}}}}}
+    assert len(A.panel_rows(stamped("2026-12-05T09:00:00+00:00"), store, P_OPS)) == 1
+    assert A.panel_rows(stamped("2026-12-05T11:00:00+00:00"), store, P_OPS) == []  # judged a newer take, not answered yet
+    assert len(A.panel_rows(_panel(model={"front": True}), store, P_OPS)) == 1  # old flat shape: no time, still counts

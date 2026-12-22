@@ -3,6 +3,8 @@ matches yours" plus a weekly look at the misses). The Review page shows the same
 
 python -m tools.review agreement [--recent N]"""
 
+from pathlib import Path
+
 from tools.review.registry import opinion_key
 
 ANSWER = {"keep": "keep", "original": "keep", "fix": "fix", "redo": "redo", "reject": "reject"}
@@ -51,17 +53,12 @@ def report(s: dict, show: int = 15) -> str:
 
 
 # --- the review panel's reviewers, scored the same way (spec 2026-12-21-studio-checks, goal 5) ---
-def _view_of_url(url: str) -> str:
-    from pathlib import Path
-    from tools.sheet_check import view_of_or_none
-    stem = Path(url).stem
-    return view_of_or_none(Path(stem)) or stem
-
-
 def panel_rows(panels: dict, store: dict, opinions: dict) -> list[dict]:
-    """One row per (card folder, reviewer, view) the owner answered. `panels` {folder: {reviewer: {view: {"ok": bool}}}};
-    a store id "test--<folder>--<hash>" belongs to its folder. Owner ok = the picture's own Keep/Original, else the card
-    verdict when that picture has none; cards with no owner verdict or no lean of mine are left out."""
+    """One row per (card folder, reviewer, picture stem) the owner answered. `panels` {folder: {reviewer: {"at", "answer":
+    {stem: {"ok": bool}}}}} (old files: {reviewer: {stem: ...}}, no time); a store id "test--<folder>--<hash>" belongs to its
+    folder. Owner ok = the picture's own Keep/Original, else the card verdict when that picture has none; cards with no
+    owner verdict or no lean of mine are left out, and so is an answer judged after the owner's newest answer (a newer take)."""
+    from tools.review_panel import entry
     out, newest = [], {}
     for cid, rec in store.items():  # panel answers are per folder: only the newest answered take of a folder counts
         folder = cid.split("--")[1] if cid.count("--") >= 2 else None
@@ -73,9 +70,12 @@ def panel_rows(panels: dict, store: dict, opinions: dict) -> list[dict]:
             newest[folder] = (cid, rec, key)
     for folder, (cid, rec, key) in newest.items():
         # a boxed picture (marks) is a fix whatever its verdict says, never a keep
-        parts = {_view_of_url(u): "fix" if q.get("marks") else q.get("verdict")
+        parts = {Path(u).stem: "fix" if q.get("marks") else q.get("verdict")
                  for u, q in (rec.get("parts") or {}).items() if isinstance(q, dict) and (q.get("marks") or q.get("verdict") in ANSWER)}
-        for reviewer, answer in panels[folder].items():
+        for reviewer, e in panels[folder].items():
+            at, answer = entry(e)
+            if at and rec.get("at", "") <= at:
+                continue
             for view, a in answer.items():
                 owner = parts.get(view, rec["verdict"])
                 out.append({"card": folder, "reviewer": reviewer, "view": view, "said_ok": bool(a["ok"]),
