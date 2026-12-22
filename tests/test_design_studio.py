@@ -332,11 +332,11 @@ async def test_state_sheets_go_to_wardrobe_folder_never_the_originals(studio):
     out = data / "mama-sato" / "wardrobe" / "work"
     assert sorted(p.name for p in out.glob("*.png")) == ["colorguide.png", "expressions.png", "headangles.png", "portrait.png", "props.png", "turnaround.png", "views.png"]
     assert {p.name: p.read_bytes() for p in (data / "mama-sato").glob("*.png")} == orig
-    # turnaround, portrait, expressions (5 edits of the front head, which is the neutral panel), props, head angles, views,
+    # turnaround, portrait, expressions (6 edits of the front head, the neutral panel included), props, head angles, views,
     # then the house line on the six expression panels
-    assert len(backend.workflows) == 1 + 1 + 5 + 1 + 5 + 2 + 6
+    assert len(backend.workflows) == 1 + 1 + 6 + 1 + 5 + 2 + 6
     edits = [wf for wf in backend.workflows if any(n["class_type"] == "TextEncodeQwenImageEditPlus" for n in wf.values())]
-    assert len(edits) == 5 and backend.workflows[-11:-6] == edits  # together, so the edit model loads once
+    assert len(edits) == 6 and backend.workflows[-12:-6] == edits  # together, so the edit model loads once
     assert sorted(p.name for p in (out / "headangles").glob("*.png")) == ["from-above.png", "from-below.png", "front.png", "profile.png", "three-quarter.png"]
     backend.workflows.clear()
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--force"), backend=backend)
@@ -400,7 +400,7 @@ async def test_style_ref_draws_every_rendered_state_sheet_in_its_style_but_props
     assert await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force",
                                "--style-ref", str(ref), "--style-weight", "0.4"), backend=backend) == 0
     styled = [wf for wf in backend.workflows if "63" in wf]
-    assert len(styled) == len(backend.workflows) - 1 - 5  # all but props and the five expression edits (they copy the portrait's style)
+    assert len(styled) == len(backend.workflows) - 1 - 6  # all but props and the six expression edits (they copy the portrait's style)
     assert {wf["63"]["inputs"]["weight"] for wf in styled} == {0.4}
     assert styled[0]["62"]["inputs"]["image"] == "style-kaede.png"
 
@@ -463,7 +463,7 @@ async def test_edited_heads_and_expressions_get_the_house_line_pass_after_the_ed
     assert (out / "headangles" / "front.png").read_bytes() == front  # the kept source stays as kept
     backend.workflows.clear()
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "expressions"), backend=backend)
-    assert len(backend.workflows) == 5 + 6 and all("70" in wf for wf in backend.workflows[-6:])
+    assert len(backend.workflows) == 6 + 6 and all("70" in wf for wf in backend.workflows[-6:])
     backend.workflows.clear()
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
                         "--no-house-line"), backend=backend)
@@ -493,3 +493,16 @@ async def test_a_from_below_head_the_segmenter_cannot_find_is_kept_as_drawn(stud
     await ds.main(_args(studio, "sheets", "mama-sato", "--state", "work", "--redo", "--force", "--only", "headangles",
                         "--no-house-line"), backend=backend)
     assert (data / "mama-sato" / "wardrobe" / "work" / "headangles" / "from-below.png").exists()
+
+
+async def test_every_expression_panel_is_an_edit_neutral_included(tmp_path):
+    """Owner 2026-12-22 (Hachi): a Neutral kept as the untouched face looked drawn by another hand than its edited
+    siblings, so all panels, Neutral first, go through the same edit."""
+    from narrator.design_sheets import expressions_for
+    d = Design(name="Mama Sato", kind="character", source="npc:Mama Sato", presentation="feminine", tags="grey hair")
+    face = tmp_path / "face.png"; face.write_bytes(_png())
+    b = FakeBackend()
+    panels = await ds._expressions_from_face(d, "signature", face, 7, b)
+    assert [p[0] for p in panels] == [label for label, _ in expressions_for(d)]
+    assert len(b.workflows) == len(panels)
+    assert "calm and expressionless" in json.dumps(b.workflows[0])

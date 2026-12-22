@@ -149,6 +149,12 @@ Each character's own set lives in the design (`expressions`, `expression_tell`, 
 panel against the character's set, tell and `never` list. Edit words are face-only (brows, eyes, mouth, head tilt): the
 edit model draws every word it reads, so props, hands and places stay out.
 
+One set, one hand (owner 2026-12-22, Hachi): every panel must look drawn by the same artist as its siblings. The edit
+model redraws the whole face even when only the mouth should change (rounder jaw, brows, smaller eyes, pink lips), and
+three more seeds did the same. When an expression only moves the mouth, keep the kept Neutral panel and redraw the
+mouth line by hand: inpaint the old line (cv2 TELEA), draw the new one in the sampled line colour with tapered ends,
+and check that the changed pixels stay inside the mouth box. The Style reviewer now also names the panel that stands out.
+
 ### Weekly
 
 - `python -m tools.review agreement` (me) and `python -m tools.review agreement --panel` (each reviewer, the NUC

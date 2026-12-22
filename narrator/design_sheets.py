@@ -690,6 +690,7 @@ EDIT_LIGHTNING = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
 EDIT_ANGLES = "qwen-image-edit-2511-multiple-angles-lora.safetensors"
 ANGLE_VIEWS = (("side", "right side view"), ("back", "back view"))  # front and quarter prompts barely turn the figure
 _EXPRESSION_EDITS = {
+    "Neutral": "calm and expressionless: eyebrows relaxed, mouth closed",
     "Smile": "a warm smile with the mouth closed", "Angry": "a fierce scowl: eyebrows drawn down and together, teeth clenched",
     "Surprised": "surprised: eyebrows raised high, mouth open", "Sad": "downcast: inner ends of the eyebrows raised, mouth closed with the corners turned down",
     "Smirk": "a smirk: one corner of the mouth raised, mouth closed", "Polite": "a faint polite smile with the mouth closed",
