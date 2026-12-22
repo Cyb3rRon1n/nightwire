@@ -3,6 +3,8 @@ from pathlib import Path
 from narrator.designs import load_designs
 import json
 
+import pytest
+
 from tools import sheet_check
 from tools.sheet_check import calibration_rows, design_for, eligible, judge, may_hold, view_of
 
@@ -127,26 +129,69 @@ def test_check_takes_holds_only_when_holds_says_so(tmp_path, monkeypatch):
     fake = lambda p: ms[p.name]
     monkeypatch.setattr(sheet_check, "holds", lambda: {"face_away": ["back"]})
     res = sheet_check.check_takes(list(names.values()), JUN, "signature", None, measure=fake)
-    assert res["bad-back.png"]["held"] and not res["back.png"]["held"]
-    assert "face_away" in res["bad-back.png"]["flags"]
+    assert res[str(names["bad-back.png"])]["held"] and not res[str(names["back.png"])]["held"]
+    assert "face_away" in res[str(names["bad-back.png"])]["flags"]
     monkeypatch.setattr(sheet_check, "holds", lambda: {})
-    assert not sheet_check.check_takes(list(names.values()), JUN, "signature", None, measure=fake)["bad-back.png"]["held"]
+    assert not sheet_check.check_takes(list(names.values()), JUN, "signature", None, measure=fake)[str(names["bad-back.png"])]["held"]
 
 
-def test_strip_line_exact_and_flags_only_suffix(monkeypatch):
-    d = {"checked": ["a", "b"], "missing": [], "unchecked": []}
-    res = {"front.png": {"view": "front", "flags": [], "details": d}, "tqb.png": {"view": "tqb", "flags": ["looking_back"], "details": d}}
+def _res(view, flags, checked=("a", "b"), missing=(), unchecked=()):
+    return {"view": view, "flags": list(flags), "details": {"checked": list(checked), "missing": list(missing), "unchecked": list(unchecked)}}
+
+
+def test_strip_line_quiet_check_stays_off_the_line(monkeypatch):
     monkeypatch.setattr(sheet_check, "holds", lambda: {"face_away": ["back"]})
-    assert sheet_check.strip_line(res) == "Model ok, colour ok, details 2/2; flagged: tqb looks back"
+    monkeypatch.setattr(sheet_check, "quiet", lambda: ["looking_back"])
+    res = {"f": _res("front", []), "t": _res("tqb", ["looking_back"])}
+    assert sheet_check.strip_line(res) == "Model ok, colour ok, details 2/2"
+    monkeypatch.setattr(sheet_check, "quiet", lambda: [])
+    assert sheet_check.strip_line(res) == "Model flagged, colour ok, details 2/2; flagged: three-quarter back looks back"
     monkeypatch.setattr(sheet_check, "holds", lambda: {})
     assert sheet_check.strip_line(res).endswith("; all checks are flags only")
 
 
-def test_strip_line_counts_unchecked_and_colour(monkeypatch):
+def test_strip_line_dedupes_flags_counts_unchecked_and_present_anywhere(monkeypatch):
     monkeypatch.setattr(sheet_check, "holds", lambda: {"x": ["y"]})
-    res = {"f.png": {"view": "front", "flags": ["colour", "ears", "gender"], "details": {"checked": ["a"], "missing": ["a"], "unchecked": ["b", "c"]}}}
-    assert sheet_check.strip_line(res) == ("Model 2 flags, colour 1 flag, details 0/1 (2 unchecked); "
-                                           "flagged: front colour off, front has animal ears, front drawn as the wrong gender")
+    monkeypatch.setattr(sheet_check, "quiet", lambda: [])
+    res = {"f": _res("front", ["colour", "ears"], checked=("a", "b"), missing=("a",), unchecked=("c", "d")),
+           "s": _res("side", ["colour", "colour"], checked=("a", "c"), unchecked=("d",)),
+           "g": _res("front", ["ears"])}
+    assert sheet_check.strip_line(res) == ("Model flagged, colour flagged, details 3/3 (1 unchecked); "
+                                           "flagged: front colour off, front has animal ears, side colour off")
+
+
+def test_view_of_accepts_view_prefix_and_explains_a_bad_name():
+    assert view_of(Path("x/turn/sheet-fix/tqb-41-pink.png")) == "tqb"
+    assert view_of(Path("x/front-41-pink.png")) == "front"
+    with pytest.raises(ValueError, match="no view .* in the file name sheet-all.jpg"):
+        view_of(Path("x/card/sheet-all.jpg"))
+
+
+def test_check_takes_keys_by_path_and_uses_median_heights_with_three_views(tmp_path, monkeypatch):
+    monkeypatch.setattr(sheet_check, "holds", lambda: {})
+    boxes = {"front": 1000, "tqf": 1000, "side": 1300}
+    paths = [tmp_path / v / "take.png" for v in boxes]
+    fake = lambda p: _m({}, person=(0, 0, 300, boxes[p.parent.name]))
+    res = sheet_check.check_takes(paths, JUN, "signature", None, measure=fake)
+    assert set(res) == {str(p) for p in paths}  # same file name in three folders, no collision
+    assert "height" in res[str(paths[2])]["flags"] and "height" not in res[str(paths[0])]["flags"]
+    two = sheet_check.check_takes(paths[:2], JUN, "signature", None, measure=fake)
+    assert "height" not in two[str(paths[0])]["numbers"]
+
+
+def test_check_writes_checks_json_beside_takes_and_refuses_repeated_views_for_a_card(tmp_path, monkeypatch):
+    import argparse
+    monkeypatch.setattr(sheet_check, "measure", lambda p: _m({"facing away": 0.9}))
+    monkeypatch.setattr(sheet_check, "holds", lambda: {})
+    for n in ("front.png", "front-2.png"):
+        (tmp_path / n).write_bytes(b"")
+    a = argparse.Namespace(takes=[str(tmp_path / "front.png")], design="jun-arakawa:signature", start=None, card=None, out=None)
+    sheet_check.check(a)
+    got = json.loads((tmp_path / "checks.json").read_text())
+    assert set(got["front.png"]) == {"notes", "numbers", "held"} and got["front.png"]["held"] is False
+    a.takes, a.card = [str(tmp_path / "front.png"), str(tmp_path / "front-2.png")], tmp_path
+    with pytest.raises(SystemExit, match="one take per view"):
+        sheet_check.check(a)
 
 
 def test_merge_card_checks_keeps_other_keys_and_skips_duplicates(tmp_path):

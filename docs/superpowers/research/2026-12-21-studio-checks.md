@@ -93,20 +93,21 @@ are kept.
 ## First run on the 2026-12-21 sheets
 
 `sheet_check.py check` on each character's five picked views (picks file `sheet-picks-2026-12-21.json`, QA venv, no
-`--card`, nothing written into design-data). The owner said all seven sheets "look good", so every flag below is a
-false alarm on a view he already liked. All checks are flags only today (holds file is `{}`), so nothing was held.
+`--card`, output to /tmp, nothing written into design-data). The owner said all seven sheets "look good", so every flag
+is a false alarm. All checks are flags only today (holds file is `{}`), so nothing was held. `calibrate` also wrote
+`tools/sheet_check_quiet.json` (`looking_back`, `colour`, `detail`: they flag owner-kept views), and those stay off the
+card line; they still go into checks.json for the lead artist. A detail seen on any view counts as present.
 
 | Character | Strip line |
 |---|---|
-| jun-arakawa | Model ok, colour 3 flags, details 2/9 (5 unchecked); flagged: front colour off, tqf colour off, side colour off, tqb looks back |
-| rin-kageyama | Model ok, colour 2 flags, details 3/10 (5 unchecked); flagged: front colour off, side colour off, tqb looks back |
-| kenji-moro | Model ok, colour ok, details 3/7 (4 unchecked); flagged: tqb looks back |
-| mei-lan | Model ok, colour 2 flags, details 5/8 (4 unchecked); flagged: tqf colour off, side colour off, tqb looks back |
-| captain-ide | Model 1 flag, colour 2 flags, details 1/9 (8 unchecked); flagged: tqf colour off, side colour off, tqb looks back, back shows a face |
-| hoshikawa-tadamori | Model ok, colour 3 flags, details 1/9 (5 unchecked); flagged: front colour off, tqf colour off, side colour off, tqb looks back |
-| akira-sendo | Model ok, colour 3 flags, details 3/6 (5 unchecked); flagged: front colour off, tqf colour off, tqb looks back, back colour off |
+| jun-arakawa | Model ok, colour ok, details 4/9 (5 unchecked) |
+| rin-kageyama | Model ok, colour ok, details 7/10 (5 unchecked) |
+| kenji-moro | Model ok, colour ok, details 4/7 (4 unchecked) |
+| mei-lan | Model ok, colour ok, details 8/8 (4 unchecked) |
+| captain-ide | Model flagged, colour ok, details 5/9 (8 unchecked); flagged: back shows a face |
+| hoshikawa-tadamori | Model ok, colour ok, details 7/9 (5 unchecked) |
+| akira-sendo | Model ok, colour ok, details 6/6 (5 unchecked) |
 
-False alarms: `tqb looks back` on 7 of 7 (the three-quarter-back pose shows a face on kept views, as the calibration
-already showed; it stays a flag only). `colour off` on 15 views across 6 characters (eye/lip colours "not seen" in
-shaded views, Akira's grey hair read as blue/aqua), and `back shows a face` on Captain Ide's back view. Detail counts
-are low everywhere (the tagger vocabulary is strict), so "details N/M" is a rough number, not a verdict.
+(each also ends "; all checks are flags only" while holds is empty.) Only one flag survives the quiet list: Captain
+Ide's back view "shows a face", a false alarm on a view the owner liked (the same check holds nothing yet; it has only
+3 kept back views). Detail counts depend on the tagger's strict vocabulary: a rough number, not a verdict.

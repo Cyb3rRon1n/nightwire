@@ -10,6 +10,7 @@ decides which checks may hold a take back, it doesn't change them.
 import argparse
 import hashlib
 import json
+import os
 import re
 import statistics
 import sys
@@ -30,6 +31,7 @@ EXPERIMENTS = Path(__file__).resolve().parent.parent / "design-data" / "review" 
 PICKS = Path.home() / ".cache/nightwire-heads-2026-12-05/turn-1216/sheet-picks-2026-12-21.json"
 MEASURE_CACHE = Path.home() / ".cache/nightwire-qa/sheet-measure.json"
 HOLDS_FILE = Path(__file__).with_name("sheet_check_holds.json")
+QUIET_FILE = Path(__file__).with_name("sheet_check_quiet.json")  # checks that flag owner-kept views: off the card line
 MIN_KEPT = 10  # kept views of one view type, all clean, before a check may hold a take
 CHECKS = ("full_body", "face_away", "looking_back", "gender", "shape", "height", "ears", "colour", "detail")
 PIER_CARDS = ("hachi-both-sheets", "hachi-both-sheets-2", "hachi-pier-sheet", "jun-sheet-white")
@@ -61,9 +63,9 @@ def detail_words(d, state: str) -> list[str]:
 def view_of(path: Path) -> str:
     for part in (path.parent.name, path.stem):
         for v in VIEWS:
-            if part == v or part.endswith("-" + v):  # "signature-front", "sheet-jun-signature-tqb"
+            if part == v or part.endswith("-" + v) or part.startswith(v + "-"):  # "signature-front", "tqb-41-pink"
                 return v
-    raise ValueError(f"no view in {path}")
+    raise ValueError(f"no view ({', '.join(VIEWS)}) in the file name {path.name}")
 
 
 def judge(view: str, m: dict, d, state: str, start: dict | None = None, height: float | None = None) -> dict:
@@ -201,10 +203,15 @@ def merge_card_checks(card_dir: Path, notes: dict[str, list[str]]) -> None:
 
 
 def check_takes(paths: list[Path], d, state: str, start_dir: Path | None, measure=measure) -> dict[str, dict]:
-    """{file name: notes, numbers, held, plus flags/details/view for the strip}. Heights are compared across views."""
+    """{take path: notes, numbers, held, plus flags/details/view for the strip}. Heights are compared across views."""
     views = [view_of(p) for p in paths]
     ms = [measure(p) for p in paths]
-    starts = {view_of(p): measure(p) for p in start_dir.iterdir() if p.is_file()} if start_dir else {}
+    starts = {}
+    for f in sorted(start_dir.iterdir()) if start_dir else []:
+        try:
+            starts[view_of(f)] = measure(f)
+        except Exception as e:  # not an image, or no view in its name
+            print(f"start image skipped: {f.name} ({e})")
     boxes = {}
     for v, m in zip(views, ms):
         if m["person"]:
@@ -215,26 +222,26 @@ def check_takes(paths: list[Path], d, state: str, start_dir: Path | None, measur
         h = (m["person"][3] - m["person"][1]) / mid if mid and m["person"] else None
         r = judge(v, m, d, state, start=starts.get(v), height=h)
         stop = [c for c in r["flags"] if c not in FLAG_ONLY and v in held.get(c, [])]
-        out[p.name] = {"notes": r["notes"], "numbers": r["numbers"], "held": bool(stop), "flags": r["flags"], "details": r["details"], "view": v}
+        out[str(p)] = {"notes": r["notes"], "numbers": r["numbers"], "held": bool(stop), "flags": r["flags"], "details": r["details"], "view": v}
     return out
 
 
 PHRASES = {"full_body": "is not full body", "face_away": "shows a face", "looking_back": "looks back",
            "gender": "drawn as the wrong gender", "shape": "body shape changed", "height": "height differs",
            "ears": "has animal ears", "colour": "colour off"}
+VIEW_WORDS = {"front": "front", "tqf": "three-quarter front", "side": "side", "tqb": "three-quarter back", "back": "back"}
 
 
 def strip_line(results: dict[str, dict]) -> str:
-    flags = [(r["view"], f) for r in results.values() for f in r["flags"] if f in PHRASES]
-    # flag-only checks are listed but don't turn "Model" from ok (brief's exact string)
-    plural = lambda name, n: f"{name} ok" if not n else f"{name} {n} flag{'s' * (n > 1)}"
-    colour = sum(f == "colour" for _, f in flags)
-    seen = {k: {w for r in results.values() for w in r["details"][k]} for k in ("checked", "missing", "unchecked")}
-    total = len(seen["checked"])
+    """One card line. Quiet checks (they flag views the owner kept) stay off it; a detail seen on any view is present."""
+    flags = list(dict.fromkeys((r["view"], f) for r in results.values() for f in r["flags"] if f in PHRASES and f not in quiet()))
+    group = lambda name, hit: f"{name} {'flagged' if hit else 'ok'}"
+    seen = {k: {w for r in results.values() for w in r["details"][k]} for k in ("checked", "unchecked")}
+    present = {w for r in results.values() for w in r["details"]["checked"] if w not in r["details"]["missing"]}
     left = len(seen["unchecked"] - seen["checked"])
-    line = f"{plural('Model', sum(f not in FLAG_ONLY + ('colour',) for _, f in flags))}, {plural('colour', colour)}, details {total - len(seen['missing'])}/{total}"
-    line += f" ({left} unchecked)" if left else ""
-    line += "; flagged: " + ", ".join(f"{v} {PHRASES[f]}" for v, f in flags) if flags else ""
+    line = (f"{group('Model', any(f != 'colour' for _, f in flags))}, {group('colour', any(f == 'colour' for _, f in flags))}, "
+            f"details {len(present)}/{len(seen['checked'])}" + (f" ({left} unchecked)" if left else ""))
+    line += "; flagged: " + ", ".join(f"{VIEW_WORDS[v]} {PHRASES[f]}" for v, f in flags) if flags else ""
     return line + ("" if holds() else "; all checks are flags only")
 
 
@@ -242,17 +249,20 @@ def check(args) -> None:
     from narrator.designs import load_designs
     slug, state = args.design.split(":")
     paths = [Path(t) for t in args.takes]
-    res = check_takes(paths, load_designs()[slug], state, args.start)
+    out = args.out or paths[0].parent / "checks.json"
+    res = check_takes(paths, load_designs()[slug], state, args.start, measure=measure)
     for name, r in res.items():
-        print(f"{name}: {'HELD ' if r['held'] else ''}{'; '.join(r['notes']) or 'ok'}")
+        print(f"{os.path.basename(name)}: {'HELD ' if r['held'] else ''}{'; '.join(r['notes']) or 'ok'}")
     print(strip_line(res))
-    keep = {n: {k: r[k] for k in ("notes", "numbers", "held")} for n, r in res.items()}
-    if args.out:
-        args.out.write_text(json.dumps(keep, indent=1) + "\n")
+    if args.card and len({r["view"] for r in res.values()}) != len(res):
+        sys.exit("--card needs exactly one take per view; these takes repeat a view")
+    keep = {os.path.relpath(Path(n).resolve(), out.resolve().parent): {k: r[k] for k in ("notes", "numbers", "held")} for n, r in res.items()}
+    out.write_text(json.dumps(keep, indent=1) + "\n")
+    print(f"wrote {out}")
     if args.card:
         by_view = {r["view"]: r for r in res.values()}
         files = json.loads((args.card / "manifest.json").read_text())["files"]
-        merge_card_checks(args.card, {f: by_view[view_of(args.card / f)]["notes"] for f in files
+        merge_card_checks(args.card, {f: by_view[view_of_or_none(args.card / f)]["notes"] for f in files
                                       if view_of_or_none(args.card / f) in by_view})
 
 
@@ -261,6 +271,10 @@ def view_of_or_none(path: Path) -> str | None:
         return view_of(path)
     except ValueError:
         return None
+
+
+def quiet() -> list[str]:
+    return json.loads(QUIET_FILE.read_text()) if QUIET_FILE.exists() else []
 
 
 def calibrate() -> None:
@@ -290,6 +304,7 @@ def calibrate() -> None:
         r["flags"] = judge(r["view"], r["m"], designs[r["slug"]], r["state"], height=h)["flags"]
         r["checked"] = [c for c in CHECKS if c != "shape" and (c != "height" or h is not None)]
     HOLDS_FILE.write_text(json.dumps(may_hold(found), indent=1) + "\n")
+    QUIET_FILE.write_text(json.dumps([c for c in CHECKS if any(c in r["flags"] for r in eligible(found, c) if r["kept"])]) + "\n")
     print(f"{'check':<13}{'eligible kept':>14}{'per view (front/tqf/side/tqb/back)':>36}{'flags on kept':>15}{'flags on not kept':>19}")
     for c in CHECKS:
         kept = [r for r in eligible(found, c) if r["kept"]]
@@ -309,7 +324,7 @@ if __name__ == "__main__":
     c.add_argument("--design", required=True, help="SLUG:OUTFIT")
     c.add_argument("--start", type=Path, help="folder of start images named by view")
     c.add_argument("--card", type=Path, help="card folder: merge notes into its checks.json")
-    c.add_argument("--out", type=Path, help="also write {file: notes, numbers, held} here")
+    c.add_argument("--out", type=Path, help="where to write {file: notes, numbers, held} (default: checks.json beside the first take)")
     c.set_defaults(run=check)
     args = parser.parse_args()
     args.run(args) if args.cmd == "check" else args.run()
