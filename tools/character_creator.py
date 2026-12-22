@@ -540,6 +540,7 @@ class Creator:
             names = record.setdefault("photos", [])
             if len(names) >= MAX_PHOTOS:
                 raise BadRequest(f"{MAX_PHOTOS} photos at most; delete them to start again")
+            self._drop_jobs(cid)   # what was queued before the photo would render without its checks
             names.append(f"{uuid.uuid4().hex}.jpg")   # never the uploader's file name
             _write_bytes_atomic(self._dir(cid) / "photos" / names[-1], data)
             now = self.now()
@@ -646,18 +647,22 @@ class Creator:
             folder = self._dir(cid)
             if not folder.exists():
                 raise KeyError(cid)
-            jobs = self._jobs()
-            for job in jobs:
-                if job["character"] == cid and job["status"] in ACTIVE:
-                    self._gpu_owed = True
-                    for item in job["items"]:
-                        if item["comfy_id"] and not item["done"]:
-                            self._cancel_render(item["comfy_id"])
-            for job in jobs:
-                if job["character"] == cid:
-                    self._drop_copies(job)
-            self._write_jobs([j for j in jobs if j["character"] != cid])
+            self._drop_jobs(cid)
             shutil.rmtree(folder)
+
+    def _drop_jobs(self, cid: str) -> None:
+        """Takes a character's batches out of line, stopping what ComfyUI is drawing for them."""
+        jobs = self._jobs()
+        for job in jobs:
+            if job["character"] != cid:
+                continue
+            if job["status"] in ACTIVE:
+                self._gpu_owed = True
+                for item in job["items"]:
+                    if item["comfy_id"] and not item["done"]:
+                        self._cancel_render(item["comfy_id"])
+            self._drop_copies(job)
+        self._write_jobs([j for j in jobs if j["character"] != cid])
 
     def _cancel_render(self, comfy_id: str) -> None:
         try:
@@ -726,15 +731,20 @@ class Creator:
             return
         item = next(i for i in job["items"] if i["name"] == name)
         if passed is False and not item.get("rerolled"):
-            seed = self.rng.randint(1, MAX_SEED)
-            item.update(rerolled=True, comfy_id=None, attempts=0, name=f"{name.rsplit('-', 1)[0]}-{seed}.png")
-            item["workflow"]["3"]["inputs"]["seed"] = seed
+            item.update(rerolled=True, comfy_id=None, attempts=0)
+            self._reseed(item)
         else:
             if passed:
                 _write_bytes_atomic(self._file(job["character"], name), data)
             item.update(done=True, dropped=not passed)
         self._advance(jobs, job)
         self._write_jobs(jobs)
+
+    def _reseed(self, item: dict) -> None:
+        """A new picture: ComfyUI would hand back the same one for the same workflow."""
+        seed = self.rng.randint(1, MAX_SEED)
+        item["name"] = f"{item['name'].rsplit('-', 1)[0]}-{seed}.png"
+        item["workflow"]["3"]["inputs"]["seed"] = seed
 
     def _advance(self, jobs: list[dict], job: dict) -> None:
         if all(i["done"] for i in job["items"]):
@@ -747,7 +757,8 @@ class Creator:
         names = [i["name"] for i in job["items"] if not i.get("dropped")]
         if not names:   # a retry draws them all afresh
             for item in job["items"]:
-                item.update(done=False, dropped=False, rerolled=False)
+                item.update(done=False, dropped=False, rerolled=False, comfy_id=None)
+                self._reseed(item)
             return self._fail(job, UNSAFE)
         self._drop_copies(job)   # every image is saved, so the renders are over
         try:

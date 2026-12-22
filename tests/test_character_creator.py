@@ -1785,16 +1785,24 @@ def test_variations_are_rated_too(shot, comfy):
     assert len(creator.vision.rated) == 8
 
 
-def test_nothing_passing_fails_the_batch_and_retry_draws_again(shot, comfy):
+@pytest.mark.parametrize("ratings,renders", [
+    ([urllib.error.URLError("down")] * 4, 4),
+    ([{"clothed": False, "suggestive": True}] * 8, 8),
+], ids=["reader-down", "failed-twice"])
+def test_nothing_passing_fails_the_batch_and_retry_draws_again(shot, comfy, ratings, renders):
     creator, cid, inputs = shot
-    creator.vision.ratings = [urllib.error.URLError("down")] * 4
+    creator.vision.ratings = list(ratings)
     creator.generate_from_photo(cid)
     render(creator, comfy)
     view = creator.get(cid)
     assert view["rounds"] == [] and "safety check" in view["queue"]["error"] and not list(inputs.iterdir())
+    assert len(comfy.submitted) == renders
     creator.retry(cid)
     render(creator, comfy)
-    assert len(creator.get(cid)["rounds"][0]["images"]) == 4
+    seeds = [wf["3"]["inputs"]["seed"] for wf in comfy.submitted]
+    assert len(seeds) == renders + 4 and len(set(seeds)) == len(seeds)   # nothing is submitted twice
+    images = creator.get(cid)["rounds"][0]["images"]
+    assert [int(n.rsplit("-", 1)[1].removesuffix(".png")) for n in images] == seeds[renders:]
 
 
 def test_the_store_is_not_locked_while_a_picture_is_checked(shot, comfy):
@@ -1824,3 +1832,27 @@ def test_comfy_forget_deletes_the_history_entry(monkeypatch):
     monkeypatch.setattr(cc.urllib.request, "urlopen", fake)
     Comfy("http://comfy:1", "http://ollama:1").forget("p1")
     assert seen == {"url": "http://comfy:1/history", "body": {"delete": ["p1"]}, "method": "POST"}
+
+
+@pytest.mark.parametrize("state", ["waiting", "rendering", "failed"])
+def test_adding_a_photo_drops_what_was_queued_before_it(photo, comfy, state):
+    creator, cid, _, _ = photo
+    other = creator.create("player", GOOD, by_owner=False)["id"]
+    creator.generate(cid, "bikini")
+    creator.generate(other)
+    if state != "waiting":
+        creator.tick()
+    if state == "failed":
+        comfy.fail()
+        creator.tick()   # fails this one, and starts the other's
+    view = creator.add_photo(cid, upload())
+    assert view["queue"] is None and [j["character"] for j in creator._jobs()] == [other]
+    assert comfy.interrupted == (["c1"] if state == "rendering" else [])
+
+
+def test_a_refused_photo_leaves_the_queue_alone(photo):
+    creator, cid, _, _ = photo
+    creator.generate(cid)
+    with pytest.raises(BadRequest):
+        creator.add_photo(cid, upload(b"GIF89a"))
+    assert creator.get(cid)["queue"]["position"] == 1
