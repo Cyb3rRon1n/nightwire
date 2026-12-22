@@ -78,3 +78,16 @@ def test_panel_summary_drops_after_20_when_no_better_than_lead_and_nothing_caugh
     assert A.panel_summary(_rows(19, 10, 15))["r"]["verdict"] == "too few"
     assert A.panel_summary(_rows(20, 16, 15))["r"]["verdict"] == "keep"
     assert "too few" in A.panel_report(A.panel_summary(_rows(3, 1, 1)))
+
+
+def test_panel_rows_count_only_the_newest_take_of_a_folder():
+    store = {"test--jun-sheet--old": {"verdict": "redo", "at": "2026-12-01"}, "test--jun-sheet--new": {"verdict": "keep", "at": "2026-12-05"}}
+    rows = A.panel_rows(_panel(model={"front": True}), store, P_OPS)
+    assert len(rows) == 1 and rows[0]["owner_ok"]
+
+
+def test_panel_rows_never_count_a_boxed_view_as_kept():
+    store = {"test--jun-sheet--a": {"verdict": "keep", "at": "x", "parts": {
+        "/review/media/experiments/jun-sheet/front.jpg": {"verdict": "keep", "marks": [{"box": [0, 0, 1, 1]}]}}}}
+    rows = A.panel_rows(_panel(model={"front": True, "back": True}), store, P_OPS)
+    assert {r["view"]: r["owner_ok"] for r in rows} == {"front": False, "back": True}

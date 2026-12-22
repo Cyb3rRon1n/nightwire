@@ -62,14 +62,19 @@ def panel_rows(panels: dict, store: dict, opinions: dict) -> list[dict]:
     """One row per (card folder, reviewer, view) the owner answered. `panels` {folder: {reviewer: {view: {"ok": bool}}}};
     a store id "test--<folder>--<hash>" belongs to its folder. Owner ok = the picture's own Keep/Original, else the card
     verdict when that picture has none; cards with no owner verdict or no lean of mine are left out."""
-    out = []
-    for cid, rec in store.items():
+    out, newest = [], {}
+    for cid, rec in store.items():  # panel answers are per folder: only the newest answered take of a folder counts
         folder = cid.split("--")[1] if cid.count("--") >= 2 else None
         key = opinion_key(cid, opinions)
         if folder not in panels or not key or not isinstance(rec, dict) or rec.get("verdict") not in ANSWER \
                 or opinions[key].get("lean") not in ANSWER:
             continue
-        parts = {_view_of_url(u): q.get("verdict") for u, q in (rec.get("parts") or {}).items() if isinstance(q, dict) and q.get("verdict") in ANSWER}
+        if folder not in newest or rec.get("at", "") > newest[folder][1].get("at", ""):
+            newest[folder] = (cid, rec, key)
+    for folder, (cid, rec, key) in newest.items():
+        # a boxed picture (marks) is a fix whatever its verdict says, never a keep
+        parts = {_view_of_url(u): "fix" if q.get("marks") else q.get("verdict")
+                 for u, q in (rec.get("parts") or {}).items() if isinstance(q, dict) and (q.get("marks") or q.get("verdict") in ANSWER)}
         for reviewer, answer in panels[folder].items():
             for view, a in answer.items():
                 owner = parts.get(view, rec["verdict"])
