@@ -15,7 +15,7 @@ C = Path("~/.cache/nightwire-heads-2026-12-05/turn-1216").expanduser()
 URL = "http://192.168.10.41:8188"
 KEEP = "Keep the same face, hair, skin, clothes, accessories and colours exactly as in the picture."
 GROUND = "plain dark teal background, soft light, anime screenshot style"
-FRONT = (f"Show this same character full body, standing straight, front view, facing the viewer, arms relaxed at the sides, "
+FRONT = (f"Show this same character full body, standing straight, front view, facing the viewer, arms relaxed at the sides, empty hands with no props, no cigarette, "
          f"seen from head to shoes. {KEEP} {GROUND}.")
 TURN = {"tqf": "front-right quarter view", "side": "right side view", "tqb": "back-right quarter view", "back": "back view"}
 

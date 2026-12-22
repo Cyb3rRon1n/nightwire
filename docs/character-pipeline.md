@@ -49,6 +49,11 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    views as the starting image (`INIT=<folder of front|tqf|side|tqb|back.png> INIT_D=0.6`) for the pier recipe itself,
    `REF=pier CHAR_W=0.3 v13_pier_test.py sheet:WHO:OUTFIT:VIEW SEED`. 0.6 keeps the pose and face, 0.75 drifts.
    The sheet tool's own look (sheet_from_reference.py INIT=...) gave thick lines and wide eyes: not the pier hand.
+   2026-12-22, owner on Rin's redrawn sheet (Redo): every view differed a little in colour, cigarette and head or face
+   shape, and the back view showed her cheek. A sheet is the reference every future picture learns from, so it is
+   stricter than a scene: no props at all (cigarettes, drinks, phones are added per scene; `sheet:` shots now ask for
+   empty hands and push props out), the same head and face shape and the same colours in every view, and no cheek
+   from behind. The small-detail allowance (which hand, earring colour) is for scenes, not sheets.
    Side views can invent ear and belt chains: NEG_EXTRA="(wallet chain:1.4), (chain earring:1.4), ..."; back and tqb
    need 2 seeds.
    Colours in a main reference are lit by its scene (owner 2026-12-21: Jun's shirt is white, the pier light made it

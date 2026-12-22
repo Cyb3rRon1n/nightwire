@@ -34,12 +34,14 @@ PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity":
 REVIEWERS = {
     "layout": {"asks": "full body head to toe, one figure, right view angle, start image portrait 2:3, same height",
                "sees": ["views", "reference"]},
-    "model": {"asks": "same face, age, gender, build, hair shape as the reference; nothing grown or lost",
+    "model": {"asks": "same face, age, gender, build, hair shape as the reference; nothing grown or lost; "
+                      "the head and face shape the same in every view; a back view shows no cheek or face",
               "sees": ["views", "reference", "identity"]},
     "colour": {"asks": "each named colour present at neutral reading, no forbidden colour (white shirt not blue)",
                "sees": ["views", "colours"]},
     "continuity": {"asks": "every locked detail in every view where it should show, on the correct side; "
-                           "no invented extras (text, lights, props)",
+                           "no invented extras (text, lights, props); a sheet holds no props at all (no cigarette, "
+                           "drink or phone: props are added per scene); hair, skin and clothes colours the same in every view",
                    "sees": ["views", "locked", "sides"]},
     "acting": {"asks": "each panel matches its named expression and the character's tell; no `never` face",
                "sees": ["views", "expressions"]},
@@ -51,8 +53,9 @@ FORMAT = """Answer with JSON only, in a ```json block, one entry per picture nam
 {"<view>": {"ok": true or false, "issues": [{"what": "...", "where": "...", "severity": "identity" | "learned" | "cosmetic"}]}}
 Severity: identity = changes who the character is; learned = would teach an image model something wrong;
 cosmetic = small difference that does not matter. The owner's rule: earrings and their colour, which hand holds a
-cigarette or prop, small hair differences or colours that change with the angle or light, and embroidery are always
-cosmetic, unless the difference would change who the character is in future pictures.
+cigarette or prop, small hair differences or colours that change with the angle or light, and embroidery are cosmetic
+in a scene. On a character sheet (owner 2026-12-22) the views teach every future picture: any prop, a colour that
+differs between views, a head or face shape that differs between views, or a cheek seen from behind is learned.
 Say ok true with an empty issues list when a picture passes. Judge only what you were asked."""
 
 

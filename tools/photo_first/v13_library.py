@@ -26,6 +26,10 @@ SHEET_VIEW = {"front": "standing, full body, front view, facing viewer, looking 
               "tqb": "standing, full body, (from behind:1.3), three-quarter view from behind, (facing away:1.3), arms at sides",
               "back": "standing, full body, (from behind:1.3), (back view:1.3), (facing away:1.3), back of head, arms at sides"}
 SHEET_GROUND = "(dark teal background:1.2), simple background, dim lighting, soft light on face, night, film still"
+# Owner 2026-12-22 (Rin's sheet): props are added per scene and never belong on a sheet; a back view shows no cheek.
+SHEET_HANDS = "(empty hands:1.2), relaxed hands"
+SHEET_NEG = ("(cigarette:1.4), smoking, smoke, (holding object:1.3), phone, cup, can, bag, weapon, lighter, "
+             "(cheek visible from behind:1.2)")
 DRAFT = os.environ.get("DRAFT") == "1"  # 1824x1272 takes only; run again without it to finish the chosen seeds
 # shot: who, outfit, empty place to start from (frame fractions to crop, or None), the action and camera in tags
 SHOTS = {
@@ -284,7 +288,7 @@ async def main(name: str, seeds: list[int]) -> None:
     from tools.scene_images import face_box, paste_face, square_on_blur
     if name.startswith("sheet:"):  # sheet:WHO:OUTFIT:VIEW, the pier recipe on a plain ground (owner 2026-12-21: sheets in the pier artist's hand)
         _, who, state, view = name.split(":")
-        plate, box, what = None, None, f"{SHEET_VIEW[view]}, {SHEET_GROUND}"
+        plate, box, what = None, None, f"{SHEET_VIEW[view]}, {SHEET_HANDS}, {SHEET_GROUND}"
         name = name.replace(":", "-")
     else:
         who, state, plate, box, what = SHOTS[name]
@@ -295,6 +299,8 @@ async def main(name: str, seeds: list[int]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     be = ComfyUIBackend(base_url=URL, profile="noobai", timeout=1800.0)
     pos, neg = prompts(d, state, what)
+    if view:
+        neg = ds._join(neg, SHEET_NEG)
     neg = ds._join(neg, AVOID.get(who, ""))
     if HOUSE_W:
         pos, neg = "nw_house, " + pos + HOUSE_NIGHT[0], neg + HOUSE_NIGHT[1]
