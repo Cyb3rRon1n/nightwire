@@ -50,7 +50,9 @@ REVIEWERS = {
 FORMAT = """Answer with JSON only, in a ```json block, one entry per picture named above:
 {"<view>": {"ok": true or false, "issues": [{"what": "...", "where": "...", "severity": "identity" | "learned" | "cosmetic"}]}}
 Severity: identity = changes who the character is; learned = would teach an image model something wrong;
-cosmetic = small difference that does not matter (light-dependent colour, embroidery, which hand).
+cosmetic = small difference that does not matter. The owner's rule: earrings and their colour, which hand holds a
+cigarette or prop, small hair differences or colours that change with the angle or light, and embroidery are always
+cosmetic, unless the difference would change who the character is in future pictures.
 Say ok true with an empty issues list when a picture passes. Judge only what you were asked."""
 
 
