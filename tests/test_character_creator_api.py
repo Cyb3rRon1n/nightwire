@@ -471,12 +471,14 @@ def test_main_turns_photos_on_only_for_1(monkeypatch, tmp_path, value, on):
     monkeypatch.setattr(cc, "make_server", lambda host, port, creator, owner: made.append(creator) or Server())
     monkeypatch.setattr(cc, "run_worker", lambda *a: None)
     monkeypatch.delenv("COMFY_INPUT", raising=False)
+    monkeypatch.delenv("COMFY_OUTPUT", raising=False)
     if value is None:
         monkeypatch.delenv("NIGHTWIRE_PHOTOS", raising=False)
     else:
         monkeypatch.setenv("NIGHTWIRE_PHOTOS", value)
     cc.main(["--root", str(tmp_path)])
-    assert made[0].photos is on and made[0].comfy_input is None
+    assert made[0].photos is on and made[0].comfy_input is None and made[0].comfy_output is None
+    monkeypatch.setenv("COMFY_OUTPUT", str(tmp_path / "out"))
     monkeypatch.setenv("COMFY_INPUT", str(tmp_path / "in"))
     cc.main(["--root", str(tmp_path)])
-    assert made[1].comfy_input == tmp_path / "in"
+    assert made[1].comfy_input == tmp_path / "in" and made[1].comfy_output == tmp_path / "out"

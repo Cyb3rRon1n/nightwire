@@ -182,6 +182,9 @@ class Comfy:
     def cancel(self, prompt_id: str) -> None:
         self._json(f"{self.comfy}/queue", {"delete": [prompt_id]})
 
+    def forget(self, prompt_id: str) -> None:
+        self._json(f"{self.comfy}/history", {"delete": [prompt_id]})
+
     def image(self, image: dict) -> bytes:
         query = urllib.parse.urlencode({"filename": image["filename"], "subfolder": image.get("subfolder", ""),
                                         "type": image.get("type", "output")})

@@ -2,7 +2,8 @@
 lock it in. The owner makes NPCs and AI characters the same way and approves players' suggestions.
 Standard library only, so it runs in a bare python container. Photos are off unless NIGHTWIRE_PHOTOS=1. A photo is
 read by the Ollama at OLLAMA_URL, and the copy each render puts in ComfyUI is removed from COMFY_INPUT, which is the
-"nw_photos" folder of ComfyUI's input folder (anything older than an hour there is swept).
+"nw_photos" folder of ComfyUI's input folder (anything older than an hour there is swept). What ComfyUI draws for a
+photo character is removed from COMFY_OUTPUT, its output/character_creator folder, once fetched.
 
 Every character is a folder under <root>/characters/<private token>. One worker renders one image at a
 time, and only when ComfyUI's queue is empty, so the owner's batches aren't starved or interleaved.
@@ -16,6 +17,7 @@ import argparse
 import base64
 import datetime as dt
 import hmac
+import http.client
 import json
 import os
 import random
@@ -40,7 +42,9 @@ from narrator.design_sheets import (
 from narrator.designs import save_design, validate
 from narrator.face_import import FROM_PHOTO_NEGATIVE, VOCAB, attribute_schema, attribute_tags, photo_start_workflow
 from ruleset.chargen import page_rules
-from tools.character_answers import QUESTIONS, clean_answers, clean_note, rated, to_design, wardrobe_options
+from tools.character_answers import (
+    _PROMPT_FIELDS, QUESTIONS, _check_revealing, clean_answers, clean_note, rated, to_design, wardrobe_options,
+)
 from tools.design_picks import write_json_atomic
 from tools.image_studio import MAX_SEED, BadRequest, Busy, Comfy
 
@@ -56,6 +60,14 @@ CONSENT = ("own_face", "adult", "stored")
 PHOTO_METHOD = "A"
 COPY_FOLDER = "nw_photos"   # in ComfyUI's input folder
 COPY_SECONDS = 3600
+OUTPUT_SUBFOLDER = "character_creator"   # what _private() and photo_start_workflow save under
+# On top of FROM_PHOTO_NEGATIVE, for what is rendered.
+PHOTO_EXTRA_NEGATIVE = "lingerie, bikini, swimsuit"
+RATING_PROMPT = ("Look at the person in this picture. Are they fully clothed? Is the picture suggestive or sexual in any way? "
+                 "Answer in the JSON schema.")
+RATING_SCHEMA = {"type": "object", "required": ["clothed", "suggestive"],
+                 "properties": {"clothed": {"type": "boolean"}, "suggestive": {"type": "boolean"}}}
+UNSAFE = "None of these pictures passed the safety check; try again, or change the look"
 NUC_OLLAMA = "http://192.168.10.21:11434"
 VISION_MODEL = "qwen3-vl:4b"
 VISION_PROMPT = ("Describe only this person's hair colour, hair length, hair style, eye colour, whether they wear glasses, "
@@ -104,7 +116,7 @@ def _write_bytes_atomic(path: Path, data: bytes) -> None:
 
 
 def _clean_jpeg(data: bytes) -> tuple[bytes, tuple[int, int]]:
-    """The first picture in `data` without its APP1-APP15 segments (EXIF, GPS and the like), and its (width, height)
+    """The first picture in `data` without its comment and APP1-APP15 segments (EXIF, GPS and the like), and its (width, height)
     from the frame header (SOF0 or SOF2). Anything stuck on after that picture is dropped too."""
     if data[:3] == b"\xff\xd8\xff" and data[-2:] == b"\xff\xd9":
         kept, size, i = [data[:2]], None, 2
@@ -124,7 +136,7 @@ def _clean_jpeg(data: bytes) -> tuple[bytes, tuple[int, int]]:
                 if not (width and height):
                     break
                 size = width, height
-            if not 0xE1 <= marker <= 0xEF:
+            if marker != 0xFE and not 0xE1 <= marker <= 0xEF:   # no comments, and no APPn but JFIF's APP0
                 kept.append(data[i:end])
             i = end
             if marker == 0xDA:   # the picture data runs to the next marker
@@ -134,10 +146,6 @@ def _clean_jpeg(data: bytes) -> tuple[bytes, tuple[int, int]]:
                 kept.append(data[i:found.start()])
                 i = found.start()
     raise BadRequest("that isn't a JPEG we can read")
-
-
-def _jpeg_size(data: bytes) -> tuple[int, int]:
-    return _clean_jpeg(data)[1]
 
 
 def _photo(value) -> bytes:
@@ -184,8 +192,11 @@ class Creator:
     # ponytail: one lock also covers ComfyUI calls in tick(), so a slow ComfyUI delays API replies by up to its
     # timeouts; give the worker its own lock if that's ever felt.
     def __init__(self, root: Path, comfy, rng=random, now=None, clock=time.monotonic,
-                 photos: bool = False, comfy_input: Path | None = None, vision=None):
+                 photos: bool = False, comfy_input: Path | None = None, vision=None,
+                 comfy_output: Path | None = None):
         self.comfy_input, self.vision = Path(comfy_input) if comfy_input else None, vision
+        self.comfy_output = Path(comfy_output) if comfy_output else None
+        self._to_check = None
         self._reading = threading.Lock()
         self.root, self.comfy, self.rng, self.clock = Path(root), comfy, rng, clock
         self.photos, self._purged = photos, None
@@ -324,19 +335,24 @@ class Creator:
             raise Busy(f"{MAX_WAITING} batches are already waiting; please try again in a few minutes")
         jobs = [j for j in jobs if j["character"] != cid]   # what's left of it is a failed batch this replaces
         self._write_jobs(jobs + [{"id": uuid.uuid4().hex, "character": cid, "label": label, "round": round_no, "status": "waiting",
-                                  "items": items, "error": "", "note": note, "from": source, "answers": record["answers"]}])
+                                  "items": items, "error": "", "note": note, "from": source, "answers": record["answers"],
+                                  "from_photo": record.get("from_photo", False)}])
 
     @staticmethod
-    def _rated(record: dict, pos: str, neg: str) -> tuple[str, str]:
-        """What a face was ever part of is general rated for good."""
+    def _rated(record: dict, pos: str, neg: str, note: str) -> tuple[str, str]:
+        """What a face was ever part of is general rated for good, and refuses revealing words like 50+ does."""
         pos = rated(pos, record["answers"])
         if record.get("from_photo"):
-            pos, neg = pos.replace(CHARACTER_QUALITY, QUALITY), f"{neg}, {FROM_PHOTO_NEGATIVE}"
+            who = "Characters made with a photo"
+            _check_revealing(note, "the note", who)
+            for field in _PROMPT_FIELDS:
+                _check_revealing(record["answers"].get(field, ""), field.replace("_", " "), who)
+            pos, neg = pos.replace(CHARACTER_QUALITY, QUALITY), f"{neg}, {FROM_PHOTO_NEGATIVE}, {PHOTO_EXTRA_NEGATIVE}"
         return pos, neg
 
     def _candidates(self, record: dict, round_no: int, note: str, build=candidate_workflow, tags=()) -> list[dict]:
         pos, neg = candidate_prompt(to_design(record["answers"], record["kind"], record["seed"]))
-        pos, neg = self._rated(record, pos, neg)
+        pos, neg = self._rated(record, pos, neg, note)
         pos = ", ".join((pos, *tags))
         if note:
             pos = f"{pos}, {note}"
@@ -392,7 +408,7 @@ class Creator:
         try:   # outside the store's lock: it takes a while
             answers = self.vision(base64.b64encode(data).decode(), VISION_PROMPT, attribute_schema())
             attributes = _known(answers)
-        except (OSError, ValueError, KeyError, TypeError, BadRequest) as e:
+        except (OSError, ValueError, KeyError, TypeError, BadRequest, RecursionError, http.client.HTTPException) as e:
             print(f"photo reader: {type(e).__name__}", file=sys.stderr, flush=True)
             raise unavailable from None
         finally:
@@ -415,6 +431,10 @@ class Creator:
             for answer, covered in ANSWERED.items():
                 if record["answers"].get(answer):
                     kept = {k: v for k, v in kept.items() if k not in covered}
+            never = record["answers"].get("never", [])
+            for choice, key in (("glasses", "glasses"), ("facial hair", "facial_hair")):
+                if choice in never:   # it's in the negative, so it can't be asked for too
+                    kept.pop(key, None)
             round_no = self._next_round(record)
             items = self._candidates(record, round_no, note, lambda *a: photo_start_workflow(PHOTO_METHOD, *a),
                                      attribute_tags(kept))
@@ -462,7 +482,7 @@ class Creator:
         note = clean_note(picked["note"], record["answers"])
 
         def prompts(pos: str, neg: str) -> tuple[str, str]:
-            pos, neg = self._rated(record, pos, neg)
+            pos, neg = self._rated(record, pos, neg, note)
             return (f"{pos}, {note}" if note else pos), neg
 
         if sheet == "expressions":
@@ -557,23 +577,29 @@ class Creator:
         if not self.comfy_input:
             return
         for name in job.pop("copies", []):
-            self._unlink_copy(self.comfy_input / name)
+            self._unlink(self.comfy_input / name)
 
     @staticmethod
-    def _unlink_copy(path: Path) -> None:
+    def _unlink(path: Path) -> None:
         try:
             path.unlink(missing_ok=True)
         except OSError as e:
-            print(f"a photo copy in ComfyUI wasn't removed: {e.strerror}", file=sys.stderr, flush=True)
+            print(f"a ComfyUI file wasn't removed: {e.strerror}", file=sys.stderr, flush=True)
 
     def _sweep_copies(self, now: str) -> None:
         if not self.comfy_input:
             return
+        if self.comfy_input.name != COPY_FOLDER:   # anything else may hold other people's files
+            print(f"COMFY_INPUT isn't a {COPY_FOLDER} folder, so nothing there is swept", file=sys.stderr, flush=True)
+            return
         oldest = dt.datetime.fromisoformat(now).timestamp() - COPY_SECONDS
         try:
             for path in self.comfy_input.iterdir():
-                if path.is_file() and path.stat().st_mtime < oldest:
-                    self._unlink_copy(path)
+                try:
+                    if path.is_file() and path.stat().st_mtime < oldest:
+                        self._unlink(path)
+                except OSError as e:   # gone meanwhile, or unreadable: the rest still get swept
+                    print(f"a ComfyUI file wasn't swept: {e.strerror}", file=sys.stderr, flush=True)
         except FileNotFoundError:
             pass   # nothing uploaded yet
         except OSError as e:
@@ -671,9 +697,58 @@ class Creator:
         record["sheets"]["colorguide"] = "colorguide.png"
         return True
 
+    def _forget_render(self, prompt_id: str, entry: dict) -> None:
+        """A fetched picture of a photo character doesn't stay on the ComfyUI box. Best effort: it never fails the job."""
+        for output in entry.get("outputs", {}).values():
+            for image in output.get("images", []):
+                name = image.get("filename", "")
+                if (self.comfy_output and name == Path(name).name and name not in ("", ".", "..")
+                        and image.get("type") == "output" and image.get("subfolder") == OUTPUT_SUBFOLDER):
+                    self._unlink(self.comfy_output / name)
+        try:
+            self.comfy.forget(prompt_id)
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            print(f"ComfyUI's history entry wasn't removed: {type(e).__name__}", file=sys.stderr, flush=True)
+
+    def _passes(self, data: bytes) -> bool | None:
+        """Is this picture of a photo character clothed and not suggestive? None if the reader couldn't say."""
+        try:
+            answer = self.vision(base64.b64encode(data).decode(), RATING_PROMPT, RATING_SCHEMA)
+            return answer["clothed"] is True and answer["suggestive"] is False
+        except Exception as e:   # whatever went wrong, an unchecked picture is never shown
+            print(f"rating check: {type(e).__name__}", file=sys.stderr, flush=True)
+            return None
+
+    def _judged(self, job_id: str, name: str, data: bytes, passed: bool | None) -> None:
+        jobs = self._jobs()
+        job = next((j for j in jobs if j["id"] == job_id), None)
+        if job is None:   # deleted while it was being checked
+            return
+        item = next(i for i in job["items"] if i["name"] == name)
+        if passed is False and not item.get("rerolled"):
+            seed = self.rng.randint(1, MAX_SEED)
+            item.update(rerolled=True, comfy_id=None, attempts=0, name=f"{name.rsplit('-', 1)[0]}-{seed}.png")
+            item["workflow"]["3"]["inputs"]["seed"] = seed
+        else:
+            if passed:
+                _write_bytes_atomic(self._file(job["character"], name), data)
+            item.update(done=True, dropped=not passed)
+        self._advance(jobs, job)
+        self._write_jobs(jobs)
+
+    def _advance(self, jobs: list[dict], job: dict) -> None:
+        if all(i["done"] for i in job["items"]):
+            self._finish_batch(jobs, job)
+        else:
+            job["status"] = "waiting"
+
     def _finish_batch(self, jobs: list[dict], job: dict) -> None:
         """All its images are saved: put them on the record, or fail the batch if the record can't take them."""
-        names = [i["name"] for i in job["items"]]
+        names = [i["name"] for i in job["items"] if not i.get("dropped")]
+        if not names:   # a retry draws them all afresh
+            for item in job["items"]:
+                item.update(done=False, dropped=False, rerolled=False)
+            return self._fail(job, UNSAFE)
         self._drop_copies(job)   # every image is saved, so the renders are over
         try:
             record = self._load(job["character"])
@@ -728,12 +803,14 @@ class Creator:
                     item["attempts"] += 1
                     self._tried(jobs, job, item, e)
                 else:
+                    if job.get("from_photo"):
+                        self._forget_render(item["comfy_id"], entry)
+                        if job["label"] != "sheets":   # checked by tick(), outside the store's lock
+                            self._to_check = (job["id"], item["name"], data)
+                            return True
                     _write_bytes_atomic(self._file(job["character"], item["name"]), data)
                     item["done"] = True
-                    if all(i["done"] for i in job["items"]):
-                        self._finish_batch(jobs, job)
-                    else:
-                        job["status"] = "waiting"
+                    self._advance(jobs, job)
             else:
                 self._fail(job, "ComfyUI finished without an image")
         elif entry and entry.get("status", {}).get("status_str") == "error":
@@ -793,6 +870,15 @@ class Creator:
 
     def tick(self) -> None:
         """One step of the worker. ComfyUI being down raises, and leaves everything in line for the next tick."""
+        self._step()
+        if self._to_check:
+            check, self._to_check = self._to_check, None
+            passed = self._passes(check[2])   # it takes a while, so players aren't kept waiting on the lock
+            with self._mutex:
+                self._judged(*check, passed)
+            self._step()
+
+    def _step(self) -> None:
         with self._mutex:
             if self._purged is None or self.clock() - self._purged >= PURGE_SECONDS:
                 self._purged = self.clock()
@@ -1089,7 +1175,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=8768)
     args = parser.parse_args(argv)
     creator = Creator(args.root, Comfy(args.comfy, args.ollama), photos=os.environ.get("NIGHTWIRE_PHOTOS") == "1",
-                      comfy_input=os.environ.get("COMFY_INPUT"),
+                      comfy_input=os.environ.get("COMFY_INPUT"), comfy_output=os.environ.get("COMFY_OUTPUT"),
                       vision=ollama_vision(os.environ.get("OLLAMA_URL") or NUC_OLLAMA))
     server = make_server(args.host, args.port, creator, owner_token(args.root))
     threading.Thread(target=run_worker, args=(creator, threading.Event()), daemon=True).start()

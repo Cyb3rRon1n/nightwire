@@ -1,6 +1,7 @@
 import base64
 import datetime as dt
 import email
+import http.client
 import http.server
 import io
 import json
@@ -28,6 +29,7 @@ class FakeComfy:
         self.down = self.refuse = False
         self.image_error = self.submit_error = None
         self.cancelled, self.interrupted, self.pending = [], [], False
+        self.forgotten, self.forget_error = [], None
 
     def queue(self):
         if self.down:
@@ -54,6 +56,11 @@ class FakeComfy:
             raise self.image_error
         return b"PNG:" + ref["filename"].encode()
 
+    def forget(self, cid):
+        if self.forget_error:
+            raise self.forget_error
+        self.forgotten.append(cid)
+
     def upload(self, name, data, subfolder="character_creator"):
         self.uploads[name] = data
         return f"{subfolder}/{name}"
@@ -72,7 +79,7 @@ class FakeComfy:
 
     def finish(self):
         self.done[self.current] = {"status": {"completed": True, "status_str": "success"},
-                                   "outputs": {"9": {"images": [{"filename": f"{self.current}.png", "subfolder": "x", "type": "output"}]}}}
+                                   "outputs": {"9": {"images": [{"filename": f"{self.current}.png", "subfolder": "character_creator", "type": "output"}]}}}
         self.current = None
 
     def fail(self):
@@ -1222,7 +1229,7 @@ class Today:
 @pytest.fixture
 def photo(tmp_path, comfy):
     today, clock = Today(), Clock()
-    creator = cc.Creator(tmp_path, comfy, now=today, clock=clock, photos=True)
+    creator = cc.Creator(tmp_path, comfy, now=today, clock=clock, photos=True, vision=FakeVision())
     return creator, creator.create("player", GOOD, by_owner=False)["id"], today, clock
 
 
@@ -1231,8 +1238,8 @@ def stored(creator, cid):
 
 
 def test_jpeg_size_reads_baseline_and_progressive():
-    assert cc._jpeg_size(jpeg(640, 480)) == (640, 480)
-    assert cc._jpeg_size(jpeg(30, 1000, sof=0xC2)) == (30, 1000)
+    assert cc._clean_jpeg(jpeg(640, 480))[1] == (640, 480)
+    assert cc._clean_jpeg(jpeg(30, 1000, sof=0xC2))[1] == (30, 1000)
 
 
 @pytest.mark.parametrize("data", [
@@ -1240,7 +1247,7 @@ def test_jpeg_size_reads_baseline_and_progressive():
     b"\xff\xd8\xff\xe0\x00\x00\xff\xd9", b"\xff\xd8\xff\xc0\x00\x0b\x08\xff\xd9", b"\xff\xd8\xffjunk\xff\xd9"])
 def test_jpeg_size_refuses_anything_malformed(data):
     with pytest.raises(BadRequest):
-        cc._jpeg_size(data)
+        cc._clean_jpeg(data)
 
 
 def test_a_photo_is_stored_under_a_random_name(photo):
@@ -1344,11 +1351,21 @@ READ = {"hair_colour": "black", "hair_length": "short", "hair_style": "curly", "
         "facial_hair": "beard", "freckles": False}
 
 
+SAFE = {"clothed": True, "suggestive": False}
+
+
 class FakeVision:
     def __init__(self, answer=READ):
         self.answer, self.calls = answer, []
+        self.ratings, self.rated = [], []   # ratings are used up in order, then everything is safe
 
     def __call__(self, image_b64, prompt, schema):
+        if "clothed" in schema["properties"]:
+            self.rated.append((base64.b64decode(image_b64), schema))
+            verdict = self.ratings.pop(0) if self.ratings else SAFE
+            if isinstance(verdict, Exception):
+                raise verdict
+            return verdict
         self.calls.append((image_b64, prompt, schema))
         if isinstance(self.answer, Exception):
             raise self.answer
@@ -1359,8 +1376,10 @@ class FakeVision:
 def shot(tmp_path, comfy):
     today, clock, inputs = Today(), Clock(), tmp_path / "nw_photos"
     inputs.mkdir()
+    outputs = tmp_path / "comfy-out"   # a mount can be named anything
+    outputs.mkdir()
     creator = cc.Creator(tmp_path / "state", comfy, now=today, clock=clock, photos=True, comfy_input=inputs,
-                         vision=FakeVision())
+                         vision=FakeVision(), comfy_output=outputs)
     # like ComfyUI, put what's uploaded into its input folder
     plain = comfy.upload
 
@@ -1569,7 +1588,7 @@ def test_no_location_metadata_reaches_disk(photo):
     plain = jpeg()
     frame_end = len(plain) - 2
     scan = segment(0xDA, b"\x01\x01\x00\x00\x3f\x00") + b"\x12\xff\x00\x34\xff\xd0\x56"
-    dirty = (plain[:2] + exif + plain[2:frame_end] + segment(0xED, b"GPS-SECRET") + scan + exif + b"\xff\xd9"
+    dirty = (plain[:2] + exif + segment(0xFE, b"GPS-SECRET") + plain[2:frame_end] + segment(0xED, b"GPS-SECRET") + scan + exif + b"\xff\xd9"
              + b"\xff\xd8" + exif + b"\xff\xd9")   # a second picture stuck on the end, as some phones do
     creator.add_photo(cid, upload(dirty))
     (path,) = stored(creator, cid)
@@ -1602,3 +1621,206 @@ def test_the_reader_asks_ollama_for_the_schema(monkeypatch):
     assert seen["url"] == "http://ollama:1/api/chat" and seen["timeout"] >= 120
     assert seen["body"] == {"model": "qwen3-vl:4b", "stream": False, "format": {"type": "object"}, "options": {"temperature": 0},
                             "messages": [{"role": "user", "content": "look", "images": ["aW1n"]}]}
+
+
+@pytest.mark.parametrize("words", ["lingerie, sexy, cleavage", "bikini, seductive"])
+def test_from_photo_characters_refuse_revealing_words_on_every_render(shot, comfy, words):
+    creator, cid, _ = shot
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.pick(cid, 1, 1)
+    for call in (lambda: creator.generate(cid, words), lambda: creator.vary(cid, 1, 1, "subtle", words),
+                 lambda: creator.generate_from_photo(cid, words)):
+        with pytest.raises(BadRequest, match="revealing way"):
+            call()
+    creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "outfit": words})
+    for call in (lambda: creator.generate(cid), lambda: creator.vary(cid, 1, 1, "subtle"),
+                 lambda: creator.generate_from_photo(cid), lambda: creator.lock(cid)):
+        with pytest.raises(BadRequest, match="revealing way"):
+            call()
+    assert creator.get(cid)["status"] == "draft" and creator.get(cid)["photos"] == 1
+
+
+def test_a_note_on_the_picked_round_is_checked_for_the_sheets(shot, comfy):
+    creator, cid, _ = shot
+    plain = creator.create("player", GOOD, by_owner=False)["id"]
+    creator.generate(plain, "bikini")   # fine without a photo
+    render(creator, comfy)
+    creator.pick(plain, 1, 1)
+    creator.add_photo(plain, upload())
+    with pytest.raises(BadRequest, match="revealing way"):
+        creator.lock(plain)
+
+
+def test_from_photo_renders_keep_swimwear_out(shot, comfy):
+    creator, cid, _ = shot
+    creator.generate(cid)
+    creator.tick()
+    assert "lingerie, bikini, swimsuit" in text(comfy.submitted[-1], "7")
+
+
+def test_what_must_never_be_there_is_not_asked_for(shot, comfy):
+    creator, cid, _ = shot
+    creator.read_photo(cid)
+    creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "never": ["glasses", "facial hair"]})
+    pos = photo_prompt(creator, comfy, cid)
+    assert "black hair" in pos and "glasses" not in pos and "beard" not in pos
+
+
+@pytest.mark.parametrize("error", [http.client.IncompleteRead(b""), RecursionError()])
+def test_a_broken_answer_from_the_reader_can_be_skipped(shot, error):
+    creator, cid, _ = shot
+    creator.vision.answer = error
+    with pytest.raises(cc.VisionDown):
+        creator.read_photo(cid)
+
+
+def test_one_vanished_file_does_not_end_the_sweep(shot, monkeypatch, capsys):
+    creator, _, inputs = shot
+    for name in ("a.jpg", "b.jpg", "c.jpg"):
+        (inputs / name).write_bytes(b"x")
+        os.utime(inputs / name, (0, 0))
+    real, seen = cc.Path.is_file, []
+
+    def flaky(path):
+        if path.parent == inputs and not seen:
+            seen.append(path)
+            raise FileNotFoundError(2, "gone")
+        return real(path)
+
+    monkeypatch.setattr(cc.Path, "is_file", flaky)
+    creator.purge(creator.now())
+    assert list(inputs.iterdir()) == seen
+
+
+def test_only_a_nw_photos_folder_is_swept(tmp_path, comfy, capsys):
+    (tmp_path / "old.jpg").write_bytes(b"x")
+    os.utime(tmp_path / "old.jpg", (0, 0))
+    creator = cc.Creator(tmp_path / "state", comfy, comfy_input=tmp_path)
+    creator.purge(creator.now())
+    assert (tmp_path / "old.jpg").exists() and capsys.readouterr().err.count("\n") == 1
+
+
+def finish_with_file(creator, comfy):
+    """Render the next item, leaving ComfyUI's output file on disk next to someone else's."""
+    creator.tick()
+    name = f"{comfy.current}.png"
+    (creator.comfy_output / name).write_bytes(b"x")
+    comfy.finish()
+    creator.tick()
+
+
+def test_fetched_pictures_leave_comfyui(shot, comfy):
+    creator, cid, _ = shot
+    (creator.comfy_output / "bystander.png").write_bytes(b"x")
+    creator.generate_from_photo(cid)
+    finish_with_file(creator, comfy)
+    assert [p.name for p in creator.comfy_output.iterdir()] == ["bystander.png"]
+    assert comfy.forgotten == ["c1"]
+
+
+def test_sheets_of_a_photo_character_leave_comfyui_too(shot, comfy):
+    creator, cid, _ = shot
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.pick(cid, 1, 1)
+    creator.lock(cid)
+    comfy.forgotten.clear()
+    finish_with_file(creator, comfy)
+    assert not list(creator.comfy_output.iterdir()) and len(comfy.forgotten) == 1
+    assert len(creator.vision.rated) == 4   # the candidates; sheets aren't rated
+
+
+def test_characters_without_a_photo_are_left_alone(shot, comfy):
+    creator, _, _ = shot
+    cid = with_round(creator, comfy)
+    assert comfy.forgotten == [] and creator.vision.rated == [] and len(creator.get(cid)["rounds"]) == 1
+
+
+def test_a_failed_cleanup_does_not_fail_the_job(shot, comfy, capsys):
+    creator, cid, _ = shot
+    comfy.forget_error = urllib.error.URLError("down")
+    (creator.comfy_output / "c1.png").mkdir()   # can't be unlinked
+    creator.generate_from_photo(cid)
+    render(creator, comfy)
+    assert len(creator.get(cid)["rounds"][0]["images"]) == 4
+    err = capsys.readouterr().err
+    assert "wasn't removed" in err and cid not in err
+
+
+def test_an_unsafe_candidate_is_drawn_once_more_with_a_new_seed(shot, comfy):
+    creator, cid, _ = shot
+    creator.vision.ratings = [{"clothed": False, "suggestive": False}]
+    creator.generate_from_photo(cid)
+    render(creator, comfy)
+    seeds = [wf["3"]["inputs"]["seed"] for wf in comfy.submitted]
+    images = creator.get(cid)["rounds"][0]["images"]
+    assert len(seeds) == 5 and seeds[1] != seeds[0] and len(images) == 4
+    assert images[0].endswith(f"-{seeds[1]}.png") and creator.image_path(cid, images[0])
+    assert creator.vision.rated[0][1]["required"] == ["clothed", "suggestive"]
+
+
+@pytest.mark.parametrize("ratings,renders", [
+    ([{"clothed": True, "suggestive": True}] * 2, 5),
+    ([{"clothed": "yes", "suggestive": False}] * 2, 5),
+    ([urllib.error.URLError("down")], 4),
+    ([{"clothed": True}], 4),
+], ids=["twice-suggestive", "not-a-boolean", "reader-down", "half-an-answer"])
+def test_a_candidate_that_cannot_pass_is_dropped(shot, comfy, ratings, renders):
+    creator, cid, inputs = shot
+    creator.vision.ratings = list(ratings)
+    creator.generate_from_photo(cid)
+    render(creator, comfy)
+    images = creator.get(cid)["rounds"][0]["images"]
+    assert len(comfy.submitted) == renders and len(images) == 3 and not list(inputs.iterdir())
+    assert sorted(p.name for p in (creator.root / "characters" / cid / "candidates").iterdir()) == sorted(images)
+
+
+def test_variations_are_rated_too(shot, comfy):
+    creator, cid, _ = shot
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.vary(cid, 1, 1, "subtle")
+    render(creator, comfy)
+    assert len(creator.vision.rated) == 8
+
+
+def test_nothing_passing_fails_the_batch_and_retry_draws_again(shot, comfy):
+    creator, cid, inputs = shot
+    creator.vision.ratings = [urllib.error.URLError("down")] * 4
+    creator.generate_from_photo(cid)
+    render(creator, comfy)
+    view = creator.get(cid)
+    assert view["rounds"] == [] and "safety check" in view["queue"]["error"] and not list(inputs.iterdir())
+    creator.retry(cid)
+    render(creator, comfy)
+    assert len(creator.get(cid)["rounds"][0]["images"]) == 4
+
+
+def test_the_store_is_not_locked_while_a_picture_is_checked(shot, comfy):
+    creator, cid, _ = shot
+    free = []
+
+    def vision(*_):
+        other = threading.Thread(target=lambda: free.append(creator.get(cid)))
+        other.start()
+        other.join(2)
+        creator.delete(cid)   # and a delete meanwhile leaves nothing behind
+        return SAFE
+
+    creator.generate_from_photo(cid)
+    creator.vision = vision
+    render(creator, comfy)
+    assert free and not (creator.root / "characters" / cid).exists() and creator._jobs() == []
+
+
+def test_comfy_forget_deletes_the_history_entry(monkeypatch):
+    seen = {}
+
+    def fake(req, timeout):
+        seen.update(url=req.full_url, body=json.loads(req.data), method=req.get_method())
+        return io.BytesIO(b"")
+
+    monkeypatch.setattr(cc.urllib.request, "urlopen", fake)
+    Comfy("http://comfy:1", "http://ollama:1").forget("p1")
+    assert seen == {"url": "http://comfy:1/history", "body": {"delete": ["p1"]}, "method": "POST"}
