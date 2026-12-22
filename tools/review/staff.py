@@ -21,6 +21,11 @@ STAFF = [
     ("keeper", "Model-sheet keeper", "Claude, from your answers", "Keeps each character's list of details: every strand, "
      "pocket and earring, which side it is on, its colour, and what must never appear. Every detail you catch becomes a "
      "row, so nobody misses it twice.", ["Design"], "#e879f9"),
+    ("writer", "Character writer", "Claude, from the bible", "Writes each character's own faces, tell and habits from "
+     "their story, so no two characters smile, sulk or startle the same way. Proposes; the lead approves.",
+     ["Story", "Design"], "#f9a8d4"),
+    ("cast", "Cast checker", "Program, no AI", "Compares every character's written expressions with the whole cast and "
+     "holds any face another character could wear word for word.", ["Story", "Design"], "#94a3b8"),
     ("measure", "Measuring tool", "Program, no AI", "Measures every view item by item from the list: each colour's side, "
      "part colours against the front, and items that should not be there. A failing check holds the card.", ["Design"], "#9aa3b5"),
     ("model", "Model reviewer", "AI, works blind", "Same face, age, build and hair as the main picture; one head and "
@@ -49,7 +54,7 @@ STAFF = [
 # The studio's departments, in the order a picture moves through them (spec 2026-12-22-studio-departments).
 DEPARTMENTS = [
     ("Direction", "Decides what is good enough.", ("director", "lead")),
-    ("Design", "Keeps the truth about each character.", ("keeper",)),
+    ("Design", "Keeps the truth about each character.", ("writer", "cast", "keeper")),
     ("Drawing review", "Checks the drawing as a whole.", ("model", "layout", "style", "acting")),
     ("Checking", "Goes detail by detail, view by view, before any card reaches you.", ("continuity", "hair", "clothes", "accessories")),
     ("Colour and measuring", "Numbers, not opinions.", ("colour", "measure")),
@@ -81,7 +86,7 @@ h3.dept{margin:1em 0 0;font:700 1rem var(--display);letter-spacing:.12em;text-tr
 @media (max-width:700px){.lanes{grid-template-columns:repeat(3,minmax(0,1fr))}}"""
 
 
-CODE = {"colour": "CL", "continuity": "CT"}  # two "CR"s otherwise
+CODE = {"cast": "CA", "colour": "CL", "continuity": "CT"}  # two "CR"s otherwise
 
 
 def initials(name: str, mid: str = "") -> str:

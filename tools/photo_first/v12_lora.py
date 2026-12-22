@@ -45,9 +45,10 @@ HOUSE = os.environ.get("HOUSE") == "1"
 
 
 def house_ref(who, state="work"):
-    """The character's own kept library still (newest first); with none yet, their approved portrait in the same night look."""
-    from tools.kept_stills import kept_stills
-    ref = next(iter(kept_stills(who)), None) or Path("design-data") / who / "wardrobe" / state / "portrait.png"
+    """The character's main reference (fresh start 2026-12-22: not the old library stills); else their portrait."""
+    from narrator.designs import load_designs
+    main = Path(load_designs()[who].main_reference or "")
+    ref = main if main.is_file() else Path("design-data") / who / "wardrobe" / state / "portrait.png"
     print("house reference:", ref, flush=True)
     return ref
 

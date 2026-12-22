@@ -350,11 +350,12 @@ async def _portrait_reference(slug: str, ref: Path | None, backend) -> str:
 
 
 async def _kept_reference(slug: str, backend) -> str:
-    """The character's newest kept library still, uploaded: the look for --look kept."""
-    from tools.kept_stills import kept_stills
-    if not (stills := kept_stills(slug)):
-        raise ValueError(f"{slug} has no kept library still for --look kept")
-    return await backend.upload_image(f"kept-{stills[0].name}", stills[0].read_bytes())
+    """The character's main reference, uploaded: the look for --look kept. Fresh start (owner 2026-12-22): the old
+    November library stills are no longer the truth; the one main picture is."""
+    main = Path(load_designs()[slug].main_reference or "")
+    if not main.is_file():
+        raise ValueError(f"{slug} has no main reference for --look kept")
+    return await backend.upload_image(f"main-{slug}{main.suffix}", main.read_bytes())
 
 
 HOUSE_STYLE = Path(__file__).parent / "poses" / "house_style.png"  # owner pick 2026-12-01: Hachi/Kaede linework

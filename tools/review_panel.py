@@ -61,7 +61,9 @@ REVIEWERS = {
                            "no invented extras (text, lights, props); a sheet holds no props at all (no cigarette, "
                            "drink or phone: props are added per scene); hair, skin and clothes colours the same in every view",
                    "sees": ["views", "locked", "sides"]},
-    "acting": {"asks": "each panel matches its named expression and the character's tell; no `never` face",
+    "acting": {"asks": "each panel matches its named expression and the character's tell; no `never` face; each "
+                       "panel is THIS character's own version of the feeling: a stock anime face that any character "
+                       "could wear fails (severity learned), and name what would make it theirs",
                "sees": ["views", "expressions"]},
     "style": {"asks": "same line weight, shading and light as the pier artist; every picture of this set drawn by the "
                       "same hand as its siblings (face construction, line, colouring): name the one that stands out",

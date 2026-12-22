@@ -82,11 +82,6 @@ def main(argv=None) -> int:
     ctx = {"design_dir": dd, "site": site, "world_ids": world_ids, "shorts_site": dd / "shorts" / "_site",
            "designs": load_designs(), "images": _fetch_images(),
            "shorts_dir": Path(os.environ.get("NIGHTWIRE_SHORTS_DIR", SHORTS_DIR))}
-    try:  # the kept library stills each sheet set is checked against (2026-12-01 cast refresh)
-        from tools.kept_stills import kept_stills
-        ctx["kept"] = {slug: kept_stills(slug) for slug, d in ctx["designs"].items() if d.kind == "character"}
-    except OSError:
-        ctx["kept"] = {}
     ctx["sessions_dir"] = Path(os.environ.get("NIGHTWIRE_SESSIONS_DIR") or _pull_sessions(dd / "sessions"))
     from tools.train import sync  # Train's findings live on gpu-box; best effort, the last copy otherwise
     sync.pull(dd)

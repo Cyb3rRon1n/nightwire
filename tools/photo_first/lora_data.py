@@ -7,7 +7,7 @@ panel never teaches the LoRA its mistake; each skip is printed with the owner's 
 out after looking at the set (lora_exclude.json: {who: {key: why}}, keys as in each set's manifest.json), and for an
 outfit whose sheets have not passed the full-size check.
     .venv/bin/python tools/photo_first/lora_data.py WHO [WHO ...]   -> tools/photo_first/out/lora-data/<who>/"""
-import json, sys, urllib.request
+import json, os, sys, urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +23,9 @@ EXCLUDE = Path(__file__).with_name("lora_exclude.json")
 # {who: {key: "tags"}}: things in one picture that are not the character (a cigarette in hand, a stray light),
 # named in that caption so the LoRA learns them as promptable extras instead of part of the look (owner 2026-12-21)
 EXTRA_TAGS = Path(__file__).with_name("lora_tags.json")
-LIBRARY = [DESIGN / "lab-archive/2026-11-06/world-page", DESIGN / "lab-archive/workdir/world-page"]
+# The old November library stills trained in a different look; fresh start (owner 2026-12-22) leaves them out unless
+# OLD_STILLS=1. The main reference and the fresh sheets are the training truth now.
+LIBRARY = [DESIGN / "lab-archive/2026-11-06/world-page", DESIGN / "lab-archive/workdir/world-page"] if os.environ.get("OLD_STILLS") == "1" else []
 STYLE = "anime screenshot coloring, cel shading, thick outlines"
 VIEWS = ("front view", "side view, from side", "from behind, back view")
 EXPR = ("expressionless, closed mouth", "smile, closed mouth", "angry, clenched teeth", "surprised, open mouth", "sad", "smirk")
