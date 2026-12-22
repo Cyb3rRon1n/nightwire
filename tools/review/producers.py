@@ -659,6 +659,9 @@ def _extra(folder: Path, d: dict) -> dict:
     if any(Path(f).name in ck for f in d["files"]):  # automatic clip checks per picture, from tools.review.clip_check
         out["checks"] = [list(dict.fromkeys(ck[Path(f).name].get("notes", []) + ck[Path(f).name].get("panel", [])))
                          if Path(f).name in ck else None for f in d["files"]]  # measured checks, then the review panel's notes
+    cl = _json(folder / "checklist.json")
+    if isinstance(cl, dict) and cl.get("rows"):  # item-by-item part checks, rows x views (tools.part_check)
+        out["checklist"] = cl
     if (folder / "select").exists():  # choose the ones you like: an untouched picture counts as Reject (owner 2026-12-19)
         out["select"] = True
     if (folder / "judge").exists():  # one plain sentence: what this card asks (owner 2026-12-08: "what exactly am i judging")
@@ -671,6 +674,32 @@ def _extra(folder: Path, d: dict) -> dict:
     return {k: v for k, v in out.items() if v or k == "pick"}
 
 
+GATE_FAILS = ("wrong side", "missing", "colour off", "extra")  # tools.part_check.FAILS: kept here so the build needs no cv2
+
+
+def held(folder: Path) -> list[str]:
+    """Why this card must not reach the owner yet (spec 2026-12-22-studio-departments): a failing measured part check
+    (checklist.json) or an open identity/learned panel note (checks.json "panel", which holds only those). A `question`
+    file beside the manifest releases it: the card then asks the owner about that flag on purpose."""
+    if (folder / "question").exists():
+        return []
+    out = []
+    cl = _json(folder / "checklist.json")
+    for row in cl.get("rows", []) if isinstance(cl, dict) else []:
+        out += [f"{v}: {row.get('item')}: {c}" for v, c in zip(cl.get("views", []), row.get("cells", [])) if c in GATE_FAILS]
+    ck = _json(folder / "checks.json")
+    for f, e in (ck.items() if isinstance(ck, dict) else []):
+        out += [f"{Path(f).stem}: {n}" for n in (e.get("panel") or []) if isinstance(e, dict)]
+    return out
+
+
+def _json(p: Path):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
 def experiments(ctx) -> list[Item]:
     """Method tests the owner decides on: design-data/review/experiments/<name>/manifest.json
     {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder.
@@ -678,6 +707,8 @@ def experiments(ctx) -> list[Item]:
     beside it, shown at the answer buttons; like `step`, outside the manifest so the card id stays.
     Optional `step`, `versus` and `layout.json` (a picture holding old and new: {file: panels, "swap": ...}, see _panels) beside it.
     Optional `checks.json` ({file: {"notes": [...]}}, from python -m tools.review.clip_check) puts automatic clip checks on the card.
+    Optional `checklist.json` (tools.part_check) shows the part grid. An unanswered card is held back while `held` finds
+    a problem; build lists those in ctx["held"].
     The `step` file ("rough" or "finished") labels stills so the owner sees which is which
     (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""
     out = []
@@ -689,7 +720,11 @@ def experiments(ctx) -> list[Item]:
         compare = [{"label": names.get(c["file"]) or c["label"], "url": web_copy(folder / c["file"], ctx["site"], f"{rel}/cmp-{Path(c['file']).stem}.jpg")}
                    for c in d.get("compare", [])]
         digest = hashlib.sha1(m.read_bytes()).hexdigest()[:10]
-        out.append(Item(f"test--{folder.name}--{digest}", "test", "pre-production", folder.name, d["title"], files, compare,
+        cid = f"test--{folder.name}--{digest}"
+        if cid not in (ctx.get("images") or {}) and (why := held(folder)):  # an answered card always stays
+            ctx.setdefault("held", {})[folder.name] = why
+            continue
+        out.append(Item(cid, "test", "pre-production", folder.name, d["title"], files, compare,
                         context=d.get("context", ""),
                         extra=_extra(folder, d)))
     return out

@@ -18,14 +18,23 @@ STAFF = [
      "scored against.", PHASES, "#ff3d8b"),
     ("lead", "Lead artist", "Claude", "Draws, fixes and installs; writes a lean and the reasons on every card; reads the "
      "reviewers and decides what to redraw before a card reaches you.", PHASES, "#5fd3ff"),
-    ("measure", "Measuring tool", "Program, no AI", "Measures likeness, colours and the design's details on every sheet "
-     "view. Flags only: it never holds a card.", ["Design"], "#9aa3b5"),
+    ("keeper", "Model-sheet keeper", "Claude, from your answers", "Keeps each character's list of details: every strand, "
+     "pocket and earring, which side it is on, its colour, and what must never appear. Every detail you catch becomes a "
+     "row, so nobody misses it twice.", ["Design"], "#e879f9"),
+    ("measure", "Measuring tool", "Program, no AI", "Measures every view item by item from the list: each colour's side, "
+     "part colours against the front, and items that should not be there. A failing check holds the card.", ["Design"], "#9aa3b5"),
     ("model", "Model reviewer", "AI, works blind", "Same face, age, build and hair as the main picture; one head and "
      "face shape in every view; no cheek seen from behind.", ["Design", "Render"], "#ffb347"),
     ("colour", "Colour reviewer", "AI, works blind", "Each named colour present under neutral light; no forbidden colour "
      "(a white shirt never blue).", ["Design"], "#c084fc"),
     ("continuity", "Continuity reviewer", "AI, works blind", "Every locked detail in every view, on the right side; no "
      "invented extras; no props on a sheet; colours the same in every view.", ["Design"], "#4ade80"),
+    ("hair", "Hair checker", "AI, works blind", "Sees only the head of each view, beside the main picture, and answers "
+     "every hair and face row of the list: length, the shaved side, the streak, no cheek from behind.", ["Design"], "#fb7185"),
+    ("clothes", "Clothes checker", "AI, works blind", "Sees only the body crops and answers every clothes row: sleeves, "
+     "pockets, socks, shoes, and nothing from another outfit (knee pads, straps).", ["Design"], "#38bdf8"),
+    ("accessories", "Accessories checker", "AI, works blind", "Sees only the head crop at full size and answers every "
+     "accessory row: each earring, cuff and stud on its own ear, no extras.", ["Design"], "#fbbf24"),
     ("acting", "Acting reviewer", "AI, works blind", "Each expression reads as its name and as the character's own tell; "
      "never a face the design rules out.", ["Design"], "#f472b6"),
     ("layout", "Layout reviewer", "AI, works blind", "Full body, same size and framing across views; nothing cut off.",
@@ -36,6 +45,15 @@ STAFF = [
      "continuity, so one model's blind spots are not the only ones.", ["Design"], "#34d399"),
     ("loops", "Loop checker", "Program, no AI", "Checks a loop's seam and drift before a video card goes out.",
      ["Animate"], "#a78bfa"),
+]
+# The studio's departments, in the order a picture moves through them (spec 2026-12-22-studio-departments).
+DEPARTMENTS = [
+    ("Direction", "Decides what is good enough.", ("director", "lead")),
+    ("Design", "Keeps the truth about each character.", ("keeper",)),
+    ("Drawing review", "Checks the drawing as a whole.", ("model", "layout", "style", "acting")),
+    ("Checking", "Goes detail by detail, view by view, before any card reaches you.", ("continuity", "hair", "clothes", "accessories")),
+    ("Colour and measuring", "Numbers, not opinions.", ("colour", "measure")),
+    ("Second opinion", "Other machines and programs that double-check.", ("nuc", "loops")),
 ]
 # A score means something from this many answered views; below it the card says "learning".
 NEED = 10
@@ -57,6 +75,7 @@ p.lead{color:var(--dim);max-width:60em}
 .who header{display:flex;gap:10px;align-items:center} .who .face{width:44px;height:44px;font-size:1.1rem}
 .who h3{margin:0;font:700 1.1rem var(--display);letter-spacing:.08em;text-transform:uppercase}
 .who small{color:var(--faint)} .who p{margin:0;color:var(--dim);font-size:.9em}
+h3.dept{margin:1em 0 0;font:700 1rem var(--display);letter-spacing:.12em;text-transform:uppercase}
 .tags{display:flex;flex-wrap:wrap;gap:4px} .tags span{border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:.75em;color:var(--dim)}
 .score{font-size:.9em} .score.warn{color:var(--warn)} .now{font-size:.8em;color:var(--faint)}
 @media (max-width:700px){.lanes{grid-template-columns:repeat(3,minmax(0,1fr))}}"""
@@ -108,11 +127,11 @@ def page(panels: dict, store: dict, opinions: dict, picks: dict | None = None) -
     face = {m[0]: f'<a class="face" href="#{m[0]}" style="background:{m[5]}" title="{escape(m[1])}">{initials(m[1], m[0])}</a>' for m in STAFF}
     lanes = "".join(f'<div class="lane"><b>{p}</b><div class="faces">{"".join(face[m[0]] for m in STAFF if p in m[4] and m[0] not in EVERY) or "<small>you and me</small>"}</div></div>'
                     for p in PHASES)
-    cards = []
+    cards = {}
     for mid, name, kind, checks, phases, colour in STAFF:
         line, warn = score_line(mid, panel, lead)
         now = f'<div class="now">Last worked on: {escape(work[mid][0])} · {escape(work[mid][1][:10])}</div>' if mid in work else ""
-        cards.append(f'<article class="who" id="{mid}"><header><span class="face" style="background:{colour}">{initials(name, mid)}</span>'
+        cards[mid] = (f'<article class="who" id="{mid}"><header><span class="face" style="background:{colour}">{initials(name, mid)}</span>'
                      f'<div><h3>{escape(name)}</h3><small>{escape(kind)}</small></div></header><p>{escape(checks)}</p>'
                      f'<div class="tags">{"".join(f"<span>{p}</span>" for p in phases)}</div>'
                      f'<div class="score{" warn" if warn else ""}">{"⚠ " if warn else ""}{escape(line)}</div>{now}</article>')
@@ -123,7 +142,8 @@ def page(panels: dict, store: dict, opinions: dict, picks: dict | None = None) -
             'reviewers work blind: each sees only the pictures and its own question, never the others\' answers or mine. '
             '⚠ marks someone you overrule more often than not; they get retrained or replaced.</p>'
             f'<h2>Who works in each phase</h2><p class="lead">You and I are in every phase; the specialists below come in where they are needed.</p><div class="lanes">{lanes}</div>'
-            f'<h2>The team</h2><div class="grid">{"".join(cards)}</div></main>'
+            '<h2>The team</h2>' + "".join(f'<h3 class="dept">{escape(d)}</h3><p class="lead">{escape(w)}</p><div class="grid">{"".join(cards[m] for m in ids)}</div>'
+                                          for d, w, ids in DEPARTMENTS) + '</main>'
             '<script type="module">import("/studio-ui/topbar.js").then(m => m.mountTopBar("staff", {fixed: true})).catch(() => {});</script>'
             '</body></html>')
 

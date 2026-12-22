@@ -26,3 +26,9 @@ def test_page_lists_every_member_once_and_lanes_cover_the_phases():
     for p in staff.PHASES:
         assert f"<b>{p}</b>" in html
     assert 'mountTopBar("staff"' in html
+
+
+def test_every_member_sits_in_exactly_one_department():
+    ids = [m for _, _, ms in staff.DEPARTMENTS for m in ms]
+    assert sorted(ids) == sorted(m[0] for m in staff.STAFF)
+    assert len({staff.initials(m[1], m[0]) for m in staff.STAFF}) == len(staff.STAFF)

@@ -182,3 +182,18 @@ def test_parse_answer_rejects_ok_true_with_a_holding_issue():  # M1
     with pytest.raises(ValueError, match="ok true but lists an identity/learned issue"):
         parse_answer('{"front": {"ok": true, "issues": [{"what": "x", "where": "y", "severity": "identity"}]}}', ["front"])
     assert parse_answer('{"front": {"ok": true, "issues": [{"what": "x", "where": "y", "severity": "cosmetic"}]}}', ["front"])
+
+
+def test_part_brief_lists_each_item_per_view_with_code_given_sides():
+    from tools.inventory import Row
+    from tools.review_panel import part_brief
+    rows = [Row("undercut", "hair", "shaved grey-blue undercut", "right", "#6a767b", "m"),
+            Row("pants", "bottom", "black cargo pants", "both", None, "m"),
+            Row("no-second-streak", "hair", "a second coloured streak", "left", None, "o", absent=True)]
+    crops = {"front": {"head": Path("/x/front-head.png")}, "back": {"head": Path("/x/back-head.png")}}
+    expect = {"front": {"undercut": "image-left", "pants": "both"}, "back": {"undercut": "image-right", "pants": "both"}}
+    b = part_brief("hair", "rin-kageyama", "signature", crops, rows, expect, Path("/x/ref.png"))
+    assert b.count("[undercut] should be") == 2 and "on the LEFT of the picture" in b and "on the RIGHT of the picture" in b
+    assert "must NOT appear: a second coloured streak" in b and "pants" not in b
+    assert "character's left" not in b and "character's right" not in b
+    assert "/x/front-head.png" in b and "/x/ref.png" in b and '"ok"' in b

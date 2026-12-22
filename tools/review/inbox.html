@@ -194,6 +194,10 @@ details summary{cursor:pointer;color:var(--dim)} pre{white-space:pre-wrap;font:i
 .brief dt{font:700 .72rem Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:1px 6px;border-radius:3px;align-self:start}
 .brief dd{margin:0;color:var(--dim)}
 .checks .warn{color:#ffd23f} .checks .ok{color:#7ddc8a}
+.grid{overflow-x:auto;margin:4px 0} .grid table{border-collapse:collapse;font-size:.78em;width:100%}
+.grid th,.grid td{padding:2px 4px;border-bottom:1px solid var(--line);text-align:center}
+.grid td:first-child,.grid th:first-child{text-align:left;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid .c-ok{color:#7ddc8a} .grid .c-bad{color:#ff6b6b;font-weight:700} .grid .c-dim{color:var(--dim)}
 .halves{display:grid} .halves>div{position:relative}  /* drawView sets the rows or columns from extra.layout */
 .halves[data-dir=rows]>div+div{border-top:3px dashed #fff} .halves[data-dir=cols]>div+div{border-left:3px dashed #fff}
 .strip i .age,.thumbs i .age,.rail i .age{font-size:.62rem;padding:0 4px;margin-right:4px}
@@ -379,10 +383,20 @@ function checks(it) {
   return el("p", {className: "checks", title: "Measured automatically: outfit colours against the still, how much she moves, the loop's seam. ⚠ means look here, not failed."},
     el("b", {textContent: "Automatic checks: "}), ...ck.flatMap((c, i) => c ? [i && ck.slice(0, i).some(x => x) ? " · " : "", one(c, i)] : []));
 }
+// Item by item across the views (tools.part_check, spec 2026-12-22-studio-departments): one row per outfit detail
+const CELL = {"ok": ["✓", "c-ok"], "wrong side": ["↔", "c-bad"], "missing": ["✗", "c-bad"], "colour off": ["≠", "c-bad"],
+  "extra": ["✗", "c-bad"], "hidden": ["–", "c-dim"], "not seen": ["–", "c-dim"], "unchecked": ["·", "c-dim"]};
+function grid(it) {
+  const g = it.extra?.checklist; if (!g?.rows?.length) return "";
+  const cell = c => { const [t, k] = CELL[c] || ["?", "c-dim"]; return el("td", {className: k, textContent: t, title: c}); };
+  return el("div", {className: "grid", title: "Measured part checks: ✓ matches · ✗ missing or should not be there · ↔ wrong side · ≠ colour differs · – hidden from this angle · · not measured"},
+    el("table", {}, el("tr", {}, el("th", {textContent: "Detail"}), ...g.views.map(v => el("th", {textContent: v}))),
+      ...g.rows.map(r => el("tr", {}, el("td", {textContent: r.item, title: r.item}), ...r.cells.map(cell)))));
+}
 function brief(it) {
-  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]), r = roles(it), k = checks(it);
-  if (!j && !rows.length && !r && !k) return "";
-  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "", r, k,
+  const j = it.extra?.judge, n = it.extra?.next || {}, rows = NEXT.filter(([k]) => n[k]), r = roles(it), k = checks(it), g = grid(it);
+  if (!j && !rows.length && !r && !k && !g) return "";
+  return el("div", {className: "brief"}, j ? el("p", {}, el("b", {textContent: "You are judging: "}), j) : "", r, k, g,
     rows.length ? el("dl", {}, ...rows.flatMap(([k, w]) => [el("dt", {className: `a-${k}`, textContent: `${w} →`}), el("dd", {textContent: n[k]})])) : "");
 }
 // The pictures a card asks about. The rest are references (a turnaround, a "before", a kept still): answered only if you

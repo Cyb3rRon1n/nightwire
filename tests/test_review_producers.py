@@ -845,6 +845,7 @@ def test_experiments_carry_the_automatic_clip_checks_per_picture_without_changin
     assert it.extra["checks"] == [["her yellow outfit detail fades"], []]
     (f / "checks.json").write_text(json.dumps({"a.png": {"notes": ["cropped"], "panel": ["Model: no glasses (face)", "cropped"]},
                                                "b.png": {"panel": ["Acting: grin (mouth)"]}}))
+    (f / "question").write_text("asks about the flags on purpose")  # open panel notes hold a card otherwise (the gate)
     [it] = P.experiments(c)
     assert it.extra["checks"] == [["cropped", "Model: no glasses (face)"], ["Acting: grin (mouth)"]]  # sheet checks + panel, once each
 
@@ -862,3 +863,41 @@ def test_experiments_mark_a_one_or_the_other_choice_card_from_layout_json(tmp_pa
     (f / "layout.json").write_text(json.dumps({"choice": True}))
     [it] = P.experiments(c)
     assert it.extra["choice"] is True and it.id == plain.id
+
+
+def _card(tmp_path, name):
+    f = tmp_path / "dd" / "review" / "experiments" / name
+    f.mkdir(parents=True)
+    Image.new("RGB", (8, 8)).save(f / "front.png")
+    (f / "manifest.json").write_text(json.dumps({"title": name, "files": ["front.png"]}))
+    return f
+
+
+def test_gate_holds_a_card_with_a_failing_part_check_until_a_question_file_releases_it(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "rin-sheet")
+    (f / "checklist.json").write_text(json.dumps({"views": ["front"], "rows": [{"id": "pants", "item": "pants", "cells": ["colour off"]}]}))
+    assert P.experiments(c) == [] and c["held"]["rin-sheet"] == ["front: pants: colour off"]
+    (f / "question").write_text("is the darker trouser fine?")
+    [it] = P.experiments(c)
+    assert it.extra["checklist"]["rows"][0]["cells"] == ["colour off"]
+
+
+def test_gate_holds_open_panel_notes_but_never_hides_an_answered_card(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "tada-sheet")
+    (f / "checks.json").write_text(json.dumps({"front.png": {"notes": ["fine"], "panel": ["Hair: [undercut] missing"]}}))
+    assert P.experiments(c) == []
+    (f / "checks.json").write_text(json.dumps({"front.png": {"notes": ["fine"]}}))
+    [it] = P.experiments(c)
+    (f / "checks.json").write_text(json.dumps({"front.png": {"panel": ["Hair: [undercut] missing"]}}))
+    c["images"] = {it.id: {"verdict": "redo"}}
+    assert [i.id for i in P.experiments(c)] == [it.id]
+
+
+def test_gate_lets_clean_and_unchecked_cells_through(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "ok-sheet")
+    (f / "checklist.json").write_text(json.dumps({"views": ["front"], "rows": [{"id": "a", "item": "a", "cells": ["ok"]},
+                                                                                   {"id": "b", "item": "b", "cells": ["unchecked"]}]}))
+    assert len(P.experiments(c)) == 1

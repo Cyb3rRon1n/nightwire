@@ -29,7 +29,14 @@ BRIEFS = Path.home() / ".cache/nightwire-qa/briefs"  # picture copies a brief po
 PIER = ROOT / "design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg"
 SEVERITIES = ("identity", "learned", "cosmetic")
 HOLDING = ("identity", "learned")  # cosmetic is never a note or a hold
-PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity": "Continuity", "acting": "Acting", "style": "Style"}
+PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity": "Continuity", "acting": "Acting", "style": "Style",
+         "hair": "Hair", "clothes": "Clothes", "accessories": "Accessories"}
+# Part checkers (spec 2026-12-22-studio-departments): each sees only its parts' crops, beside the main reference, and
+# answers item by item from the inventory. Sides come from code (tools.inventory.expected_side), never from them.
+PART_REVIEWERS = {"hair": ("hair", "face"), "clothes": ("top", "bottom", "feet", "hands"), "accessories": ("accessory",)}
+SHOWN_IN = {"hair": "head", "face": "head", "accessory": "head", "top": "top", "hands": "top", "bottom": "bottom", "feet": "feet"}
+WHERE = {"image-left": "on the LEFT of the picture", "image-right": "on the RIGHT of the picture", "both": "on both sides",
+         "visible": "visible in this view", "hidden": "hidden in this view (it is on the far side)"}
 
 REVIEWERS = {
     "layout": {"asks": "full body head to toe, one figure, right view angle, start image portrait 2:3, same height",
@@ -114,6 +121,34 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
         out += ["", "Measurements (facts from a measuring tool; say so if you disagree with one):"]
         out += [f"- {v}: " + "; ".join(lines) for v, lines in facts.items()]
     return "\n".join(out + ["", FORMAT])
+
+
+def part_brief(reviewer: str, who: str, state: str, crops: dict[str, dict[str, Path]], rows, expect: dict[str, dict[str, str | None]],
+               ref: Path | None) -> str:
+    """One part checker's brief: its inventory rows, each view's crops of its parts, and where code expects each item."""
+    d = load_designs()[who]
+    parts = PART_REVIEWERS[reviewer]
+    mine = [r for r in rows if r.part in parts]
+    out = [f"You are the {PLAIN[reviewer]} checker for a character sheet of {d.name} ({state} outfit). You look only at: "
+           f"{', '.join(parts)}. Be strict: the owner notices every small difference between views.", ""]
+    if ref:
+        out += [f"The main reference (the truth for this character's look): {_abs(ref)}", ""]
+    out += ["The list. Check every item in every view:"]
+    out += [f"- [{r.id}] " + (f"must NOT appear: {r.item}" if r.absent else r.item + (f" (colour {r.colour})" if r.colour else ""))
+            for r in mine]
+    for view, files in crops.items():
+        out += ["", f"{_label(view)}. Read each crop (Read tool; they are cut from the view at full size):"]
+        out += [f"- {k}: {_abs(p)}" for k, p in files.items()]
+        where = [f"  [{r.id}] should be {WHERE[expect[view][r.id]]}" for r in mine if not r.absent and expect[view].get(r.id) not in (None, "both")]
+        if where:
+            out += ["Where each one-sided item should be in this view (worked out for you, trust it):", *where]
+    out += ["", "For every listed item in every view decide one of: present and matches / missing / different (say how) / "
+            "extra (a must-NOT-appear item that is there) / not visible from this angle. Also name anything in these parts that "
+            "is not on the list and differs between views (an extra strap, stripe, pocket, colour).",
+            "Report each problem as an issue whose `what` starts with the item id in brackets, e.g. \"[streak] missing\". "
+            "Hair and face problems are identity; clothes and accessory problems are learned; cosmetic only for a difference "
+            "too small to teach anything.", "", FORMAT]
+    return "\n".join(out)
 
 
 def parse_answer(text: str, views: list[str] | None) -> dict:
@@ -214,6 +249,10 @@ def card_facts(d: Path, files: dict[str, Path]) -> dict[str, list[str]]:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    pb = sub.add_parser("partbrief", help="a Hair/Clothes/Accessories brief; run with the qa venv (cuts the parts)")
+    pb.add_argument("reviewer", choices=PART_REVIEWERS)
+    pb.add_argument("target", help="WHO:OUTFIT")
+    pb.add_argument("--views", required=True, type=Path)
     b = sub.add_parser("brief")
     b.add_argument("reviewer", choices=REVIEWERS)
     b.add_argument("target", help="WHO:OUTFIT")
@@ -221,14 +260,35 @@ def main(argv=None) -> None:
     b.add_argument("--facts", type=Path, help="JSON {view: [lines]}; default: checks.json beside the pictures")
     s = sub.add_parser("save")
     s.add_argument("card")
-    s.add_argument("reviewer", choices=REVIEWERS)
+    s.add_argument("reviewer", choices=[*REVIEWERS, *PART_REVIEWERS])
     s.add_argument("answer_file", type=Path)
     s.add_argument("--views", required=True, type=Path, help="the folder the brief was made from; names the pictures")
     n = sub.add_parser("notes")
     n.add_argument("card")
     n.add_argument("--card-dir", "--card", dest="card_dir", required=True, type=Path)
     a = ap.parse_args(argv)
-    if a.cmd == "brief":
+    if a.cmd == "partbrief":
+        from tools.inventory import expected_side, load
+        from tools.parts import crop, cut
+        from tools.sheet_check import VIEWS
+        who, _, state = a.target.partition(":")
+        rows = load(who, state)
+        files = {v: p for v, p in _view_files(a.views).items() if v in VIEWS}
+        BRIEFS.mkdir(parents=True, exist_ok=True)
+        tmp = Path(tempfile.mkdtemp(dir=BRIEFS))
+        keys = list(dict.fromkeys(SHOWN_IN[p] for p in PART_REVIEWERS[a.reviewer]))
+        crops, expect = {}, {}
+        for v, f in files.items():
+            c = cut(f)
+            crops[v] = {}
+            for k in keys:
+                out = tmp / f"{v}-{k}.png"
+                crop(f, c["boxes"][k]).save(out)
+                crops[v][k] = out
+            expect[v] = {r.id: expected_side(r.side, v, c["facing"]) for r in rows}
+        ref = load_designs()[who].main_reference
+        print(part_brief(a.reviewer, who, state, crops, rows, expect, Path(ref) if ref else None))
+    elif a.cmd == "brief":
         who, _, state = a.target.partition(":")
         files = _view_files(a.views)
         facts = json.loads(a.facts.read_text()) if a.facts else card_facts(a.views, files)

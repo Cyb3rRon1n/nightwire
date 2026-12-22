@@ -136,6 +136,8 @@ def main(argv=None) -> int:
         errors.append(f"staff page: {e}")
     for e in errors:
         print(f"warning: {e}", file=sys.stderr)
+    for name, why in (ctx.get("held") or {}).items():  # cards the gate keeps from the owner until fixed (or a `question` file)
+        print(f"held: {name}: {len(why)} open problem(s), first: {why[0]}")
     print(f"{len(items)} item(s); publish with:\nrsync -a {site}/ {REMOTE}")
     return 0
 
