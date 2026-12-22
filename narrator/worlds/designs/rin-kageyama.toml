@@ -17,7 +17,7 @@ main_reference = "design-data/rin-kageyama/main-reference.png"
 expressions = ["neutral/Neutral: bored, half-lidded eyes, lips relaxed", "smirk/Smirk: one mouth corner up, lips closed, sharp eyes", "angry/Wired in: eyes narrowed, lips slightly parted, brows low", "smile/It compiled: small closed-mouth smile, eyes closed, chin up", "surprised/In trouble: lips pressed tight, eyes wide and still", "sad/Soft: small shy smile, brows raised at the inner ends, eyes looking down"]
 expression_tell = "a bored half-lidded smirk with black lips"
 expression_never = ["laughing", "open mouth", "crying", "tears", "pout"]
-identity = ["left-handed: mouse left of the keyboard, lighter, cigarette and tools in her left hand", "short black pixie undercut: mostly black hair, shaved grey-blue side, a short swept fringe that stops at cheek level and ends in pink tips", "black lips", "pale grey eyes, sharp tired look", "ear piercings: a silver ear cuff and a black stud on the shaved side", "pale skin, lean wiry frame, small chest, long legs"]
+identity = ["left-handed: mouse left of the keyboard, lighter, cigarette and tools in her left hand", "short black bob above the jaw with an undercut: mostly black hair, shaved grey-blue side, one pink section in the fringe next to the shaved side", "black lips", "pale grey eyes, sharp tired look", "ear piercings: a silver ear cuff and a black stud on the shaved side", "pale skin, lean wiry frame, small chest, long legs"]
 appearance = "1girl, mature female, short hair, short bob, undercut, sidecut, black hair, streaked hair, pink streak in fringe, swept bangs, short bangs, grey eyes, black lips, ear piercing, ear cuff, pale skin, lean, wiry, small breasts, long legs"
 
 [wardrobe.signature]
