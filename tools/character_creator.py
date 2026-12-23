@@ -86,11 +86,13 @@ VISION_SECONDS = 100   # inside a request: below nginx's 120 s proxy_read_timeou
 NUC_OLLAMA = "http://192.168.10.21:11434"
 VISION_MODEL = "qwen3-vl:4b"
 VISION_PROMPT = ("Describe only this person's hair colour, hair length, hair style, eye colour, whether they wear glasses, "
-                 "facial hair and freckles. Answer in the JSON schema.")
+                 "facial hair, freckles, the adult age band they look and the shape of their face. Answer in the JSON schema.")
 # A look answer in the player's own words beats what was read from the photo.
 ANSWERED = {"hair": ("hair_colour", "hair_length", "hair_style"), "eyes": ("eye_colour",), "face_extras": ("facial_hair",)}
 # What a look answer still holding the reading's own text (the page's lookFromTags) brings back from the reading.
 FROM_READING = {**ANSWERED, "face_extras": ("facial_hair", "glasses", "freckles")}
+# The "Apparent age" answer as the reading's age bands.
+AGE_BANDS = {"20s": "20s", "30s": "30s", "40s": "40s", "50+": "50s"}
 EXTRA_TAGS = ("glasses", "stubble", "mustache", "beard", "goatee", "freckles")   # the page's
 # The next marker inside picture data: not a stuffed zero, a fill byte or a restart marker.
 NEXT_MARKER = re.compile(rb"\xff(?![\x00\xff\xd0-\xd7])")
@@ -482,7 +484,8 @@ class Creator:
         return record["photos"][0]
 
     def read_photo(self, cid: str) -> dict:
-        """Hair, eyes, glasses, facial hair and freckles from the first photo, to pre-fill the look questions."""
+        """Hair, eyes, glasses, facial hair and freckles from the first photo, to pre-fill the look questions, plus the
+        age band and face shape the photo start draws with."""
         unavailable = VisionDown("the photo reader isn't answering; you can skip this and choose the look yourself")
         with self._mutex:
             name = self._first_photo(self._load(cid))
@@ -532,6 +535,11 @@ class Creator:
             for choice, key in (("glasses", "glasses"), ("facial hair", "facial_hair")):
                 if choice in never:   # it's in the negative, so it can't be asked for too
                     kept.pop(key, None)
+            # Age and face shape aren't look answers, so the page (which sends no attributes) still gets them from the
+            # reading. The player's own age answer wins.
+            kept.update({k: reading[k] for k in ("age_band", "face_shape") if k in reading and k not in kept})
+            if answers.get("age"):
+                kept["age_band"] = AGE_BANDS[answers["age"]]
             # The edit's keep line: what the photo shows and the player kept, in `kept` or in their own face words
             # (the page fills those from the reading and sends no attributes).
             extras = {t.strip() for t in str(answers.get("face_extras", "")).split(",")} - {""}

@@ -1,8 +1,8 @@
 import pytest
 
 from narrator.design_sheets import CHARACTER_SHEET_STYLE
-from narrator.face_import import (EDIT_FACE, EDIT_W, FROM_PHOTO_NEGATIVE, PHOTO_NEGATIVE, PIER, VOCAB, absent,
-                                  attribute_schema, attribute_tags, edit_prompt, face_picture_workflow,
+from narrator.face_import import (ADULT_NEGATIVE, EDIT_FACE, EDIT_W, FROM_PHOTO_NEGATIVE, LIKENESS, PHOTO_NEGATIVE,
+                                  PIER, VOCAB, absent, attribute_schema, attribute_tags, edit_prompt, face_picture_workflow,
                                   photo_start_workflow, prompt_tags)
 from narrator.image_prompt import STYLE
 
@@ -31,7 +31,7 @@ def _only(wf, kind):
 def test_tags_match_the_trial(answers, expected):
     from tools.photo_first.face_trial import VOCAB as TRIAL_VOCAB, tags
     assert attribute_tags(answers) == tags(answers) == expected
-    assert VOCAB == TRIAL_VOCAB
+    assert {k: v for k, v in VOCAB.items() if k not in ("age_band", "face_shape")} == TRIAL_VOCAB
 
 
 def test_unknown_or_out_of_vocabulary_answers_are_dropped():
@@ -136,15 +136,49 @@ def test_put_face_refuses_to_overwrite_nodes():
 ])
 def test_the_edit_names_only_what_the_photo_shows(attributes, keep, absent_):
     from tools.photo_first.face_trial import EDIT_W as TRIAL_EDIT_W, absent as trial_absent, edit_w
-    assert edit_prompt(attributes) == EDIT_W + keep and EDIT_W == TRIAL_EDIT_W
-    assert edit_prompt(attributes, own_hair=True) == EDIT_FACE + keep
+    assert edit_prompt(attributes) == EDIT_W + keep + LIKENESS and EDIT_W == TRIAL_EDIT_W
+    assert edit_prompt(attributes, own_hair=True) == EDIT_FACE + keep + LIKENESS
     assert absent(attributes) == absent_
     if "facial_hair" in attributes:
-        assert edit_prompt(attributes) == edit_w({"glasses": False, **attributes})
+        assert edit_prompt(attributes) == edit_w({"glasses": False, **attributes}) + LIKENESS
         assert absent_ == trial_absent(attributes)
     for word in ("glasses", "beard", "goatee", "mustache", "stubble"):
         assert (word in edit_prompt(attributes)) == (word in keep)
     assert _photo_start(attributes)["7"]["inputs"]["text"].endswith(", ".join([PHOTO_NEGATIVE, *absent_]))
+
+
+def _tags(wf, node):
+    return wf[node]["inputs"]["text"].split(", ")
+
+
+@pytest.mark.parametrize("band,years,old", [("20s", 25, False), ("30s", 35, False), ("40s", 45, False), ("50s", 55, True),
+                                            ("60s+", 65, True)])
+def test_photo_start_draws_the_read_age(band, years, old):
+    pos = _tags(_photo_start({"age_band": band}), "6")
+    assert f"{years} years old" in pos and ("wrinkles" in pos) == ("crow's feet" in pos) == old
+    assert "defined jawline" not in pos and {"mature", "adult", "mature face"} <= set(pos)
+
+
+@pytest.mark.parametrize("shape,words", [("round", "round face, full cheeks, soft jawline"), ("oval", "oval face"),
+                                         ("square", "square jaw"), ("long", "long face"), (None, "")])
+def test_photo_start_draws_the_read_face_shape_and_keeps_the_adult_guards(shape, words):
+    from tools.imagegen import MATURE_18_NEG
+    from tools.photo_first.face_trial import LIKENESS as TRIAL_LIKENESS
+    assert LIKENESS == TRIAL_LIKENESS and ADULT_NEGATIVE == MATURE_18_NEG
+    wf = _photo_start({"face_shape": shape} if shape else {})
+    assert words in wf["6"]["inputs"]["text"]
+    neg = _tags(wf, "7")
+    guards = set(_sheet_prompt()[1].split(", ")) | set(MATURE_18_NEG.split(", "))
+    for t in ("child", "loli", "shota", "underage", "young", "teenage", "aged down", "child face", "baby face", "youthful face"):
+        assert t in guards and t in neg
+    assert ("round face" in neg) == (shape != "round")
+    assert set(MATURE_18_NEG.split(", ")) - set(neg) == ({"round face"} if shape == "round" else set())
+
+
+def test_an_under_age_reading_cannot_be_drawn():
+    assert min(int(b[:2]) for b in VOCAB["age_band"]) == 20
+    pos = _photo_start({"age_band": "teens"})["6"]["inputs"]["text"]
+    assert "years old" not in pos
 
 
 def test_an_answered_hair_keeps_the_drawings_hair():
@@ -162,7 +196,8 @@ def test_an_answered_hair_keeps_the_drawings_hair():
 def test_prompt_tags_weight_only_the_hair_style(answers, expected):
     from tools.photo_first.face_trial import tags, weighted
     assert prompt_tags(answers) == expected
-    if set(answers) == set(VOCAB):
+    from tools.photo_first.face_trial import VOCAB as TRIAL_VOCAB
+    if set(answers) == set(TRIAL_VOCAB):
         assert expected == weighted(answers, tags(answers))
 
 

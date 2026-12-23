@@ -214,8 +214,12 @@ face photos; the main figure's face is replaced in each picture's own style).
   with a login.
 - Consent (own face, 18+, stored up to 30 days) before any upload. The browser re-encodes to JPEG; the server strips
   every metadata segment except the JFIF header and gives files random names.
-- Only hair, eyes, glasses, facial hair and freckles are read (qwen3-vl on the NUC, closed vocabulary). Never age,
-  gender, ethnicity or skin; no face embeddings. The player's own answers win over the photo.
+- Only hair, eyes, glasses, facial hair, freckles, an adult age band (20s to 60s+, no younger choice) and the face's
+  shape are read (qwen3-vl on the NUC, closed vocabulary). Never gender, ethnicity or skin; no face embeddings. The
+  player's own answers win over the photo.
+- The age and face shape only steer the drawing (trial round 7: it fixes the face's build and the edit can't undo it):
+  "<n> years old" (the player's "Apparent age" answer first), the shape's words, wrinkles from 50. The adult guard stays
+  in the negative; a round face drops only "round face" from it. The edit ends by asking to keep the face parts and age.
 - How a photo start draws (method C, owner's pick 2026-12-23, from `tools/photo_first/face_trial.py`): first the
   character is drawn from words only, no photo pixels, in the trial's words: the house anime style plus the pier words,
   upper body looking at the viewer on a city street at night, with the player's answers (a black jacket if they chose

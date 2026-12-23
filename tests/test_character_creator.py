@@ -15,7 +15,7 @@ import pytest
 from narrator import designs as design_records
 from narrator.design_sheets import EXPRESSION_SIZE
 from narrator.designs import load_designs
-from narrator.face_import import EDIT_FACE, EDIT_W
+from narrator.face_import import EDIT_FACE, EDIT_W, LIKENESS
 from tools import character_creator as cc
 from tools import design_studio
 from tools.image_studio import BadRequest, Busy, Comfy, Studio
@@ -1479,6 +1479,17 @@ def test_read_attributes_reach_the_prompt(shot, comfy):
     assert "Keep their glasses and beard exactly as in picture 2." in comfy.submitted[-1]["110"]["inputs"]["prompt"]
 
 
+def test_the_read_age_and_face_shape_are_drawn_and_the_players_age_wins(shot, comfy):
+    creator, cid, _ = shot
+    creator.vision.answer = {**READ, "age_band": "20s", "face_shape": "round"}
+    pos, neg, _ = page_start(creator, comfy, cid)   # the page sends no attributes
+    assert "25 years old" in pos and "round face, full cheeks, soft jawline" in pos
+    assert "round face" not in neg.split(", ") and "baby face" in neg and "underage" in neg
+    pos, _, _ = page_start(creator, comfy, cid, age="50+")
+    assert "55 years old" in pos and "crow's feet" in pos and "25 years old" not in pos
+    assert not any(t in creator.get(cid)["answers"].get("face_extras", "") for t in ("20s", "round"))
+
+
 def test_the_players_own_answers_beat_the_photo(shot, comfy):
     creator, cid, _ = shot
     creator.read_photo(cid)
@@ -1487,7 +1498,7 @@ def test_the_players_own_answers_beat_the_photo(shot, comfy):
     assert "glasses" in pos and not any(t in pos for t in ("black hair", "curly hair", "brown eyes", "beard"))
     # and in the face edit: the drawing's hair stays, and the photo's beard isn't asked for (the player's face words win)
     edit = comfy.submitted[-1]["110"]["inputs"]["prompt"]
-    assert edit == EDIT_FACE + " Keep their glasses exactly as in picture 2." and "and hair" not in edit
+    assert edit == EDIT_FACE + " Keep their glasses exactly as in picture 2." + LIKENESS and "and hair" not in edit
 
 
 # What the page's lookFromTags writes into the look answers from READ.
@@ -1509,7 +1520,7 @@ def test_answers_still_as_read_are_drawn_from_the_reading(shot, comfy):
     pos, neg, edit = page_start(creator, comfy, cid)
     assert "(curly hair:1.3)" in pos and pos.count("curly hair") == 1 and pos.count("black hair") == 1
     assert "goatee" in neg and "mustache" not in neg   # a beard still allows a moustache
-    assert edit == EDIT_W + " Keep their glasses and beard exactly as in picture 2."
+    assert edit == EDIT_W + " Keep their glasses and beard exactly as in picture 2." + LIKENESS
     # the same after the server's own normalisation of the words
     pos, _, edit = page_start(creator, comfy, cid, hair="Black hair,short hair ,  curly hair")
     assert "(curly hair:1.3)" in pos and edit.startswith(EDIT_W)
@@ -1519,14 +1530,14 @@ def test_hair_the_player_changed_is_theirs(shot, comfy):
     creator, cid, _ = shot
     pos, neg, edit = page_start(creator, comfy, cid, hair="silver hair, long hair")
     assert "silver hair" in pos and "black hair" not in pos and "curly hair" not in pos
-    assert edit == EDIT_FACE + " Keep their glasses and beard exactly as in picture 2."
+    assert edit == EDIT_FACE + " Keep their glasses and beard exactly as in picture 2." + LIKENESS
     assert "brown eyes" in pos and "goatee" in neg   # the untouched answers still come from the reading
 
 
 def test_face_words_the_player_changed_are_theirs(shot, comfy):
     creator, cid, _ = shot
     pos, neg, edit = page_start(creator, comfy, cid, face_extras="beard")   # took the glasses out
-    assert edit == EDIT_W + " Keep their beard exactly as in picture 2."
+    assert edit == EDIT_W + " Keep their beard exactly as in picture 2." + LIKENESS
     assert "glasses" not in pos and "beard" in pos and "goatee" not in neg
 
 
@@ -1534,7 +1545,7 @@ def test_a_clean_shaven_reading_left_alone_rules_out_facial_hair(shot, comfy):
     creator, cid, _ = shot
     creator.vision.answer = {**READ, "glasses": False, "facial_hair": "none"}
     _, neg, edit = page_start(creator, comfy, cid, face_extras="")
-    assert neg.endswith("beard, goatee, mustache, stubble") and edit == EDIT_W
+    assert neg.endswith("beard, goatee, mustache, stubble") and edit == EDIT_W + LIKENESS
 
 
 def test_a_photo_start_needs_the_players_skin_tone(shot, comfy):

@@ -13,7 +13,15 @@ VOCAB = {
     "glasses": [True, False],
     "facial_hair": ["none", "stubble", "moustache", "beard", "goatee"],
     "freckles": [True, False],
+    # For the drawing only (trial round 7): the face's build is set there and the edit can't undo it. Adult bands only:
+    # a reading can never draw anyone younger than the 20s words.
+    "age_band": ["20s", "30s", "40s", "50s", "60s+"],
+    "face_shape": ["oval", "round", "square", "long"],
 }
+YEARS = {"20s": 25, "30s": 35, "40s": 45, "50s": 55, "60s+": 65}
+SHAPE = {"round": "round face, full cheeks, soft jawline", "oval": "oval face", "square": "square jaw", "long": "long face"}
+# The trial's adult guard (tools/imagegen.MATURE_18_NEG). Only "round face" ever leaves it, for a round-faced adult.
+ADULT_NEGATIVE = "child face, baby face, round face, youthful face, oversized eyes, small nose, loli face, underage"
 TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium hair", "long": "long hair",
        "wavy": "wavy hair", "curly": "curly hair", "coily": "curly hair, afro", "braids": "braid, multiple braids",
        "undercut": "undercut", "shaved": "very short hair, buzz cut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
@@ -27,6 +35,9 @@ EDIT_FACE = ("Replace the face of the main person in picture 1 with the face of 
              "everything else in picture 1 the same: pose, clothes, body, background and framing.")
 # Never name a feature the photo lacks: the edit draws what it reads (trial rounds 1 and 4 added glasses and beards).
 FACIAL_HAIR = ("beard", "goatee", "moustache", "stubble")
+# Trial rounds 6-7: names only parts every face has.
+LIKENESS = (" Keep their face shape, eye shape, nose, lips, eyebrows and age exactly as in picture 2: only the drawing "
+            "style changes.")
 SIZE = (896, 1152)
 # The drawing's framing; HEAD_BOX assumes it.
 FRAMING = "upper body, looking at viewer"
@@ -92,12 +103,25 @@ def absent(a: dict) -> list[str]:
     return [TAG[f] for f in FACIAL_HAIR if f != shown and not (shown == "beard" and f in ("moustache", "stubble"))]
 
 
+def shape_tags(a: dict) -> list[str]:
+    """The drawing words for the person's age and face shape (trial round 7). Nothing for what isn't in `a`."""
+    t = []
+    if a.get("age_band") in VOCAB["age_band"]:
+        t += [f"{YEARS[a['age_band']]} years old", "mature face", "adult proportions"]
+        if YEARS[a["age_band"]] >= 50:
+            t.append("wrinkles, crow's feet")
+    if a.get("face_shape") in VOCAB["face_shape"]:
+        t.append(SHAPE[a["face_shape"]])
+    return t
+
+
 def edit_prompt(a: dict, own_hair: bool = False) -> str:
-    """EDIT_W (EDIT_FACE when the player answered their hair) plus only what the photo shows: round 4 put glasses and
+    """EDIT_W (EDIT_FACE when the player answered their hair) plus LIKENESS and only what the photo shows: round 4 put glasses and
     beards on people without them. `a` is the glasses and facial hair the photo shows and the player kept."""
     keep = (["glasses"] if a.get("glasses") is True else []) + \
         ([TAG[a["facial_hair"]]] if a.get("facial_hair") in FACIAL_HAIR else [])
-    return (EDIT_FACE if own_hair else EDIT_W) + (f" Keep their {' and '.join(keep)} exactly as in picture 2." if keep else "")
+    return (EDIT_FACE if own_hair else EDIT_W) + (f" Keep their {' and '.join(keep)} exactly as in picture 2." if keep else "") \
+        + LIKENESS
 
 
 def attribute_schema() -> dict:
@@ -114,13 +138,15 @@ def photo_start_workflow(positive: str, negative: str, seed: int, attributes: di
     """Method C (owner kept it 2026-12-23): the character drawn from words only (no photo pixels), upper body on a night
     street in the trial's words, then the photo's face put on with the two-picture edit (the photo is picture 2, node
     "40", the edit's prompt `edit`) and only the head area kept. `positive` and `negative` are the creator's character
-    sheet prompt; `positive` already holds prompt_tags of `attributes`, the photo's reading the player kept."""
+    sheet prompt; `positive` already holds prompt_tags of `attributes`, the photo's reading the player kept. Their
+    age_band and face_shape are added here."""
     if CHARACTER_SHEET_STYLE not in positive or TURNAROUND_TAGS not in positive:
         # anything else could frame the face away from HEAD_BOX
         raise ValueError("a photo start needs the character sheet prompt")
     positive = ", ".join([positive.replace(CHARACTER_SHEET_STYLE, STYLE).replace(
-        TURNAROUND_TAGS, "solo, upper body, portrait, looking at viewer"), PHOTO_SCENE])
-    negative = ", ".join([*(t for t in negative.split(", ") if t not in _SHEET_ONLY_NEGATIVE), PHOTO_NEGATIVE,
+        TURNAROUND_TAGS, "solo, upper body, portrait, looking at viewer"), *shape_tags(attributes), PHOTO_SCENE])
+    dropped = _SHEET_ONLY_NEGATIVE | ({"round face"} if attributes.get("face_shape") == "round" else set())
+    negative = ", ".join([*(t for t in f"{negative}, {ADULT_NEGATIVE}".split(", ") if t not in dropped), PHOTO_NEGATIVE,
                           *absent(attributes)])
     wf = candidate_workflow(positive, negative, seed)
     wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
