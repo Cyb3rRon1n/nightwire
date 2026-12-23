@@ -52,14 +52,15 @@ VOCAB = {
 }
 TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium hair", "long": "long hair",
        "wavy": "wavy hair", "curly": "curly hair", "coily": "curly hair, afro", "braids": "braid, multiple braids",
-       "undercut": "undercut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
+       "undercut": "undercut", "shaved": "very short hair, buzz cut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
 HOUSE = "anime screenshot coloring, cel shading, thick outlines, night, cyberpunk, neon rim light, high contrast"
 EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime screenshot style, cel shading, thick "
           "outlines, night. Keep the face exactly as it is in the photo. Add nothing the photo does not show: no beard, "
           "moustache, glasses, jewellery, tattoos or face markings unless they are in the photo.")
 EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
           "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
-          "the same: pose, clothes, body, background and framing.")
+          "the same: pose, clothes, body, background and framing. Keep their glasses, facial hair and hair texture exactly as in "
+          "picture 2, and add none they do not have.")
 
 
 def tags(a: dict) -> list[str]:
@@ -69,8 +70,8 @@ def tags(a: dict) -> list[str]:
         t.append("bald")
     else:
         t += [f"{a['hair_colour']} hair", TAG[a["hair_length"]]]
-        if a["hair_style"] in TAG:
-            t.append(TAG[a["hair_style"]])
+        if a["hair_style"] in TAG:   # weighted: round 3 drew curls wavy and a short cut spiky
+            t += [f"({x}:1.3)" for x in TAG[a["hair_style"]].split(", ")]
     t.append(f"{a['eye_colour']} eyes")
     if a["glasses"]:
         t.append("glasses")
@@ -79,6 +80,14 @@ def tags(a: dict) -> list[str]:
     if a["freckles"]:
         t.append("freckles")
     return t
+
+
+FACIAL_HAIR = ("beard", "goatee", "moustache", "stubble")
+
+
+def absent(a: dict) -> list[str]:
+    """Facial hair the photo does not show, for the negative (round 3 drew a goatee on a moustache)."""
+    return [TAG[f] for f in FACIAL_HAIR if f != a["facial_hair"] and not (a["facial_hair"] == "beard" and f in ("moustache", "stubble"))]
 
 
 def comfy_free():
@@ -284,7 +293,7 @@ async def c():
         text = ", ".join(tags(a) + ([skin] if skin else []) + ["black jacket", "upper body, looking at viewer, city street at night", PIER])
         base = OUT / f"{k}-C-base.png"
         if not base.exists():
-            wf = build(text, "portrait", False, neg, "base", 5, subject=subject)
+            wf = build(text, "portrait", False, ", ".join([neg] + absent(a)), "base", 5, subject=subject)
             wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
             base.write_bytes(await be.run_workflow(wf))
             print("C base", k, flush=True)

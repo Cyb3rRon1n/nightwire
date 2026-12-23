@@ -21,7 +21,8 @@ EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime sc
           "moustache, glasses, jewellery, tattoos or face markings unless they are in the photo.")
 EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
           "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
-          "the same: pose, clothes, body, background and framing.")
+          "the same: pose, clothes, body, background and framing. Keep their glasses, facial hair and hair texture exactly as in "
+          "picture 2, and add none they do not have.")
 DEPTH_CONTROLNET = "noob_sdxl_controlnet_depth.safetensors"
 SIZE = (896, 1152)
 
