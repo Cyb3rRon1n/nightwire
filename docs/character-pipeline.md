@@ -217,13 +217,20 @@ face photos; the main figure's face is replaced in each picture's own style).
 - Only hair, eyes, glasses, facial hair and freckles are read (qwen3-vl on the NUC, closed vocabulary). Never age,
   gender, ethnicity or skin; no face embeddings. The player's own answers win over the photo.
 - How a photo start draws (method C, owner's pick 2026-12-23, from `tools/photo_first/face_trial.py`): first the
-  character is drawn from words only, no photo pixels: the house words, upper body looking at the viewer, plus the
-  reading the player kept, with the hair style weighted up. Facial hair the photo doesn't show goes in the negative (a
-  beard still allows a moustache and stubble). Then the photo's face goes on with the two-picture Qwen edit (the
-  drawing is picture 1, the photo picture 2), naming only the glasses or facial hair the photo shows; naming one it
-  lacks draws it on. Only the head area of that edit is kept over the drawing, as in the face-in-picture flow. Players
-  still see the plain tags; the weights exist only in the prompt. The face-in-picture flow has no reading of its face
-  photos, so its edit names nothing extra.
+  character is drawn from words only, no photo pixels, in the trial's words: the house anime style plus the pier words,
+  upper body looking at the viewer on a city street at night, with the player's answers (a black jacket if they chose
+  no outfit) and the reading they kept, the hair style weighted up. The character sheet's grey studio words are left
+  out: through the edit they came back as checkerboard backgrounds and a flat western cartoon look. Facial hair the
+  photo doesn't show goes in the negative (a beard still allows a moustache and stubble). Then the photo's face goes on
+  with the two-picture Qwen edit (the drawing is picture 1, the photo picture 2), naming only the glasses or facial hair
+  the photo shows and the player kept; naming one it lacks draws it on. If the player answered their hair, the edit
+  swaps only the face and keeps the drawing's hair. Only the head area of that edit is kept over the drawing, grown a
+  little for hair and chin, so the drawing's clothes and background stay (grown as far as for a picture, the photo's
+  t-shirt came through). Players still see the plain tags; the weights exist only in the prompt. The face-in-picture
+  flow has no reading of its face photos, so its edit names nothing extra.
+- A photo start needs the player's own skin tone answer ("Choose a skin tone first: we never guess it from your
+  photo."): the drawn body must match the face the edit puts on. A "never" choice for glasses or facial hair that the
+  photo shows is refused too ("change one of them"), because the edit would copy it from the photo anyway.
 - From-photo pictures stay clothed and general: revealing words are refused, a negative prompt is added, and every
   picture is rated by the NUC vision model (one re-roll, then dropped; fails closed). An uploaded picture is rated
   before it is stored, and its results get no re-roll. Sheets of photo characters are not rated (they contain no face

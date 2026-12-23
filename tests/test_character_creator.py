@@ -15,6 +15,7 @@ import pytest
 from narrator import designs as design_records
 from narrator.design_sheets import EXPRESSION_SIZE
 from narrator.designs import load_designs
+from narrator.face_import import EDIT_FACE, EDIT_W
 from tools import character_creator as cc
 from tools import design_studio
 from tools.image_studio import BadRequest, Busy, Comfy, Studio
@@ -1375,6 +1376,9 @@ class FakeVision:
         return self.answer
 
 
+VEX = {"name": "Vex", "presentation": "feminine", "skin": "brown skin"}   # a photo start needs the player's skin tone
+
+
 @pytest.fixture
 def shot(tmp_path, comfy):
     today, clock, inputs = Today(), Clock(), tmp_path / "nw_photos"
@@ -1392,7 +1396,7 @@ def shot(tmp_path, comfy):
         return plain(name, data, subfolder)
 
     comfy.upload = upload_to_disk
-    cid = creator.create("player", {"name": "Vex", "presentation": "feminine"}, by_owner=False)["id"]
+    cid = creator.create("player", VEX, by_owner=False)["id"]
     creator.add_photo(cid, upload())
     return creator, cid, inputs
 
@@ -1478,10 +1482,44 @@ def test_read_attributes_reach_the_prompt(shot, comfy):
 def test_the_players_own_answers_beat_the_photo(shot, comfy):
     creator, cid, _ = shot
     creator.read_photo(cid)
-    creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "hair": "silver hair", "eyes": "red eyes",
-                                 "face_extras": "eyeliner"})
+    creator.update_answers(cid, {**VEX, "hair": "silver hair", "eyes": "red eyes", "face_extras": "eyeliner"})
     pos = photo_prompt(creator, comfy, cid)
     assert "glasses" in pos and not any(t in pos for t in ("black hair", "curly hair", "brown eyes", "beard"))
+    # and in the face edit: the drawing's hair stays, and the photo's beard isn't asked for (the player's face words win)
+    edit = comfy.submitted[-1]["110"]["inputs"]["prompt"]
+    assert edit == EDIT_FACE + " Keep their glasses exactly as in picture 2." and "and hair" not in edit
+
+
+def test_the_page_flow_keeps_what_the_player_kept_in_their_own_words(shot, comfy):
+    """The page fills the look answers from the reading and sends no attributes."""
+    creator, cid, _ = shot
+    creator.read_photo(cid)
+    creator.update_answers(cid, {**VEX, "hair": "black hair, short hair, curly hair", "face_extras": "glasses, beard"})
+    photo_prompt(creator, comfy, cid, attributes={})
+    edit = comfy.submitted[-1]["110"]["inputs"]["prompt"]
+    assert edit == EDIT_FACE + " Keep their glasses and beard exactly as in picture 2."
+    creator.update_answers(cid, {**VEX, "face_extras": "beard"})   # took the glasses out
+    render(creator, comfy)
+    photo_prompt(creator, comfy, cid, attributes={})
+    assert comfy.submitted[-1]["110"]["inputs"]["prompt"] == EDIT_W + " Keep their beard exactly as in picture 2."
+
+
+def test_a_photo_start_needs_the_players_skin_tone(shot, comfy):
+    creator, cid, _ = shot
+    creator.update_answers(cid, {"name": "Vex", "presentation": "feminine"})
+    with pytest.raises(BadRequest, match="Choose a skin tone first: we never guess it from your photo."):
+        creator.generate_from_photo(cid)
+    creator.update_answers(cid, {**VEX, "skin": "dark skin"})
+    assert "dark skin" in photo_prompt(creator, comfy, cid)
+
+
+def test_no_outfit_answered_draws_the_trials_black_jacket(shot, comfy):
+    creator, cid, _ = shot
+    assert "black jacket" in photo_prompt(creator, comfy, cid)
+    creator.update_answers(cid, {**VEX, "outfit": "red hoodie"})
+    render(creator, comfy)
+    pos = photo_prompt(creator, comfy, cid)
+    assert "red hoodie" in pos and "black jacket" not in pos
 
 
 def test_only_the_attributes_the_player_kept_are_used(shot, comfy):
@@ -1640,7 +1678,7 @@ def test_from_photo_characters_refuse_revealing_words_on_every_render(shot, comf
         with pytest.raises(BadRequest, match="revealing way"):
             call()
     with pytest.raises(BadRequest, match="revealing way"):
-        creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "outfit": words})
+        creator.update_answers(cid, {**VEX, "outfit": words})
     record = creator._load(cid)   # as if saved before the photo was added
     record["answers"]["outfit"] = words
     creator._save(record)
@@ -1672,7 +1710,13 @@ def test_from_photo_renders_keep_swimwear_out(shot, comfy):
 def test_what_must_never_be_there_is_not_asked_for(shot, comfy):
     creator, cid, _ = shot
     creator.read_photo(cid)
-    creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "never": ["glasses", "facial hair"]})
+    for never, shown in ((["glasses"], "glasses"), (["facial hair"], "facial hair")):
+        creator.update_answers(cid, {**VEX, "never": never})
+        with pytest.raises(BadRequest, match=f"Your photo shows {shown}, but you chose never {shown}: change one of them."):
+            creator.generate_from_photo(cid)
+    creator.vision.answer = {**READ, "glasses": False, "facial_hair": "none"}
+    creator.read_photo(cid)
+    creator.update_answers(cid, {**VEX, "never": ["glasses", "facial hair"]})
     pos = photo_prompt(creator, comfy, cid)
     assert "black hair" in pos and "glasses" not in pos and "beard" not in pos
 
@@ -1766,6 +1810,7 @@ def test_an_unsafe_candidate_is_drawn_once_more_with_a_new_seed(shot, comfy):
     seeds = [wf["3"]["inputs"]["seed"] for wf in comfy.submitted]
     images = creator.get(cid)["rounds"][0]["images"]
     assert len(seeds) == 5 and seeds[1] != seeds[0] and len(images) == 4
+    assert [wf["113"]["inputs"]["seed"] for wf in comfy.submitted] == seeds   # the face edit is reseeded too
     assert images[0].endswith(f"-{seeds[1]}.png") and creator.image_path(cid, images[0])
     assert creator.vision.rated[0][1]["required"] == ["clothed", "suggestive"]
 
@@ -2152,7 +2197,7 @@ def test_deleting_forgets_a_finished_render_that_was_never_fetched(session, comf
         creator.make(pid)
         delete = creator.delete_session
     else:
-        pid = creator.create("player", GOOD, by_owner=False)["id"]
+        pid = creator.create("player", {**GOOD, "skin": "tan"}, by_owner=False)["id"]
         creator.add_photo(pid, upload())
         creator.generate_from_photo(pid)
         delete = creator.delete
@@ -2244,7 +2289,7 @@ def test_nothing_is_queued_while_the_vision_model_is_down(shot, comfy):
 def test_a_photo_character_cant_save_revealing_answers(shot):
     creator, cid, _ = shot
     with pytest.raises(BadRequest, match="made with a photo"):
-        creator.update_answers(cid, {"name": "Vex", "presentation": "feminine", "outfit": "bikini"})
+        creator.update_answers(cid, {**VEX, "outfit": "bikini"})
     assert "outfit" not in creator.get(cid)["answers"]
 
 

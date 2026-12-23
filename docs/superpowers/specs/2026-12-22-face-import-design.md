@@ -36,6 +36,9 @@ Photo start, as 12-02 §4.4 and §4.7:
   attributes plus the house style.
 - **B. Edit then repaint:** Qwen-Image-Edit-2511 turns the photo into an anime character, then a NoobAI 0.5 repaint
   gives the house look.
+- **C. Draw from words, then put the face on (owner's pick 2026-12-23; A and B dropped):** NoobAI draws the character
+  from the confirmed attributes in the house words (no photo pixels), then the two-picture edit (below) puts the
+  photo's face on, and only the head area is kept. Details: `docs/character-pipeline.md` "### Photos".
 
 Your face in a picture:
 - **W. Two-picture edit, head only:** Qwen-Image-Edit-2511 takes the picture and the face photo together ("replace the

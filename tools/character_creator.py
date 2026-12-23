@@ -42,7 +42,8 @@ from narrator.design_sheets import (
 )
 from narrator.designs import save_design, validate
 from narrator.face_import import (
-    FROM_PHOTO_NEGATIVE, VOCAB, attribute_schema, attribute_tags, face_picture_workflow, photo_start_workflow, prompt_tags,
+    DEFAULT_OUTFIT, FACIAL_HAIR, FROM_PHOTO_NEGATIVE, TAG, VOCAB, attribute_schema, attribute_tags, edit_prompt,
+    face_picture_workflow, photo_start_workflow, prompt_tags,
 )
 from ruleset.chargen import page_rules
 from tools.character_answers import (
@@ -493,16 +494,31 @@ class Creator:
             record = self._load(cid)
             note = clean_note(note, record["answers"])
             source = self._first_photo(record)
-            kept = _known(record.get("photo_attributes", {}) if attributes is None else attributes)
+            answers = record["answers"]
+            if not answers.get("skin"):   # the drawn body's skin must match the face the edit puts on
+                raise BadRequest("Choose a skin tone first: we never guess it from your photo.")
+            reading = _known(record.get("photo_attributes", {}))
+            never = answers.get("never", [])
+            for choice, key, shown in (("glasses", "glasses", reading.get("glasses") is True),
+                                       ("facial hair", "facial_hair", reading.get("facial_hair") in FACIAL_HAIR)):
+                if choice in never and shown:   # the edit would copy it from the photo anyway
+                    raise BadRequest(f"Your photo shows {choice}, but you chose never {choice}: change one of them.")
+            kept = _known(reading if attributes is None else attributes)
             for answer, covered in ANSWERED.items():
-                if record["answers"].get(answer):
+                if answers.get(answer):
                     kept = {k: v for k, v in kept.items() if k not in covered}
-            never = record["answers"].get("never", [])
             for choice, key in (("glasses", "glasses"), ("facial hair", "facial_hair")):
                 if choice in never:   # it's in the negative, so it can't be asked for too
                     kept.pop(key, None)
+            # The edit's keep line: what the photo shows and the player kept, in `kept` or in their own face words
+            # (the page fills those from the reading and sends no attributes).
+            extras = {t.strip() for t in str(answers.get("face_extras", "")).split(",")} - {""}
+            words = {"glasses": "glasses", "facial_hair": TAG.get(reading.get("facial_hair"), "")}
+            shows = {k: reading[k] for k in words if k in reading and (k in kept or words[k] in extras)}
+            edit = edit_prompt(shows, own_hair=bool(answers.get("hair")))
+            tags = prompt_tags(kept) + ([] if answers.get("outfit_pick") or answers.get("outfit") else [DEFAULT_OUTFIT])
             round_no = self._next_round(record)
-            items = self._candidates(record, round_no, note, lambda *a: photo_start_workflow(*a, kept), prompt_tags(kept))
+            items = self._candidates(record, round_no, note, lambda *a: photo_start_workflow(*a, kept, edit), tags)
             for item in items:
                 item["source"] = source
             self._enqueue(record, "candidates", round_no, items, note)

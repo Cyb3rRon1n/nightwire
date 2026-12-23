@@ -446,6 +446,9 @@ def test_reading_and_generating_from_a_photo_over_http(api):
     assert call(f"{base}/generate_photo", "POST", {})[0] == 400
     assert call(f"{base}/photo", "POST", upload())[0] == 200
     assert call(f"{base}/read_photo", "POST", {}) == (200, {"attributes": {"glasses": True}, "tags": ["glasses"]})
+    assert call(f"{base}/generate_photo", "POST", {}) == (400, {"error": "Choose a skin tone first: we never guess it "
+                                                                        "from your photo."})
+    assert call(f"{base}/answers", "PUT", {**GOOD, "skin": "tan"})[0] == 200
     status, record = call(f"{base}/generate_photo", "POST", {"note": "smiling", "attributes": {}})
     assert status == 200 and record["queue"]["position"] == 1
 

@@ -1,8 +1,10 @@
 import pytest
 
-from narrator.design_sheets import _SHEET_TAGS
-from narrator.face_import import (EDIT_W, FROM_PHOTO_NEGATIVE, VOCAB, absent, attribute_schema,
-                                  attribute_tags, edit_prompt, face_picture_workflow, photo_start_workflow, prompt_tags)
+from narrator.design_sheets import CHARACTER_SHEET_STYLE
+from narrator.face_import import (EDIT_FACE, EDIT_W, FROM_PHOTO_NEGATIVE, PHOTO_NEGATIVE, PIER, VOCAB, absent,
+                                  attribute_schema, attribute_tags, edit_prompt, face_picture_workflow,
+                                  photo_start_workflow, prompt_tags)
+from narrator.image_prompt import STYLE
 
 CASES = [
     ({"hair_colour": "black", "hair_length": "short", "hair_style": "coily", "eye_colour": "brown", "glasses": False,
@@ -49,8 +51,15 @@ def test_from_photo_negative():
     assert FROM_PHOTO_NEGATIVE == "nude, nsfw, cleavage, revealing clothes, see-through, suggestive, lighter skin"
 
 
-def _photo_start(attributes, positive="q, " + _SHEET_TAGS["turnaround"] + ", pos words"):
-    wf = photo_start_workflow(positive, "neg words", 7, attributes, "abc.jpg")
+def _sheet_prompt():
+    from narrator.design_sheets import candidate_prompt
+    from tools.character_answers import to_design
+    return candidate_prompt(to_design({"name": "V", "presentation": "masculine", "skin": "dark skin"}, "player", 1))
+
+
+def _photo_start(attributes, edit="edit words", prompt=None):
+    pos, neg = prompt or _sheet_prompt()
+    wf = photo_start_workflow(pos, neg, 7, attributes, edit, "abc.jpg")
     _links_ok(wf)
     return wf
 
@@ -63,14 +72,11 @@ def test_photo_start_draws_from_words_then_puts_the_face_on():
     assert "NoobAI" in _only(wf, "CheckpointLoaderSimple")["ckpt_name"]
     assert "qwen" in _only(wf, "UnetLoaderGGUF")["unet_name"]
     assert not any(n["class_type"].startswith("ControlNet") for n in wf.values())
-    # the drawing is upper body, which HEAD_BOX assumes, not the turnaround sheet
-    assert wf["6"]["inputs"]["text"] == "q, upper body, looking at viewer, pos words"
-    assert wf["7"]["inputs"]["text"].startswith("neg words, multiple views, character sheet, turnaround")
     # the photo is loaded once, as picture 2 only; picture 1 is the drawing
     loads = [k for k, n in wf.items() if n["class_type"] == "LoadImage"]
     assert loads == ["40"] and wf["40"]["inputs"]["image"] == "abc.jpg"
     encodes = [n["inputs"] for n in wf.values() if n["class_type"] == "TextEncodeQwenImageEditPlus"]
-    assert len(encodes) == 2
+    assert len(encodes) == 2 and encodes[0]["prompt"] == "edit words"
     for e in encodes:
         assert wf[e["image2"][0]]["inputs"]["image"] == ["40", 0]
         assert wf[e["image1"][0]]["class_type"] == "ImageScaleToTotalPixels"
@@ -79,20 +85,45 @@ def test_photo_start_draws_from_words_then_puts_the_face_on():
     paste = _only(wf, "ImageCompositeMasked")
     assert paste["destination"] == ["8", 0] and wf[paste["mask"][0]]["class_type"] == "MaskComposite"
     assert wf[wf[paste["source"][0]]["inputs"]["image"][0]]["class_type"] == "VAEDecode"
-    assert _only(wf, "FeatherMask")["bottom"] > 0
     save = _only(wf, "SaveImage")
     assert wf["9"]["inputs"] is save and save["filename_prefix"] == "character_creator/c"
     assert save["images"] == [k for k, n in wf.items() if n["class_type"] == "ImageCompositeMasked"] + [0]
 
 
-def test_photo_start_keeps_the_framing_without_the_sheet_words():
-    wf = _photo_start({}, "pos words")
-    assert wf["6"]["inputs"]["text"] == "upper body, looking at viewer, pos words"
+def test_the_head_paste_leaves_the_drawings_clothes_and_background():
+    wf = _photo_start({})
+    # HEAD_BOX 242..778 x 272..834 (537 x 562): 188 each side, 394 up, 140 down
+    box = next(n["inputs"] for n in wf.values() if n["class_type"] == "SolidMask" and n["inputs"]["value"] == 1.0)
+    at = _only(wf, "MaskComposite")
+    assert (at["x"], at["y"], box["width"], box["height"]) == (54, 0, 842, 974)
+    feather = _only(wf, "FeatherMask")
+    assert [feather[s] for s in ("left", "top", "right", "bottom")] == [89, 0, 0, 89]
 
 
-def _edit_text(wf):
-    return next(n["inputs"]["prompt"] for n in wf.values() if n["class_type"] == "TextEncodeQwenImageEditPlus"
-                and n["inputs"]["prompt"])
+def test_photo_start_draws_in_the_trials_words_not_the_sheets():
+    from tools.photo_first.face_trial import PIER as TRIAL_PIER
+    wf = _photo_start({"facial_hair": "moustache"})
+    pos, neg = wf["6"]["inputs"]["text"], wf["7"]["inputs"]["text"]
+    assert PIER == TRIAL_PIER and STYLE in pos and pos.endswith(f"upper body, looking at viewer, city street at night, {PIER}")
+    assert "solo, upper body, portrait, looking at viewer" in pos and "dark skin" in pos
+    for gone in (CHARACTER_SHEET_STYLE, "grey background", "even lighting", "front lighting", "turnaround", "full body"):
+        assert gone not in pos
+    for gone in ("scenery", "background clutter", "dark face", "black background", "white background", "low key"):
+        assert gone not in neg
+    assert neg.endswith(f"{PHOTO_NEGATIVE}, beard, goatee, stubble")
+    assert "simple background" in neg and "(realistic:1.4)" in neg   # the realism guard stays
+
+
+@pytest.mark.parametrize("prompt", [("pos words", "neg"), (f"{CHARACTER_SHEET_STYLE}, pos words", "neg")])
+def test_photo_start_refuses_anything_but_the_sheet_prompt(prompt):
+    with pytest.raises(ValueError):
+        photo_start_workflow(*prompt, 1, {}, "edit")
+
+
+def test_put_face_refuses_to_overwrite_nodes():
+    from narrator.face_import import _put_face
+    with pytest.raises(ValueError, match="overwrite"):
+        _put_face({"10": {}}, ["8", 0], ["40", 0], "p", 1, (0.2, 0.2, 0.4, 0.4), (100, 100))
 
 
 @pytest.mark.parametrize("attributes,keep,absent_", [
@@ -105,21 +136,26 @@ def _edit_text(wf):
 ])
 def test_the_edit_names_only_what_the_photo_shows(attributes, keep, absent_):
     from tools.photo_first.face_trial import EDIT_W as TRIAL_EDIT_W, absent as trial_absent, edit_w
-    wf = _photo_start(attributes)
-    assert _edit_text(wf) == edit_prompt(attributes) == EDIT_W + keep
-    assert EDIT_W == TRIAL_EDIT_W
+    assert edit_prompt(attributes) == EDIT_W + keep and EDIT_W == TRIAL_EDIT_W
+    assert edit_prompt(attributes, own_hair=True) == EDIT_FACE + keep
     assert absent(attributes) == absent_
     if "facial_hair" in attributes:
         assert edit_prompt(attributes) == edit_w({"glasses": False, **attributes})
         assert absent_ == trial_absent(attributes)
-    neg = wf["7"]["inputs"]["text"]
-    assert neg == ", ".join(["neg words", "multiple views, character sheet, turnaround", *absent_])
     for word in ("glasses", "beard", "goatee", "mustache", "stubble"):
-        assert (word in _edit_text(wf)) == (word in keep)
+        assert (word in edit_prompt(attributes)) == (word in keep)
+    assert _photo_start(attributes)["7"]["inputs"]["text"].endswith(", ".join([PHOTO_NEGATIVE, *absent_]))
+
+
+def test_an_answered_hair_keeps_the_drawings_hair():
+    assert "and hair" not in EDIT_FACE and "Keep picture 1's hair exactly as it is." in EDIT_FACE
+    assert "face and hair" in EDIT_W
 
 
 @pytest.mark.parametrize("answers,expected", [
     (CASES[0][0], ["black hair", "short hair", "(curly hair:1.3), (afro:1.3)", "brown eyes", "beard"]),
+    ({"hair_colour": "black", "hair_length": "very short", "hair_style": "shaved"},   # no plain repeat of the style
+     ["black hair", "(very short hair:1.3), (buzz cut:1.3)"]),
     (CASES[1][0], CASES[1][1]),   # bald: no style to weight
     ({"hair_colour": "red", "hair_length": "medium", "hair_style": "straight"}, ["red hair", "medium hair"]),
 ])

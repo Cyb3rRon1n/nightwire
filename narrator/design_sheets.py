@@ -33,10 +33,9 @@ POSE_CONTROLNET = "noob_openpose_pre.safetensors"
 CHARACTER_SHEETS = ("turnaround", "expressions", "colorguide", "portrait")
 LOCATION_SHEETS = ("establishing", "alternate", "moodkeys", "props")
 MOOD_SUFFIXES = ("night, neon lights", "rain, wet street", "dawn, sunrise, soft light")
-_SHEET_TAGS = {
-    "turnaround": ("character sheet, reference sheet, turnaround, multiple views, front view, from side, "
-                   "from behind, full body, standing"),
-}
+TURNAROUND_TAGS = ("character sheet, reference sheet, turnaround, multiple views, front view, from side, "
+                   "from behind, full body, standing")
+_SHEET_TAGS = {"turnaround": TURNAROUND_TAGS}
 # One image per expression, assembled into a grid: a single render drawing 6-8 heads picks its own layout, drifts
 # between panels and strands carried items in mid-air (owner audit, 2026-11-01).
 EXPRESSIONS = (("Neutral", "expressionless, closed mouth"), ("Smile", "smile, closed mouth"),
