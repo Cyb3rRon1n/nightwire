@@ -228,6 +228,7 @@ def test_save_cli_accepts_the_retouch_inspector(tmp_path, monkeypatch):
     monkeypatch.setattr(rp, "PANEL_DIR", tmp_path / "panel")
     (tmp_path / "v").mkdir()
     (tmp_path / "v" / "front.png").write_bytes(b"x")
+    (tmp_path / "v" / "back.png").write_bytes(b"x")  # not fixed, so not in the answer
     ans = tmp_path / "a.json"
     ans.write_text(_json.dumps({"front": {"ok": True, "issues": []}}))
     rp.main(["save", "c", "retouch", str(ans), "--views", str(tmp_path / "v")])

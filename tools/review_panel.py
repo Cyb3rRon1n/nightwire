@@ -348,7 +348,10 @@ def main(argv=None) -> None:
         print(brief(a.reviewer, who, state, blind_copies(files), facts))
     elif a.cmd == "save":
         try:
-            answer = parse_answer(a.answer_file.read_text(), list(_view_files(a.views)))
+            views = list(_view_files(a.views))
+            answer = parse_answer(a.answer_file.read_text(), None if a.reviewer == "retouch" else views)
+            if unknown := [v for v in answer if v not in views]:  # retouch answers only the views it was shown
+                raise ValueError(f"unknown views: {', '.join(unknown)}")
         except ValueError as e:
             sys.exit(f"rejected, nothing stored: {e}")
         print(save(a.card, a.reviewer, answer))
