@@ -28,6 +28,7 @@ TAG_MIN = 0.35
 FAILS = ("wrong side", "missing", "colour off", "extra")
 CROP_OF = {"hair": "headbox", "face": "headbox", "accessory": "head", "top": "top", "hands": "top", "bottom": "bottom", "feet": "feet"}
 BACK = ("back", "tqb")
+CAMERA_TAGS = {"profile", "facing away", "looking away", "looking back", "back view"}
 QUARTER = ("tqf", "tqb")
 
 
@@ -105,6 +106,9 @@ def extras(tags: dict[str, float], rows: list[Row]) -> dict[str, str]:
             continue
         words = re.sub(r"\(.*?\)", "", r.item.lower())
         for t, s in tags.items():
+            # camera tags name the view, not an item: "from behind" matched the no-face-back row on every back view
+            if t.startswith("from ") or t in CAMERA_TAGS:
+                continue
             if s >= TAG_MIN and len(t) > 3 and re.search(rf"\b{re.escape(t)}\b", words):
                 out[r.id] = t
                 break

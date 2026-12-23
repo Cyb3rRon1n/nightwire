@@ -48,6 +48,13 @@ def test_extras_match_tags_to_absent_rows_only():
     assert extras({"knee pads": 0.2}, rows) == {}
 
 
+def test_extras_skip_camera_tags():
+    rows = [Row("no-face-back", "face", "any eye, nose or lips seen from behind (back view: no face)", "centre", None, "o",
+                absent=True)]
+    assert extras({"from behind": 0.9, "facing away": 0.8}, rows) == {}
+    assert extras({"lips": 0.6}, rows) == {"no-face-back": "lips"}
+
+
 def test_colour_near_the_face_centre_has_no_side():
     im = _canvas()
     im[20:60, 95:115] = (242, 68, 130)
