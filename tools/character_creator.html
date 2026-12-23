@@ -397,6 +397,7 @@ const CONSENT_WORDS = {
 /* ---------- Start from a photo ---------- */
 
 const EXTRA_TAGS = ["glasses", "stubble", "mustache", "beard", "goatee", "freckles"];
+const SKIN_NEEDED = "Needed for a photo start: we never guess it from your photo.";
 const daysLine = days => `Your photo is deleted in ${days} ${days === 1 ? "day" : "days"}, or when you lock in.`;
 
 /* pure: start */
@@ -616,7 +617,8 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel, record
   const worldly = kind === "npc" || kind === "ai";
   const questions = options.questions.filter(q => (!q.world_only || worldly) && (!q.player_only || kind === "player"));
   const steps = STEPS.filter(([id]) => questions.some(q => q.step === id));   // a form with no stats question has no Stats step
-  const photo = {id: record ? record.id : null, count: options.photos && record ? record.photos : 0, days: record ? record.photo_days_left : 0};
+  const photo = {id: record ? record.id : null, count: options.photos && record ? record.photos : 0, days: record ? record.photo_days_left : 0,
+                 read: Boolean(record && record.photo_attributes)};
   if (options.photos && kind === "player" && !owner) steps.splice(1, 0, ["photo", "Start from a photo"]);
   async function ensure() {   // a photo needs a character to belong to, so it is made early and its link kept
     if (photo.id) return photo.id;
@@ -678,7 +680,8 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel, record
     input.addEventListener("input", () => { values[q.id] = input.value; if (q.id === "lifepath") delete values.outfit_pick; });
     return el("div", {class: "field"},
       el("label", {for: id, text: q.label + (q.required ? " (required)" : "")}), input,
-      q.hint ? el("p", {class: "dim small", text: q.hint, style: "margin:4px 0 0"}) : null);
+      (q.id === "skin" && photo.read) || q.hint
+        ? el("p", {class: "dim small", text: q.id === "skin" && photo.read ? SKIN_NEEDED : q.hint, style: "margin:4px 0 0"}) : null);
   }
 
   const message = el("p", {class: "msg", role: "alert"});
@@ -696,6 +699,7 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel, record
       step === 0 ? el("p", {class: "dim small", text: "Only name and presentation are required. For describing, short phrases separated by commas work best."}) : null,
       ...questions.filter(q => q.step === stepId).map(field),
       stepId === "photo" ? photoPanel({photo, ensure, onRead: tags => {
+        photo.read = true;
         for (const [key, text] of Object.entries(lookFromTags(tags))) if (text && !values[key]) values[key] = text;   // their words win
       }, changed: note => { draw(); say(message, note || ""); }}) : null,
       photo.id && !record ? el("p", {class: "status small", text: "Bookmark this page. It's your private link to this character."}) : null,
@@ -707,6 +711,7 @@ function showForm({kind, answers, intro, submitLabel, onSubmit, onCancel, record
       if (gaps.length) return say(message, `Please fill in: ${gaps.map(q => q.label.toLowerCase()).join(", ")}.`, true);
       say(message, "");
       if (step < steps.length - 1) { step++; return draw(); }
+      if (photo.count && !values.skin) return say(message, "Choose a skin tone first: we never guess it from your photo.", true);
       if (!values.height_cm) values.height_cm = values.presentation === "masculine" ? 178 : 170;
       next.disabled = true;
       say(message, "One moment...");

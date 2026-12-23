@@ -228,8 +228,14 @@ face photos; the main figure's face is replaced in each picture's own style).
   little for hair and chin, so the drawing's clothes and background stay (grown as far as for a picture, the photo's
   t-shirt came through). Players still see the plain tags; the weights exist only in the prompt. The face-in-picture
   flow has no reading of its face photos, so its edit names nothing extra.
+- "Read my photo" writes the reading into the look answers (hair, eyes, facial hair or makeup). An answer still
+  holding exactly that text (compared as comma-separated tags, ignoring case and spacing, after the page drops what
+  "never" rules out) counts as the photo's reading, not the player's words: it is drawn the trial's way, with the hair
+  style weighted, the facial hair the photo lacks in the negative, and the edit swapping face and hair. Only an answer
+  the player changed is theirs: changed hair keeps the drawing's hair, and changed face words decide the facial hair.
 - A photo start needs the player's own skin tone answer ("Choose a skin tone first: we never guess it from your
-  photo."): the drawn body must match the face the edit puts on. A "never" choice for glasses or facial hair that the
+  photo."): the drawn body must match the face the edit puts on. Once a photo is read, the page marks the skin tone
+  question as needed and checks it before sending. A "never" choice for glasses or facial hair that the
   photo shows is refused too ("change one of them"), because the edit would copy it from the photo anyway.
 - From-photo pictures stay clothed and general: revealing words are refused, a negative prompt is added, and every
   picture is rated by the NUC vision model (one re-roll, then dropped; fails closed). An uploaded picture is rated

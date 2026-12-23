@@ -89,6 +89,9 @@ VISION_PROMPT = ("Describe only this person's hair colour, hair length, hair sty
                  "facial hair and freckles. Answer in the JSON schema.")
 # A look answer in the player's own words beats what was read from the photo.
 ANSWERED = {"hair": ("hair_colour", "hair_length", "hair_style"), "eyes": ("eye_colour",), "face_extras": ("facial_hair",)}
+# What a look answer still holding the reading's own text (the page's lookFromTags) brings back from the reading.
+FROM_READING = {**ANSWERED, "face_extras": ("facial_hair", "glasses", "freckles")}
+EXTRA_TAGS = ("glasses", "stubble", "mustache", "beard", "goatee", "freckles")   # the page's
 # The next marker inside picture data: not a stuffed zero, a fill byte or a restart marker.
 NEXT_MARKER = re.compile(rb"\xff(?![\x00\xff\xd0-\xd7])")
 KINDS = ("player", "npc", "ai")
@@ -235,6 +238,20 @@ def _known(answers) -> dict:
         raise BadRequest("attributes must be an object")
     return {k: answers[k] for k, allowed in VOCAB.items()
             if k in answers and type(answers[k]) is type(allowed[0]) and answers[k] in allowed}
+
+
+def _parts(text) -> list[str]:
+    return [p.strip().lower() for p in str(text).split(",") if p.strip()]
+
+
+def _as_read(reading: dict, never: list) -> dict[str, list[str]]:
+    """The look answers the page writes from this reading (lookFromTags, then dropNever on face_extras), as tags."""
+    tags = _parts(", ".join(attribute_tags(reading)))
+    banned = (["glasses"] if "glasses" in never else []) + \
+        (["stubble", "mustache", "beard", "goatee"] if "facial hair" in never else [])
+    eyes = [t for t in tags if t.endswith(" eyes")]
+    return {"hair": [t for t in tags if t not in eyes and t not in EXTRA_TAGS], "eyes": eyes,
+            "face_extras": [t for t in tags if t in EXTRA_TAGS and t not in banned]}
 
 
 def _age_days(since: str, now: str) -> int:
@@ -503,10 +520,15 @@ class Creator:
                                        ("facial hair", "facial_hair", reading.get("facial_hair") in FACIAL_HAIR)):
                 if choice in never and shown:   # the edit would copy it from the photo anyway
                     raise BadRequest(f"Your photo shows {choice}, but you chose never {choice}: change one of them.")
+            # A look answer the page filled from the reading and the player left alone is the reading, not their words:
+            # it is drawn the way the trial drew it (style weighted, absent facial hair negative, face and hair edit).
+            as_read = _as_read(reading, never) if reading else {}
+            own = {k for k in as_read if _parts(answers.get(k, "")) == as_read[k]}
             kept = _known(reading if attributes is None else attributes)
             for answer, covered in ANSWERED.items():
-                if answers.get(answer):
+                if answers.get(answer) and answer not in own:
                     kept = {k: v for k, v in kept.items() if k not in covered}
+            kept = {**{k: reading[k] for a in own for k in FROM_READING[a] if k in reading}, **kept}
             for choice, key in (("glasses", "glasses"), ("facial hair", "facial_hair")):
                 if choice in never:   # it's in the negative, so it can't be asked for too
                     kept.pop(key, None)
@@ -515,10 +537,12 @@ class Creator:
             extras = {t.strip() for t in str(answers.get("face_extras", "")).split(",")} - {""}
             words = {"glasses": "glasses", "facial_hair": TAG.get(reading.get("facial_hair"), "")}
             shows = {k: reading[k] for k in words if k in reading and (k in kept or words[k] in extras)}
-            edit = edit_prompt(shows, own_hair=bool(answers.get("hair")))
+            edit = edit_prompt(shows, own_hair=bool(answers.get("hair")) and "hair" not in own)
             tags = prompt_tags(kept) + ([] if answers.get("outfit_pick") or answers.get("outfit") else [DEFAULT_OUTFIT])
             round_no = self._next_round(record)
-            items = self._candidates(record, round_no, note, lambda *a: photo_start_workflow(*a, kept, edit), tags)
+            # the reading's own answers reach the prompt once, as prompt_tags (weighted), not again as plain text
+            drawn = {**record, "answers": {k: v for k, v in answers.items() if k not in own}}
+            items = self._candidates(drawn, round_no, note, lambda *a: photo_start_workflow(*a, kept, edit), tags)
             for item in items:
                 item["source"] = source
             self._enqueue(record, "candidates", round_no, items, note)

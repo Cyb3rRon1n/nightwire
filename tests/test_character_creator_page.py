@@ -53,7 +53,15 @@ def test_consent_comes_before_any_upload(name):
 
 
 def test_skin_tone_is_never_taken_from_the_photo(page):
-    assert "values.skin" not in page and "skin:" not in page
+    assert not re.search(r"values\.skin\s*=(?!=)|values\[.skin.\]|skin:", page)   # read, never written
+
+
+def test_a_photo_start_asks_for_the_players_skin_tone(page):
+    assert 'const SKIN_NEEDED = "Needed for a photo start: we never guess it from your photo.";' in page
+    assert 'q.id === "skin" && photo.read ? SKIN_NEEDED : q.hint' in page and "photo.read = true;" in page
+    # before anything is sent, in the server's own words
+    check = 'if (photo.count && !values.skin) return say(message, "Choose a skin tone first: we never guess it from your photo.", true);'
+    assert check in page and page.index(check) < page.index("await onSubmit(values, photo);")
 
 
 def test_lock_in_of_a_photo_character_says_sheets_come_from_the_answers(page):

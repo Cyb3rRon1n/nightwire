@@ -1490,18 +1490,51 @@ def test_the_players_own_answers_beat_the_photo(shot, comfy):
     assert edit == EDIT_FACE + " Keep their glasses exactly as in picture 2." and "and hair" not in edit
 
 
-def test_the_page_flow_keeps_what_the_player_kept_in_their_own_words(shot, comfy):
-    """The page fills the look answers from the reading and sends no attributes."""
-    creator, cid, _ = shot
+# What the page's lookFromTags writes into the look answers from READ.
+AS_READ = {"hair": "black hair, short hair, curly hair", "eyes": "brown eyes", "face_extras": "glasses, beard"}
+
+
+def page_start(creator, comfy, cid, **look):
+    """The page: the look answers as the reading filled them (or as the player changed them), no attributes."""
     creator.read_photo(cid)
-    creator.update_answers(cid, {**VEX, "hair": "black hair, short hair, curly hair", "face_extras": "glasses, beard"})
-    photo_prompt(creator, comfy, cid, attributes={})
-    edit = comfy.submitted[-1]["110"]["inputs"]["prompt"]
-    assert edit == EDIT_FACE + " Keep their glasses and beard exactly as in picture 2."
-    creator.update_answers(cid, {**VEX, "face_extras": "beard"})   # took the glasses out
+    creator.update_answers(cid, {**VEX, **AS_READ, **look})
+    pos = photo_prompt(creator, comfy, cid, attributes={})
+    wf = comfy.submitted[-1]
     render(creator, comfy)
-    photo_prompt(creator, comfy, cid, attributes={})
-    assert comfy.submitted[-1]["110"]["inputs"]["prompt"] == EDIT_W + " Keep their beard exactly as in picture 2."
+    return pos, text(wf, "7"), wf["110"]["inputs"]["prompt"]
+
+
+def test_answers_still_as_read_are_drawn_from_the_reading(shot, comfy):
+    creator, cid, _ = shot
+    pos, neg, edit = page_start(creator, comfy, cid)
+    assert "(curly hair:1.3)" in pos and pos.count("curly hair") == 1 and pos.count("black hair") == 1
+    assert "goatee" in neg and "mustache" not in neg   # a beard still allows a moustache
+    assert edit == EDIT_W + " Keep their glasses and beard exactly as in picture 2."
+    # the same after the server's own normalisation of the words
+    pos, _, edit = page_start(creator, comfy, cid, hair="Black hair,short hair ,  curly hair")
+    assert "(curly hair:1.3)" in pos and edit.startswith(EDIT_W)
+
+
+def test_hair_the_player_changed_is_theirs(shot, comfy):
+    creator, cid, _ = shot
+    pos, neg, edit = page_start(creator, comfy, cid, hair="silver hair, long hair")
+    assert "silver hair" in pos and "black hair" not in pos and "curly hair" not in pos
+    assert edit == EDIT_FACE + " Keep their glasses and beard exactly as in picture 2."
+    assert "brown eyes" in pos and "goatee" in neg   # the untouched answers still come from the reading
+
+
+def test_face_words_the_player_changed_are_theirs(shot, comfy):
+    creator, cid, _ = shot
+    pos, neg, edit = page_start(creator, comfy, cid, face_extras="beard")   # took the glasses out
+    assert edit == EDIT_W + " Keep their beard exactly as in picture 2."
+    assert "glasses" not in pos and "beard" in pos and "goatee" not in neg
+
+
+def test_a_clean_shaven_reading_left_alone_rules_out_facial_hair(shot, comfy):
+    creator, cid, _ = shot
+    creator.vision.answer = {**READ, "glasses": False, "facial_hair": "none"}
+    _, neg, edit = page_start(creator, comfy, cid, face_extras="")
+    assert neg.endswith("beard, goatee, mustache, stubble") and edit == EDIT_W
 
 
 def test_a_photo_start_needs_the_players_skin_tone(shot, comfy):
