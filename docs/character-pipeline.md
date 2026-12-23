@@ -219,7 +219,8 @@ face photos; the main figure's face is replaced in each picture's own style).
   player's own answers win over the photo.
 - The age and face shape only steer the drawing (trial round 7: it fixes the face's build and the edit can't undo it):
   "<n> years old" (the player's "Apparent age" answer first), the shape's words, wrinkles from 50. The adult guard stays
-  in the negative; a round face drops only "round face" from it. The edit ends by asking to keep the face parts and age.
+  in the negative; a round face drops only "round face" from it. The edit ends by asking to keep the face parts, drawn as an adult (never "age"). Everything
+  else drawn for a from_photo character (candidates, variations, sheets) carries the whole adult guard too.
 - How a photo start draws (method C, owner's pick 2026-12-23, from `tools/photo_first/face_trial.py`): first the
   character is drawn from words only, no photo pixels, in the trial's words: the house anime style plus the pier words,
   upper body looking at the viewer on a city street at night, with the player's answers (a black jacket if they chose

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from narrator.design_sheets import CHARACTER_SHEET_STYLE
@@ -164,7 +166,8 @@ def test_photo_start_draws_the_read_age(band, years, old):
 def test_photo_start_draws_the_read_face_shape_and_keeps_the_adult_guards(shape, words):
     from tools.imagegen import MATURE_18_NEG
     from tools.photo_first.face_trial import LIKENESS as TRIAL_LIKENESS
-    assert LIKENESS == TRIAL_LIKENESS and ADULT_NEGATIVE == MATURE_18_NEG
+    assert LIKENESS != TRIAL_LIKENESS and ADULT_NEGATIVE == MATURE_18_NEG
+    assert not re.search(r"\bage\b", edit_prompt({}) + edit_prompt({}, own_hair=True))
     wf = _photo_start({"face_shape": shape} if shape else {})
     assert words in wf["6"]["inputs"]["text"]
     neg = _tags(wf, "7")

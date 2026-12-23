@@ -42,7 +42,7 @@ from narrator.design_sheets import (
 )
 from narrator.designs import save_design, validate
 from narrator.face_import import (
-    DEFAULT_OUTFIT, FACIAL_HAIR, FROM_PHOTO_NEGATIVE, TAG, VOCAB, attribute_schema, attribute_tags, edit_prompt,
+    ADULT_NEGATIVE, DEFAULT_OUTFIT, FACIAL_HAIR, FROM_PHOTO_NEGATIVE, TAG, VOCAB, attribute_schema, attribute_tags, edit_prompt,
     face_picture_workflow, photo_start_workflow, prompt_tags,
 )
 from ruleset.chargen import page_rules
@@ -433,7 +433,7 @@ class Creator:
         pos = rated(pos, record["answers"])
         if record.get("from_photo"):
             check_revealing(record["answers"], note, "Characters made with a photo")
-            pos, neg = pos.replace(CHARACTER_QUALITY, QUALITY), f"{neg}, {FROM_PHOTO_NEGATIVE}, {PHOTO_EXTRA_NEGATIVE}"
+            pos, neg = pos.replace(CHARACTER_QUALITY, QUALITY), f"{neg}, {FROM_PHOTO_NEGATIVE}, {PHOTO_EXTRA_NEGATIVE}, {ADULT_NEGATIVE}"
         return pos, neg
 
     def _candidates(self, record: dict, round_no: int, note: str, build=candidate_workflow, tags=()) -> list[dict]:

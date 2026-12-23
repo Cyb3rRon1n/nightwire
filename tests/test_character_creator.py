@@ -15,7 +15,7 @@ import pytest
 from narrator import designs as design_records
 from narrator.design_sheets import EXPRESSION_SIZE
 from narrator.designs import load_designs
-from narrator.face_import import EDIT_FACE, EDIT_W, LIKENESS
+from narrator.face_import import ADULT_NEGATIVE, EDIT_FACE, EDIT_W, LIKENESS
 from tools import character_creator as cc
 from tools import design_studio
 from tools.image_studio import BadRequest, Busy, Comfy, Studio
@@ -1573,6 +1573,41 @@ def test_only_the_attributes_the_player_kept_are_used(shot, comfy):
     assert "green eyes" in pos and not any(t in pos for t in ("glasses", "black hair", "beard"))
     with pytest.raises(BadRequest):
         creator.generate_from_photo(cid, attributes=["glasses"])
+
+
+def picked_photo_character(shot, comfy):
+    creator, cid, _ = shot
+    creator.delete_photos(cid)   # from_photo stays
+    creator.generate(cid)
+    render(creator, comfy)
+    creator.pick(cid, 1, 1)
+    return creator, cid, len(comfy.submitted)
+
+
+def test_from_photo_variations_keep_the_adult_guard(shot, comfy):
+    creator, cid, before = picked_photo_character(shot, comfy)
+    creator.vary(cid, 1, 1, "strong")
+    render(creator, comfy)
+    made = comfy.submitted[before:]
+    assert made and all(ADULT_NEGATIVE in text(wf, "7") for wf in made)
+
+
+def test_from_photo_sheets_keep_the_adult_guard(shot, comfy):
+    creator, cid, before = picked_photo_character(shot, comfy)
+    creator.lock(cid)
+    render(creator, comfy)
+    creator.redo_sheet(cid, "turnaround")
+    render(creator, comfy)
+    made = comfy.submitted[before:]
+    assert len(made) == 8 and all(ADULT_NEGATIVE in text(wf, "7") for wf in made)
+
+
+def test_a_character_without_a_photo_gets_no_age_shape_or_photo_guard(creator, comfy):
+    with_round(creator, comfy)
+    for wf in comfy.submitted:
+        pos, neg = text(wf), text(wf, "7")
+        assert ADULT_NEGATIVE not in neg
+        assert not any(t in pos for t in ("years old", "round face", "oval face", "square jaw", "long face"))
 
 
 def test_from_photo_characters_are_general_rated_everywhere(shot, comfy):

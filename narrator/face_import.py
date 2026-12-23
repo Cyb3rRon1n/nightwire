@@ -35,9 +35,10 @@ EDIT_FACE = ("Replace the face of the main person in picture 1 with the face of 
              "everything else in picture 1 the same: pose, clothes, body, background and framing.")
 # Never name a feature the photo lacks: the edit draws what it reads (trial rounds 1 and 4 added glasses and beards).
 FACIAL_HAIR = ("beard", "goatee", "moustache", "stubble")
-# Trial rounds 6-7: names only parts every face has.
-LIKENESS = (" Keep their face shape, eye shape, nose, lips, eyebrows and age exactly as in picture 2: only the drawing "
-            "style changes.")
+# Trial rounds 6-7: names only parts every face has. Unlike the trial's LIKENESS it never names age: that would override
+# the player's "Apparent age" answer, and ask the edit (which no negative guards) to keep a young-looking face.
+LIKENESS = (" Keep their face shape, eye shape, nose, lips and eyebrows exactly as in picture 2: only the drawing style "
+            "changes, and they are drawn as an adult.")
 SIZE = (896, 1152)
 # The drawing's framing; HEAD_BOX assumes it.
 FRAMING = "upper body, looking at viewer"
@@ -146,7 +147,9 @@ def photo_start_workflow(positive: str, negative: str, seed: int, attributes: di
     positive = ", ".join([positive.replace(CHARACTER_SHEET_STYLE, STYLE).replace(
         TURNAROUND_TAGS, "solo, upper body, portrait, looking at viewer"), *shape_tags(attributes), PHOTO_SCENE])
     dropped = _SHEET_ONLY_NEGATIVE | ({"round face"} if attributes.get("face_shape") == "round" else set())
-    negative = ", ".join([*(t for t in f"{negative}, {ADULT_NEGATIVE}".split(", ") if t not in dropped), PHOTO_NEGATIVE,
+    if ADULT_NEGATIVE not in negative:   # the creator's from_photo prompts already carry it
+        negative = f"{negative}, {ADULT_NEGATIVE}"
+    negative = ", ".join([*(t for t in negative.split(", ") if t not in dropped), PHOTO_NEGATIVE,
                           *absent(attributes)])
     wf = candidate_workflow(positive, negative, seed)
     wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
