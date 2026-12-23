@@ -319,6 +319,39 @@ async def c():
                 print("C edit", k, s, flush=True)
 
 
+# Round 6 (owner 2026-12-23: "good interpretation of face but still not quite similar"): the house style pushes every
+# face to one anime build (harder, older). L1 names the parts every face has (safe: nothing absent is named); L2 runs
+# the same edit twice so the face is pulled toward the photo again.
+LIKENESS = (" Keep their face shape, eye shape, nose, lips, eyebrows and age exactly as in picture 2: only the drawing "
+            "style changes.")
+SIX = ("f1", "f2", "f3", "f5", "f8")
+
+
+async def likeness():
+    be = backend()
+    for k in SIX:
+        a = json.loads((OUT / f"{k}.attrs.json").read_text())
+        prompt = edit_w(a) + LIKENESS
+        pic = await be.upload_image(f"ft-{k}-C-base.png", (OUT / f"{k}-C-base.png").read_bytes())
+        face = await be.upload_image(f"ft-{k}.png", (OUT / f"{k}.png").read_bytes())
+        for s in (1, 2):
+            p = OUT / f"{k}-L1-{s}.png"
+            if not p.exists():
+                p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, prompt, s)))
+                print("L1", k, s, flush=True)
+        first = OUT / f"{k}-L1-1.png"
+        p = OUT / f"{k}-L2-1.png"
+        if not p.exists():
+            again = await be.upload_image(f"ft-{k}-L1-1.png", first.read_bytes())
+            p.write_bytes(await be.run_workflow(two_picture_wf(again, face, prompt, 3)))
+            print("L2", k, flush=True)
+
+
+def likeness_paste():
+    for k in SIX:
+        paste_heads(OUT / f"{k}-C-base.png", [OUT / f"{k}-L1-1.png", OUT / f"{k}-L1-2.png", OUT / f"{k}-L2-1.png"])
+
+
 def c_paste():
     for k in FACES:
         paste_heads(OUT / f"{k}-C-base.png", [OUT / f"{k}-C-{s}.png" for s in (1, 2)])
@@ -329,7 +362,8 @@ if __name__ == "__main__":
     try:
         {"faces": lambda: asyncio.run(faces()), "attrs": attrs, "edit": lambda: asyncio.run(edit()),
          "anime": lambda: asyncio.run(anime()), "pier": lambda: asyncio.run(pier()), "paste": paste,
-         "c": lambda: asyncio.run(c()), "c_paste": c_paste}[step]()
+         "c": lambda: asyncio.run(c()), "c_paste": c_paste,
+         "likeness": lambda: asyncio.run(likeness()), "likeness_paste": likeness_paste}[step]()
     finally:
-        if step in ("faces", "edit", "anime", "pier", "c"):
+        if step in ("faces", "edit", "anime", "pier", "c", "likeness"):
             comfy_free()
