@@ -14,7 +14,7 @@ VOCAB = {
 }
 TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium hair", "long": "long hair",
        "wavy": "wavy hair", "curly": "curly hair", "coily": "curly hair, afro", "braids": "braid, multiple braids",
-       "undercut": "undercut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
+       "undercut": "undercut", "shaved": "very short hair, buzz cut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
 FROM_PHOTO_NEGATIVE = "nude, nsfw, cleavage, revealing clothes, see-through, suggestive, lighter skin"
 EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime screenshot style, cel shading, thick "
           "outlines, night. Keep the face exactly as it is in the photo. Add nothing the photo does not show: no beard, "

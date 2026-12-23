@@ -70,8 +70,8 @@ def tags(a: dict) -> list[str]:
         t.append("bald")
     else:
         t += [f"{a['hair_colour']} hair", TAG[a["hair_length"]]]
-        if a["hair_style"] in TAG:   # weighted: round 3 drew curls wavy and a short cut spiky
-            t += [f"({x}:1.3)" for x in TAG[a["hair_style"]].split(", ")]
+        if a["hair_style"] in TAG:
+            t.append(TAG[a["hair_style"]])
     t.append(f"{a['eye_colour']} eyes")
     if a["glasses"]:
         t.append("glasses")
@@ -88,6 +88,12 @@ FACIAL_HAIR = ("beard", "goatee", "moustache", "stubble")
 def absent(a: dict) -> list[str]:
     """Facial hair the photo does not show, for the negative (round 3 drew a goatee on a moustache)."""
     return [TAG[f] for f in FACIAL_HAIR if f != a["facial_hair"] and not (a["facial_hair"] == "beard" and f in ("moustache", "stubble"))]
+
+
+def weighted(a: dict, t: list[str]) -> list[str]:
+    """Prompt-only: the hair style weighted (round 3 drew curls wavy and a short cut spiky). Players see plain tags."""
+    style = TAG.get(a["hair_style"], "")
+    return [", ".join(f"({x}:1.3)" for x in w.split(", ")) if w == style else w for w in t]
 
 
 def comfy_free():
@@ -290,7 +296,7 @@ async def c():
     neg = "photorealistic, photo, 3d, realistic, text, logo, extra limbs, cleavage, nude, tattoo, facial mark, glowing lines on skin"
     for k, (_, subject, skin) in FACES.items():
         a = json.loads((OUT / f"{k}.attrs.json").read_text())
-        text = ", ".join(tags(a) + ([skin] if skin else []) + ["black jacket", "upper body, looking at viewer, city street at night", PIER])
+        text = ", ".join(weighted(a, tags(a)) + ([skin] if skin else []) + ["black jacket", "upper body, looking at viewer, city street at night", PIER])
         base = OUT / f"{k}-C-base.png"
         if not base.exists():
             wf = build(text, "portrait", False, ", ".join([neg] + absent(a)), "base", 5, subject=subject)
