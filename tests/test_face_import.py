@@ -1,7 +1,8 @@
 import pytest
 
-from narrator.face_import import (FROM_PHOTO_NEGATIVE, VOCAB, attribute_schema, attribute_tags, face_picture_workflow,
-                                  photo_start_workflow)
+from narrator.design_sheets import _SHEET_TAGS
+from narrator.face_import import (EDIT_W, FROM_PHOTO_NEGATIVE, VOCAB, absent, attribute_schema,
+                                  attribute_tags, edit_prompt, face_picture_workflow, photo_start_workflow, prompt_tags)
 
 CASES = [
     ({"hair_colour": "black", "hair_length": "short", "hair_style": "coily", "eye_colour": "brown", "glasses": False,
@@ -48,36 +49,85 @@ def test_from_photo_negative():
     assert FROM_PHOTO_NEGATIVE == "nude, nsfw, cleavage, revealing clothes, see-through, suggestive, lighter skin"
 
 
-@pytest.mark.parametrize("method,denoise", [("A", 0.65), ("B", 0.5)])
-def test_photo_start_repaints_on_noobai_with_depth(method, denoise):
-    wf = photo_start_workflow(method, "pos words", "neg words", 7, "abc.jpg")
+def _photo_start(attributes, positive="q, " + _SHEET_TAGS["turnaround"] + ", pos words"):
+    wf = photo_start_workflow(positive, "neg words", 7, attributes, "abc.jpg")
     _links_ok(wf)
-    assert wf["40"] == {"class_type": "LoadImage", "inputs": {"image": "abc.jpg"}}
+    return wf
+
+
+def test_photo_start_draws_from_words_then_puts_the_face_on():
+    wf = _photo_start({"glasses": False, "facial_hair": "none"})
     ks = wf["3"]["inputs"]
-    assert ks["denoise"] == denoise and ks["seed"] == 7
-    apply_ = wf[ks["positive"][0]]
-    assert apply_["class_type"] == "ControlNetApplyAdvanced" and ks["negative"] == [ks["positive"][0], 1]
-    assert (apply_["inputs"]["strength"], apply_["inputs"]["end_percent"]) == (0.7, 0.7)
-    assert _only(wf, "ControlNetLoader")["control_net_name"] == "noob_sdxl_controlnet_depth.safetensors"
-    pixels = wf[ks["latent_image"][0]]["inputs"]["pixels"]
-    assert wf[apply_["inputs"]["image"][0]]["class_type"] == "DepthAnythingV2Preprocessor"
-    assert wf[apply_["inputs"]["image"][0]]["inputs"] == {"image": pixels}
-    scale = wf[pixels[0]]["inputs"]
-    assert (scale["width"], scale["height"], scale["upscale_method"], scale["crop"]) == (896, 1152, "lanczos", "center")
+    assert ks["seed"] == 7 and ks["denoise"] == 1.0 and wf[ks["latent_image"][0]]["class_type"] == "EmptyLatentImage"
+    assert (wf["5"]["inputs"]["width"], wf["5"]["inputs"]["height"]) == (896, 1152)
     assert "NoobAI" in _only(wf, "CheckpointLoaderSimple")["ckpt_name"]
-    assert not any(n["class_type"] == "EmptyLatentImage" for n in wf.values())
-    assert _only(wf, "SaveImage")["filename_prefix"] == "character_creator/c"
-    assert wf["6"]["inputs"]["text"] == "pos words" and wf["7"]["inputs"]["text"] == "neg words"
-    if method == "A":
-        assert scale["image"] == ["40", 0]
-    else:
-        assert wf[scale["image"][0]]["class_type"] == "VAEDecode"
-        assert "qwen" in _only(wf, "UnetLoaderGGUF")["unet_name"]
+    assert "qwen" in _only(wf, "UnetLoaderGGUF")["unet_name"]
+    assert not any(n["class_type"].startswith("ControlNet") for n in wf.values())
+    # the drawing is upper body, which HEAD_BOX assumes, not the turnaround sheet
+    assert wf["6"]["inputs"]["text"] == "q, upper body, looking at viewer, pos words"
+    assert wf["7"]["inputs"]["text"].startswith("neg words, multiple views, character sheet, turnaround")
+    # the photo is loaded once, as picture 2 only; picture 1 is the drawing
+    loads = [k for k, n in wf.items() if n["class_type"] == "LoadImage"]
+    assert loads == ["40"] and wf["40"]["inputs"]["image"] == "abc.jpg"
+    encodes = [n["inputs"] for n in wf.values() if n["class_type"] == "TextEncodeQwenImageEditPlus"]
+    assert len(encodes) == 2
+    for e in encodes:
+        assert wf[e["image2"][0]]["inputs"]["image"] == ["40", 0]
+        assert wf[e["image1"][0]]["class_type"] == "ImageScaleToTotalPixels"
+        assert wf[e["image1"][0]]["inputs"]["image"] == ["8", 0]
+    # only the head area of the edit, over the drawing
+    paste = _only(wf, "ImageCompositeMasked")
+    assert paste["destination"] == ["8", 0] and wf[paste["mask"][0]]["class_type"] == "MaskComposite"
+    assert wf[wf[paste["source"][0]]["inputs"]["image"][0]]["class_type"] == "VAEDecode"
+    assert _only(wf, "FeatherMask")["bottom"] > 0
+    save = _only(wf, "SaveImage")
+    assert wf["9"]["inputs"] is save and save["filename_prefix"] == "character_creator/c"
+    assert save["images"] == [k for k, n in wf.items() if n["class_type"] == "ImageCompositeMasked"] + [0]
 
 
-def test_unknown_method_raises():
-    with pytest.raises(ValueError):
-        photo_start_workflow("C", "p", "n", 1)
+def test_photo_start_keeps_the_framing_without_the_sheet_words():
+    wf = _photo_start({}, "pos words")
+    assert wf["6"]["inputs"]["text"] == "upper body, looking at viewer, pos words"
+
+
+def _edit_text(wf):
+    return next(n["inputs"]["prompt"] for n in wf.values() if n["class_type"] == "TextEncodeQwenImageEditPlus"
+                and n["inputs"]["prompt"])
+
+
+@pytest.mark.parametrize("attributes,keep,absent_", [
+    ({"glasses": True, "facial_hair": "moustache"}, " Keep their glasses and mustache exactly as in picture 2.",
+     ["beard", "goatee", "stubble"]),
+    ({"glasses": False, "facial_hair": "beard"}, " Keep their beard exactly as in picture 2.", ["goatee"]),
+    ({"glasses": True}, " Keep their glasses exactly as in picture 2.", []),   # facial hair answered by the player
+    ({"glasses": False, "facial_hair": "none"}, "", ["beard", "goatee", "mustache", "stubble"]),
+    ({}, "", []),
+])
+def test_the_edit_names_only_what_the_photo_shows(attributes, keep, absent_):
+    from tools.photo_first.face_trial import EDIT_W as TRIAL_EDIT_W, absent as trial_absent, edit_w
+    wf = _photo_start(attributes)
+    assert _edit_text(wf) == edit_prompt(attributes) == EDIT_W + keep
+    assert EDIT_W == TRIAL_EDIT_W
+    assert absent(attributes) == absent_
+    if "facial_hair" in attributes:
+        assert edit_prompt(attributes) == edit_w({"glasses": False, **attributes})
+        assert absent_ == trial_absent(attributes)
+    neg = wf["7"]["inputs"]["text"]
+    assert neg == ", ".join(["neg words", "multiple views, character sheet, turnaround", *absent_])
+    for word in ("glasses", "beard", "goatee", "mustache", "stubble"):
+        assert (word in _edit_text(wf)) == (word in keep)
+
+
+@pytest.mark.parametrize("answers,expected", [
+    (CASES[0][0], ["black hair", "short hair", "(curly hair:1.3), (afro:1.3)", "brown eyes", "beard"]),
+    (CASES[1][0], CASES[1][1]),   # bald: no style to weight
+    ({"hair_colour": "red", "hair_length": "medium", "hair_style": "straight"}, ["red hair", "medium hair"]),
+])
+def test_prompt_tags_weight_only_the_hair_style(answers, expected):
+    from tools.photo_first.face_trial import tags, weighted
+    assert prompt_tags(answers) == expected
+    if set(answers) == set(VOCAB):
+        assert expected == weighted(answers, tags(answers))
 
 
 def test_face_picture_pastes_only_the_grown_head_box():
@@ -103,6 +153,7 @@ def test_face_picture_pastes_only_the_grown_head_box():
     assert wf[back["image"][0]]["class_type"] == "VAEDecode"
     assert wf[back["width"][0]]["class_type"] == "GetImageSize" and (back["width"][1], back["height"][1]) == (0, 1)
     assert _only(wf, "SaveImage")["filename_prefix"] == "character_creator/f"
+    assert wf["10"]["inputs"]["prompt"] == EDIT_W   # no reading of the face photo here
 
 
 def test_box_is_clipped_and_not_feathered_along_the_picture_edge():

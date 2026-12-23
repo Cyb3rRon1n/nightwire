@@ -1407,7 +1407,8 @@ def test_a_photo_round_uploads_the_photo_and_uses_node_40(shot, comfy):
         image = wf["40"]["inputs"]["image"]
         assert re.fullmatch(r"nw_photos/[0-9a-f]{32}\.jpg", image)
         assert comfy.uploads[image.split("/")[1]] == jpeg()
-        assert wf["50"]["class_type"] == "ControlNetLoader" and "5" not in wf
+        assert wf["110"]["inputs"]["image2"] == ["142", 0] and wf["142"]["inputs"]["image"] == ["40", 0]
+        assert "upper body, looking at viewer" in text(wf) and "turnaround" not in text(wf)
         assert cc.FROM_PHOTO_NEGATIVE in text(wf, "7") and "smiling" in text(wf)
         assert wf["9"]["inputs"]["filename_prefix"] == "character_creator/c"
         comfy.finish()
@@ -1469,7 +1470,9 @@ def test_read_attributes_reach_the_prompt(shot, comfy):
     creator, cid, _ = shot
     creator.read_photo(cid)
     pos = photo_prompt(creator, comfy, cid)
-    assert all(t in pos for t in ("black hair", "curly hair", "brown eyes", "glasses", "beard"))
+    assert all(t in pos for t in ("black hair", "(curly hair:1.3)", "brown eyes", "glasses", "beard"))
+    assert "goatee" in text(comfy.submitted[-1], "7")
+    assert "Keep their glasses and beard exactly as in picture 2." in comfy.submitted[-1]["110"]["inputs"]["prompt"]
 
 
 def test_the_players_own_answers_beat_the_photo(shot, comfy):

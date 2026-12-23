@@ -42,7 +42,7 @@ from narrator.design_sheets import (
 )
 from narrator.designs import save_design, validate
 from narrator.face_import import (
-    FROM_PHOTO_NEGATIVE, VOCAB, attribute_schema, attribute_tags, face_picture_workflow, photo_start_workflow,
+    FROM_PHOTO_NEGATIVE, VOCAB, attribute_schema, attribute_tags, face_picture_workflow, photo_start_workflow, prompt_tags,
 )
 from ruleset.chargen import page_rules
 from tools.character_answers import (
@@ -67,7 +67,6 @@ MAX_KEPT = 6   # per picture
 PHOTO_DAYS = 30
 PURGE_SECONDS = 3600
 CONSENT = ("own_face", "adult", "stored")
-PHOTO_METHOD = "A"
 COPY_FOLDER = "nw_photos"   # in ComfyUI's input folder
 COPY_SECONDS = 3600
 OUTPUT_SUBFOLDER = "character_creator"   # what _private() and photo_start_workflow save under
@@ -503,8 +502,7 @@ class Creator:
                 if choice in never:   # it's in the negative, so it can't be asked for too
                     kept.pop(key, None)
             round_no = self._next_round(record)
-            items = self._candidates(record, round_no, note, lambda *a: photo_start_workflow(PHOTO_METHOD, *a),
-                                     attribute_tags(kept))
+            items = self._candidates(record, round_no, note, lambda *a: photo_start_workflow(*a, kept), prompt_tags(kept))
             for item in items:
                 item["source"] = source
             self._enqueue(record, "candidates", round_no, items, note)
@@ -1032,7 +1030,9 @@ class Creator:
         """A new picture: ComfyUI would hand back the same one for the same workflow."""
         seed = self.rng.randint(1, MAX_SEED)
         item["name"] = f"{item['name'].rsplit('-', 1)[0]}-{seed}.png"
-        next(n for n in item["workflow"].values() if n["class_type"] == "KSampler")["inputs"]["seed"] = seed
+        for n in item["workflow"].values():   # a photo start has two: the drawing and the face edit
+            if n["class_type"] == "KSampler":
+                n["inputs"]["seed"] = seed
 
     def _advance(self, jobs: list[dict], job: dict) -> None:
         if all(i["done"] for i in job["items"]):

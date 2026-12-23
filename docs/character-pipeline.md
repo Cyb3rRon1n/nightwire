@@ -210,12 +210,20 @@ Two features share one photo core in `tools/character_creator.py`: **photo start
 their character's first candidates) and **your face in a picture** (`/create/face/`: up to three pictures and up to three
 face photos; the main figure's face is replaced in each picture's own style).
 - Off unless `NIGHTWIRE_PHOTOS=1`; every photo route is 404 while off. Gate: the owner limits player Tailscale accounts
-  to the Studio (:8080) first, and the face trial has a winner (owner's pick); outsiders need their own web address
+  to the Studio (:8080) first (the face trial's winner, method C below, is picked); outsiders need their own web address
   with a login.
 - Consent (own face, 18+, stored up to 30 days) before any upload. The browser re-encodes to JPEG; the server strips
   every metadata segment except the JFIF header and gives files random names.
 - Only hair, eyes, glasses, facial hair and freckles are read (qwen3-vl on the NUC, closed vocabulary). Never age,
   gender, ethnicity or skin; no face embeddings. The player's own answers win over the photo.
+- How a photo start draws (method C, owner's pick 2026-12-23, from `tools/photo_first/face_trial.py`): first the
+  character is drawn from words only, no photo pixels: the house words, upper body looking at the viewer, plus the
+  reading the player kept, with the hair style weighted up. Facial hair the photo doesn't show goes in the negative (a
+  beard still allows a moustache and stubble). Then the photo's face goes on with the two-picture Qwen edit (the
+  drawing is picture 1, the photo picture 2), naming only the glasses or facial hair the photo shows; naming one it
+  lacks draws it on. Only the head area of that edit is kept over the drawing, as in the face-in-picture flow. Players
+  still see the plain tags; the weights exist only in the prompt. The face-in-picture flow has no reading of its face
+  photos, so its edit names nothing extra.
 - From-photo pictures stay clothed and general: revealing words are refused, a negative prompt is added, and every
   picture is rated by the NUC vision model (one re-roll, then dropped; fails closed). An uploaded picture is rated
   before it is stored, and its results get no re-roll. Sheets of photo characters are not rated (they contain no face

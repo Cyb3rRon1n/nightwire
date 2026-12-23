@@ -1,7 +1,8 @@
 """Face import (spec docs/superpowers/specs/2026-12-22-face-import-design.md): the attribute vocabulary and the ComfyUI
-workflows, as proven in tools/photo_first/face_trial.py. Pure builders; no network, no image libraries."""
+workflows, as proven in tools/photo_first/face_trial.py (method C: c, weighted, absent, edit_w, paste_heads). Pure
+builders; no network, no image libraries."""
 
-from narrator.design_sheets import candidate_workflow, edit_workflow
+from narrator.design_sheets import _SHEET_TAGS, candidate_workflow, edit_workflow
 
 VOCAB = {
     "hair_colour": ["black", "brown", "blonde", "red", "grey", "white", "none"],
@@ -16,15 +17,18 @@ TAG = {"very short": "very short hair", "short": "short hair", "medium": "medium
        "wavy": "wavy hair", "curly": "curly hair", "coily": "curly hair, afro", "braids": "braid, multiple braids",
        "undercut": "undercut", "shaved": "very short hair, buzz cut", "moustache": "mustache", "beard": "beard", "goatee": "goatee", "stubble": "stubble"}
 FROM_PHOTO_NEGATIVE = "nude, nsfw, cleavage, revealing clothes, see-through, suggestive, lighter skin"
-EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime screenshot style, cel shading, thick "
-          "outlines, night. Keep the face exactly as it is in the photo. Add nothing the photo does not show: no beard, "
-          "moustache, glasses, jewellery, tattoos or face markings unless they are in the photo.")
 EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
           "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
           "the same: pose, clothes, body, background and framing.")
 # Never name a feature the photo lacks: the edit draws what it reads (trial rounds 1 and 4 added glasses and beards).
-DEPTH_CONTROLNET = "noob_sdxl_controlnet_depth.safetensors"
+FACIAL_HAIR = ("beard", "goatee", "moustache", "stubble")
 SIZE = (896, 1152)
+# The drawing's framing; HEAD_BOX assumes it.
+FRAMING = "upper body, looking at viewer"
+# The face in the drawing, in fractions of SIZE: the union of imgutils detect_faces on the trial's 8 method-C drawings
+# (tools/photo_first/out/face-trial/f*-C-base.png, 2026-12-23). Per drawing x0 .27-.36, y0 .24-.27, x1 .75-.87,
+# y1 .58-.72; mean (.296, .256, .779, .668). _put_face grows it for the hair, which here reaches all but the bottom 3%.
+HEAD_BOX = (0.27, 0.236, 0.869, 0.724)
 
 
 def attribute_tags(a: dict) -> list[str]:
@@ -48,6 +52,29 @@ def attribute_tags(a: dict) -> list[str]:
     return t
 
 
+def prompt_tags(a: dict) -> list[str]:
+    """attribute_tags with the hair style weighted, for the prompt only (trial round 3 drew curls wavy and a short cut
+    spiky). Players see the plain tags."""
+    style = TAG.get(a["hair_style"]) if a.get("hair_style") in VOCAB["hair_style"] else None
+    return [", ".join(f"({x}:1.3)" for x in t.split(", ")) if t == style else t for t in attribute_tags(a)]
+
+
+def absent(a: dict) -> list[str]:
+    """Facial hair the photo does not show, for the negative (trial round 3 drew a goatee on a moustache). A beard keeps
+    moustache and stubble allowed. Nothing when facial hair isn't in `a`: the player answered it, or never wants it."""
+    shown = a.get("facial_hair")
+    if shown not in VOCAB["facial_hair"]:
+        return []
+    return [TAG[f] for f in FACIAL_HAIR if f != shown and not (shown == "beard" and f in ("moustache", "stubble"))]
+
+
+def edit_prompt(a: dict) -> str:
+    """EDIT_W plus only what the photo shows (round 4 put glasses and beards on people without them)."""
+    keep = (["glasses"] if a.get("glasses") is True else []) + \
+        ([TAG[a["facial_hair"]]] if a.get("facial_hair") in FACIAL_HAIR else [])
+    return EDIT_W + (f" Keep their {' and '.join(keep)} exactly as in picture 2." if keep else "")
+
+
 def attribute_schema() -> dict:
     """The answer shape Ollama is held to when it reads a face photo."""
     return {"type": "object", "required": list(VOCAB), "properties": {
@@ -58,33 +85,20 @@ def _node(class_type: str, **inputs) -> dict:
     return {"class_type": class_type, "inputs": inputs}
 
 
-def photo_start_workflow(method: str, positive: str, negative: str, seed: int, photo: str = "") -> dict:
-    """A first picture from the uploaded photo (node "40"). A: NoobAI depth repaint of the photo itself.
-    B: Qwen turns the photo into anime first, then the same repaint, lighter."""
-    if method not in ("A", "B"):
-        raise ValueError(f"unknown photo method: {method!r}")
+def photo_start_workflow(positive: str, negative: str, seed: int, attributes: dict, photo: str = "") -> dict:
+    """Method C (owner kept it 2026-12-23): the character drawn from words only (no photo pixels), upper body, then the
+    photo's face put on with the two-picture edit (the photo is picture 2, node "40") and only the head area kept.
+    `positive` already holds prompt_tags of `attributes`, the photo's reading the player kept."""
+    positive = positive.replace(_SHEET_TAGS["turnaround"], FRAMING)
+    if FRAMING not in positive:
+        positive = f"{FRAMING}, {positive}"
+    negative = ", ".join([negative, "multiple views, character sheet, turnaround", *absent(attributes)])
     wf = candidate_workflow(positive, negative, seed)
-    source = ["40", 0]
-    if method == "B":
-        # the edit graph numbers from 1 and would overwrite NoobAI's nodes: move it to 100+, its photo to "40"
-        edit = edit_workflow(photo, EDIT_B, seed)
-        del edit["15"]
-        ids = {k: "40" if k == "8" else str(100 + int(k)) for k in edit}
-        for k, n in edit.items():
-            n["inputs"] = {i: [ids[v[0]], v[1]] if isinstance(v, list) else v for i, v in n["inputs"].items()}
-            wf[ids[k]] = n
-        source = [ids["14"], 0]
-    del wf["5"]
+    wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
     wf["40"] = _node("LoadImage", image=photo)
-    wf["30"] = _node("ImageScale", image=source, upscale_method="lanczos", width=SIZE[0], height=SIZE[1], crop="center")
-    wf["31"] = _node("VAEEncode", pixels=["30", 0], vae=["4", 2])
-    wf["50"] = _node("ControlNetLoader", control_net_name=DEPTH_CONTROLNET)
-    wf["51"] = _node("DepthAnythingV2Preprocessor", image=["30", 0])
-    wf["52"] = _node("ControlNetApplyAdvanced", positive=["6", 0], negative=["7", 0], control_net=["50", 0],
-                     image=["51", 0], strength=0.7, start_percent=0.0, end_percent=0.7)
-    wf["3"]["inputs"].update(latent_image=["31", 0], denoise=0.65 if method == "A" else 0.5,
-                             positive=["52", 0], negative=["52", 1])
-    wf["9"]["inputs"]["filename_prefix"] = "character_creator/c"
+    # the edit numbers its nodes from 1 and would overwrite NoobAI's: it goes at 100+
+    wf["9"]["inputs"].update(images=_put_face(wf, ["8", 0], ["40", 0], edit_prompt(attributes), seed, HEAD_BOX, SIZE, 100),
+                             filename_prefix="character_creator/c")
     return wf
 
 
@@ -92,18 +106,34 @@ def face_picture_workflow(picture: str, face: str, box: tuple[float, float, floa
                           size: tuple[int, int]) -> dict:
     """The face from `face` drawn into `picture`, then only the head area pasted over the untouched original.
     `box` is the face in fractions (x0, y0, x1, y1) of the picture, `size` the picture's pixels."""
+    # no prompt line for glasses or facial hair: these sessions have no reading of the face photo
+    wf = {"40": _node("LoadImage", image=picture), "41": _node("LoadImage", image=face)}
+    wf["67"] = _node("SaveImage", images=_put_face(wf, ["40", 0], ["41", 0], EDIT_W, seed, box, size),
+                     filename_prefix="character_creator/f")
+    return wf
+
+
+def _put_face(wf: dict, picture: list, face: list, prompt: str, seed: int, box: tuple[float, float, float, float],
+              size: tuple[int, int], at: int = 0) -> list:
+    """Adds to `wf` the two-picture edit (picture 1 = `picture`, picture 2 = `face`, both node outputs), its nodes
+    numbered from `at`, and the head area of the edit pasted over `picture`. Returns the pasted result's output."""
     if not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
         raise ValueError(f"face box must be fractions x0 < x1, y0 < y1: {box!r}")
-    wf = edit_workflow(picture, EDIT_W, seed)
-    del wf["15"]
-    wf["40"] = wf.pop("8")
+
+    def n(k: int) -> str:
+        return str(at + k)
+
+    edit = edit_workflow("", prompt, seed)
+    del edit["8"], edit["15"]
+    for k, node in edit.items():
+        node["inputs"] = {i: [n(int(v[0])), v[1]] if isinstance(v, list) else v for i, v in node["inputs"].items()}
+        wf[n(int(k))] = node
     # not the edit graph's FluxKontextImageScale: it centre-crops to a preset ratio, so the stretched-back head would miss
-    wf["9"] = _node("ImageScaleToTotalPixels", image=["40", 0], upscale_method="lanczos", megapixels=1.0,
-                    resolution_steps=16)
-    wf["41"] = _node("LoadImage", image=face)
-    wf["42"] = _node("FluxKontextImageScale", image=["41", 0])
-    for n in ("10", "11"):
-        wf[n]["inputs"]["image2"] = ["42", 0]
+    wf[n(9)] = _node("ImageScaleToTotalPixels", image=picture, upscale_method="lanczos", megapixels=1.0,
+                     resolution_steps=16)
+    wf[n(42)] = _node("FluxKontextImageScale", image=face)
+    for k in (10, 11):
+        wf[n(k)]["inputs"]["image2"] = [n(42), 0]
 
     width, height = size
     x0, y0, x1, y1 = box[0] * width, box[1] * height, box[2] * width, box[3] * height
@@ -112,17 +142,16 @@ def face_picture_workflow(picture: str, face: str, box: tuple[float, float, floa
     left, top = max(0, int(x0 - .6 * w)), max(0, int(y0 - .9 * h))
     right, bottom = min(width, int(x1 + .6 * w)), min(height, int(y1 + .5 * h))
     soft = int(w / 6)
-    wf["60"] = _node("GetImageSize", image=["40", 0])
-    wf["61"] = _node("ImageScale", image=["14", 0], upscale_method="lanczos", width=["60", 0], height=["60", 1],
-                     crop="disabled")
-    wf["62"] = _node("SolidMask", value=0.0, width=width, height=height)
-    wf["63"] = _node("SolidMask", value=1.0, width=right - left, height=bottom - top)
+    wf[n(60)] = _node("GetImageSize", image=picture)
+    wf[n(61)] = _node("ImageScale", image=[n(14), 0], upscale_method="lanczos", width=[n(60), 0], height=[n(60), 1],
+                      crop="disabled")
+    wf[n(62)] = _node("SolidMask", value=0.0, width=width, height=height)
+    wf[n(63)] = _node("SolidMask", value=1.0, width=right - left, height=bottom - top)
     # FeatherMask fades from its mask's own borders, so the box is feathered before it goes on the empty canvas;
     # a side lying on the picture's edge stays solid
-    wf["64"] = _node("FeatherMask", mask=["63", 0], left=soft if left else 0, top=soft if top else 0,
-                     right=soft if right < width else 0, bottom=soft if bottom < height else 0)
-    wf["65"] = _node("MaskComposite", destination=["62", 0], source=["64", 0], x=left, y=top, operation="add")
-    wf["66"] = _node("ImageCompositeMasked", destination=["40", 0], source=["61", 0], x=0, y=0, resize_source=False,
-                     mask=["65", 0])
-    wf["67"] = _node("SaveImage", images=["66", 0], filename_prefix="character_creator/f")
-    return wf
+    wf[n(64)] = _node("FeatherMask", mask=[n(63), 0], left=soft if left else 0, top=soft if top else 0,
+                      right=soft if right < width else 0, bottom=soft if bottom < height else 0)
+    wf[n(65)] = _node("MaskComposite", destination=[n(62), 0], source=[n(64), 0], x=left, y=top, operation="add")
+    wf[n(66)] = _node("ImageCompositeMasked", destination=picture, source=[n(61), 0], x=0, y=0, resize_source=False,
+                      mask=[n(65), 0])
+    return [n(66), 0]
