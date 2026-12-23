@@ -51,12 +51,12 @@ LOOSE = ("extremely", "very", "slightly", "somewhat", "quite", "pale", "round")
 
 
 def lint(rows: list[Row]) -> list[str]:
-    """"id: words" for each present row that leans on a loose word without saying it was checked against the main
-    picture (its source names the main picture or reference)."""
+    """"id: words" for each present row that leans on a loose word without its source saying it was measured or
+    checked against the main picture. "main reference" alone is not enough: both rows that failed said that."""
     out = []
     for r in rows:
         src = r.source.lower()
-        if r.absent or "main picture" in src or "main reference" in src:
+        if r.absent or "measured" in src or "checked" in src:
             continue
         if hits := [w for w in LOOSE if w in r.item.lower().replace(",", " ").split()]:
             out.append(f"{r.id}: {', '.join(hits)}")

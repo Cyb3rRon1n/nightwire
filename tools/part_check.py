@@ -245,7 +245,7 @@ def main(argv=None) -> int:
     rows = load(a.who, a.state)
     from tools.inventory import lint
     for w in lint(rows):
-        print(f"list row {w}: check it against the main picture and say so in its source")
+        print(f"list row {w}: check it against the main picture, then write 'checked' or 'measured' in its source")
     files = _card_views(a.card)
     fj = a.card / "facing.json"  # {view: image-left|image-right}, written by sheet_canvas for its figures
     cells = check_sheet({v: a.card / f for v, f in files.items()}, rows, None if a.no_tags else _tagger(),

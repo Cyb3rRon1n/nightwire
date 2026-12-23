@@ -50,7 +50,8 @@ def test_absent_rows_default_to_false_and_round_trip(tmp_path):
 def test_lint_flags_loose_words_a_reviewer_would_guess_from():
     from tools.inventory import lint
     rows = [Row("skin", "face", "very old, extremely pale skin", "centre", None, "lead"),
-            Row("crest", "top", "two round crests", "both", "#c9a227", "lead"),
+            Row("crest", "top", "two round crests", "both", "#c9a227", "main reference"),
+            Row("lens", "accessory", "small round glasses", "centre", None, "lead: checked against the main picture"),
             Row("hakama", "bottom", "dark grey pleated hakama reaching the ankles", "centre", None, "fresh front"),
             Row("tattoo", "face", "tattoo", "centre", None, "lead", absent=True)]
     out = lint(rows)
