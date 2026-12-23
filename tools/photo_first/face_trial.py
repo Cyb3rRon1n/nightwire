@@ -352,6 +352,50 @@ def likeness_paste():
         paste_heads(OUT / f"{k}-C-base.png", [OUT / f"{k}-L1-1.png", OUT / f"{k}-L1-2.png", OUT / f"{k}-L2-1.png"])
 
 
+# Round 7 (lead 2026-12-23): likeness wording helped only face 8; the drawing sets the face's build. imagegen fixes every
+# man at "30 years old, defined jawline" and the adult guard negates "round face", so a round-faced 20-something can't
+# come out right. Here the age and face shape come from the photo (by hand, standing in for a reader that would give
+# them); the guard keeps every child/baby/underage word and drops only "round face" for a round-faced adult.
+SHAPE = {"f1": (33, "oval face"), "f2": (26, "oval face"), "f5": (25, "round face, full cheeks, soft jawline"),
+         "f8": (55, "oval face, wrinkles, crow's feet")}
+
+
+async def shaped():
+    from tools.imagegen import build, MATURE_18, MATURE_18_MALE
+    be = backend()
+    neg = "photorealistic, photo, 3d, realistic, text, logo, extra limbs, cleavage, nude, tattoo, facial mark, glowing lines on skin"
+    for k, (age, shape) in SHAPE.items():
+        a = json.loads((OUT / f"{k}.attrs.json").read_text())
+        _, subject, skin = FACES[k]
+        text = ", ".join(weighted(a, tags(a)) + ([skin] if skin else []) + [shape, "black jacket",
+                         "upper body, looking at viewer, city street at night", PIER])
+        base = OUT / f"{k}-S-base.png"
+        if not base.exists():
+            wf = build(text, "portrait", False, ", ".join([neg] + absent(a)), "base", 5, subject=subject)
+            wf["5"]["inputs"].update(width=SIZE[0], height=SIZE[1])
+            for n in wf.values():
+                if n["class_type"] == "CLIPTextEncode":
+                    t = n["inputs"]["text"]
+                    t = t.replace("30 years old", f"{age} years old").replace("25 years old", f"{age} years old")
+                    t = t.replace("defined jawline, ", "") if "round" in shape else t
+                    t = t.replace("round face, ", "") if "round" in shape else t
+                    n["inputs"]["text"] = t
+            base.write_bytes(await be.run_workflow(wf))
+            print("S base", k, flush=True)
+        pic = await be.upload_image(f"ft-{k}-S-base.png", base.read_bytes())
+        face = await be.upload_image(f"ft-{k}.png", (OUT / f"{k}.png").read_bytes())
+        for s in (1, 2):
+            p = OUT / f"{k}-S-{s}.png"
+            if not p.exists():
+                p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, edit_w(a) + LIKENESS, s)))
+                print("S edit", k, s, flush=True)
+
+
+def shaped_paste():
+    for k in SHAPE:
+        paste_heads(OUT / f"{k}-S-base.png", [OUT / f"{k}-S-{s}.png" for s in (1, 2)])
+
+
 def c_paste():
     for k in FACES:
         paste_heads(OUT / f"{k}-C-base.png", [OUT / f"{k}-C-{s}.png" for s in (1, 2)])
@@ -363,7 +407,8 @@ if __name__ == "__main__":
         {"faces": lambda: asyncio.run(faces()), "attrs": attrs, "edit": lambda: asyncio.run(edit()),
          "anime": lambda: asyncio.run(anime()), "pier": lambda: asyncio.run(pier()), "paste": paste,
          "c": lambda: asyncio.run(c()), "c_paste": c_paste,
-         "likeness": lambda: asyncio.run(likeness()), "likeness_paste": likeness_paste}[step]()
+         "likeness": lambda: asyncio.run(likeness()), "likeness_paste": likeness_paste,
+         "shaped": lambda: asyncio.run(shaped()), "shaped_paste": shaped_paste}[step]()
     finally:
-        if step in ("faces", "edit", "anime", "pier", "c", "likeness"):
+        if step in ("faces", "edit", "anime", "pier", "c", "likeness", "shaped"):
             comfy_free()
