@@ -266,6 +266,14 @@ def _view_files(d: Path) -> dict[str, Path]:
     return out
 
 
+def measured_problems(d: Path) -> list[str]:
+    """"view: note" for every part the measured check (tools.part_check) flagged in the checks.json beside the pictures."""
+    p = d / "checks.json"
+    data = json.loads(p.read_text()) if p.exists() else {}
+    return [f"{s}: {n}" for s, f in _view_files(d).items()
+            for k, e in data.items() if Path(k).name == f.name for n in e.get("parts") or []]
+
+
 def blind_copies(files: dict[str, Path]) -> dict[str, Path]:
     """Copies of the pictures in a fresh folder holding nothing else: one Read away from them is no card text."""
     BRIEFS.mkdir(parents=True, exist_ok=True)
@@ -310,7 +318,12 @@ def main(argv=None) -> None:
     n = sub.add_parser("notes")
     n.add_argument("card")
     n.add_argument("--card-dir", "--card", dest="card_dir", required=True, type=Path)
+    for p in (pb, b, rb):
+        p.add_argument("--anyway", metavar="REASON", help="write the brief although the measured check still lists problems")
     a = ap.parse_args(argv)
+    # A full panel round costs eight reviewers; Tadamori's set 4 went out with the red lining already measured (2026-12-23).
+    if a.cmd in ("partbrief", "brief", "retouchbrief") and not a.anyway and (probs := measured_problems(a.views)):
+        sys.exit("the measured check still lists problems; fix them or pass --anyway REASON:\n" + "\n".join(probs))
     if a.cmd == "partbrief":
         from tools.inventory import expected_side, load
         from tools.parts import crop, cut

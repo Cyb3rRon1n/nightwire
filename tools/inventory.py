@@ -45,6 +45,24 @@ def save(slug: str, state: str, rows: list[Row], root: Path = DESIGN_DIR) -> Pat
     return f
 
 
+# Words a reviewer turns into a guess: Tadamori's "round" crests are oval in his main picture and his "extremely pale"
+# skin measured the same as the main picture's warm beige; both rows held a whole panel round (2026-12-23).
+LOOSE = ("extremely", "very", "slightly", "somewhat", "quite", "pale", "round")
+
+
+def lint(rows: list[Row]) -> list[str]:
+    """"id: words" for each present row that leans on a loose word without saying it was checked against the main
+    picture (its source names the main picture or reference)."""
+    out = []
+    for r in rows:
+        src = r.source.lower()
+        if r.absent or "main picture" in src or "main reference" in src:
+            continue
+        if hits := [w for w in LOOSE if w in r.item.lower().replace(",", " ").split()]:
+            out.append(f"{r.id}: {', '.join(hits)}")
+    return out
+
+
 def expected_side(side: str, view: str, facing: str | None = None) -> str | None:
     """What `view` should show of a detail on the character's `side`.
     Front and tqf face the camera, so the character's right is image-left; back and tqb flip that. A profile facing

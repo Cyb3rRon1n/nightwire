@@ -45,3 +45,14 @@ def test_absent_rows_default_to_false_and_round_trip(tmp_path):
             Row("shoes", "feet", "white sneakers", "both", "#f2f4f3", "main reference")]
     save("rin", "signature", rows, root=tmp_path)
     assert load("rin", "signature", root=tmp_path) == rows and rows[1].absent is False
+
+
+def test_lint_flags_loose_words_a_reviewer_would_guess_from():
+    from tools.inventory import lint
+    rows = [Row("skin", "face", "very old, extremely pale skin", "centre", None, "lead"),
+            Row("crest", "top", "two round crests", "both", "#c9a227", "lead"),
+            Row("hakama", "bottom", "dark grey pleated hakama reaching the ankles", "centre", None, "fresh front"),
+            Row("tattoo", "face", "tattoo", "centre", None, "lead", absent=True)]
+    out = lint(rows)
+    assert [w.split(":")[0] for w in out] == ["skin", "crest"]
+    assert "extremely" in out[0] and "very" in out[0] and "round" in out[1]

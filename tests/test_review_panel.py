@@ -233,3 +233,15 @@ def test_save_cli_accepts_the_retouch_inspector(tmp_path, monkeypatch):
     ans.write_text(_json.dumps({"front": {"ok": True, "issues": []}}))
     rp.main(["save", "c", "retouch", str(ans), "--views", str(tmp_path / "v")])
     assert "retouch" in _json.loads((tmp_path / "panel" / "c.json").read_text())
+
+
+def test_briefs_wait_for_a_clean_measured_check(tmp_path, capsys):
+    import json
+    (tmp_path / "front.png").write_bytes(b"x")
+    (tmp_path / "checks.json").write_text(json.dumps({"front.png": {"parts": ["red lining: should not be there"]}}))
+    with pytest.raises(SystemExit) as e:
+        review_panel.main(["brief", "model", "hoshikawa-tadamori:signature", "--views", str(tmp_path)])
+    assert "red lining" in str(e.value)
+    assert review_panel.measured_problems(tmp_path) == ["front: red lining: should not be there"]
+    (tmp_path / "checks.json").write_text(json.dumps({"front.png": {"parts": []}}))
+    assert review_panel.measured_problems(tmp_path) == []
