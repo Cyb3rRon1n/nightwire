@@ -30,7 +30,7 @@ PIER = ROOT / "design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jp
 SEVERITIES = ("identity", "learned", "cosmetic")
 HOLDING = ("identity", "learned")  # cosmetic is never a note or a hold
 PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity": "Continuity", "acting": "Acting", "style": "Style",
-         "hair": "Hair", "clothes": "Clothes", "accessories": "Accessories"}
+         "hair": "Hair", "clothes": "Clothes", "accessories": "Accessories", "retouch": "Retouch"}
 # Part checkers (spec 2026-12-22-studio-departments): each sees only its parts' crops, beside the main reference, and
 # answers item by item from the inventory. Sides come from code (tools.inventory.expected_side), never from them.
 PART_REVIEWERS = {"hair": ("hair", "face"), "clothes": ("top", "bottom", "feet", "hands"), "accessories": ("accessory",)}
@@ -164,6 +164,33 @@ def part_brief(reviewer: str, who: str, state: str, crops: dict[str, dict[str, P
     return "\n".join(out)
 
 
+def retouch_brief(name: str, views: dict[str, Path], areas: dict[str, list[list[int]]], crop_dir: Path) -> str:
+    """The Retouch inspector (owner 2026-12-17: a correct fix still fails if it does not look part of the picture): each
+    locally fixed spot, cut with its surroundings and enlarged, beside the whole view. Never the before picture: it judges
+    whether the spot belongs, not whether it changed."""
+    from PIL import Image
+    crop_dir.mkdir(parents=True, exist_ok=True)
+    out = [f"You are the Retouch inspector for a character sheet of {name}. Some small spots of these pictures were "
+           "redrawn by hand. Your one question: does each spot look drawn by the same hand as the picture around it?", ""]
+    for view, boxes in areas.items():
+        im = Image.open(views[view]).convert("RGB")
+        out += [f"{_label(view)}: the whole picture is {_abs(views[view])}. Its fixed spots, each cut with its surroundings "
+                "(the spot sits in the middle third):"]
+        for n, (x0, y0, x1, y1) in enumerate(boxes, 1):
+            mx, my = max(x1 - x0, 32), max(y1 - y0, 32)
+            c = im.crop((max(0, x0 - mx), max(0, y0 - my), min(im.width, x1 + mx), min(im.height, y1 + my)))
+            k = max(1, -(-384 // c.width))
+            f = crop_dir / f"{view}-{n}.png"
+            c.resize((c.width * k, c.height * k), Image.LANCZOS).save(f)
+            out.append(f"- spot {n}: {_abs(f)}")
+        out.append("")
+    out += ["Read every picture with the Read tool. For each spot look for: a seam or box edge, a blurred or smeared patch, "
+            "line weight, shading, light direction or colour that differs from the area around it, or a shape that does not "
+            "join up (a strap, rim or fold that breaks at the spot's edge). A spot that reads as pasted on is learned; a "
+            "difference you only see when looking for it is cosmetic. Judge only how the spot sits in its picture.", "", FORMAT]
+    return "\n".join(out)
+
+
 def parse_answer(text: str, views: list[str] | None) -> dict:
     m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
     try:
@@ -273,7 +300,11 @@ def main(argv=None) -> None:
     b.add_argument("--facts", type=Path, help="JSON {view: [lines]}; default: checks.json beside the pictures")
     s = sub.add_parser("save")
     s.add_argument("card")
-    s.add_argument("reviewer", choices=[*REVIEWERS, *PART_REVIEWERS])
+    s.add_argument("reviewer", choices=[*REVIEWERS, *PART_REVIEWERS, "retouch"])
+    rb = sub.add_parser("retouchbrief", help="the Retouch inspector's brief for locally fixed spots")
+    rb.add_argument("target", help="WHO:OUTFIT")
+    rb.add_argument("--views", required=True, type=Path)
+    rb.add_argument("--areas", required=True, type=Path, help='JSON {view: [[x0, y0, x1, y1], ...]} of the fixed spots')
     s.add_argument("answer_file", type=Path)
     s.add_argument("--views", required=True, type=Path, help="the folder the brief was made from; names the pictures")
     n = sub.add_parser("notes")
@@ -304,6 +335,12 @@ def main(argv=None) -> None:
             expect[v] = {r.id: may_hide(v, expected_side(r.side, v, c["facing"]), c["facing"]) for r in rows}
         ref = load_designs()[who].main_reference
         print(part_brief(a.reviewer, who, state, crops, rows, expect, Path(ref) if ref else None))
+    elif a.cmd == "retouchbrief":
+        BRIEFS.mkdir(parents=True, exist_ok=True)
+        files = blind_copies(_view_files(a.views))
+        areas = json.loads(a.areas.read_text())
+        print(retouch_brief(load_designs()[a.target.partition(":")[0]].name, {v: files[v] for v in areas}, areas,
+                            Path(tempfile.mkdtemp(dir=BRIEFS))))
     elif a.cmd == "brief":
         who, _, state = a.target.partition(":")
         files = _view_files(a.views)

@@ -40,6 +40,8 @@ STAFF = [
      "pockets, socks, shoes, and nothing from another outfit (knee pads, straps).", ["Design"], "#38bdf8"),
     ("accessories", "Accessories checker", "AI, works blind", "Sees only the head crop at full size and answers every "
      "accessory row: each earring, cuff and stud on its own ear, no extras.", ["Design"], "#fbbf24"),
+    ("retouch", "Retouch inspector", "AI, works blind", "Sees each spot fixed by hand, cut with its surroundings, and says "
+     "whether it looks drawn by the same hand: no seam, blur, box edge, or line, colour or light that differs.", ["Design"], "#a78bfa"),
     ("acting", "Acting reviewer", "AI, works blind", "Each expression reads as its name and as the character's own tell; "
      "never a face the design rules out.", ["Design"], "#f472b6"),
     ("layout", "Layout reviewer", "AI, works blind", "Full body, same size and framing across views; nothing cut off.",
@@ -56,7 +58,7 @@ DEPARTMENTS = [
     ("Direction", "Decides what is good enough.", ("director", "lead")),
     ("Design", "Keeps the truth about each character.", ("writer", "cast", "keeper")),
     ("Drawing review", "Checks the drawing as a whole.", ("model", "layout", "style", "acting")),
-    ("Checking", "Goes detail by detail, view by view, before any card reaches you.", ("continuity", "hair", "clothes", "accessories")),
+    ("Checking", "Goes detail by detail, view by view, before any card reaches you.", ("continuity", "hair", "clothes", "accessories", "retouch")),
     ("Colour and measuring", "Numbers, not opinions.", ("colour", "measure")),
     ("Second opinion", "Other machines and programs that double-check.", ("nuc", "loops")),
 ]

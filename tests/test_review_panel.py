@@ -207,3 +207,28 @@ def test_far_side_and_back_items_may_be_hidden():
     assert may_hide("tqb", "image-right", "image-right") == "image-right"
     assert may_hide("back", "image-right", None) == "image-right-maybe"
     assert may_hide("front", "image-left", None) == "image-left" and may_hide("side", "visible", "image-left") == "visible"
+
+
+def test_retouch_brief_shows_each_fixed_spot_and_never_the_before(tmp_path):
+    from PIL import Image
+    from tools.review_panel import retouch_brief
+    v = tmp_path / "front.png"
+    Image.new("RGB", (400, 600), (20, 30, 40)).save(v)
+    text = retouch_brief("Hoshikawa Tadamori", {"front": v}, {"front": [[100, 100, 140, 130]]}, tmp_path / "crops")
+    crops = sorted((tmp_path / "crops").iterdir())
+    assert [c.name for c in crops] == ["front-1.png"]
+    assert Image.open(crops[0]).width >= 384  # small spots are enlarged so the seam can be seen
+    assert str(crops[0]) in text and str(v) in text
+    assert "before" not in text.lower() and "lean" not in text.lower()
+
+
+def test_save_cli_accepts_the_retouch_inspector(tmp_path, monkeypatch):
+    import json as _json
+    import tools.review_panel as rp
+    monkeypatch.setattr(rp, "PANEL_DIR", tmp_path / "panel")
+    (tmp_path / "v").mkdir()
+    (tmp_path / "v" / "front.png").write_bytes(b"x")
+    ans = tmp_path / "a.json"
+    ans.write_text(_json.dumps({"front": {"ok": True, "issues": []}}))
+    rp.main(["save", "c", "retouch", str(ans), "--views", str(tmp_path / "v")])
+    assert "retouch" in _json.loads((tmp_path / "panel" / "c.json").read_text())
