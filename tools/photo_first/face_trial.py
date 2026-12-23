@@ -59,8 +59,14 @@ EDIT_B = ("Redraw this person as an anime character in a neon cyberpunk anime sc
           "moustache, glasses, jewellery, tattoos or face markings unless they are in the photo.")
 EDIT_W = ("Replace the face and hair of the main person in picture 1 with the face and hair of the person in picture 2. "
           "Draw the new face in picture 1's exact art style, colours and lighting. Keep everything else in picture 1 "
-          "the same: pose, clothes, body, background and framing. Keep their glasses, facial hair and hair texture exactly as in "
-          "picture 2, and add none they do not have.")
+          "the same: pose, clothes, body, background and framing.")
+
+
+def edit_w(a: dict) -> str:
+    """EDIT_W plus only what the photo shows: naming an absent feature draws it (round 4 put glasses and beards on
+    people without them)."""
+    keep = (["glasses"] if a["glasses"] else []) + ([TAG[a["facial_hair"]]] if a["facial_hair"] in TAG else [])
+    return EDIT_W + (f" Keep their {' and '.join(keep)} exactly as in picture 2." if keep else "")
 
 
 def tags(a: dict) -> list[str]:
@@ -206,7 +212,8 @@ async def edit():
             for s in (1, 2, 3):
                 p = OUT / f"W-{wall}-{k}-{s}.png"
                 if not p.exists():
-                    p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, EDIT_W, s)))
+                    a = json.loads((OUT / f"{k}.attrs.json").read_text())
+                    p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, edit_w(a), s)))
                     print("W edit", wall, k, s, flush=True)
 
 
@@ -308,7 +315,7 @@ async def c():
         for s in (1, 2):
             p = OUT / f"{k}-C-{s}.png"
             if not p.exists():
-                p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, EDIT_W, s)))
+                p.write_bytes(await be.run_workflow(two_picture_wf(pic, face, edit_w(a), s)))
                 print("C edit", k, s, flush=True)
 
 
