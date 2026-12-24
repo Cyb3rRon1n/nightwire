@@ -246,3 +246,14 @@ def test_briefs_wait_for_a_clean_measured_check(tmp_path, capsys):
     assert review_panel.measured_problems(tmp_path) == ["front: red lining: should not be there"]
     (tmp_path / "checks.json").write_text(json.dumps({"front.png": {"parts": []}}))
     assert review_panel.measured_problems(tmp_path) == []
+
+
+def test_partbrief_refuses_pictures_it_cannot_cut(tmp_path):
+    """The part cutter knows only body views; a head or expression picture was dropped without a word, and save then
+    rejected all six answers for the views they never saw (Tadamori heads, 2026-12-24)."""
+    d = tmp_path / "v"
+    d.mkdir()
+    for n in ("front", "expr-neutral"):
+        (d / f"{n}.png").write_bytes(b"x")
+    with pytest.raises(SystemExit, match="expr-neutral"):
+        review_panel.main(["partbrief", "hair", "hoshikawa-tadamori:signature", "--views", str(d), "--anyway", "test"])

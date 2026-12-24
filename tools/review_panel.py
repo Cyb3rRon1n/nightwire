@@ -372,7 +372,9 @@ def main(argv=None) -> None:
         from tools.sheet_check import VIEWS
         who, _, state = a.target.partition(":")
         rows = load(who, state)
-        files = {v: p for v, p in _view_files(a.views).items() if v in VIEWS}
+        files = _view_files(a.views)
+        if cannot := sorted(v for v in files if v not in VIEWS):  # save would reject every answer for the views left out
+            sys.exit(f"the part cutter knows only {', '.join(VIEWS)}; it cannot cut: {', '.join(cannot)}")
         BRIEFS.mkdir(parents=True, exist_ok=True)
         tmp = Path(tempfile.mkdtemp(dir=BRIEFS))
         keys = list(dict.fromkeys(SHOWN_IN[p] for p in PART_REVIEWERS[a.reviewer]))
