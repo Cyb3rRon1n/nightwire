@@ -59,7 +59,8 @@ REVIEWERS = {
     "layout": {"asks": "full body head to toe, one figure, right view angle, start image portrait 2:3, same height",
                "sees": ["views", "reference"]},
     "model": {"asks": "same face, age, gender, build, hair shape as the reference; nothing grown or lost; "
-                      "the head and face shape the same in every view; a back view shows no cheek or face",
+                      "the head and face shape the same in every view; a back view shows no face at all; a three-quarter back may show "
+                      "the cheek's outline and the tip of glasses past it, never an eye, nose or lips (owner 2026-12-23)",
               "sees": ["views", "reference", "identity"]},
     "colour": {"asks": "each named colour present at neutral reading, no forbidden colour (white shirt not blue)",
                "sees": ["views", "colours"]},
@@ -82,7 +83,8 @@ Severity: identity = changes who the character is; learned = would teach an imag
 cosmetic = small difference that does not matter. The owner's rule: earrings and their colour, which hand holds a
 cigarette or prop, small hair differences or colours that change with the angle or light, and embroidery are cosmetic
 in a scene. On a character sheet (owner 2026-12-22) the views teach every future picture: any prop, a colour that
-differs between views, a head or face shape that differs between views, or a cheek seen from behind is learned.
+differs between views, a head or face shape that differs between views, or a face seen from behind (in a three-quarter back: an eye, nose
+or lips; the cheek's outline and a glasses tip are allowed) is learned.
 Say ok true with an empty issues list when a picture passes. Judge only what you were asked."""
 
 
