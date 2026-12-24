@@ -1,4 +1,4 @@
-"""python -m tools.review build [--world-ids PATH] | migrate | marks [--card ID]"""
+"""python -m tools.review build [--world-ids PATH] | migrate | marks [--card ID] | where SLUG DEPT WHO [WHAT]"""
 
 import json
 import argparse
@@ -10,7 +10,7 @@ from narrator.designs import load_designs
 from tools.shorts import SHORTS_DIR
 from tools.review.board import build_board
 from tools.review.cast import build_cast
-from tools.review import migrate, producers
+from tools.review import migrate, producers, where
 from tools.review import marks
 from tools.review.registry import SOURCES, attach_opinions, build_items, write_items, write_sources
 
@@ -48,6 +48,11 @@ def main(argv=None) -> int:
     b.add_argument("--world-ids", type=Path, help="world-page/ids.json (default: the lab archive's, when present)")
     b.add_argument("--retire", nargs="+", default=[], metavar="KIND", help="set aside every current item of these kinds (superseded)")
     sub.add_parser("migrate")
+    w = sub.add_parser("where", help="where a character is right now (the Cast page tag)")
+    w.add_argument("slug")
+    w.add_argument("dept", choices=where.DEPTS)
+    w.add_argument("who")
+    w.add_argument("what", nargs="?", default="")
     m = sub.add_parser("marks", help="the owner's per-picture fixes, with boxes in source pixels for fix_area --shape")
     m.add_argument("--card", help="just this card id (or id prefix)")
     g = sub.add_parser("agreement", help="how often my lean matched the owner's answer, and the misses to learn from")
@@ -57,6 +62,12 @@ def main(argv=None) -> int:
     if a.cmd == "migrate":
         return migrate.run()
     dd = design_dir()
+    if a.cmd == "where":
+        try:
+            print(where.write(a.slug, a.dept, a.who, a.what, dd))
+        except ValueError as e:
+            sys.exit(str(e))
+        return 0
     if a.cmd == "agreement":
         from tools.review import agreement
         ops = dd / "review" / "opinions.json"

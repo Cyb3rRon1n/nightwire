@@ -8,6 +8,11 @@ A brief holds only what that reviewer may see: never the lead artist's lean, not
 another reviewer's answer; the CLI brief points at copies of the pictures, never into the card folder. Pictures are keyed
 by file stem ("signature-front", "Neutral"). Answers are `{stem: {"ok": bool, "issues": [{"what", "where", "severity"}]}}`,
 stored per card as `{reviewer: {"at": time, "answer": answer}}` (older files: `{reviewer: answer}`).
+
+Sittings: one reviewer may answer the same card up to three times (`save --sitting N`). Sitting 1 is the entry above;
+sittings 2 and 3 sit beside it, `{"at", "answer", "more": {"2": {"at", "answer"}, "3": {...}}}`. Saving sitting 1 again
+starts over (the others judged the older pictures). With 2+ sittings a view is held only if a strict majority held it;
+an identity issue in any one sitting still holds. `entry` gives every reader that combined answer.
 """
 
 import argparse
@@ -22,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from narrator.designs import load_designs, parse_expression
 from tools.image_gate import required_for
+from tools.review import where
 
 ROOT = Path(__file__).resolve().parent.parent
 PANEL_DIR = ROOT / "design-data" / "review" / "panel"
@@ -221,15 +227,48 @@ def _load(card: str) -> dict:
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+def _combine(answers: list[dict]) -> dict:
+    """Majority over the sittings that judged each view; issues come from the holding sittings (only the identity ones
+    when the hold is a minority's), cosmetic ones from any."""
+    out = {}
+    for view in dict.fromkeys(v for a in answers for v in a):
+        seen = [a[view]["issues"] for a in answers if view in a]
+        holding = [[i for i in x if i["severity"] in HOLDING] for x in seen]
+        majority = 2 * sum(map(bool, holding)) > len(seen)
+        kept = [i for x in holding for i in x if majority or i["severity"] == "identity"]
+        issues = kept + [i for x in seen for i in x if i["severity"] not in HOLDING]
+        out[view] = {"ok": not kept, "issues": [i for n, i in enumerate(issues) if i not in issues[:n]]}
+    return out
+
+
 def entry(e: dict) -> tuple[str, dict]:
-    """(at, answer) of one stored reviewer entry; the old flat shape {view: answer} has no time ("")."""
-    return (e["at"], e["answer"]) if isinstance(e.get("answer"), dict) and "at" in e else ("", e)
+    """(at, answer) of one stored reviewer entry, its sittings combined; the old flat shape {view: answer} has no
+    time ("")."""
+    if not isinstance(e.get("answer"), dict):
+        return "", e
+    if not e.get("more"):
+        return e.get("at", ""), e["answer"]
+    all_ = [e, *e["more"].values()]
+    return max(x.get("at", "") for x in all_), _combine([x["answer"] for x in all_])
 
 
-def save(card: str, reviewer: str, answer: dict) -> Path:
+def sittings(e: dict) -> int:
+    return 1 + len(e.get("more") or {})
+
+
+def save(card: str, reviewer: str, answer: dict, sitting: int = 1) -> Path:
     PANEL_DIR.mkdir(parents=True, exist_ok=True)
     data = _load(card)
-    data[reviewer] = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "answer": answer}
+    new = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "answer": answer}
+    if sitting == 1:
+        data[reviewer] = new
+    else:
+        if reviewer not in data:
+            raise ValueError(f"save sitting 1 of {reviewer} on {card} first")
+        e = data[reviewer]
+        if not isinstance(e.get("answer"), dict):  # old flat shape becomes sitting 1
+            e = data[reviewer] = {"at": "", "answer": e}
+        e.setdefault("more", {})[str(sitting)] = new
     p = PANEL_DIR / f"{card}.json"
     p.write_text(json.dumps(data, indent=1) + "\n")
     return p
@@ -314,6 +353,7 @@ def main(argv=None) -> None:
     rb.add_argument("--views", required=True, type=Path)
     rb.add_argument("--areas", required=True, type=Path, help='JSON {view: [[x0, y0, x1, y1], ...]} of the fixed spots')
     s.add_argument("answer_file", type=Path)
+    s.add_argument("--sitting", type=int, choices=(1, 2, 3), default=1, help="which of the reviewer's three sittings")
     s.add_argument("--views", required=True, type=Path, help="the folder the brief was made from; names the pictures")
     n = sub.add_parser("notes")
     n.add_argument("card")
@@ -365,15 +405,17 @@ def main(argv=None) -> None:
             answer = parse_answer(a.answer_file.read_text(), None if a.reviewer == "retouch" else views)
             if unknown := [v for v in answer if v not in views]:  # retouch answers only the views it was shown
                 raise ValueError(f"unknown views: {', '.join(unknown)}")
+            print(save(a.card, a.reviewer, answer, a.sitting))
         except ValueError as e:
             sys.exit(f"rejected, nothing stored: {e}")
-        print(save(a.card, a.reviewer, answer))
     else:
         from tools.sheet_check import merge_card_checks
         notes = card_notes(a.card)  # replaces the whole "panel" list per picture: a retake's passes clear old complaints
         files = _view_files(a.card_dir)
         merge_card_checks(a.card_dir / "checks.json", {f.name: {"panel": notes.get(s) or None} for s, f in files.items()})
         print(f"{sum(s in notes for s in files)} card files got panel notes")
+    if a.cmd in ("partbrief", "brief", "retouchbrief"):
+        where.note(a.target.partition(":")[0], "Checking", "blind reviewers", "reviewing the sheet")
 
 
 if __name__ == "__main__":

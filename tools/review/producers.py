@@ -647,12 +647,13 @@ def reviewers(folder: Path, files: list[str]) -> list[dict]:
     notes, checklist fails). [{id, name, verdict: pass|note|problem, issues: [{at: file index, what, where, severity}]}],
     in Staff order. Problem = an identity or learned issue; note = cosmetic only; pass = nothing found."""
     from tools.review.staff import STAFF
+    from tools.review_panel import entry
     stems = {Path(f).stem: i for i, f in enumerate(files)}
     names = {f: i for i, f in enumerate(Path(x).name for x in files)}
     found: dict[str, list[dict]] = {}
     panel = _json(folder.parent.parent / "panel" / f"{folder.name}.json")
     for who, e in (panel.items() if isinstance(panel, dict) else []):
-        answer = e.get("answer", e) if isinstance(e, dict) else {}
+        answer = entry(e)[1] if isinstance(e, dict) else {}
         rows = found.setdefault("nuc" if who.startswith("nuc-") else who, [])
         for view, a in (answer.items() if isinstance(answer, dict) else []):
             for i in (a.get("issues") or []) if isinstance(a, dict) else []:

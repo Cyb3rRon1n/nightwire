@@ -10,6 +10,7 @@ from tools.review_panel import brief, card_notes, held_views, parse_answer, save
 def _briefs_in_tmp(tmp_path, monkeypatch):
     """brief copies pictures into a cache folder: keep the tests out of the real one"""
     monkeypatch.setattr(review_panel, "BRIEFS", tmp_path / "briefs", raising=False)
+    monkeypatch.setenv("NIGHTWIRE_DESIGN_DIR", str(tmp_path / "design"))  # the brief's where.json never hits the real one
 
 
 def test_brief_is_blind(tmp_path):

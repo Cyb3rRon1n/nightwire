@@ -9,6 +9,7 @@ import re
 from html import escape
 from pathlib import Path
 
+from tools.review import where
 from tools.review.registry import web_copy
 from tools.review_panel import HOLDING, entry
 
@@ -33,7 +34,7 @@ ol{list-style:none;margin:0;padding:0;font-size:.85em}
 ol li{margin:.15em 0;font-size:1em;color:var(--faint)} ol li::before{content:"○ "}
 ol li.done{color:var(--fg)} ol li.done::before{content:"✓ ";color:var(--label)}
 ol li.now{color:var(--accent);font-weight:600} ol li.now::before{content:"● "}
-.more{grid-column:1/-1} .note{color:var(--accent)}"""
+.more{grid-column:1/-1} .note{color:var(--accent)} .where{color:var(--label)}"""
 
 
 def cards_for(slug: str, slugs, cards) -> list[str]:
@@ -85,7 +86,7 @@ def _character(slug: str, name: str, slugs, cards, carded: set, ctx) -> dict:
     done = [all(raw[:n + 1]) for n in range(len(raw))]  # a step counts only when every step before it is done (a sheet made before its list is not step 3)
     note = folder / "fresh-note.txt"
     thumb = web_copy(folder / "main-reference.png", ctx["site"], f"cast/{slug}/main-thumb.jpg", 600)
-    return {"slug": slug, "name": name, "image": thumb.removeprefix("/review/"), "done": done,
+    return {"slug": slug, "name": name, "where": where.read(folder), "image": thumb.removeprefix("/review/"), "done": done,
             "step": max(n for n, d in enumerate(done) if d),
             "note": next(iter(note.read_text().strip().splitlines()), "") if note.exists() else "", "panel": panel}
 
@@ -98,8 +99,11 @@ def _tile(c: dict) -> str:
         more += (f'<p>Latest reviewed sheet ({escape(p["card"])}): {p["passed"]} view{"s" if p["passed"] != 1 else ""} passed · {p["held"]} held</p>'
                  + (f'<ul>{"".join(f"<li>{escape(r)}</li>" for r in p["reasons"])}</ul>' if p["reasons"] else ""))
     src = f'/review/{c["image"]}'
+    now = ""
+    if w := c["where"]:
+        now = f'<p class="where">Now: {escape(w["dept"])} — {escape(", ".join(x for x in (w["who"], w["what"]) if x))}</p>'
     return (f'<article id="{c["slug"]}"><a href="{src}"><img src="{src}" loading="lazy" alt="{escape(c["name"])}"></a>'
-            f'<div><h2>{escape(c["name"])}</h2><ol>{steps}</ol></div>' + (f'<div class="more">{more}</div>' if more else "") + "</article>")
+            f'<div><h2>{escape(c["name"])}</h2>{now}<ol>{steps}</ol></div>' + (f'<div class="more">{more}</div>' if more else "") + "</article>")
 
 
 def build_cast(ctx) -> Path:
@@ -121,7 +125,7 @@ def build_cast(ctx) -> Path:
     out = site / "cast" / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page)
-    keys = ("slug", "name", "image", "step", "note", "panel")
+    keys = ("slug", "name", "image", "step", "note", "panel", "where")
     (site / "studio.json").write_text(json.dumps({"updated": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
                                                   "characters": [{**{k: c[k] for k in keys}, "steps": STEPS} for c in cast]}, indent=1))
     return out

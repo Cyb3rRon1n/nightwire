@@ -147,6 +147,8 @@ def page(panels: dict, store: dict, opinions: dict, picks: dict | None = None) -
             f'<style>{CSS}</style></head><body><main><h1>Staff</h1>'
             '<p class="lead">Everyone who works on a Nightwire picture before it reaches you, and what they answer for. The AI '
             'reviewers work blind: each sees only the pictures and its own question, never the others\' answers or mine. '
+            'At the gate each reviewer sits three times and two of the three must agree to hold a view; an identity problem '
+            'holds even if seen once. '
             '⚠ marks someone you overrule more often than not; they get retrained or replaced.</p>'
             f'<h2>Who works in each phase</h2><p class="lead">You and I are in every phase; the specialists below come in where they are needed.</p><div class="lanes">{lanes}</div>'
             '<h2>The team</h2>' + "".join(f'<h3 class="dept">{escape(d)}</h3><p class="lead">{escape(w)}</p><div class="grid">{"".join(cards[m] for m in ids)}</div>'
