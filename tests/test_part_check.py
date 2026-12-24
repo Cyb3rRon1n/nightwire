@@ -69,3 +69,12 @@ def test_ground_pixels_never_count_as_the_figure():
     im[20:60, 150:190] = (106, 118, 123)
     assert colour_side(im, "#6a767b", keep=figure_only(im, (106, 118, 123)))[0] is None
     assert colour_side(im, "#6a767b")[0] is not None
+
+
+def test_extras_skip_tags_that_name_a_present_item():
+    from tools.inventory import Row
+    from tools.part_check import extras
+    rows = [Row("haori", "top", "black haori", "centre", None, "x"),
+            Row("lining", "top", "red lining inside the haori's sleeves", "both", None, "x", absent=True)]
+    assert extras({"haori": 0.9}, rows) == {}
+    assert extras({"lining": 0.9}, rows) == {"lining": "lining"}

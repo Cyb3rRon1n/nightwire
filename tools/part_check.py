@@ -99,15 +99,17 @@ def cell(expected: str | None, found: str | None, view: str) -> str:
 
 
 def extras(tags: dict[str, float], rows: list[Row]) -> dict[str, str]:
-    """{absent row id: tag} for every tag over TAG_MIN that names an item the outfit must not have."""
+    """{absent row id: tag} for every tag over TAG_MIN that names an item the outfit must not have. A tag that also names
+    a present row's item never counts: "haori" in the red-lining row matched every picture of Tadamori's haori."""
     out = {}
+    present = " ".join(re.sub(r"\(.*?\)", "", r.item.lower()) for r in rows if not r.absent)
     for r in rows:
         if not r.absent:
             continue
         words = re.sub(r"\(.*?\)", "", r.item.lower())
         for t, s in tags.items():
             # camera tags name the view, not an item: "from behind" matched the no-face-back row on every back view
-            if t.startswith("from ") or t in CAMERA_TAGS:
+            if t.startswith("from ") or t in CAMERA_TAGS or re.search(rf"\b{re.escape(t)}\b", present):
                 continue
             if s >= TAG_MIN and len(t) > 3 and re.search(rf"\b{re.escape(t)}\b", words):
                 out[r.id] = t
