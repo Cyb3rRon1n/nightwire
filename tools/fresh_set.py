@@ -1,8 +1,9 @@
 """Pass a character's fresh set (owner 2026-12-22: "start fresh on the characters"). Writes design-data/<slug>/fresh.json,
 which is what lets a character card reach the owner, only when the Cast checker finds no borrowed face and no
 reviewer on the named panel cards found an identity or learned problem.
---sittings 3 also requires every reviewer on those cards to have sat three times (the NUC second opinion sits once).
-Run: python -m tools.fresh_set <slug> <panel card> [<panel card> ...] [--sittings 3]"""
+Every reviewer on those cards must have sat three times (the NUC second opinion sits once); --sittings 1 relaxes that for a
+working round.
+Run: python -m tools.fresh_set <slug> <panel card> [<panel card> ...] [--sittings 1|2|3]"""
 import argparse
 import json
 import sys
@@ -40,7 +41,7 @@ def main(argv: list[str], dd: Path = DD) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.fresh_set")
     ap.add_argument("slug")
     ap.add_argument("cards", nargs="*")
-    ap.add_argument("--sittings", type=int, choices=(1, 2, 3), default=1, help="sittings each reviewer needs")
+    ap.add_argument("--sittings", type=int, choices=(1, 2, 3), default=3, help="sittings each reviewer needs (the gate: 3, two of three must agree)")
     a = ap.parse_args(argv)
     slug, cards = a.slug, a.cards
     if not cards:
