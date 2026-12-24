@@ -80,8 +80,9 @@ def _character(slug: str, name: str, slugs, cards, carded: set, ctx) -> dict:
     panel = panel_summary(ctx["design_dir"], cards_for(slug, slugs, cards))
     answered = any(i.startswith(f"character--{slug}--") and (r.get("at") or "") >= FRESH_START
                    for i, r in (ctx.get("images") or {}).items())
-    done = [True, any(folder.glob("inventory/*.json")), panel is not None, (folder / "fresh.json").exists(),
-            slug in carded or answered]
+    raw = [True, any(folder.glob("inventory/*.json")), panel is not None, (folder / "fresh.json").exists(),
+           slug in carded or answered]
+    done = [all(raw[:n + 1]) for n in range(len(raw))]  # a step counts only when every step before it is done (a sheet made before its list is not step 3)
     note = folder / "fresh-note.txt"
     thumb = web_copy(folder / "main-reference.png", ctx["site"], f"cast/{slug}/main-thumb.jpg", 600)
     return {"slug": slug, "name": name, "image": thumb.removeprefix("/review/"), "done": done,

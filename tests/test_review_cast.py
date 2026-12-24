@@ -78,9 +78,25 @@ def test_each_step_note_and_json(tmp_path):
 
 def test_a_card_already_answered_since_the_fresh_start_still_counts(tmp_path):
     c = ctx(tmp_path, {"aa-one": char("aa-one")})
-    png(c["design_dir"] / "aa-one" / "main-reference.png")
+    dd = c["design_dir"]
+    png(dd / "aa-one" / "main-reference.png")
+    put(dd / "aa-one" / "inventory" / "signature.json", {"rows": []})
+    put(dd / "review" / "panel" / "aa-sheet-1.json", {"model": answer({"front": []})})
+    put(dd / "aa-one" / "fresh.json", {"at": "2026-12-23T00:00:00", "panel": []})
     c["images"] = {"character--aa-one--a--b": {"verdict": "keep", "at": "2026-12-23T01:00:00"},
                    "character--aa-one--c--d": {"verdict": "keep", "at": "2026-12-02T01:00:00"}}
     assert studio(c)["aa-one"]["step"] == 4
     del c["images"]["character--aa-one--a--b"]
-    assert studio(c)["aa-one"]["step"] == 0
+    assert studio(c)["aa-one"]["step"] == 3
+
+
+def test_a_step_counts_only_after_every_earlier_step(tmp_path):
+    from tools.review.cast import _character
+    d = tmp_path / "dd"; (d / "aa-one").mkdir(parents=True)
+    from PIL import Image
+    Image.new("RGB", (8, 8)).save(d / "aa-one" / "main-reference.png")
+    (d / "review" / "panel").mkdir(parents=True)
+    (d / "review" / "panel" / "aa-one-sheet.json").write_text('{"model": {"at": "2026-12-23T00:00:00", "answer": {"front": {"ok": true, "issues": []}}}}')
+    site = tmp_path / "site"; site.mkdir()
+    c = _character("aa-one", "Aa One", ["aa-one"], ["aa-one-sheet"], set(), {"design_dir": d, "site": site, "images": {}})
+    assert c["done"] == [True, False, False, False, False] and c["step"] == 0
