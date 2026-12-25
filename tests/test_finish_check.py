@@ -32,3 +32,13 @@ def test_a_background_off_from_its_siblings_is_flagged(tmp_path, monkeypatch):
     files["d"] = _pic(tmp_path / "d.png", bg=90)
     out = finish_check.check(files, None)
     assert list(out) == ["d"] and "background" in out["d"][0]
+
+
+def test_one_view_softer_than_its_siblings_is_flagged(tmp_path, monkeypatch):
+    monkeypatch.setattr(finish_check, "_heads", lambda im: [im.crop((64, 64, 192, 192))])
+    kept = _pic(tmp_path / "kept.png", blur=0.6)
+    files = {v: _pic(tmp_path / f"{v}.png", blur=0.6) for v in ("a", "b", "c")}
+    assert finish_check.check(files, kept) == {}
+    files["d"] = _pic(tmp_path / "d.png", blur=3)
+    out = finish_check.check(files, kept)
+    assert list(out) == ["d"] and "softer than its siblings" in out["d"][0]

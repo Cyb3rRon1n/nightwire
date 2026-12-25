@@ -12,7 +12,9 @@ from pathlib import Path
 import numpy as np
 
 HEAD_PX = 130     # heads measured at the size they have on a body sheet, so close-ups and sheets compare
-CRISP_MAX = 1.4   # set median / kept median. 2026-12-25: Tadamori heads the owner redid 2.3; kept sets (Hachi x2, Tadamori body) 1.1-1.2
+CRISP_MAX = 1.55  # set median / kept median. 2026-12-25: Tadamori heads the owner redid 2.3; kept sets (Hachi x2, Tadamori body) 1.1-1.2;
+                  # gate 82 close-ups passed Style up to 1.53, edit-model-only sets at 1.55+ read heavy
+SOFT_MIN = 0.8    # one head / the set's median. Gates 78 and 82: Style held views at 0.75 of their siblings as "soft, smeared"
 BG_MAX = 8        # Lab L from the set median. 2026-12-25: the three-quarter Style held was 15 over its siblings
 
 
@@ -49,10 +51,16 @@ def check(files: dict[str, Path], kept: Path | None) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     if kept:
         ref = [crispness(h) for h in _heads(Image.open(kept))]
-        mine = [crispness(h) for im in ims.values() for h in _heads(im)]
+        per = {v: [crispness(h) for h in _heads(im)] for v, im in ims.items()}
+        mine = [c for cs in per.values() for c in cs]
         if ref and mine and (r := np.median(mine) / np.median(ref)) > CRISP_MAX:
             for v in ims:
                 out.setdefault(v, []).append(f"whole set: lines {r:.1f}x crisper than the kept sheet (limit {CRISP_MAX})")
+        if mine:
+            mid = np.median(mine)
+            for v, cs in per.items():
+                if cs and max(cs) < SOFT_MIN * mid:
+                    out.setdefault(v, []).append(f"softer than its siblings: lines {max(cs) / mid:.2f} of the set (limit {SOFT_MIN})")
     bg = {v: background(im) for v, im in ims.items()}
     mid = np.median(list(bg.values()))
     for v, b in bg.items():
