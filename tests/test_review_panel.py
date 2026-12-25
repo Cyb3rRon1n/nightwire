@@ -257,3 +257,30 @@ def test_partbrief_refuses_pictures_it_cannot_cut(tmp_path):
         (d / f"{n}.png").write_bytes(b"x")
     with pytest.raises(SystemExit, match="expr-neutral"):
         review_panel.main(["partbrief", "hair", "hoshikawa-tadamori:signature", "--views", str(d), "--anyway", "test"])
+
+
+def test_style_brief_shows_the_kept_sheet_once_the_fresh_set_passed(tmp_path, monkeypatch):
+    dd = tmp_path / "dd"
+    monkeypatch.setattr(review_panel, "DESIGN", dd)
+    assert "the look to match" not in brief("style", "hachi", "signature", {"front": Path("/x/f.png")}, {})
+    sig = dd / "hachi" / "wardrobe" / "signature"
+    sig.mkdir(parents=True)
+    for n in ("turnaround", "portrait", "expressions", "props"):
+        (sig / f"{n}.png").write_bytes(n.encode())
+    from tools.review.producers import sheet_set_id
+    (sig / "checked").write_text(sheet_set_id("hachi", "signature", sig))
+    assert "the look to match" not in brief("style", "hachi", "signature", {"front": Path("/x/f.png")}, {})  # no fresh.json yet
+    (dd / "hachi" / "fresh.json").write_text("{}")
+    b = brief("style", "hachi", "signature", {"front": Path("/x/f.png")}, {})
+    assert f"kept sheet (the owner kept it; the look to match): {sig / 'turnaround.png'}" in b and "whole set" in b
+    assert "the look to match" not in brief("model", "hachi", "signature", {"front": Path("/x/f.png")}, {})
+
+
+def test_a_whole_set_style_hold_from_one_sitting_holds(tmp_path, monkeypatch):
+    monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path)
+    drift = {"what": "heavier lines than the kept sheet", "where": "whole set", "severity": "learned"}
+    single = {"what": "grainy", "where": "background", "severity": "learned"}
+    save("c1", "style", {"front": {"ok": False, "issues": [drift]}, "side": {"ok": False, "issues": [single]}})
+    for s in (2, 3):
+        save("c1", "style", {"front": {"ok": True, "issues": []}, "side": {"ok": True, "issues": []}}, s)
+    assert held_views("c1") == {"front"}

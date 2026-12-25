@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PANEL_DIR = ROOT / "design-data" / "review" / "panel"
 BRIEFS = Path.home() / ".cache/nightwire-qa/briefs"  # picture copies a brief points at, away from the card's other files
 PIER = ROOT / "design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg"
+DESIGN = ROOT / "design-data"
+WHOLE_SET = "whole set"  # a Style issue placed here holds from one sitting: a set that drifts together agrees with itself
 SEVERITIES = ("identity", "learned", "cosmetic")
 HOLDING = ("identity", "learned")  # cosmetic is never a note or a hold
 PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity": "Continuity", "acting": "Acting", "style": "Style",
@@ -72,9 +74,12 @@ REVIEWERS = {
                        "panel is THIS character's own version of the feeling: a stock anime face that any character "
                        "could wear fails (severity learned), and name what would make it theirs",
                "sees": ["views", "expressions"]},
-    "style": {"asks": "same line weight, shading and light as the pier artist; every picture of this set drawn by the "
-                      "same hand as its siblings (face construction, line, colouring): name the one that stands out",
-              "sees": ["views", "pier"]},
+    "style": {"asks": "same line weight, shading and light as the pier artist and as the character's kept sheet when "
+                      "one is given; every picture of this set drawn by the same hand as its siblings (face construction, "
+                      "line, colouring): name the one that stands out. If the whole set shares a finish that differs from "
+                      f"the kept sheet (heavier or darker lines, harder shading, flatter colour), say so on every picture "
+                      f"with where \"{WHOLE_SET}\" and severity learned",
+              "sees": ["views", "pier", "kept"]},
 }
 
 FORMAT = """Answer with JSON only, in a ```json block, one entry per picture named above:
@@ -108,6 +113,17 @@ def _label(stem: str) -> str:
     return f"{stem} ({v} view)" if v and v != stem else stem
 
 
+def kept_look(who: str) -> Path | None:
+    """The owner-kept turnaround once the character's fresh set passed (owner 2026-12-25: a head set drawn heavier than
+    the kept body passed Style, which only compared the heads with each other); before that, checked sheets are the
+    retired pre-fresh-start ones."""
+    from tools.review.producers import FRESH, checked
+    sig = DESIGN / who / "wardrobe" / "signature"
+    if (DESIGN / who / FRESH).exists() and checked(who, "signature", sig):
+        return sig / "turnaround.png"
+    return None
+
+
 def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: dict[str, list[str]], attached: bool = False) -> str:
     """`attached`: the pictures go with the message (the NUC), so no paths and no Read tool."""
     r, d = REVIEWERS[reviewer], load_designs()[who]
@@ -121,6 +137,8 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
         out += ["", f"The main reference (the truth for this character's look): {_abs(d.main_reference)}"]
     if "pier" in sees:
         out += ["", f"The style reference (the pier picture): {_abs(PIER)}"]
+    if "kept" in sees and (kept := kept_look(who)):
+        out += [f"The character's kept sheet (the owner kept it; the look to match): {_abs(kept)}"]
     if "identity" in sees:
         out += ["", "Identity (stays the same in every outfit):", *[f"- {x}" for x in d.identity]]
         out += ["Required: " + ", ".join(required_for(d, state))]
@@ -237,7 +255,7 @@ def _combine(answers: list[dict]) -> dict:
         seen = [a[view]["issues"] for a in answers if view in a]
         holding = [[i for i in x if i["severity"] in HOLDING] for x in seen]
         majority = 2 * sum(map(bool, holding)) > len(seen)
-        kept = [i for x in holding for i in x if majority or i["severity"] == "identity"]
+        kept = [i for x in holding for i in x if majority or i["severity"] == "identity" or i["where"] == WHOLE_SET]
         issues = kept + [i for x in seen for i in x if i["severity"] not in HOLDING]
         out[view] = {"ok": not kept, "issues": [i for n, i in enumerate(issues) if i not in issues[:n]]}
     return out
