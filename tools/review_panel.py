@@ -17,6 +17,7 @@ an identity issue in any one sitting still holds. `entry` gives every reader tha
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import shutil
@@ -276,11 +277,17 @@ def sittings(e: dict) -> int:
     return 1 + len(e.get("more") or {})
 
 
-def save(card: str, reviewer: str, answer: dict, sitting: int = 1) -> Path:
+def save(card: str, reviewer: str, answer: dict, sitting: int = 1, hashes: dict | None = None) -> Path:
+    """hashes: {view: short sha1 of the picture}, so the Producer can see a verdict change on a picture that did not."""
     PANEL_DIR.mkdir(parents=True, exist_ok=True)
     data = _load(card)
-    new = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "answer": answer}
+    new = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "answer": answer,
+           **({"hashes": hashes} if hashes else {})}
     if sitting == 1:
+        if reviewer in data:  # a new round starts: keep the old one for the Producer (tools.studio_status)
+            (PANEL_DIR / "history").mkdir(exist_ok=True)
+            with open(PANEL_DIR / "history" / f"{card}.jsonl", "a") as f:
+                f.write(json.dumps({"reviewer": reviewer, **data[reviewer]}) + "\n")
         data[reviewer] = new
     else:
         if reviewer not in data:
@@ -428,7 +435,8 @@ def main(argv=None) -> None:
             answer = parse_answer(a.answer_file.read_text(), None if a.reviewer == "retouch" else views)
             if unknown := [v for v in answer if v not in views]:  # retouch answers only the views it was shown
                 raise ValueError(f"unknown views: {', '.join(unknown)}")
-            print(save(a.card, a.reviewer, answer, a.sitting))
+            hashes = {v: hashlib.sha1(f.read_bytes()).hexdigest()[:12] for v, f in _view_files(a.views).items()}
+            print(save(a.card, a.reviewer, answer, a.sitting, hashes))
         except ValueError as e:
             sys.exit(f"rejected, nothing stored: {e}")
     else:
