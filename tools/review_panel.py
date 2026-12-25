@@ -326,11 +326,12 @@ def _view_files(d: Path) -> dict[str, Path]:
 
 
 def measured_problems(d: Path) -> list[str]:
-    """"view: note" for every part the measured check (tools.part_check) flagged in the checks.json beside the pictures."""
+    """"view: note" for every problem the measured checks (tools.part_check parts, tools.finish_check finish) list in the
+    checks.json beside the pictures."""
     p = d / "checks.json"
     data = json.loads(p.read_text()) if p.exists() else {}
     return [f"{s}: {n}" for s, f in _view_files(d).items()
-            for k, e in data.items() if Path(k).name == f.name for n in e.get("parts") or []]
+            for k, e in data.items() if Path(k).name == f.name for n in [*(e.get("parts") or []), *(e.get("finish") or [])]]
 
 
 def blind_copies(files: dict[str, Path]) -> dict[str, Path]:

@@ -28,6 +28,9 @@ STAFF = [
      "holds any face another character could wear word for word.", ["Story", "Design"], "#94a3b8"),
     ("measure", "Measuring tool", "Program, no AI", "Measures every view item by item from the list: each colour's side, "
      "part colours against the front, and items that should not be there. A failing check holds the card.", ["Design"], "#9aa3b5"),
+    ("finish", "Finish measure", "Program, no AI", "Measures how hard and dark the lines are on every head against the "
+     "sheet you kept, and each background against its siblings. A set drawn heavier than your keep is held as a whole "
+     "before any reviewer sees it.", ["Design"], "#cbd5e1"),
     ("model", "Model reviewer", "AI, works blind", "Same face, age, build and hair as the main picture; one head and "
      "face shape in every view; no cheek seen from behind.", ["Design", "Render"], "#ffb347"),
     ("colour", "Colour reviewer", "AI, works blind", "Each named colour present under neutral light; no forbidden colour "
@@ -59,7 +62,7 @@ DEPARTMENTS = [
     ("Design", "Keeps the truth about each character.", ("writer", "cast", "keeper")),
     ("Drawing review", "Checks the drawing as a whole.", ("model", "layout", "style", "acting")),
     ("Checking", "Goes detail by detail, view by view, before any card reaches you.", ("continuity", "hair", "clothes", "accessories", "retouch")),
-    ("Colour and measuring", "Numbers, not opinions.", ("colour", "measure")),
+    ("Colour and measuring", "Numbers, not opinions.", ("colour", "measure", "finish")),
     ("Second opinion", "Other machines and programs that double-check.", ("nuc", "loops")),
 ]
 # A score means something from this many answered views; below it the card says "learning".

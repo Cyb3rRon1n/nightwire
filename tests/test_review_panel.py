@@ -284,3 +284,13 @@ def test_a_whole_set_style_hold_from_one_sitting_holds(tmp_path, monkeypatch):
     for s in (2, 3):
         save("c1", "style", {"front": {"ok": True, "issues": []}, "side": {"ok": True, "issues": []}}, s)
     assert held_views("c1") == {"front"}
+
+
+def test_a_finish_problem_blocks_the_brief(tmp_path):
+    d = tmp_path / "v"
+    d.mkdir()
+    (d / "front.png").write_bytes(b"x")
+    (d / "checks.json").write_text('{"front.png": {"finish": ["whole set: lines 1.9x crisper than the kept sheet"]}}')
+    assert review_panel.measured_problems(d) == ["front: whole set: lines 1.9x crisper than the kept sheet"]
+    with pytest.raises(SystemExit, match="measured check"):
+        review_panel.main(["brief", "style", "hachi:signature", "--views", str(d)])
