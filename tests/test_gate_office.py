@@ -35,3 +35,33 @@ def test_compare_parts_labels_source_pixels(tmp_path):
     out = compare_parts.panel(str(tmp_path / "a.png"), (105, 100, 205, 200), 50, height=200)
     assert out.shape[:2] == (200, 200)
     assert out[120:140, 90].any(-1).all() and not out[120:140, 60].any()  # x=150 sits at (150-105)*2 = 90 px
+
+
+def test_unchanged_views_are_frozen_and_merged_back(tmp_path, monkeypatch):
+    monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path / "panel")
+    v = tmp_path / "views"
+    v.mkdir()
+    (v / "front.png").write_bytes(b"front-1")
+    (v / "side.png").write_bytes(b"side-1")
+    files = review_panel._view_files(v)
+    hashes = {k: gate_office._sha(f) for k, f in files.items()}
+    ok = {"ok": True, "issues": []}
+    held = {"ok": False, "issues": [{"what": "x", "where": "y", "severity": "learned"}]}
+    for s, front in ((1, held), (2, held), (3, ok)):
+        review_panel.save("x:work", "clothes", {"front": front, "side": ok}, s, hashes)
+    (v / "side.png").write_bytes(b"side-2")  # only the side changed
+    f = gate_office.frozen("x:work", "clothes", review_panel._view_files(v))
+    assert list(f) == ["front"] and f["front"] == [held, held, ok]
+    assert gate_office.frozen("x:work", "style", files) == {}  # style always sees the whole set
+
+    def fake_run(cmd, **kw):
+        review_panel.save(cmd[4], cmd[5], json.loads(open(cmd[6]).read()), int(cmd[-1]))
+    monkeypatch.setattr(gate_office.subprocess, "run", fake_run)
+    b = tmp_path / "b"
+    b.mkdir()
+    (b / "clothes.md").write_text("brief")
+    (b / "frozen.json").write_text(json.dumps({"clothes": f}))
+    for s in (1, 2, 3):
+        (b / f"clothes.s{s}.answer.json").write_text(json.dumps({"side": ok}))
+    missing, notes = gate_office.tally("x:work", v, b)
+    assert missing == [] and set(notes) == {"front"}  # the frozen 2-of-3 hold on front still stands
