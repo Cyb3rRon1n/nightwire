@@ -35,7 +35,7 @@ PANEL_DIR = ROOT / "design-data" / "review" / "panel"
 BRIEFS = Path.home() / ".cache/nightwire-qa/briefs"  # picture copies a brief points at, away from the card's other files
 PIER = ROOT / "design-data/lab-archive/2026-11-06/world-page/ed-hachi-92-full.jpg"
 DESIGN = ROOT / "design-data"
-WHOLE_SET = "whole set"  # a Style issue placed here holds from one sitting: a set that drifts together agrees with itself
+WHOLE_SET = "whole set"  # a Style issue about the set as a whole; holds like any other: two of three sittings (owner, 2026-12-26)
 SEVERITIES = ("identity", "learned", "cosmetic")
 HOLDING = ("identity", "learned")  # cosmetic is never a note or a hold
 PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity": "Continuity", "acting": "Acting", "style": "Style",
@@ -256,7 +256,7 @@ def _combine(answers: list[dict]) -> dict:
         seen = [a[view]["issues"] for a in answers if view in a]
         holding = [[i for i in x if i["severity"] in HOLDING] for x in seen]
         majority = 2 * sum(map(bool, holding)) > len(seen)
-        kept = [i for x in holding for i in x if majority or i["severity"] == "identity" or i["where"] == WHOLE_SET]
+        kept = [i for x in holding for i in x if majority or i["severity"] == "identity"]
         issues = kept + [i for x in seen for i in x if i["severity"] not in HOLDING]
         out[view] = {"ok": not kept, "issues": [i for n, i in enumerate(issues) if i not in issues[:n]]}
     return out

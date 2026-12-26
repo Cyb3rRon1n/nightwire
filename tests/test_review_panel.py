@@ -276,14 +276,18 @@ def test_style_brief_shows_the_kept_sheet_once_the_fresh_set_passed(tmp_path, mo
     assert "the look to match" not in brief("model", "hachi", "signature", {"front": Path("/x/f.png")}, {})
 
 
-def test_a_whole_set_style_hold_from_one_sitting_holds(tmp_path, monkeypatch):
+def test_a_whole_set_style_hold_needs_two_of_three_sittings(tmp_path, monkeypatch):
     monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path)
     drift = {"what": "heavier lines than the kept sheet", "where": "whole set", "severity": "learned"}
-    single = {"what": "grainy", "where": "background", "severity": "learned"}
-    save("c1", "style", {"front": {"ok": False, "issues": [drift]}, "side": {"ok": False, "issues": [single]}})
+    clean = {"front": {"ok": True, "issues": []}}
+    save("c1", "style", {"front": {"ok": False, "issues": [drift]}})
     for s in (2, 3):
-        save("c1", "style", {"front": {"ok": True, "issues": []}, "side": {"ok": True, "issues": []}}, s)
-    assert held_views("c1") == {"front"}
+        save("c1", "style", clean, s)
+    assert held_views("c1") == set()
+    save("c2", "style", {"front": {"ok": False, "issues": [drift]}})
+    save("c2", "style", {"front": {"ok": False, "issues": [drift]}}, 2)
+    save("c2", "style", clean, 3)
+    assert held_views("c2") == {"front"}
 
 
 def test_a_finish_problem_blocks_the_brief(tmp_path):
