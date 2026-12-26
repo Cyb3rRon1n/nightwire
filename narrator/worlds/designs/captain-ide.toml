@@ -4,8 +4,8 @@ source = "npc:Captain Ide"
 presentation = "masculine"
 height_cm = 180
 canon = ["Pours tea for everyone he arrests, then adds the tea to their invoice", "His glasses are plain glass over chrome-corrected eyes: people trust a man in glasses", "Keeps the first invoice he ever wrote framed on his office wall at the docks precinct", "At 3am: walks the container stacks alone, counting crates for his private army's payroll"]
-tags = "short hair, black hair, grey temples, mustache, rectangular eyewear, stern, middle-aged, muscular male, broad shoulders, stubble, armored police uniform, tactical vest, earpiece"
-required = ["mustache", "stubble", "rectangular eyewear", "grey temples", "black eyes"]
+tags = "short hair, black hair, mustache, rectangular eyewear, stern, middle-aged, muscular male, broad shoulders, stubble, armored police uniform, tactical vest, earpiece"
+required = ["mustache", "stubble", "rectangular eyewear", "black eyes"]
 held = ["holding clipboard", "glowing visor"]
 negative = "scar, facial scar, visor, eyepatch, solid orange trousers, yellow trousers, white shirt, peaked cap, hat, tattoo, tattoos, body markings"
 status = "approved"
@@ -17,8 +17,8 @@ look_logic = ["Locked details: one armband, on his left upper arm only"]
 expressions = ["neutral/Neutral: heavy lids half down behind plain rectangular glasses, thin mustache level, mouth a flat line, chin slightly lifted", "smile/Host: closed-mouth host's smile under the thin mustache, head tilted, black eyes unchanged behind the glasses", "smirk/Invoice: one end of the mustache lifted by a tight smile, eyes lowered over the glasses as if reading a bill", "angry/Commanding: chin raised, glare down past the lenses, mustache pulled flat, jaw muscles bunched under the goatee", "surprised/Brow lifted: one eyebrow lifted clear of the glasses frame, heavy-lidded eyes otherwise still, mustache unmoved", "sad/Short count: brows drawn together behind the lenses, mouth corners pulled down into the goatee, lids heavier"]
 expression_tell = "a polite smile that never reaches the eyes"
 expression_never = ["laughing", "grin", "open mouth", "tears", "blush"]
-identity = ["short black hair, grey at the temples", "black eyes, heavy-lidded, stern middle-aged face", "rectangular glasses", "thin mustache and short goatee with stubble", "broad, heavy, muscular build"]
-appearance = "1boy, mature male, middle-aged, short hair, black hair, grey temples, black eyes, thick eyebrows, rectangular eyewear, mustache, goatee, stubble, muscular male, broad shoulders, stern"
+identity = ["short black hair", "black eyes, heavy-lidded, stern middle-aged face", "rectangular glasses", "thin mustache and short goatee with stubble", "broad, heavy, muscular build"]
+appearance = "1boy, mature male, middle-aged, short hair, black hair, black eyes, thick eyebrows, rectangular eyewear, mustache, goatee, stubble, muscular male, broad shoulders, stern"
 
 [wardrobe.work]
 text = "Black armoured police uniform with a tactical vest, neon yellow-green armbands, orange-striped trousers, knee pads, black gloves and boots; short sleeves, no cap (owner's main reference 2026-12-21)."
