@@ -20,8 +20,8 @@ def test_shipped_kuroshio_world_loads():
     assert len(world.districts) == 7
     assert "Ring Line" in world.system_block()
     assert "quiet tradition" in world.primer
-    assert len(world.factions) == 9
-    assert len(world.npcs) == 21  # 12 original + 9 cast members kept as NPCs (2026-12-02)
+    assert len(world.factions) == 12
+    assert len(world.npcs) == 24  # 12 original + 9 kept 2026-12-02 + Ryo, Tomo, Asuka (2026-12-27)
     assert "utsusemi" in world.system_block()
     assert "Kuroshio" in world.primer
 
@@ -289,7 +289,7 @@ def test_npc_without_home_is_never_a_resident():
 
     cards = select_cards(world, session, "I wait.", budget_chars=10_000)
 
-    assert homeless == ["Saeko Kirigaya"]
+    assert homeless == ["Saeko Kirigaya", "Tomo Kashiwagi"]  # both work city-wide
     assert _card(world, "Saeko Kirigaya") not in cards
 
 

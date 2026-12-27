@@ -1,0 +1,40 @@
+# Game sector, build 1: the ledger of ties
+
+Status: owner approved 2026-12-27 (departments, ties, three houses, three added cards, creditors). Research:
+`docs/superpowers/research/2026-12-27-game-sector.md`.
+
+## Why
+Who owes whom existed only as prose in about 20 cards and in design canon the narrator sees only in spare room. The primer
+says five houses, but only Hoshikawa and Ōgane had cards. Money and a feasibility check both need to know who owes what.
+
+## The sector
+Five departments. Each owns files and a check; none is a new always-running AI.
+
+| Department | Owns | Order |
+|---|---|---|
+| World office | world cards, ties, laws, classes | 1: this ledger |
+| Rules and money | `engine/debt.py`, `ruleset/`, the risk check | 2: "is it possible?"; 3: small money |
+| Story room | clocks, events, promises, hours | 4: three routes to every lead, NPC goals |
+| Test players | soak test, Train personas | a check for each build |
+| Game research | `docs/superpowers/research/` | sources before each build |
+
+## Design
+- `narrator/worlds/ties.toml`: `from`, `to`, `kind`, `strength`, `secret`, `what` (80 characters at most). Both ends must be
+  full names of a district, place, faction or NPC. A bad file fails at start-up.
+- `narrator/ties.py` `ties_line()`: at most 320 characters, after World notes. Both ends in play first, then someone the
+  action names, then someone here; strong before weak. No match, no line.
+- "Here" is `session.present` plus the current place and district.
+- Secret ties are labelled, as "Secret:" is on cards.
+- The player's own debts and promises stay on `CharacterSheet` and `session.promises`: one copy of each fact.
+- Houses added as faction cards: Isurugi (housing), Minagiwa (port, food, water), Asahina (trains, power). Ōgane counts as
+  one of the five. The primer has 27 characters left and is unchanged.
+- NPC cards added from approved canon: Ryo Hanazawa, Tomo Kashiwagi, Asuka Mibu.
+- Written here, not in earlier canon: the three houses and their ties; Rin owes Ayame; Hoshikawa as creditor of Saeko,
+  Mitsu, Kenji and Yuki's mother.
+
+## Not in this build
+Ties that change during play, money, class and law tables, any screen.
+
+## Check
+`python -m tools.ties_check` asks the narrator the same questions with and without the ledger and scores the answers against
+it by name. It also watches for blurted secrets. Merge only if answers improve and secrets do not leak more.
