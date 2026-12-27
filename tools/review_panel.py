@@ -99,13 +99,21 @@ def _abs(p) -> str:
     return str(p if p.is_absolute() else ROOT / p)
 
 
-def _sides(d) -> list[str]:
-    lines = [*d.identity, *d.look_logic]
+# "Locked details (work): ..." holds for that outfit only (Ide's armband reached his off-duty brief, 2026-12-27)
+_OUTFIT = re.compile(r"locked details \(([\w-]+)\)", re.I)
+
+
+def _for_state(lines, state) -> list[str]:
+    return [x for x in lines if not (m := _OUTFIT.search(x)) or state is None or m.group(1) == state]
+
+
+def _sides(d, state=None) -> list[str]:
+    lines = [*d.identity, *_for_state(d.look_logic, state)]
     return [x for x in lines if re.search(r"\b(left|right)\b", x, re.I)]
 
 
-def _locked(d) -> list[str]:
-    return [x for x in d.look_logic if "locked" in x.lower()]
+def _locked(d, state=None) -> list[str]:
+    return [x for x in _for_state(d.look_logic, state) if "locked" in x.lower()]
 
 
 def _label(stem: str) -> str:
@@ -154,10 +162,10 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
                 "Forbidden colours and things: " + (d.negative or "none listed")]
     if "locked" in sees:
         out += ["", "Locked details (must show wherever that part of the body is visible):",
-                *[f"- {x}" for x in _locked(d) or ["none listed"]]]
+                *[f"- {x}" for x in _locked(d, state) or ["none listed"]]]
     if "sides" in sees:
         out += ["", "One-sided details and their side (check the side exactly; remember a back view flips what you see):",
-                *[f"- {x}" for x in _sides(d) or ["none listed"]]]
+                *[f"- {x}" for x in _sides(d, state) or ["none listed"]]]
     if "expressions" in sees:
         out += ["", f"The character's tell: {d.expression_tell or 'none recorded'}", "Their expression set:"]
         out += [f"- {label}: {words}" for _, label, words in map(parse_expression, d.expressions)] or ["- shared set"]

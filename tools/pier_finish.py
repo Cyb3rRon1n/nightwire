@@ -11,7 +11,9 @@ import numpy as np
 
 def finish(a, thin=1, rim=0.30):
     hsv=cv2.cvtColor(a,cv2.COLOR_BGR2HSV); V=hsv[...,2]
-    bg=((hsv[...,0]>=80)&(hsv[...,0]<=105)&(hsv[...,1]>45)).astype(np.uint8)
+    # saturation near the border's own: dark teal-navy cloth (sat 64-79) is not the background (sat ~122), 2026-12-27
+    border=np.concatenate([hsv[0],hsv[-1],hsv[:,0],hsv[:,-1]]); smin=max(45,float(np.median(border[:,1]))-30)
+    bg=((hsv[...,0]>=80)&(hsv[...,0]<=105)&(hsv[...,1]>smin)).astype(np.uint8)
     bg=cv2.morphologyEx(bg,cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
     # only background connected to the picture border counts (blue-grey cloth islands are not background)
     n,l,st,_=cv2.connectedComponentsWithStats(bg); keep=np.zeros(n,bool)

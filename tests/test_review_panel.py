@@ -313,3 +313,13 @@ def test_a_finish_problem_blocks_the_brief(tmp_path):
     assert review_panel.measured_problems(d) == ["front: whole set: lines 1.9x crisper than the kept sheet"]
     with pytest.raises(SystemExit, match="measured check"):
         review_panel.main(["brief", "style", "hachi:signature", "--views", str(d)])
+
+
+def test_locked_details_tagged_with_an_outfit_stay_out_of_other_outfits_briefs():
+    from types import SimpleNamespace
+    d = SimpleNamespace(identity=["scar over his right eye"],
+                        look_logic=["Locked details (work): one armband, on his left upper arm only", "Locked details: glasses always on"])
+    assert review_panel._locked(d, "work") == d.look_logic
+    assert review_panel._locked(d, "offduty") == ["Locked details: glasses always on"]
+    assert review_panel._sides(d, "offduty") == ["scar over his right eye"]
+    assert len(review_panel._sides(d, "work")) == 2
