@@ -114,15 +114,20 @@ def _label(stem: str) -> str:
     return f"{stem} ({v} view)" if v and v != stem else stem
 
 
-def kept_look(who: str) -> Path | None:
-    """The owner-kept turnaround once the character's fresh set passed (owner 2026-12-25: a head set drawn heavier than
-    the kept body passed Style, which only compared the heads with each other); before that, checked sheets are the
-    retired pre-fresh-start ones."""
+FRESH_START = 1766361600  # 2026-12-22 00:00 UTC: sheets checked before the fresh start are retired pictures
+
+
+def kept_look(who: str, state: str = "signature") -> Path | None:
+    """The look a head set or redraw must match: the outfit's turnaround once its fresh body sheet passed and was
+    installed (owner 2026-12-25: a head set drawn heavier than the kept body passed Style, which only compared the heads
+    with each other). Signature counts after the character's fresh set (fresh.json); any outfit counts when its
+    checked mark was written after the fresh start (Ide's work heads were judged against the pier alone, 2026-12-26)."""
     from tools.review.producers import FRESH, checked
-    sig = DESIGN / who / "wardrobe" / "signature"
-    if (DESIGN / who / FRESH).exists() and checked(who, "signature", sig):
-        return sig / "turnaround.png"
-    return None
+    folder = DESIGN / who / "wardrobe" / state
+    if not checked(who, state, folder):
+        return None
+    fresh = (DESIGN / who / FRESH).exists() if state == "signature" else (folder / "checked").stat().st_mtime >= FRESH_START
+    return folder / "turnaround.png" if fresh else None
 
 
 def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: dict[str, list[str]], attached: bool = False) -> str:
@@ -138,8 +143,8 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
         out += ["", f"The main reference (the truth for this character's look): {_abs(d.main_reference)}"]
     if "pier" in sees:
         out += ["", f"The style reference (the pier picture): {_abs(PIER)}"]
-    if "kept" in sees and (kept := kept_look(who)):
-        out += [f"The character's kept sheet (the owner kept it; the look to match): {_abs(kept)}"]
+    if "kept" in sees and (kept := kept_look(who, state)):
+        out += [f"The character's kept sheet (passed and installed for this outfit; the look to match): {_abs(kept)}"]
     if "identity" in sees:
         out += ["", "Identity (stays the same in every outfit):", *[f"- {x}" for x in d.identity]]
         out += ["Required: " + ", ".join(required_for(d, state))]

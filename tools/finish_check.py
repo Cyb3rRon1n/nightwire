@@ -75,9 +75,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("views", type=Path)
     ap.add_argument("who")
+    ap.add_argument("--state", default="signature", help="the outfit whose kept turnaround the set is measured against")
     a = ap.parse_args(argv)
     files = _view_files(a.views)
-    found = check(files, kept_look(a.who))
+    found = check(files, kept_look(a.who, a.state))
     merge_card_checks(a.views / "checks.json", {f.name: {"finish": found.get(v) or None} for v, f in files.items()})
     for v, notes in found.items():
         print(f"{v}: " + "; ".join(notes))

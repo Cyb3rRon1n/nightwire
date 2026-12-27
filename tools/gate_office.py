@@ -67,12 +67,13 @@ def _subset(views: Path, keep: list[str], folder: Path) -> Path:
     return d
 
 
-def briefs(target: str, views: Path, folder: Path, roles=ROLES + PART_ROLES) -> list[str]:
+def briefs(target: str, views: Path, folder: Path, roles=ROLES + PART_ROLES, rejudge=()) -> list[str]:
+    """rejudge: roles whose brief changed since their stored verdicts (new facts, new words): nothing frozen for them."""
     folder.mkdir(parents=True, exist_ok=True)
     files = review_panel._view_files(views)
     froze, sent = {}, []
     for r in roles:
-        f = frozen(target, r, files)
+        f = {} if r in rejudge else frozen(target, r, files)
         keep = [v for v in files if v not in f]
         if not keep:
             froze[r] = {v: a for v, a in f.items()}
@@ -124,10 +125,11 @@ def main(argv=None) -> None:
     ap.add_argument("--views", required=True, type=Path)
     ap.add_argument("--round", required=True, help="brief folder name under the qa briefs folder, e.g. ide-head-1")
     ap.add_argument("--roles", nargs="*", help="only these roles (default: all seven)")
+    ap.add_argument("--rejudge", nargs="*", default=[], help="roles whose brief changed: judge every view again")
     a = ap.parse_args(argv)
     folder = review_panel.BRIEFS / a.round
     if a.cmd == "briefs":
-        lines = briefs(a.target, a.views, folder, tuple(a.roles) if a.roles else ROLES + PART_ROLES)
+        lines = briefs(a.target, a.views, folder, tuple(a.roles) if a.roles else ROLES + PART_ROLES, a.rejudge)
         froze = json.loads((folder / "frozen.json").read_text())
         for r, f in froze.items():
             print(f"frozen {r}: {', '.join(f)}")

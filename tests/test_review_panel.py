@@ -272,8 +272,23 @@ def test_style_brief_shows_the_kept_sheet_once_the_fresh_set_passed(tmp_path, mo
     assert "the look to match" not in brief("style", "hachi", "signature", {"front": Path("/x/f.png")}, {})  # no fresh.json yet
     (dd / "hachi" / "fresh.json").write_text("{}")
     b = brief("style", "hachi", "signature", {"front": Path("/x/f.png")}, {})
-    assert f"kept sheet (the owner kept it; the look to match): {sig / 'turnaround.png'}" in b and "whole set" in b
+    assert f"kept sheet (passed and installed for this outfit; the look to match): {sig / 'turnaround.png'}" in b and "whole set" in b
     assert "the look to match" not in brief("model", "hachi", "signature", {"front": Path("/x/f.png")}, {})
+
+
+def test_another_outfit_matches_its_own_sheet_once_checked_after_the_fresh_start(tmp_path, monkeypatch):
+    import os
+    dd = tmp_path / "dd"
+    monkeypatch.setattr(review_panel, "DESIGN", dd)
+    work = dd / "hachi" / "wardrobe" / "work"
+    work.mkdir(parents=True)
+    for n in ("turnaround", "portrait", "expressions", "props"):
+        (work / f"{n}.png").write_bytes(n.encode())
+    from tools.review.producers import sheet_set_id
+    (work / "checked").write_text(sheet_set_id("hachi", "work", work))
+    assert review_panel.kept_look("hachi", "work") == work / "turnaround.png"
+    os.utime(work / "checked", (review_panel.FRESH_START - 86400,) * 2)  # checked before the fresh start: retired
+    assert review_panel.kept_look("hachi", "work") is None
 
 
 def test_a_whole_set_style_hold_needs_two_of_three_sittings(tmp_path, monkeypatch):
