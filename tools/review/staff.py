@@ -64,15 +64,22 @@ STAFF = [
      "after you keep a card (earlier pictures backed up), each character's style file, and timing live scene pictures.",
      ["Deliver"], "#86efac"),
     # The game sector (its own Claude session since 2026-12-27; handoff 2026-12-27-game-tab). Not scored yet.
+    ("gamelead", "Game lead", "Claude, game session", "Chooses what is built next, runs the game departments, and brings "
+     "you one card per build.", ["Story"], "#fde047"),  # owner approved the bigger game team 2026-12-27
     ("world", "World office", "Claude, game session", "Keeps the city's facts: people, houses, places, who owes whom.",
      ["Story"], "#fbbf24"),
     ("rules", "Rules and money", "Claude, game session", "Decides what is possible in the game and what it costs.",
      ["Story"], "#f97316"),
     ("story", "Story room", "Claude, game session", "Threats, leads, promises and the daily routines of the city.",
      ["Story"], "#fb7185"),
+    ("guide", "Player guide", "AI, works blind", "Plays and reads as a newcomer: is it easy to start, is it clear what "
+     "to do, plain words, phone screens.", ["Story"], "#a3e635"),
+    ("sense", "Sense checker", "AI, works blind", "Reads finished game sessions without knowing what changed, and flags "
+     "anything that contradicts itself.", ["Story"], "#2dd4bf"),
     ("testers", "Test players", "AI players", "Play the game to find where it breaks.", ["Story"], "#c084fc"),
-    ("gameresearch", "Game research", "Claude, reads outside sources", "Reads how real games solve a problem before "
-     "each game build.", ["Story"], "#38bdf8"),
+    ("gameresearch", "Game research", "Claude, reads outside sources", "Between builds, looks at how other games and new "
+     "tools solve our problems, and finds sources before each build. Proposes only: nothing is used until a test beats what "
+     "we have.", ["Story"], "#0ea5e9"),
 ]
 # The studio's departments, in the order a picture moves through them (spec 2026-12-22-studio-departments).
 DEPARTMENTS = [
@@ -85,7 +92,7 @@ DEPARTMENTS = [
     ("Running the studio", "Watches the whole line and looks outside it.", ("producer", "research")),
     ("Delivery", "Gets kept work into the game.", ("delivery",)),
     ("Game", "Builds the game itself, beside the studio: its world, rules and story.",
-     ("world", "rules", "story", "testers", "gameresearch")),
+     ("gamelead", "world", "rules", "story", "guide", "sense", "testers", "gameresearch")),
 ]
 # A score means something from this many answered views; below it the card says "learning".
 NEED = 10
