@@ -13,6 +13,7 @@ from ruleset.chargen import (
     skill_rank_cap,
 )
 from ruleset.cyberware import CHROME
+from ruleset.gear import starting_gear
 from ruleset.lifepaths import LIFEPATHS
 from ruleset.roles import ROLES
 from ruleset.skills import SKILLS
@@ -79,6 +80,9 @@ def handle_message(session: Session, message: dict, player_id: str) -> None:
         if is_new and is_tsukumogami(new_character):
             new_character.humanity = STARTING_SELFHOOD
             new_character.installments_owed += SHELL_INSTALLMENTS
+        if new_character.player_id not in session.geared:  # once each, so a robbed player isn't restocked by a reconnect
+            session.geared.append(new_character.player_id)
+            new_character.inventory += [i for i in starting_gear(new_character.role) if i not in new_character.inventory]
         pid = character_data["player_id"]  # no-ops when present; backfills sessions saved before the phone
         add_contact(session, pid, "Saeko Kirigaya", "creditor", pace=-1)
         add_contact(session, pid, "Jun Arakawa", "fixer")

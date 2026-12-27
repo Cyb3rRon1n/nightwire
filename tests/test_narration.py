@@ -1331,7 +1331,8 @@ def test_old_pending_roll_with_only_difficulty_still_resolves():
     assert rolled["dc"] == 12
 
 
-def _scripted_client(responses: list[dict], judge_answers: list[dict] | None = None, seen: list | None = None) -> NarratorClient:
+def _scripted_client(responses: list[dict], judge_answers: list[dict] | None = None, seen: list | None = None,
+                     uses: list[dict] | None = None) -> NarratorClient:
     state = {"i": 0, "j": 0}
 
     async def chat_fn(*, model, messages, format):
@@ -1342,6 +1343,8 @@ def _scripted_client(responses: list[dict], judge_answers: list[dict] | None = N
         return {"message": {"content": json.dumps(payload)}}
 
     async def judge_fn(*, model, messages, format):
+        if "uses" in format["properties"]:  # narrator/possible.py asks first; test_possible.py scripts it
+            return {"message": {"content": json.dumps({"uses": uses or []})}}
         if judge_answers is None:
             answer = {k: ("none" if "enum" in v else "" if v.get("type") == "string" else False) for k, v in format["properties"].items()}
         else:

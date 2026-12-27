@@ -1,0 +1,172 @@
+"""Before narration: does the action lean on something that isn't there? (spec 2026-12-27-is-it-possible-design.md)
+
+Tried 2026-12-27: a rocket launcher, 50,000 in cash, a deed and an absent Captain Ide were all played as real. The model
+only lists what the action uses (a clever argument sways a model that decides: arXiv 2607.02802); the code looks each
+thing up. Small everyday things are declared as you go, up to a limit (Blades in the Dark's load). Any failure, or a
+claim without a real quote, lets the turn go ahead.
+"""
+
+import re
+from dataclasses import dataclass, field
+
+from engine.session import Session
+from narrator.cast import _named
+from narrator.referee import _squash
+from narrator.risk import _close
+from narrator.world import kuroshio
+from ruleset.cyberware import CHROME
+
+EVERYDAY_PER_NIGHT = 3
+_STORY_LINES = 16  # how far back a thing the story showed still counts as there
+_SYSTEM = "You check short sentences from a tabletop RPG player. Answer only from what the sentence says."
+_QUESTION = (
+    "List what the player's action relies on already being there.\n"
+    "carried: an object the player takes out, wears, uses, shows or hands over as their own.\n"
+    "in_place: an object in the room or street that the player picks up or uses.\n"
+    "person: someone the player talks to, touches or acts on right now, face to face. Not someone they only mention, "
+    "look for, go to, call or write to.\n"
+    "power: something no ordinary human body can do (fly, turn invisible, read minds, stop time).\n"
+    "Leave out body parts, clothes, words, plans, and things the player asks for, wants or looks for. "
+    "quote copies the exact words from the action. thing names it in one to three words. everyday is true only for cheap "
+    "common things almost anyone could have (a pen, a lighter, a coin, a napkin, a chair), false for weapons, valuables, "
+    "documents, keys, badges and special equipment. An empty list is fine.")
+SCHEMA = {"type": "object", "properties": {"uses": {"type": "array", "maxItems": 5, "items": {
+    "type": "object", "properties": {
+        "quote": {"type": "string"}, "thing": {"type": "string"},
+        "kind": {"type": "string", "enum": ["carried", "in_place", "person", "power"]}, "everyday": {"type": "boolean"}},
+    "required": ["quote", "thing", "kind", "everyday"], "additionalProperties": False}}},
+    "required": ["uses"], "additionalProperties": False}
+
+# Never everyday, whatever the model says.
+_NEVER_EVERYDAY = re.compile(
+    r"\b(?:gun|guns|pistol|rifle|shotgun|launcher|rocket|grenade|bomb|explosives?|sword|katana|blade|machete|taser|emp|"
+    r"deed|contract|warrant|badge|passport|keys?|keycard|passcode|gold|diamonds?|drone|car|bike|motorcycle|helicopter|"
+    r"armou?r|cyberdeck|deck|serum|antidote|schematics?|ledger)\b", re.I)
+_BIG_MONEY = re.compile(
+    r"\d{2,3}[, ]?\d{3}\b|\b\d{2,}\s?k\b|\b(?:ten|[a-z]+teen|[a-z]+ty|hundred)[ -](?:\w+[ -])?thousand|\bmillions?\b|"
+    r"\bfortune\b|\b(?:briefcase|suitcase|bag|stack)s? (?:full )?of (?:cash|money|yen)", re.I)
+_MONEY = {"cash", "money", "yen", "coin", "coins", "bills", "note", "notes"}
+_TITLES = {"Captain", "Mama", "Old"}
+_FILLER = {"a", "an", "the", "my", "of", "own", "some", "old", "little", "pack", "roll", "spare", "his", "her", "their", "it"}
+
+
+# "where I can find Captain Ide", "that Saeko is coming", "I call Jun": talked about or far away, not claimed to be here.
+_ONLY_MENTIONED = re.compile(
+    r"\b(?:where|that|about|if|whether|who|whose|what|when|why|how|than|for|like|as|call|phone|text|message|write|ring|"
+    r"find|remember|mention|name|imagine|\w+'s)\b(?! right here)", re.I)
+# A lie about having something is talk, and the dice judge it ("I bluff that I have a gun under the table").
+_TALK = re.compile(r"\b(?:bluff|pretend|lie|claim|act like|act as if|make (?:him|her|them) think|"
+                   r"(?:say|tell|swear|insist|warn|convince|hint)\b[^.;]*?\b(?:i have|i've got|i carry|i own|there's|there is))\b", re.I)
+# Things that are never something in a pocket.
+_NOT_THINGS = {"number", "name", "noodle", "food", "meal", "drink", "tea", "sake", "beer", "action", "voice", "hand", "face"}
+
+
+@dataclass
+class Needs:
+    missing: list[str] = field(default_factory=list)   # what to tell the player
+    everyday: list[str] = field(default_factory=list)  # small things the player now has on them
+
+
+def _words(text: str) -> set[str]:
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in _squash(text).split()} - _FILLER
+
+
+def _story(session: Session) -> str:
+    """What the narrator showed lately, not what the player claimed."""
+    actors = tuple(f"{pid}: " for pid in session.characters)
+    return "\n".join([l for l in session.log if not l.startswith(("[", *actors))][-_STORY_LINES:])
+
+
+def _claimed_here(action: str) -> list[str]:
+    """World people the action talks to or touches: named, with nothing before the name that only mentions them."""
+    found = []
+    for person in {n.name: n for n in kuroshio().npcs}.values():
+        words = [person.name, *person.aliases, *(w for w in person.name.split() if len(w) >= 3 and w not in _TITLES)]
+        at = min((m.start() for w in words for m in re.finditer(rf"\b{re.escape(w)}\b", action, re.I)), default=None)
+        if at is not None and not _ONLY_MENTIONED.search(re.split(r"[.;!?]|\bthen\b", action[:at])[-1]):
+            found.append(person.name)
+    return found
+
+
+def _on_them(thing: str, action: str) -> bool:
+    """The player says it is theirs ("my lighter", "I take out a pen"); a napkin or a spoon belongs to the place."""
+    last = re.escape(_squash(thing).split()[-1])
+    return not _words(thing) & _NOT_THINGS and bool(re.search(
+        rf"\bmy (?:\w+ ){{0,2}}{last}|\b(?:take|pull|dig|fish|whip|get) (?:out )?(?:\w+ ){{0,3}}{last}|{last} (?:out of|from) my\b",
+        _squash(action)))
+
+
+def shown(item: str, story: str) -> bool:
+    return bool(_words(item) & _words(story))
+
+
+def keep_everyday(session: Session, player_id: str, things: list[str]) -> None:
+    """A small thing the player declared is now something they carry, and counts toward tonight's limit."""
+    if not things:
+        return
+    night, count = session.everyday.get(player_id, [session.night, 0])
+    session.everyday[player_id] = [session.night, (count if night == session.night else 0) + len(things)]
+    session.characters[player_id].inventory += things
+    session.log.append(f"[everyday: {', '.join(things)}]")
+
+
+def _owns(session: Session, player_id: str, thing: str) -> bool:
+    c = session.characters[player_id]
+    want = _words(thing)
+    have = [*c.inventory, *(f"{CHROME[i].name} {CHROME[i].description}" for i in c.chrome if i in CHROME)]
+    return any(want & _words(h) for h in have)
+
+
+def sort_out(session: Session, player_id: str, action: str, uses: list, moved: bool = False) -> Needs:
+    """Looks up each thing the action uses. `moved`: the action itself brought the player here."""
+    needs, story, said = Needs(), _story(session), _squash(action)
+    night, count = session.everyday.get(player_id, [session.night, 0])
+    used_up = count if night == session.night else 0
+    for use in uses if isinstance(uses, list) else []:
+        quote, thing = _squash(str(use.get("quote", ""))), " ".join(str(use.get("thing", "")).split())[:40]
+        kind = use.get("kind")
+        if not thing or not quote or not _close(quote, said):
+            continue
+        at = said.find(_squash(thing))
+        if kind != "person" and at >= 0 and _TALK.search(re.split(r" (?:then|and then) ", said[:at])[-1]):
+            continue
+        if kind == "person":
+            here = {*session.present, *_named(story, session)}
+            if not moved:
+                needs.missing += [f"{n} isn't here. You'd have to find them first." for n in _claimed_here(action) if n not in here]
+            continue
+        if kind == "power":
+            if not _owns(session, player_id, thing):
+                needs.missing.append("Nobody can do that without the chrome for it.")
+            continue
+        if _BIG_MONEY.search(f"{quote} {thing}"):
+            needs.missing.append("You don't have that kind of money on you.")
+        elif _owns(session, player_id, thing) or shown(thing, story):
+            continue
+        elif kind == "in_place" and not _NEVER_EVERYDAY.search(f"{quote} {thing}"):
+            continue  # a bar has a bar: furniture the story hasn't mentioned is fair, a machine gun is not
+        elif not use.get("everyday") or _NEVER_EVERYDAY.search(f"{quote} {thing}"):
+            needs.missing.append(f"There's no {thing} here." if kind == "in_place"
+                                 else f"You reach for the {thing}, but it isn't there. You'd have to get hold of it first.")
+        elif kind == "carried" and not _words(thing) & _MONEY and _on_them(thing, action):
+            if used_up + len(needs.everyday) < EVERYDAY_PER_NIGHT:
+                needs.everyday.append(thing)
+            else:
+                needs.missing.append(f"No {thing}: your pockets have given up enough for one night.")
+    needs.missing = list(dict.fromkeys(needs.missing))
+    return needs
+
+
+async def check(client, session: Session, player_id: str, action: str, moved: bool = False) -> Needs:
+    try:
+        answer = await client.judge([{"role": "system", "content": _SYSTEM}, {"role": "user", "content":
+                                     f"Action: {action}\n\n{_QUESTION}"}], SCHEMA)
+        return sort_out(session, player_id, action, answer.get("uses", []), moved)
+    except Exception:  # a failed check must never block the turn
+        return Needs()
+
+
+def answer(missing: list[str]) -> str:
+    """Said by the engine, not the narrator: told that something wasn't there, qwen3:8b still let Mama Sato take the
+    50,000 and gave the absent Captain Ide a smirk (2 of 4 full turns, 2026-12-27)."""
+    return f"{' '.join(missing)} What do you do instead?"

@@ -25,7 +25,7 @@ from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
 from narrator.voices import voice_block
 from narrator.promises import business_line, call_in
-from narrator import clock, clocks, director, gossip, memory, places, ratings
+from narrator import clock, clocks, director, gossip, memory, places, possible, ratings
 from narrator.cast import keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.ties import pick_ties, ties_text
 from narrator.world import kuroshio, locals_line, select_cards
@@ -590,6 +590,15 @@ async def handle_action(
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
+    if chip is None and character is not None:  # a chip is the engine's own offer; a typed action may invent things
+        going = destination(action_text) or visit(action_text, session.location)
+        needs = await possible.check(narrator_client, session, player_id, action_text, moved=going is not None)
+        if needs.missing:  # answered like a rules question: no turn spent, and nothing for the narrator to play along with
+            session.log.append(f"[not possible: {' '.join(needs.missing)}]")
+            session.log.append(f"[ooc question: {character.name}: {action_text.strip()}]")
+            session.log.append(f"[ooc: {possible.answer(needs.missing)}]")
+            return
+        possible.keep_everyday(session, player_id, needs.everyday)
     session.suggestions.pop(player_id, None)
     session.log.append(f"[action source: {'chip' if chip else 'typed'}]")
     if character is not None:
@@ -698,7 +707,8 @@ def _in_fiction_refusal(session, response, player_id, allow_roll) -> str | None:
     return None
 
 
-def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None = None, scene: str = "") -> None:
+def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None = None, scene: str = "",
+                story: str | None = None) -> None:
     """Runs the narrator's tool call; an engine refusal is logged as a tool error."""
     if response.tool is None:
         return
@@ -710,6 +720,11 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
             "\n".join(line for line in scene.splitlines() if not _SPEECH.match(line)))):
         session.log.append(f"[update_world: location {where} not in the scene, ignored]")
         tool_args["location"] = None
+    if story is not None and tool_args.get("add_inventory"):  # only what the story showed, not what the player claimed
+        invented = [i for i in tool_args["add_inventory"] if not possible.shown(str(i), story)]
+        if invented:
+            session.log.append(f"[not possible: {', '.join(map(str, invented))} never appeared in the story]")
+            tool_args["add_inventory"] = [i for i in tool_args["add_inventory"] if i not in invented]
     if response.tool == "request_roll":
         if allow_roll:
             if roll_skill:
@@ -857,13 +872,13 @@ async def _run_turn(
     if chip_roll is not None:
         if response.tool == "request_roll":
             response.tool_call = _NoTool()
-        _apply_tool(session, response, player_id, allow_roll, scene=scene)
+        _apply_tool(session, response, player_id, allow_roll, scene=scene, story=narration_text)
         _hold_roll(session, player_id, {"skill": chip_roll["skill"], "attribute": chip_roll["attribute"],
                                         "stakes": chip_roll["stakes"], "reason": chip_roll["text"]}, capped=True)
     else:
         if no_roll and response.tool == "request_roll":  # a redo (opening, refusal) may bring the roll back
             response.tool_call = _NoTool()
-        _apply_tool(session, response, player_id, allow_roll, roll_skill, scene)  # a refusal on the redo is only logged
+        _apply_tool(session, response, player_id, allow_roll, roll_skill, scene, narration_text)  # a refusal on the redo is only logged
 
     # Referee (Phase 18): not on the setup turn that opened a roll - the outcome
     # isn't known yet - nor when every segment was voice-filtered.
