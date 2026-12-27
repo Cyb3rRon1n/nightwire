@@ -53,3 +53,15 @@ narrator repeats a sample line from `voices.toml` instead of answering ("Hiring?
 copied sample lines; this check makes one narrator call and does not, so play may differ. Not measured here.
 
 Limits: small sample, single questions rather than a long session, and questions written from the ledger itself.
+
+# Follow-up: live status for the Studio's Game tab
+Owner approved 2026-12-27, to keep open while playing or testing. `GET /api/status` (`server/status.py`), read-only and in
+memory. Nothing is added to saves.
+- `status`: `good` or `look`. `look` = a failure in the last 3 turns, or a turn running for over 5 minutes (or 2.5 times the
+  usual, if longer).
+- `games` (newest first, at most 5 since the server started): `place`, `night`, `time`, `here`, `running`, `last_turn`
+  (`slow` marks it, but is not an alarm), `ties` told to the narrator (`secret` for the page to hide), `problems` (last 20,
+  `alarm` or `handled`).
+- A move the rules refuse ("roll first") is not a problem. Phone texts give a problem's name, never its words.
+- No CORS header, so the Studio must fetch it through its own server. Like `/media`, anyone who can reach the port can read it.
+- Not detected yet: invented items. That comes with the "is it possible?" check.

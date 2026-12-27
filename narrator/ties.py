@@ -66,7 +66,7 @@ def kuroshio_ties() -> tuple[Tie, ...]:
         return parse_ties(tomllib.load(f), kuroshio())
 
 
-def ties_line(session: Session, action_text: str) -> str:
+def pick_ties(session: Session, action_text: str) -> list[Tie]:
     """The ties that matter this turn: those touching two names in play first, then those of someone the action names, then those of
     whoever is here; strong before weak, up to MAX_LINE. Empty when none apply."""
     world = kuroshio()
@@ -81,10 +81,17 @@ def ties_line(session: Session, action_text: str) -> str:
         text = _normalize(t.text())
         return (sum(_mentions(e, text) for e in in_play) < 2, not {t.source, t.target} & named, t.strength != "strong")
 
-    lines, size = [_HEADER], len(_HEADER)
+    chosen, size = [], len(_HEADER)
     for t in sorted((t for t in kuroshio_ties() if {t.source, t.target} & (named | here)), key=rank):
-        text = t.text()
-        if size + 1 + len(text) <= MAX_LINE:
-            lines.append(text)
-            size += 1 + len(text)
-    return "\n".join(lines) if len(lines) > 1 else ""
+        if size + 1 + len(t.text()) <= MAX_LINE:
+            chosen.append(t)
+            size += 1 + len(t.text())
+    return chosen
+
+
+def ties_text(ties: list[Tie]) -> str:
+    return "\n".join([_HEADER, *(t.text() for t in ties)]) if ties else ""
+
+
+def ties_line(session: Session, action_text: str) -> str:
+    return ties_text(pick_ties(session, action_text))

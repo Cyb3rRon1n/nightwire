@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from narrator.client import create_narrator_backend
-from narrator.ties import ties_line
+from narrator.ties import pick_ties
 from server.__main__ import build_system_prompt
 from server.narration import _build_messages
 from tools.soak_test import new_soak_session
@@ -54,7 +54,7 @@ async def main(runs: int) -> None:
                     for arm in ("without", "with"):  # side by side, so a stopped run still compares like with like
                         session = new_soak_session("ties")
                         session.location, session.present = where, [who] if who else []
-                        with patch("server.narration.ties_line", ties_line if arm == "with" else lambda *_: ""):
+                        with patch("server.narration.pick_ties", pick_ties if arm == "with" else lambda *_: []):
                             messages = _build_messages(session, action, client.num_ctx)
                         t, row = time.time(), {"run": run, "kind": kind, "id": qid, "arm": arm,
                                                "prompt_chars": len(messages[0]["content"])}
