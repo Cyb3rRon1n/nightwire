@@ -41,7 +41,7 @@ def passed(kind: str, pattern: str, reply: str) -> bool:
     return bool(re.search(pattern, reply, re.I)) == (kind == "ask")
 
 
-async def main(runs: int) -> None:
+async def main(runs: int, arms: tuple[str, ...]) -> None:
     client = create_narrator_backend()
     client.system_prompt = build_system_prompt()
     out = Path("design-data/ties-check") / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
@@ -51,7 +51,7 @@ async def main(runs: int) -> None:
         for run in range(1, runs + 1):
             for kind, questions in (("ask", ASK), ("leak", LEAK)):
                 for qid, who, where, action, pattern in questions:
-                    for arm in ("without", "with"):  # side by side, so a stopped run still compares like with like
+                    for arm in arms:  # side by side, so a stopped run still compares like with like
                         session = new_soak_session("ties")
                         session.location, session.present = where, [who] if who else []
                         with patch("server.narration.pick_ties", pick_ties if arm == "with" else lambda *_: []):
@@ -78,4 +78,6 @@ async def main(runs: int) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--runs", type=int, default=3)
-    asyncio.run(main(parser.parse_args().runs))
+    parser.add_argument("--with-only", action="store_true", help="skip the no-ledger half, to check a later change")
+    args = parser.parse_args()
+    asyncio.run(main(args.runs, ("with",) if args.with_only else ("without", "with")))

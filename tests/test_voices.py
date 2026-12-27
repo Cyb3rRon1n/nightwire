@@ -125,3 +125,22 @@ def test_a_copied_type_line_is_skipped_in_the_rotation():
     assert shown == [vendor.lines[1], vendor.lines[2], vendor.lines[1]]  # never the same line twice running
     s.copied_lines = list(vendor.lines)
     assert "sounds like" not in voice_block(s, "I walk up.") and s.voice_lines == []
+
+
+@pytest.mark.parametrize("action, asked", [
+    ("I ask Jun who he owes money to.", True), ("Who pays you?", True), ("I ask Mama Sato if it's a quiet night.", True),
+    ("I ask Old Hara about the shell.", True), ("I ask Jun for a drink.", False), ("I ask Jun to wait.", False),
+    ("I sit down.", False)])
+def test_a_question_gets_an_answer_not_a_sample_line(action, asked):
+    # Ties check 2026-12-27: 4 of 5 wrong answers were the sample line itself ("Who I talk to? Everybody.").
+    s = Session(session_id="s", present=["Jun Arakawa"])
+    block = voice_block(s, action)
+    assert ("- Jun Arakawa answers what they are asked, in their own new words" in block) == asked
+    assert (s.voice_lines == []) == asked
+
+
+def test_a_question_keeps_how_a_stranger_sounds_but_not_the_line():
+    s = Session(session_id="s")
+    block = voice_block(s, "I ask a dockworker who guards this place.")
+    assert "tired, blunt" in block and "sounds like" not in block and s.voice_lines == []
+    assert "sounds like" in voice_block(s, "I walk past the dockworker.")
