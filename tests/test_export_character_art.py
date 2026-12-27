@@ -79,3 +79,10 @@ def test_faces_maps_moods_from_design():
     assert set(out) == set(MOODS)  # smile and smirk both crop "Trying to smile"
     assert abs(_level(out["smile"]) - 40) < 6 and abs(_level(out["smirk"]) - 40) < 6
     assert abs(_level(out["sad"]) - 160) < 6
+
+
+def test_fresh_only_skips_characters_without_a_passed_fresh_set_and_backs_up(tmp_path):
+    designs, data, art = tmp_path / "designs", tmp_path / "data", tmp_path / "art"
+    designs.mkdir()
+    (designs / "testa.toml").write_text('kind = "character"\nstatus = "approved"\n[wardrobe.signature]\ntext = "x"\n')
+    assert export(designs, data, art, is_checked=lambda *a: True, fresh_only=True) == {}
