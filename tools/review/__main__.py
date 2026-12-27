@@ -143,6 +143,11 @@ def main(argv=None) -> int:
         build_staff(ctx, ops, picks)  # /review/staff/: who checks what, and how often you agree with them
     except Exception as e:  # never lose the Dailies build over the staff page
         errors.append(f"staff page: {e}")
+    try:
+        from tools.review.game import build_game
+        build_game(ctx)  # /review/game/: the live game, who owes whom, the world, the ties check
+    except Exception as e:  # never lose the Dailies build over the game page
+        errors.append(f"game page: {e}")
     for e in errors:
         print(f"warning: {e}", file=sys.stderr)
     for name, why in (ctx.get("held") or {}).items():  # cards the gate keeps from the owner until fixed (or a `question` file)
