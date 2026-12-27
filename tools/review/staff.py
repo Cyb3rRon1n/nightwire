@@ -55,6 +55,14 @@ STAFF = [
      "continuity, so one model's blind spots are not the only ones.", ["Design"], "#34d399"),
     ("loops", "Loop checker", "Program, no AI", "Checks a loop's seam and drift before a video card goes out.",
      ["Animate"], "#a78bfa"),
+    ("producer", "Producer", "Program, no AI", "Keeps the Studio status box: where each character is and for how long, why "
+     "views are held, sets going round in circles, your open questions, and how steady each reviewer is.", PHASES, "#f0abfc"),
+    ("research", "Research department", "Claude, reads outside sources", "Between characters, looks at how other "
+     "studios and new tools solve our problems. Proposes only: nothing is used before one test card beats our current look.",
+     ["Design", "Render"], "#67e8f9"),
+    ("delivery", "Game delivery", "Claude, with programs", "Carries kept work into the game: portraits and the six mood faces "
+     "after you keep a card (earlier pictures backed up), each character's style file, and timing live scene pictures.",
+     ["Deliver"], "#86efac"),
 ]
 # The studio's departments, in the order a picture moves through them (spec 2026-12-22-studio-departments).
 DEPARTMENTS = [
@@ -64,6 +72,8 @@ DEPARTMENTS = [
     ("Checking", "Goes detail by detail, view by view, before any card reaches you.", ("continuity", "hair", "clothes", "accessories", "retouch")),
     ("Colour and measuring", "Numbers, not opinions.", ("colour", "measure", "finish")),
     ("Second opinion", "Other machines and programs that double-check.", ("nuc", "loops")),
+    ("Running the studio", "Watches the whole line and looks outside it.", ("producer", "research")),
+    ("Delivery", "Gets kept work into the game.", ("delivery",)),
 ]
 # A score means something from this many answered views; below it the card says "learning".
 NEED = 10
