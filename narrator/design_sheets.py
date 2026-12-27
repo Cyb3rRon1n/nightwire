@@ -822,6 +822,27 @@ def fit_panel(png: bytes, size: tuple[int, int] = EXPRESSION_SIZE) -> bytes:
     return out.getvalue()
 
 
+def edits(png: bytes) -> int:
+    """How many image edits a picture has been through (its nw_edits PNG note; 0 for a straight render)."""
+    from PIL import Image
+    try:
+        return int(Image.open(io.BytesIO(png)).info.get("nw_edits", 0))
+    except ValueError:
+        return 0
+
+
+def mark_edit(out: bytes, src: bytes) -> bytes:
+    """`out` (an edit of `src`) noted as one edit more than its source, so stacked edits can be caught (Ide 2026-12-26:
+    a second edit on an edit darkened the shading and faded the goatee).
+    ponytail: steps that re-save a picture without this note (sharpen, crop) reset the count; note them too if that bites."""
+    from PIL import Image, PngImagePlugin
+    info = PngImagePlugin.PngInfo()
+    info.add_text("nw_edits", str(edits(src) + 1))
+    buf = io.BytesIO()
+    Image.open(io.BytesIO(out)).save(buf, "PNG", pnginfo=info)
+    return buf.getvalue()
+
+
 KEEP_COLOUR_MOVE, KEEP_COLOUR_LIGHT = 14, 22  # nightwire-aa's chroma_fix.py, 2026-12-06 (decisions-2026-12-01)
 
 

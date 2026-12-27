@@ -61,6 +61,9 @@ def check(files: dict[str, Path], kept: Path | None) -> dict[str, list[str]]:
             for v, cs in per.items():
                 if cs and max(cs) < SOFT_MIN * mid:
                     out.setdefault(v, []).append(f"softer than its siblings: lines {max(cs) / mid:.2f} of the set (limit {SOFT_MIN})")
+    for v, im in ims.items():  # an edit on an edit loses the line and the face (Ide head gates 4-5, 2026-12-26)
+        if (n := int(im.info.get("nw_edits", 0) or 0)) > 1:
+            out.setdefault(v, []).append(f"edited {n} times on top of each other (limit 1): edit the clean picture instead")
     bg = {v: background(im) for v, im in ims.items()}
     mid = np.median(list(bg.values()))
     for v, b in bg.items():

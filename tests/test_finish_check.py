@@ -42,3 +42,19 @@ def test_one_view_softer_than_its_siblings_is_flagged(tmp_path, monkeypatch):
     files["d"] = _pic(tmp_path / "d.png", blur=3)
     out = finish_check.check(files, kept)
     assert list(out) == ["d"] and "softer than its siblings" in out["d"][0]
+
+
+def test_an_edit_on_an_edit_is_held(tmp_path):
+    from narrator.design_sheets import edits, mark_edit
+    from PIL import Image
+    import io
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), (40, 60, 70)).save(buf, "PNG")
+    once = mark_edit(buf.getvalue(), buf.getvalue())
+    twice = mark_edit(once, once)
+    assert (edits(buf.getvalue()), edits(once), edits(twice)) == (0, 1, 2)
+    (tmp_path / "a.png").write_bytes(once)
+    (tmp_path / "b.png").write_bytes(twice)
+    from tools.finish_check import check
+    out = check({"a": tmp_path / "a.png", "b": tmp_path / "b.png"}, None)
+    assert "a" not in out and "edited 2 times" in out["b"][0]
