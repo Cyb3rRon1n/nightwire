@@ -132,8 +132,12 @@ def kept_look(who: str, state: str = "signature") -> Path | None:
     checked mark was written after the fresh start (Ide's work heads were judged against the pier alone, 2026-12-26)."""
     from tools.review.producers import FRESH, checked
     folder = DESIGN / who / "wardrobe" / state
-    if not checked(who, state, folder):
-        return None
+    if not checked(who, state, folder):  # a first head set: its outfit's body sheet, once that body gate passed (fresh_set)
+        try:
+            passed = f"{who}:{state}" in json.loads((DESIGN / who / FRESH).read_text()).get("panel", [])
+        except (OSError, ValueError, AttributeError):
+            passed = False
+        return folder / "turnaround.png" if passed and (folder / "turnaround.png").exists() else None
     fresh = (DESIGN / who / FRESH).exists() if state == "signature" else (folder / "checked").stat().st_mtime >= FRESH_START
     return folder / "turnaround.png" if fresh else None
 

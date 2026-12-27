@@ -291,6 +291,19 @@ def test_another_outfit_matches_its_own_sheet_once_checked_after_the_fresh_start
     assert review_panel.kept_look("hachi", "work") is None
 
 
+def test_a_first_head_set_matches_its_outfit_body_sheet_once_the_body_gate_passed(tmp_path, monkeypatch):
+    dd = tmp_path / "dd"
+    monkeypatch.setattr(review_panel, "DESIGN", dd)
+    off = dd / "hachi" / "wardrobe" / "offduty"
+    off.mkdir(parents=True)
+    (off / "turnaround.png").write_bytes(b"t")  # body sheet installed; heads not drawn yet, so no checked mark
+    assert review_panel.kept_look("hachi", "offduty") is None
+    (dd / "hachi" / "fresh.json").write_text('{"panel": ["hachi:work"]}')
+    assert review_panel.kept_look("hachi", "offduty") is None  # this outfit's body gate has not passed
+    (dd / "hachi" / "fresh.json").write_text('{"panel": ["hachi:work", "hachi:offduty"]}')
+    assert review_panel.kept_look("hachi", "offduty") == off / "turnaround.png"
+
+
 def test_a_whole_set_style_hold_needs_two_of_three_sittings(tmp_path, monkeypatch):
     monkeypatch.setattr(review_panel, "PANEL_DIR", tmp_path)
     drift = {"what": "heavier lines than the kept sheet", "where": "whole set", "severity": "learned"}
