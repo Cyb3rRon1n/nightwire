@@ -34,3 +34,12 @@ def test_decisions_and_report(dd):
     assert "not started: 1 (kai)" in out and "1. glasses?" in out
     ss.settle(dd, 1)
     assert "waiting on you: 0" in ss.report(dd)
+
+
+def test_status_data_matches_the_report(dd):
+    (dd / "kai").mkdir()
+    (dd / "kai" / "main-reference.png").write_bytes(b"")
+    ss.ask(dd, "glasses?")
+    s = ss.status(dd)
+    assert s["idle"] == ["kai"] and s["characters"] == []
+    assert s["questions"] == [{"n": 1, "what": "glasses?", "asked": s["questions"][0]["asked"]}]

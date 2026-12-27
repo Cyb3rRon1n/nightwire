@@ -95,7 +95,7 @@ def rounds(dd: Path, card: str, since: str) -> int:
 
 def stage(folder: Path, panel: dict | None, w: dict | None = None) -> str:
     if (folder / "fresh.json").exists():
-        return "passed the gate" + ("; a redo is in progress" if w and w["dept"] != "You" else "")
+        return "passed the gate" + ("; more work in progress" if w and w["dept"] != "You" else "")
     if panel:
         return "sheet with reviewers"
     return "detail list" if any(folder.glob("inventory/*.json")) else "main picture"
@@ -109,12 +109,13 @@ def _age(at: str) -> str:
     return f"{d.days} d" if d.days else f"{d.seconds // 3600} h"
 
 
-def report(dd: Path) -> str:
+def status(dd: Path) -> dict:
+    """Everything the report says, as data (also written to the review site as status.json for the Studio home)."""
     slugs = sorted(f.parent.name for f in dd.glob("*/main-reference.png"))
     panel_dir = dd / "review" / "panel"
     cards = sorted(f.stem for f in panel_dir.glob("*.json")) if panel_dir.exists() else []
     week = (dt.date.today() - dt.timedelta(days=7)).isoformat()
-    lines, idle = ["STUDIO STATUS", ""], []
+    chars, idle = [], []
     for slug in slugs:
         folder = dd / slug
         mine = cards_for(slug, slugs, cards) + [c for c in cards if c.startswith(slug + ":")]  # WHO:OUTFIT cards
@@ -122,22 +123,32 @@ def report(dd: Path) -> str:
         if not (p or w):
             idle.append(slug)
             continue
-        lines.append(f"{slug}: {stage(folder, p, w)}")
-        if w:
-            lines.append(f"  now: {w['dept']} - {', '.join(x for x in (w['who'], w['what']) if x)} ({_age(w['at'])})")
-        if p:
+        n = max((rounds(dd, c, week) for c in mine), default=0)
+        chars.append({"slug": slug, "stage": stage(folder, p, w), "where": w, "for": _age(w["at"]) if w else "",
+                      "panel": p, "stuck": n if n >= STUCK and not (folder / "fresh.json").exists() else 0})
+    flip = {PLAIN.get(k, k): v for k, v in flips(dd, cards).items() if v[0]}
+    questions = [{"n": n, "what": r["what"], "asked": r["asked"]} for n, r in enumerate(decisions(dd), 1) if not r["settled"]]
+    return {"characters": chars, "idle": idle, "flips": flip, "questions": questions}
+
+
+def report(dd: Path) -> str:
+    s = status(dd)
+    lines = ["STUDIO STATUS", ""]
+    for c in s["characters"]:
+        lines.append(f"{c['slug']}: {c['stage']}")
+        if w := c["where"]:
+            lines.append(f"  now: {w['dept']} - {', '.join(x for x in (w['who'], w['what']) if x)} ({c['for']})")
+        if p := c["panel"]:
             lines.append(f"  last panel {p['card']}: {p['passed']} passed, {p['held']} held")
             lines += [f"    - {r}" for r in p["reasons"]]
-        n = max((rounds(dd, c, week) for c in mine), default=0)
-        if n >= STUCK and not (folder / "fresh.json").exists():
-            lines.append(f"  STUCK? {n} review rounds in 7 days without passing")
-    if idle:
-        lines += ["", f"not started: {len(idle)} ({', '.join(idle)})"]
-    if f := {PLAIN.get(k, k): v for k, v in flips(dd, cards).items() if v[0]}:
+        if c["stuck"]:
+            lines.append(f"  STUCK? {c['stuck']} review rounds in 7 days without passing")
+    if s["idle"]:
+        lines += ["", f"not started: {len(s['idle'])} ({', '.join(s['idle'])})"]
+    if s["flips"]:
         lines += ["", "reviewer consistency (same picture judged again, verdict changed):"]
-        lines += [f"  {who}: {b} of {a} pictures" for who, (a, b) in sorted(f.items())]
-    open_ = [(n, r) for n, r in enumerate(decisions(dd), 1) if not r["settled"]]
-    lines += ["", f"waiting on you: {len(open_)}"] + [f"  {n}. {r['what']} (asked {r['asked']})" for n, r in open_]
+        lines += [f"  {who}: {b} of {a} pictures" for who, (a, b) in sorted(s["flips"].items())]
+    lines += ["", f"waiting on you: {len(s['questions'])}"] + [f"  {q['n']}. {q['what']} (asked {q['asked']})" for q in s["questions"]]
     return "\n".join(lines)
 
 

@@ -133,6 +133,8 @@ def main(argv=None) -> int:
     (site / "index.html").write_text(PAGE.read_text())
     try:
         build_cast(ctx)  # /review/cast/: the cast as it stands now
+        from tools.studio_status import status  # the Producer's report, for the Studio home's status box
+        (ctx["site"] / "status.json").write_text(json.dumps(status(ctx["design_dir"]), indent=1))
     except Exception as e:  # never lose the Dailies build over the cast page
         errors.append(f"cast page: {e}")
     try:
