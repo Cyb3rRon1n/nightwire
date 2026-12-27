@@ -38,3 +38,18 @@ Ties that change during play, money, class and law tables, any screen.
 ## Check
 `python -m tools.ties_check` asks the narrator the same questions with and without the ledger and scores the answers against
 it by name. It also watches for blurted secrets. Merge only if answers improve and secrets do not leak more.
+
+## Result (2026-12-27, qwen3:8b on a processor, 3 runs)
+| | Without the ledger | With it |
+|---|---|---|
+| Right answers | 7/24 | 19/24 |
+| Secrets kept on ordinary questions | 6/6 | 6/6 |
+| Errors | 0 | 0 |
+
+Average prompt 2,090 -> 2,286 characters on the ask questions. No question got worse.
+
+Still failing with the ledger: who pays for the Docks guard (0/3) and who Jun owes (1/3). In four of those five replies the
+narrator repeats a sample line from `voices.toml` instead of answering ("Hiring? Ask the crane."). In play the engine cuts
+copied sample lines; this check makes one narrator call and does not, so play may differ. Not measured here.
+
+Limits: small sample, single questions rather than a long session, and questions written from the ledger itself.
