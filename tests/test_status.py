@@ -127,3 +127,15 @@ def test_the_page_shows_a_real_turn_failing_and_saves_nothing(tmp_path):
     assert any(t["to"] == "Mei Lan" for t in game["ties"])  # what the narrator was told
     assert "problems" not in json.loads((tmp_path / "s1.json").read_text())
     assert "s1" in status.told
+
+
+def test_preparing_suggested_moves_shows_as_running_but_is_not_a_turn():
+    clock, m, s = _game()
+    _turn(m, clock, s, "[image error: down]")
+    mark = m.start(s, "suggestions")
+    clock.t += 5
+    assert m.view({"s1": s}, 1)["games"][0]["running"] == {"kind": "suggestions", "seconds": 5}
+    s.log.append("[chips error: bad]")
+    m.end(s, mark)
+    game = m.view({"s1": s}, 1)["games"][0]
+    assert game["last_turn"]["seconds"] == 30 and [p["text"] for p in game["problems"]] == ["Suggested moves failed", "A picture failed"]

@@ -139,9 +139,11 @@ def create_app(
                     if message.get("type") in ("action", "roll", "join") and not (
                             message.get("type") == "action" and message.get("chip") is None and is_ooc(str(message.get("text", "")))):
                         # After the story went out, so chips never delay it.
-                        mark = len(session.log)
-                        await refresh_suggestions(session, narrator_client, player_id)
-                        monitor.scan(session, mark)
+                        mark = monitor.start(session, "suggestions")  # the next action waits for these
+                        try:
+                            await refresh_suggestions(session, narrator_client, player_id)
+                        finally:
+                            monitor.end(session, mark)
                         if player_id in session.suggestions:
                             store.save(session)
                             await manager.broadcast(session_id, session)

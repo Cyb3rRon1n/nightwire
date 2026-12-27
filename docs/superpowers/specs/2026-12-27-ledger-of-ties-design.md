@@ -59,7 +59,8 @@ Owner approved 2026-12-27, to keep open while playing or testing. `GET /api/stat
 memory. Nothing is added to saves.
 - `status`: `good` or `look`. `look` = a failure in the last 3 turns, or a turn running for over 5 minutes (or 2.5 times the
   usual, if longer).
-- `games` (newest first, at most 5 since the server started): `place`, `night`, `time`, `here`, `running`, `last_turn`
+- `games` (newest first, at most 5 since the server started): `place`, `night`, `time`, `here`, `running` (kind `suggestions` =
+  preparing suggested moves; the next action waits), `last_turn`
   (`slow` marks it, but is not an alarm), `ties` told to the narrator (`secret` for the page to hide), `problems` (last 20,
   `alarm` or `handled`).
 - A move the rules refuse ("roll first") is not a problem. Phone texts give a problem's name, never its words.

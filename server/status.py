@@ -82,17 +82,15 @@ class Monitor:
         game.turns += kind in ("action", "roll", "text", "join")
         if error is not None:
             self._problem(game, "alarm", "A turn failed", "" if private else f"{type(error).__name__}: {error}")
-        self.scan(session, mark, private)
+        self._scan(game, session.log[mark:], private)
         if kind in ("action", "roll"):
             seconds, usual = self._now() - began, game.usual()
             slow = usual is not None and seconds > SLOW_SECONDS and seconds > SLOW_TIMES * usual
             game.last = {"seconds": round(seconds), "usual_seconds": usual and round(usual), "slow": slow}
             game.seconds.append(seconds)
 
-    def scan(self, session: Session, mark: int, private: bool = False) -> None:
-        """Notes the problems logged since `mark`."""
-        game = self._games.get(session.session_id)
-        for line in session.log[mark:] if game else ():
+    def _scan(self, game: _Game, lines: list[str], private: bool) -> None:
+        for line in lines:
             for start, (level, text) in PROBLEMS.items():
                 if line.startswith(start):
                     self._problem(game, level, text, "" if private else line.strip("[]"))
