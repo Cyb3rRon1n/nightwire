@@ -1,6 +1,6 @@
 name = "Tomo Kashiwagi"
 kind = "character"
-source = "new:Tomo Kashiwagi"
+source = "npc:Tomo Kashiwagi"
 presentation = "androgynous"
 height_cm = 170
 bio = "A Night Movers driver who gets debtors out of the city before dawn. Quiet, quick, and never asks for names."

@@ -5,6 +5,7 @@ import uvicorn
 from engine.persistence import JSONFileSessionStore
 from narrator.client import create_narrator_backend
 from narrator.image_backend import create_image_backend
+from narrator.ties import kuroshio_ties
 from narrator.tts_backend import KokoroBackend
 from narrator.world import kuroshio
 from server.app import create_app
@@ -100,6 +101,7 @@ def build_system_prompt() -> str:
         "At selfhood 0 they have gone dark: barely more than the machine they were, but the "
         "player still decides what they do."
     )
+    kuroshio_ties()  # a broken ledger fails here too, not on a player's turn
     return f"{rules}\n\n{kuroshio().system_block()}"
 
 

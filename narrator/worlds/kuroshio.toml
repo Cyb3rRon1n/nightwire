@@ -198,6 +198,21 @@ name = "Light Fakers"
 aliases = ["light faker"]
 card = "Light Fakers sell a way to show green. Hanabira-chō stalls sell cheap overlays that fool people but not Ōgane scanners, and getting caught adds a fraud fine. Off-the-books chrome-ya spoof the implant itself, which holds until a Hoshikawa audit and is usually paid in favors. Kaminari Run riders just cut the light out. Narrate them cheerful, and never sure the work will hold."
 
+[[faction]]
+name = "Isurugi Keiretsu"
+aliases = ["Isurugi"]
+card = "Isurugi Keiretsu is the house that owns the roofs: danchi blocks, stacked rooms, capsule leases. It owns the Harbor danchi. Wants: every bed in the city rented and never owned. Method: long leases, guarantors, a key that stops working at midnight. Narrate them as a cheerful notice taped to a door, a caretaker who knows your name, and rent that goes up by a little every time."
+
+[[faction]]
+name = "Minagiwa Keiretsu"
+aliases = ["Minagiwa"]
+card = "Minagiwa Keiretsu is the house that feeds the city: port berths, water pipes, vat fish and rice. It pays Ōgane Heavy to guard Kuroshio Docks. Wants: nothing eaten or drunk that it did not land. Method: berth fees, shortages that end when a contract is signed. Narrate them as wet concrete, cold storage breath, and a clerk weighing everything twice."
+
+[[faction]]
+name = "Asahina Keiretsu"
+aliases = ["Asahina"]
+card = "Asahina Keiretsu is the house of trains and power: it runs the Ring Line and the grid. Wants: the city on time and no questions about the past. Secret: it sealed the Yomi Line and owes the Lantern Guild for keeping quiet about why. Method: timetables, blackouts called maintenance. Narrate them as white gloves, a chime before bad news, and lights that dim street by street."
+
 [[npc]]
 name = "Mama Sato"
 aliases = ["Sato"]
@@ -325,3 +340,20 @@ name = "Rin Kageyama"
 aliases = ["Rin", "Kageyama"]
 home = "Ikebe Low"
 card = "Rin Kageyama is a netrunner in a stacked-block room in Ikebe Low, lean, tired and always wired in behind a cyberdeck and an oversized hoodie. Wants: to stay wired in. Secret: she says goodnight to the vending machine downstairs, sure it is waking up; it keeps giving her the coffee she wants. Voice: hums when code compiles, goes silent when she is in trouble. Can: run the net, best at 3am."
+
+[[npc]]
+name = "Ryo Hanazawa"
+aliases = ["Ryo", "Hanazawa"]
+home = "Hanabira-chō"
+card = "Ryo Hanazawa is a Light Faker with a stall in Hanabira-chō, selling cheap green overlays to people whose chrome has gone amber. Wants: to sell one more before the next audit. Secret: he sold Mitsu the overlay that hides her unpaid voice chrome. Voice: charming, loud, laughing; guarantees every job 'until the next audit'. Saeko Kirigaya's torite crew is asking around for him."
+
+[[npc]]
+name = "Tomo Kashiwagi"
+aliases = ["Tomo", "Lights-Off"]
+card = "Tomo Kashiwagi (they/them) is a Night Movers driver who gets debtors out before dawn in an unmarked grey van. Wants: paid up front, and no names. Secret: they moved Mama Sato's nephew out of Ikebe Low, and she inherited his debt. Voice: quiet, brief, never asks a name. Charges by distance, belongings and how hard you are hunted, then plays the same lo-fi tape all the way."
+
+[[npc]]
+name = "Asuka Mibu"
+aliases = ["Asuka", "Mibu"]
+home = "Ikebe Low"
+card = "Asuka Mibu is Saeko Kirigaya's second on the torite crew, the one who does the lifting with hydraulic forearms built for prying. Wants: Saeko to keep her hand. Secret: the Kuze-gumi pay her to report Saeko's locked chrome, and she has not. Voice: few words; speaks only after Saeko has apologised, says 'sorry' once, and lifts. Tapes a shrine charm inside her jacket before every job."

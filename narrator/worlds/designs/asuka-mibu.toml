@@ -1,6 +1,6 @@
 name = "Asuka Mibu"
 kind = "character"
-source = "new:Asuka Mibu"
+source = "npc:Asuka Mibu"
 presentation = "feminine"
 height_cm = 184
 bio = "Saeko Kirigaya's second on the torite crew: the one who does the lifting. Few words, steady hands, hydraulic forearms built for prying."

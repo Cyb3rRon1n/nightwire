@@ -2,10 +2,10 @@ from narrator.designs import kuroshio_designs
 from narrator.world import kuroshio
 
 
-def test_all_33_drafts_load():
+def test_all_36_drafts_load():
     designs = kuroshio_designs()
-    assert len(designs) == 33  # 24 drafted from the world card + 9 cast members kept as NPCs (2026-12-02)
-    assert sum(d.kind == "character" for d in designs.values()) == 21
+    assert len(designs) == 36  # 24 drafted from the world card + 9 kept 2026-12-02 + Ryo, Tomo, Asuka (2026-12-27)
+    assert sum(d.kind == "character" for d in designs.values()) == 24
 
 
 def test_character_sources_match_world_npcs():
@@ -24,7 +24,7 @@ def test_drafts_follow_the_writing_rules():
     for d in kuroshio_designs().values():
         tags = [t.strip() for t in d.tags.split(",")]
         assert 12 <= len(tags) <= 25, d.name
-        assert any(n.split(" ", 1)[1].startswith("draft") for n in d.notes), d.name  # owner notes may come first
+        assert any(n.split(" ", 1)[1].startswith(("draft", "PROPOSAL")) for n in d.notes), d.name  # owner notes may come first
         if d.kind == "location":
             assert d.alt_tags and 3 <= len(d.props) <= 5, d.name
             assert "scenery" not in d.tags, d.name
