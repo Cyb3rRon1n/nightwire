@@ -313,7 +313,8 @@ async def main(name: str, seeds: list[int]) -> None:
         pos = pos.replace("serious atmosphere", "calm atmosphere")
     if "nw_" not in pos:
         pos = f"nw_{who.split('-')[0]}, {pos}"
-    ref = await be.upload_image(f"v13-ref-{name}.png", square_on_blur(ds.front_figure((D / who / "wardrobe" / state / "turnaround.png").read_bytes())))
+    turn = D / who / "wardrobe" / state / "turnaround.png"  # a new outfit has none yet; REF=pier replaces it anyway
+    ref = await be.upload_image(f"v13-ref-{name}.png", square_on_blur(ds.front_figure(turn.read_bytes() if turn.exists() else b"")))
     place = None
     if plate:
         im = Image.open(D / f"{plate}.png").convert("RGB")

@@ -63,6 +63,16 @@ STAFF = [
     ("delivery", "Game delivery", "Claude, with programs", "Carries kept work into the game: portraits and the six mood faces "
      "after you keep a card (earlier pictures backed up), each character's style file, and timing live scene pictures.",
      ["Deliver"], "#86efac"),
+    # The game sector (its own Claude session since 2026-12-27; handoff 2026-12-27-game-tab). Not scored yet.
+    ("world", "World office", "Claude, game session", "Keeps the city's facts: people, houses, places, who owes whom.",
+     ["Story"], "#fbbf24"),
+    ("rules", "Rules and money", "Claude, game session", "Decides what is possible in the game and what it costs.",
+     ["Story"], "#f97316"),
+    ("story", "Story room", "Claude, game session", "Threats, leads, promises and the daily routines of the city.",
+     ["Story"], "#fb7185"),
+    ("testers", "Test players", "AI players", "Play the game to find where it breaks.", ["Story"], "#c084fc"),
+    ("gameresearch", "Game research", "Claude, reads outside sources", "Reads how real games solve a problem before "
+     "each game build.", ["Story"], "#38bdf8"),
 ]
 # The studio's departments, in the order a picture moves through them (spec 2026-12-22-studio-departments).
 DEPARTMENTS = [
@@ -74,6 +84,8 @@ DEPARTMENTS = [
     ("Second opinion", "Other machines and programs that double-check.", ("nuc", "loops")),
     ("Running the studio", "Watches the whole line and looks outside it.", ("producer", "research")),
     ("Delivery", "Gets kept work into the game.", ("delivery",)),
+    ("Game", "Builds the game itself, beside the studio: its world, rules and story.",
+     ("world", "rules", "story", "testers", "gameresearch")),
 ]
 # A score means something from this many answered views; below it the card says "learning".
 NEED = 10
@@ -101,7 +113,7 @@ h3.dept{margin:1em 0 0;font:700 1rem var(--display);letter-spacing:.12em;text-tr
 @media (max-width:700px){.lanes{grid-template-columns:repeat(3,minmax(0,1fr))}}"""
 
 
-CODE = {"cast": "CA", "colour": "CL", "continuity": "CT"}  # two "CR"s otherwise
+CODE = {"cast": "CA", "colour": "CL", "continuity": "CT", "story": "ST"}  # two "CR"s and two "SR"s otherwise
 
 
 def initials(name: str, mid: str = "") -> str:
