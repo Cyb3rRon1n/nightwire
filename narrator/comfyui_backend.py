@@ -205,8 +205,9 @@ class ComfyUIBackend:
         r.raise_for_status()
         return r.json()["name"]
 
-    async def run_workflow(self, workflow: dict) -> bytes:
-        """Submit any ComfyUI workflow, wait for it, return the first output image's (or audio file's) bytes."""
+    async def run_workflow(self, workflow: dict, node: str | None = None) -> bytes:
+        """Submit any ComfyUI workflow, wait for it, return the first output image's (or audio file's) bytes.
+        `node`: take the output of that node only (a LoadVideo also lists its input clip as an output)."""
         await self._cool_down()
         submit = await self._client.post("/prompt", json={"prompt": workflow})
         submit.raise_for_status()
@@ -231,6 +232,8 @@ class ComfyUIBackend:
             raise TimeoutError(f"ComfyUI didn't finish generating within {self.timeout}s")
 
         outputs = history[prompt_id]["outputs"]
+        if node is not None:
+            outputs = {node: outputs.get(node, {})}
         image_info = next(
             (f for node_output in outputs.values() for f in node_output.get("images", []) + node_output.get("audio", [])),
             None,

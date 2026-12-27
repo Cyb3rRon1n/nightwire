@@ -2079,3 +2079,21 @@ only, never decisions.
 - Off-duty back views drew a short pullover (green at first) no matter the words. Fix: `BACK_EARLY=1 BACK_W=0.7 BACK_END=0.35` in `sheet_from_reference.py` lets the old sheet's back figure guide the outline from the start. At 0.85/0.6 the old flat line style took over; 0.7/0.35 keeps the length with less style loss (still darker than the fronts).
 - Shoulder badges kept coming back on front views; took the cleanest of five takes and painted the pink dark (HSV, shoulder zone only). Redraws beat patches for big parts; recolour is fine for a small flat spot.
 - Card `hachi-both-sheets` carries both outfits for one Keep.
+## 2026-12-17 — ideas from the owner's Facebook links: sharper loops kept, breathing portraits kept
+
+The owner sent 17 Facebook posts to scout; four tests came out of them (plan approved 2026-12-17).
+
+- **Sharper loops, Keep** (card `test--loop-upscale-rin-smoke`): the dry smoke-break clip through the anime-video
+  upscaler `realesr-animevideov3` (BSD-3) at x4, lanczos down to twice the size, then the rain drawn after. It beat a
+  plain resize (soft) and RelayVSR from the same post (Apache 2.0, built into ComfyUI 0.45.2, 12 s a clip), which
+  adds live-action skin texture and a red fringe on the hair. Now `python -m tools.loop_still.over_video IN OUT
+  --upscale` (about 40 s on the 4070); older loops stay as they are.
+- **Breathing portraits, Keep** (card `test--live2d-portraits`): moving Live2D-style rigs (blink, breathing, hair
+  sway, expressions, no lip-sync) as in LangCore Live2D Studio (AGPL code, sample art CC BY-NC-ND, so its code stays
+  out of the game). Next: one straight-on, arms-down picture of Rin for the owner's Keep (her kept sheet is
+  three-quarter with a hand on the hip), then a layer split on the GPU box and a rig, shown moving on a card.
+- **Act it yourself:** the owner asked for a stock clip instead of filming one. Mixkit clip 36446 (Mixkit free
+  licence: a man in the rain taking one drag), seconds 13-18, mirrored so the cigarette is in Rin's left hand, drives
+  Wan Animate 2 distilled (Comfy-Org, Apache 2.0, int8) on a waist-up crop of the Rin alley still. Wan Animate 2
+  draws the background from the prompt, not from the still, so the alley is described in words.
+- **3D location sets:** waits until the act-it-yourself card is answered.

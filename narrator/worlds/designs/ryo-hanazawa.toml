@@ -1,6 +1,6 @@
 name = "Ryo Hanazawa"
 kind = "character"
-source = "new:Ryo Hanazawa"
+source = "npc:Ryo Hanazawa"
 presentation = "masculine"
 height_cm = 174
 bio = "A Light Faker with a stall in Hanabira-chō who sells cheap green overlays to people whose chrome has gone amber. Charming, loud and never sure his work will hold."

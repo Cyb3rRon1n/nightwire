@@ -27,7 +27,9 @@ from narrator.voices import voice_block
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, places, ratings
 from narrator.cast import keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
+from narrator.ties import pick_ties, ties_text
 from narrator.world import kuroshio, locals_line, select_cards
+from server import status
 from ruleset.attributes import Attribute
 from ruleset.cyberware import CHROME, humanity_tier, selfhood_tier
 from ruleset.difficulty import STAKES, difficulty_for
@@ -506,6 +508,9 @@ def _build_messages(session: Session, action_text: str, num_ctx: int, voices: st
     locals_ = locals_line(kuroshio(), session)
     if cards or locals_:
         parts.append("World notes:\n" + "\n".join([*cards, *([locals_] if locals_ else [])]))
+    ties = status.told[session.session_id] = pick_ties(session, scan_text)  # the ledger (narrator/ties.py)
+    if ties:
+        parts.append(ties_text(ties))
     context = "\n\n".join(parts) + "\n\n" if parts else ""
     return [{"role": "user", "content": f"{party}{context}Player action: {action_text}"}]
 

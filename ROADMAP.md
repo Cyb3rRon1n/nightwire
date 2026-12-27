@@ -339,6 +339,15 @@ Each phase gets its own brainstorming pass (questions → approaches → design 
         - `/api/live` reaches the deployed server with the post-soak redeploy.
         - "Practice and make" (finished stills) and a LoRA mode wait for the hero-still pipeline and a 4070 timing.
 
+25. **Game sector, build 1: the ledger of ties** (2026-12-27) — spec `docs/superpowers/specs/2026-12-27-ledger-of-ties-design.md`,
+    research `docs/superpowers/research/2026-12-27-game-sector.md`. Five departments (World office, Rules and money, Story
+    room, Test players, Game research).
+    - **Built**: `narrator/worlds/ties.toml` and `narrator/ties.py`, the houses Isurugi, Minagiwa and Asahina, and world cards
+      for Ryo, Tomo and Asuka. `python -m tools.ties_check` compares answers with and without the ledger.
+    - **Verified**: right answers 7/24 -> 19/24, secrets kept 6/6 both ways (`qwen3:8b`, processor only).
+    - **Open**: extras and Jun answer some direct questions with a sample voice line.
+    - **Next**: read-only live status for the Studio's Game tab, then "is it possible?" before the dice, then small money.
+
 ### Studio track (candidates, surfaced 2026-10-28)
 Owner interest: if players like the world and story, grow toward an animation-studio-style pipeline. Candidate phases, roughly in order: **19c designs in play** (player design at creation, scenes and portraits reuse saved designs); **19d stronger identity** (per-character LoRA for principals, IPAdapter if it fits 8 GB, two named characters per scene via regional prompting); **props and the chrome catalog** (prop and vehicle sheets); **more character sheets** (pose and action, mouth and lip-sync, hands, height line-up, costume variants); **colour script and FX sheets** (overclock, Yomi static, glitch, bloom); **stage view** (visual-novel-style presentation: location art plus the speaking NPC with a matching expression, over free-text play); **district map** (clickable Kuroshio map from the location designs); **storyboard and animatic export** from session logs.
 

@@ -1,0 +1,324 @@
+# The ledger of ties: who owes, pays, serves or hates whom (spec 2026-12-27-ledger-of-ties-design.md).
+# Taken from the cards in kuroshio.toml and approved design canon; owner approved 2026-12-27.
+# from / to = the full name of a district, place, faction or npc in kuroshio.toml. debt, favour: from owes to
+# (a favour with no debt still open is one from did for to). what: at most 80 characters.
+
+[[tie]]
+from = "Hoshikawa Keiretsu"
+to = "Kuze-gumi"
+kind = "employs"
+strength = "strong"
+secret = false
+what = "repo work on its chrome debts, by contract"
+
+[[tie]]
+from = "Hoshikawa Keiretsu"
+to = "Ōgane Heavy"
+kind = "rival"
+strength = "strong"
+secret = true
+what = "allies in public, fighting over Tenjō in private"
+
+[[tie]]
+from = "Kuze-gumi"
+to = "Saeko Kirigaya"
+kind = "employs"
+strength = "strong"
+secret = false
+what = "her repo crew works on their contract and quota"
+
+[[tie]]
+from = "Kaminari Run"
+to = "Kuze-gumi"
+kind = "rival"
+strength = "strong"
+secret = false
+what = "riders fight the clan's repo crews"
+
+[[tie]]
+from = "Tsukumogami"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = false
+what = "installments on their rented shells"
+
+[[tie]]
+from = "Jun Arakawa"
+to = "Kuze-gumi"
+kind = "debt"
+strength = "strong"
+secret = false
+what = "eleven years unpaid, page one of his own ledger"
+
+[[tie]]
+from = "Jun Arakawa"
+to = "Hoshikawa Keiretsu"
+kind = "employs"
+strength = "strong"
+secret = true
+what = "he sells them crews' movements"
+
+[[tie]]
+from = "Ayame Tsuda"
+to = "Jun Arakawa"
+kind = "rival"
+strength = "weak"
+secret = false
+what = "rival fixers; he is also her best customer"
+
+[[tie]]
+from = "Saeko Kirigaya"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = true
+what = "her own chrome is on a throttle lock she can't pay off"
+
+[[tie]]
+from = "Asuka Mibu"
+to = "Saeko Kirigaya"
+kind = "ally"
+strength = "strong"
+secret = true
+what = "covers for her locked chrome on bad nights"
+
+[[tie]]
+from = "Kuze-gumi"
+to = "Asuka Mibu"
+kind = "employs"
+strength = "strong"
+secret = true
+what = "pays her to report on Saeko; she hasn't"
+
+[[tie]]
+from = "Daichi Tanabe"
+to = "Kuze-gumi"
+kind = "debt"
+strength = "strong"
+secret = false
+what = "his chrome arm is theirs; if he quits they take it"
+
+[[tie]]
+from = "Mama Sato"
+to = "Kuze-gumi"
+kind = "protection"
+strength = "strong"
+secret = true
+what = "she pays them to keep the izakaya safe"
+
+[[tie]]
+from = "Mama Sato"
+to = "Kaminari Run"
+kind = "protection"
+strength = "weak"
+secret = true
+what = "she pays them too"
+
+[[tie]]
+from = "Tomo Kashiwagi"
+to = "Mama Sato"
+kind = "favour"
+strength = "strong"
+secret = true
+what = "moved her nephew out; she took on his debt, feeds Tomo free"
+
+[[tie]]
+from = "Old Hara"
+to = "Mama Sato"
+kind = "favour"
+strength = "weak"
+secret = false
+what = "eats there nightly, never pays, always leaves a favour"
+
+[[tie]]
+from = "Old Hara"
+to = "Hoshikawa Keiretsu"
+kind = "leverage"
+strength = "strong"
+secret = true
+what = "he designed their killswitch and kept the schematic"
+
+[[tie]]
+from = "Hoshikawa Tadamori"
+to = "Hoshikawa Rei"
+kind = "family"
+strength = "strong"
+secret = false
+what = "father and heir"
+
+[[tie]]
+from = "Hoshikawa Rei"
+to = "Hoshikawa Tadamori"
+kind = "rival"
+strength = "strong"
+secret = true
+what = "she wants her father out of the way"
+
+[[tie]]
+from = "Hoshikawa Tadamori"
+to = "Hoshikawa Keiretsu"
+kind = "family"
+strength = "strong"
+secret = false
+what = "its patriarch"
+
+[[tie]]
+from = "Hoshikawa Keiretsu"
+to = "Yuki Shirasagi"
+kind = "employs"
+strength = "strong"
+secret = false
+what = "security chief; her armoured legs are company property"
+
+[[tie]]
+from = "Yuki Shirasagi"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = true
+what = "pays her mother's chrome debt, never reports it"
+
+[[tie]]
+from = "Shinji Okubo"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = false
+what = "they paid for his mechanical eye and it records for them"
+
+[[tie]]
+from = "Shinji Okubo"
+to = "Captain Ide"
+kind = "leverage"
+strength = "strong"
+secret = true
+what = "knows about his private army, hasn't picked a buyer"
+
+[[tie]]
+from = "Captain Ide"
+to = "Ōgane Heavy"
+kind = "leverage"
+strength = "strong"
+secret = true
+what = "his invoices for them fund his own private army"
+
+[[tie]]
+from = "Mitsu"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = true
+what = "never paid for the chrome that makes her voice perfect"
+
+[[tie]]
+from = "Ryo Hanazawa"
+to = "Mitsu"
+kind = "leverage"
+strength = "strong"
+secret = true
+what = "sold her the overlay that hides her unpaid voice chrome"
+
+[[tie]]
+from = "Saeko Kirigaya"
+to = "Ryo Hanazawa"
+kind = "rival"
+strength = "weak"
+secret = false
+what = "her crew is asking around for him"
+
+[[tie]]
+from = "Mitsu"
+to = "Mei Lan"
+kind = "favour"
+strength = "weak"
+secret = false
+what = "Mei Lan trained her voice; Mitsu stopped calling"
+
+[[tie]]
+from = "Hachi"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = false
+what = "two installments behind on her rented shell"
+
+[[tie]]
+from = "Akira Sendo"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = false
+what = "pays for his spine on the first of each month, never late"
+
+[[tie]]
+from = "Kenji Moro"
+to = "Hoshikawa Keiretsu"
+kind = "debt"
+strength = "strong"
+secret = true
+what = "his own chrome is already throttled"
+
+[[tie]]
+from = "Wataru Ono"
+to = "Kenji Moro"
+kind = "favour"
+strength = "strong"
+secret = true
+what = "kept his dead sister out of the ledgers; Kenji doesn't know"
+
+[[tie]]
+from = "Kaede Mori"
+to = "Goro Bessho"
+kind = "ally"
+strength = "weak"
+secret = false
+what = "he rebuilt her bike; she paid in delivery runs"
+
+[[tie]]
+from = "Lantern Guild"
+to = "Nagi Sumida"
+kind = "employs"
+strength = "weak"
+secret = false
+what = "keeper of the dead on the Yomi Line"
+
+[[tie]]
+from = "Lantern Guild"
+to = "Wataru Ono"
+kind = "employs"
+strength = "weak"
+secret = false
+what = "its steward in Ikebe Low"
+
+[[tie]]
+from = "Rin Kageyama"
+to = "Ayame Tsuda"
+kind = "favour"
+strength = "strong"
+secret = false
+what = "owes her for her first run"
+
+[[tie]]
+from = "Isurugi Keiretsu"
+to = "Harbor danchi"
+kind = "owns"
+strength = "strong"
+secret = false
+what = "the blocks are theirs; they collect the rent"
+
+[[tie]]
+from = "Minagiwa Keiretsu"
+to = "Kuroshio Docks"
+kind = "owns"
+strength = "strong"
+secret = false
+what = "the berths are theirs; they pay Ōgane Heavy to guard them"
+
+[[tie]]
+from = "Asahina Keiretsu"
+to = "Lantern Guild"
+kind = "debt"
+strength = "strong"
+secret = true
+what = "owes it for staying quiet about sealing the Yomi Line"

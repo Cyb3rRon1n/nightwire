@@ -71,3 +71,16 @@ def test_load_blinks_resizes_patches_to_the_still(tmp_path):
     for n in ("half", "closed"):
         cv2.imwrite(str(tmp_path / f"s.blink-{n}.png"), np.zeros((20, 20, 4), np.uint8))
     assert load_blinks(still, 480, 24, 1).mask.shape == (40, 60)
+
+
+def test_a_blink_patch_can_ride_the_idle_with_her_face():
+    half = np.zeros((40, 60, 4), np.float32)
+    closed = np.zeros((40, 60, 4), np.float32)
+    closed[10:14, 20:30] = (1, 1, 1, 1)
+    b = Blinks(closed, closed, 480, 24, 1)
+    i = b.schedule[0][0]
+    img = np.zeros((40, 60, 3), np.float32)
+    down2 = lambda p, _i: np.roll(p, 2, axis=0)  # the face moved 2 px down
+    out = b.apply(img, i, down2)
+    assert out[12:16, 20:30].min() == 1 and out[10:12, 20:30].max() == 0
+    assert (b.apply(img, i) == b.apply(img, i, None)).all()
