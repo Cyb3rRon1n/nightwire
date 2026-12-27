@@ -236,3 +236,10 @@ def test_her_is_the_named_person_who_answers_not_the_walk_on():
     s.present = ["Mama Sato", name]
     _met(s, "", "I ask her about Kenta.", "Mama Sato: Kenta is gone, child.\nThe kuze-gumi enforcer watches.")
     assert s.people[name]["weight"] == 1
+
+
+def test_a_stranger_never_gets_a_known_persons_first_name():
+    # Live 2026-12-27: a walk-on in Ikebe Low became "Goro" while Goro Bessho runs the junkyard.
+    from narrator.people import _fresh_name
+    s = Session(session_id="s")
+    assert _fresh_name(s, "Ikebe Low") == "Tomoe"

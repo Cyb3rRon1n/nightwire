@@ -86,11 +86,19 @@ def _type_of(who: str) -> TypeSheet | None:
     return next((t for t in voices().types if any(re.search(rf"\b{re.escape(m)}\b", who) for m in t.match)), None)
 
 
+_QUESTION = re.compile(r"\?|\bask(?:s|ed|ing)?\b(?:\W+\w+){0,4}?\W+(?:who|whose|whom|what|which|where|when|why|how|if|whether|about)\b", re.I)
+
+
 def voice_block(session: Session, action_text: str) -> str:
     """This turn's voices block, or "" when nobody with a sheet is here; records the moves and lines shown."""
     entries, shown = [], []
+    # A question gets an answer: with a sample line in the prompt the narrator recites it instead (ties check 2026-12-27).
+    asked = bool(_QUESTION.search(action_text))
     copied = set(session.copied_lines)  # soak 17: a line copied once gets copied again, so it isn't shown again
     for name in [n for n in session.present if n in voices().characters][:_MAX_CHARACTERS]:
+        if asked:
+            entries.append(f"- {name} answers what they are asked, in their own new words")
+            continue
         sheet = voices().characters[name]
         moves = [l for l in sheet.lines if l.move != session.last_moves.get(name)]
         line = random.choice([l for l in moves if l.text not in copied] or moves)
@@ -103,11 +111,14 @@ def voice_block(session: Session, action_text: str) -> str:
     sheets = [(name, t) for name in [n for n in session.present if n in session.people][:_MAX_CHARACTERS]
               if (t := _type_of(session.people[name]["who"]))]
     for name, sheet in [*sheets, *((None, t) for t in _mentioned_types(session, action_text))]:
+        who = f"- {name}, a {sheet.name.lower()} ({sheet.voice})" if name else f"- A {sheet.name.lower()} ({sheet.voice})"
+        if asked:
+            entries.append(f"{who}, in their own words")
+            continue
         n = session.type_turns.get(sheet.name, 0)
         step = next((i for i in range(len(sheet.lines)) if sheet.lines[(n + i) % len(sheet.lines)] not in copied), None)
         session.type_turns[sheet.name] = n + (step or 0) + 1  # past a skipped line, so the next turn shows a new one
         text = sheet.lines[(n + step) % len(sheet.lines)] if step is not None else None
-        who = f"- {name}, a {sheet.name.lower()} ({sheet.voice})" if name else f"- A {sheet.name.lower()} ({sheet.voice})"
         entries.append(f'{who} sounds like: "{text}"' if text else f"{who}, in their own words")
         if text:
             shown.append(text)

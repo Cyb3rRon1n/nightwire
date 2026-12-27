@@ -66,3 +66,10 @@ memory. Nothing is added to saves.
 - A move the rules refuse ("roll first") is not a problem. Phone texts give a problem's name, never its words.
 - No CORS header, so the Studio must fetch it through its own server. Like `/media`, anyone who can reach the port can read it.
 - Not detected yet: invented items. That comes with the "is it possible?" check.
+
+# Follow-up: questions get answers (2026-12-27)
+4 of the 5 wrong answers in the check above were a character's own sample line, recited. When the player asks something,
+`narrator/voices.py` now shows no sample line and says to answer what was asked. Same 10 questions, 3 runs, `qwen3:8b` on a
+processor: right answers 19/24 -> 24/24, secrets kept 6/6 -> 6/6, replies containing a sample line 8/30 -> 0/30, 0 errors.
+Strangers also no longer get a known person's first name ("Goro" while Goro Bessho exists).
+Still seen: a mood word spoken aloud ("Smug.", "Smirk").

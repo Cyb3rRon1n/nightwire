@@ -11,7 +11,7 @@ from pathlib import Path
 from engine.session import Session
 from narrator import memory, promises
 from narrator.cast import _player_turns
-from narrator.world import _where, kuroshio
+from narrator.world import _normalize, _where, kuroshio
 
 MAX_PEOPLE, MAX_WEIGHT, RETURN_GAP = 12, 3, 20
 _WHO_MAX, _WHAT_MAX = 40, 80
@@ -92,9 +92,9 @@ def _taken(session: Session) -> set[str]:
 
 
 def _fresh_name(session: Session, district: str | None) -> str | None:
-    taken = _taken(session)
+    taken = {w for n in _taken(session) for w in _normalize(n).split()}  # first names too: "Goro" is Goro Bessho
     pools = [names().get(district or "", []), *names().values()]
-    return next((n for pool in pools for n in pool if n not in taken), None)
+    return next((n for pool in pools for n in pool if _normalize(n) not in taken), None)
 
 
 def find(session: Session, who: str) -> str | None:
