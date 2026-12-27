@@ -15,6 +15,7 @@ from server.dispatch import handle_message
 from server.narration import handle_action, narrate_roll, open_scene, refresh_suggestions, resolve_roll
 from server.phone_turns import deliver_due, handle_text
 from server.portrait import handle_approve_character
+from server.status import Monitor
 from server.views import build_view
 
 
@@ -36,6 +37,7 @@ def create_app(
     if character_art.is_dir():  # approved NPC portraits (tools/export_character_art.py) for the conversation
         app.mount("/character-art", StaticFiles(directory=character_art), name="character-art")
     manager = ConnectionManager()
+    monitor = Monitor()
     sessions: dict[str, Session] = {}  # ponytail: single-process; needs a real store if ever multi-worker
 
     locks: dict[str, asyncio.Lock] = {}
@@ -70,6 +72,10 @@ def create_app(
     @app.get("/api/live")
     async def live() -> dict:
         return {"players": manager.live_players()}
+
+    @app.get("/api/status")
+    async def game_status() -> dict:  # the Studio's Game tab (server/status.py)
+        return monitor.view(sessions, manager.live_players())
 
     @app.websocket("/ws/{session_id}/{player_id}")
     async def websocket_endpoint(websocket: WebSocket, session_id: str, player_id: str) -> None:
@@ -117,20 +123,27 @@ def create_app(
                 # One turn at a time per session (dry run 2026-11-06: two players acting at once ran two narrations
                 # in parallel, each written without the other). Others' messages wait here.
                 async with locks.setdefault(session_id, asyncio.Lock()):
+                    mark = monitor.start(session, str(message.get("type")))
                     try:
                         await _handle(session, player_id, message)
                     except Exception as e:
+                        monitor.end(session, mark, e)
                         try:
                             await websocket.send_json({"type": "error", "message": str(e)})
                         except RuntimeError:  # closed mid-turn
                             break
                         continue
+                    monitor.end(session, mark)
                     store.save(session)
                     await manager.broadcast(session_id, session)
                     if message.get("type") in ("action", "roll", "join") and not (
                             message.get("type") == "action" and message.get("chip") is None and is_ooc(str(message.get("text", "")))):
                         # After the story went out, so chips never delay it.
-                        await refresh_suggestions(session, narrator_client, player_id)
+                        mark = monitor.start(session, "suggestions")  # the next action waits for these
+                        try:
+                            await refresh_suggestions(session, narrator_client, player_id)
+                        finally:
+                            monitor.end(session, mark)
                         if player_id in session.suggestions:
                             store.save(session)
                             await manager.broadcast(session_id, session)
