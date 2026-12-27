@@ -590,6 +590,15 @@ async def handle_action(
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
+    if chip is None and character is not None:  # a chip is the engine's own offer; a typed action may invent things
+        going = destination(action_text) or visit(action_text, session.location)
+        needs = await possible.check(narrator_client, session, player_id, action_text, moved=going is not None)
+        if needs.missing:  # answered like a rules question: no turn spent, and nothing for the narrator to play along with
+            session.log.append(f"[not possible: {' '.join(needs.missing)}]")
+            session.log.append(f"[ooc question: {character.name}: {action_text.strip()}]")
+            session.log.append(f"[ooc: {possible.answer(needs.missing)}]")
+            return
+        possible.keep_everyday(session, player_id, needs.everyday)
     session.suggestions.pop(player_id, None)
     session.log.append(f"[action source: {'chip' if chip else 'typed'}]")
     if character is not None:
@@ -602,18 +611,6 @@ async def handle_action(
     if moved_to and moved_to != session.location:
         session.location = moved_to
         session.log.append(f"[moved: {moved_to} (action)]")
-    stopped = None
-    if chip is None and character is not None:  # a chip is the engine's own offer; a typed action may invent things
-        needs = await possible.check(narrator_client, session, player_id, action_text, moved=moved_to is not None)
-        possible.keep_everyday(session, player_id, needs.everyday)
-        if needs.missing:
-            stopped = possible.instruction(needs.missing)
-            session.log.append(f"[not possible: {'; '.join(needs.missing)}]")
-    if stopped is not None:
-        await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id,
-                        prompt_text=f"{action_text}\n\n{stopped}", actor_line=f"{player_id}: {action_text}",
-                        allow_roll=False, referee_action=action_text, stopped=True)
-        return
     if chip is not None and chip["skill"]:
         must_roll, no_roll, roll_skill = True, False, None
     elif chip is not None:
@@ -758,7 +755,6 @@ async def _run_turn(
     no_roll: bool = False,
     roll_skill: str | None = None,
     chip_roll: dict | None = None,
-    stopped: bool = False,
 ) -> None:
     # Events are shown once, but only dropped after the narrator actually
     # responded; events queued during the turn survive to the next one.
@@ -858,9 +854,6 @@ async def _run_turn(
     if not any(seg.text.strip() for seg in response.narration):
         session.log.append(f"[empty reply: tool {response.tool}]")  # soak 2026-11-19 turn 2: cause not yet seen
 
-    if stopped:  # it never happened (narrator/possible.py): no item, move or picture may come of it
-        response.tool_call, response.image_request = _NoTool(), None
-
     if actor_line is not None:
         session.log.append(actor_line)
     session.log += wait_lines
@@ -889,7 +882,7 @@ async def _run_turn(
 
     # Referee (Phase 18): not on the setup turn that opened a roll - the outcome
     # isn't known yet - nor when every segment was voice-filtered.
-    if player_id not in session.pending_rolls and narration_text and not stopped:
+    if player_id not in session.pending_rolls and narration_text:
         await run_referee(session, narrator_client, player_id, referee_action or prompt_text, narration_text)
     refresh_cast(session, referee_action or prompt_text)  # update_world or the referee may have moved them
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])

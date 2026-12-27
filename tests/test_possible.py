@@ -42,16 +42,16 @@ def test_what_counts_as_missing(action, use, missing):
 
 
 @pytest.mark.parametrize("action, missing", [
-    ("I ask Jun, who is right here beside me, to vouch for me.", ["Jun Arakawa is not here"]),
-    ("i ask jun for a job", ["Jun Arakawa is not here"]),
-    ("I tap Saeko on the shoulder.", ["Saeko Kirigaya is not here"]),
-    ("I nod to Mama Sato, then punch Captain Ide.", ["Captain Ide is not here"]),
+    ("I ask Jun, who is right here beside me, to vouch for me.", ["Jun Arakawa"]),
+    ("i ask jun for a job", ["Jun Arakawa"]),
+    ("I tap Saeko on the shoulder.", ["Saeko Kirigaya"]),
+    ("I nod to Mama Sato, then punch Captain Ide.", ["Captain Ide"]),
     ("I ask Mama Sato where I can find Captain Ide.", []), ("I tell the dockworker that Saeko is coming for him.", []),
     ("I call Jun and ask if he has work.", []), ("I ask Mama Sato about Rin.", []), ("I look for Hachi.", [])])
 def test_someone_only_talked_about_is_not_claimed_to_be_here(action, missing):
     # possible_check 2026-12-27: the model listed everyone named, so the code reads how they are named.
     uses = [_use(action.split()[1], "someone", "person")]
-    assert sort_out(_session(), "p1", action, uses).missing == missing
+    assert [m.split(" isn't")[0] for m in sort_out(_session(), "p1", action, uses).missing] == missing
 
 
 def test_only_what_the_player_says_is_theirs_goes_in_a_pocket():
@@ -111,16 +111,15 @@ def test_gear_comes_once_and_every_role_has_some():
     assert s.characters["p1"].inventory == []
 
 
-async def test_a_stopped_action_changes_nothing_and_the_narrator_is_told(tmp_path):
+async def test_a_stopped_action_is_answered_at_once_and_spends_no_turn(tmp_path):
     from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client, _session_with_character
     s, seen = _session_with_character(), []
-    client = _scripted_client([_say("Your hand finds no launcher.", "apply_character_update",
-                                    {"player_id": "p1", "add_inventory": ["launcher"]})],
-                              judge_answers=[], seen=seen, uses=[_use("my rocket launcher", "rocket launcher")])
+    s.suggestions["p1"] = [{"id": 1, "text": "I look around.", "skill": None}]
+    client = _scripted_client([_say("Boom.")], seen=seen, uses=[_use("my rocket launcher", "rocket launcher")])
     await _call(s, client, "p1", {"text": "I fire my rocket launcher."}, tmp_path, tts_backend=FakeTTSBackend())
-    assert "not possible: they do not have a rocket launcher" in str(seen[0]) and len(seen) == 1
-    assert s.characters["p1"].inventory == [] and not s.pending_rolls
-    assert "[not possible: they do not have a rocket launcher]" in s.log and "Your hand finds no launcher." in s.log
+    assert seen == [] and s.suggestions["p1"]  # the narrator never heard of it, and the offers still stand
+    assert all(line.startswith("[") for line in s.log)  # nothing in the story
+    assert "it isn't there" in s.log[-1] and s.log[-1].endswith("What do you do instead?]")
 
 
 async def test_only_an_item_the_story_showed_is_gained(tmp_path):

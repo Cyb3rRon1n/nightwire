@@ -6,8 +6,9 @@ Captain Ide were all played as real. Every character also started with an empty 
 1. The model lists what the action uses: carried things, things in the place, people here, powers. It never decides.
 2. The code looks each one up: inventory, chrome, what the story showed lately (not what the player said), who is present.
 3. Everyday things are allowed and then carried, 3 a night. Weapons, documents, keys and large sums are never everyday.
-4. Something missing: no roll, nothing changes, no picture, no after-turn check. The narrator shows the character finding out,
-   names a way to get it or get by, and stops for the player.
+4. Something missing: the engine answers at once, outside the story ("You reach for the rocket launcher, but it isn't there.
+   ... What do you do instead?"). No turn is spent and the narrator never sees it. First built the other way, with the
+   narrator told what was missing: in 2 of 4 full turns it played along anyway (Mama Sato took the 50,000).
 5. An item the narrator gives must appear in the story it told.
 Ordinary furniture is never blocked. Claims in talk ("I own this street") are lies the dice can judge, so they pass. A failed
 check lets the turn go ahead.
@@ -23,3 +24,6 @@ blocks fair play, so `tools/possible_check.py` does: 20 impossible and 20 fair a
 
 **Not included:** money and prices (next), and winning by declaration ("I convince him to give me the company"), which stays with
 the dice.
+
+**Results** (`qwen3:8b`, processor only). First run: impossible 19/20 stopped, fair 18/20 allowed; all three misses were about
+people who were only mentioned, now read by code. Second set of 20 new actions: see below.

@@ -7,7 +7,6 @@ from engine.persistence import JSONFileSessionStore
 from engine.session import Session
 from narrator.client import NarratorClient
 from narrator.image_backend import ImageBackend
-from narrator.ooc import is_ooc
 from narrator.place_art import ART_DIR
 from narrator.tts_backend import TTSBackend
 from server.connection_manager import ConnectionManager
@@ -137,7 +136,7 @@ def create_app(
                     store.save(session)
                     await manager.broadcast(session_id, session)
                     if message.get("type") in ("action", "roll", "join") and not (
-                            message.get("type") == "action" and message.get("chip") is None and is_ooc(str(message.get("text", "")))):
+                            message.get("type") == "action" and session.log[-1:] and session.log[-1].startswith("[ooc: ")):  # no turn taken
                         # After the story went out, so chips never delay it.
                         mark = monitor.start(session, "suggestions")  # the next action waits for these
                         try:

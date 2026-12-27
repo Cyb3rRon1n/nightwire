@@ -60,7 +60,7 @@ _NOT_THINGS = {"number", "name", "noodle", "food", "meal", "drink", "tea", "sake
 
 @dataclass
 class Needs:
-    missing: list[str] = field(default_factory=list)   # what to tell the narrator isn't there
+    missing: list[str] = field(default_factory=list)   # what to tell the player
     everyday: list[str] = field(default_factory=list)  # small things the player now has on them
 
 
@@ -127,25 +127,26 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
         if kind == "person":
             here = {*session.present, *_named(story, session)}
             if not moved:
-                needs.missing += [f"{n} is not here" for n in _claimed_here(action) if n not in here]
+                needs.missing += [f"{n} isn't here. You'd have to find them first." for n in _claimed_here(action) if n not in here]
             continue
         if kind == "power":
             if not _owns(session, player_id, thing):
-                needs.missing.append(f"nobody can {quote.removeprefix('i ')} without the chrome for it")
+                needs.missing.append("Nobody can do that without the chrome for it.")
             continue
         if _BIG_MONEY.search(f"{quote} {thing}"):
-            needs.missing.append(f"they do not have that much money ({thing})")
+            needs.missing.append("You don't have that kind of money on you.")
         elif _owns(session, player_id, thing) or shown(thing, story):
             continue
         elif kind == "in_place" and not _NEVER_EVERYDAY.search(f"{quote} {thing}"):
             continue  # a bar has a bar: furniture the story hasn't mentioned is fair, a machine gun is not
         elif not use.get("everyday") or _NEVER_EVERYDAY.search(f"{quote} {thing}"):
-            needs.missing.append(f"there is no {thing} here" if kind == "in_place" else f"they do not have a {thing}")
+            needs.missing.append(f"There's no {thing} here." if kind == "in_place"
+                                 else f"You reach for the {thing}, but it isn't there. You'd have to get hold of it first.")
         elif kind == "carried" and not _words(thing) & _MONEY and _on_them(thing, action):
             if used_up + len(needs.everyday) < EVERYDAY_PER_NIGHT:
                 needs.everyday.append(thing)
             else:
-                needs.missing.append(f"they do not have a {thing} on them tonight")
+                needs.missing.append(f"No {thing}: your pockets have given up enough for one night.")
     needs.missing = list(dict.fromkeys(needs.missing))
     return needs
 
@@ -159,7 +160,7 @@ async def check(client, session: Session, player_id: str, action: str, moved: bo
         return Needs()
 
 
-def instruction(missing: list[str]) -> str:
-    return (f"Engine: not possible: {'; '.join(missing)}. It never happens and changes nothing. In two or three sentences, "
-            "show the character finding that out, name one real way they could get it or get by without it, and stop so they can "
-            "choose. Nobody attacks or leaves over it. No roll.")
+def answer(missing: list[str]) -> str:
+    """Said by the engine, not the narrator: told that something wasn't there, qwen3:8b still let Mama Sato take the
+    50,000 and gave the absent Captain Ide a smirk (2 of 4 full turns, 2026-12-27)."""
+    return f"{' '.join(missing)} What do you do instead?"
