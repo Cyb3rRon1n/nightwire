@@ -20,6 +20,7 @@ PROBLEMS = {
     "[chips error": ("alarm", "Suggested moves failed"),
     "[empty reply": ("alarm", "The game master's reply came back empty"),
     "[tool error": ("handled", "The game master tried something the rules don't allow; ignored"),
+    "[not possible": ("handled", "Something that wasn't there was stopped"),
     "[redo": ("handled", "An impossible action was told again as failing"),
     "[repeat redo": ("handled", "A reply repeated earlier lines and was redone"),
     "[voice filtered": ("handled", "The game master spoke for a player; the line was dropped"),

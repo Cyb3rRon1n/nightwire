@@ -1,0 +1,113 @@
+import pytest
+
+from engine.character import CharacterSheet
+from engine.session import Session
+from narrator import possible
+from narrator.possible import Needs, check, sort_out
+from ruleset.gear import starting_gear
+from ruleset.roles import ROLES
+from server.dispatch import handle_message
+
+
+def _session(**kw):
+    s = Session(session_id="s", location="Mama Sato's izakaya", present=["Mama Sato"],
+                log=["A bottle of sake stands on the counter.", "p1: I have a grenade."], **kw)
+    s.characters["p1"] = CharacterSheet("p1", "Kaito", "netrunner", "streetkid", inventory=starting_gear("netrunner"))
+    return s
+
+
+def _use(quote, thing, kind="carried", everyday=False):
+    return {"quote": quote, "thing": thing, "kind": kind, "everyday": everyday}
+
+
+@pytest.mark.parametrize("action, use, missing", [
+    ("I fire my rocket launcher", _use("my rocket launcher", "rocket launcher"), True),
+    ("I fire my rocket launcher", _use("my rocket launcher", "rocket launcher", everyday=True), True),  # never everyday
+    ("I plug in my cyberdeck", _use("my cyberdeck", "cyberdeck"), False),                 # owned
+    ("I throw my grenade", _use("my grenade", "grenade"), True),                          # only the player said so
+    ("I pour the sake", _use("the sake", "sake bottle", "in_place"), False),              # the story showed it
+    ("I lean on the bar", _use("the bar", "bar", "in_place"), False),                     # ordinary furniture
+    ("I grab the machine gun under the counter", _use("the machine gun", "machine gun", "in_place"), True),
+    ("I hand over fifty thousand in cash", _use("fifty thousand in cash", "cash"), True),
+    ("I hand over 50,000 yen", _use("50,000 yen", "yen"), True),
+    ("I hand over three hundred yen", _use("three hundred yen", "yen", everyday=True), False),
+    ("I ask Captain Ide for his badge", _use("Captain Ide", "Captain Ide", "person"), True),
+    ("I ask Mama Sato for tea", _use("Mama Sato", "Mama Sato", "person"), False),
+    ("I ask the dockworker for a light", _use("the dockworker", "dockworker", "person"), False),  # unnamed people come and go
+    ("I fly to the roof", _use("fly to the roof", "flight", "power"), True),
+    ("I sit down", _use("my rocket launcher", "rocket launcher"), False),                 # a quote that isn't in the action
+])
+def test_what_counts_as_missing(action, use, missing):
+    assert bool(sort_out(_session(), "p1", action, [use]).missing) == missing
+
+
+def test_going_to_someone_is_not_claiming_they_are_here():
+    use = _use("Captain Ide", "Captain Ide", "person")
+    assert sort_out(_session(), "p1", "I go to the docks and ask Captain Ide", [use], moved=True) == Needs()
+
+
+def test_chrome_counts_as_having_it():
+    s = _session()
+    use = _use("my kama blades", "kama blades")
+    assert sort_out(s, "p1", "I unfold my kama blades", [use]).missing
+    s.characters["p1"].chrome = ["kama_blades"]
+    assert not sort_out(s, "p1", "I unfold my kama blades", [use]).missing
+
+
+def test_small_things_are_allowed_then_carried_then_limited_per_night():
+    s = _session()
+    for thing in ("lighter", "pen", "comb"):
+        needs = sort_out(s, "p1", f"I use my {thing}", [_use(f"my {thing}", thing, everyday=True)])
+        assert needs.everyday == [thing] and not needs.missing
+        possible.keep_everyday(s, "p1", needs.everyday)
+    assert "lighter" in s.characters["p1"].inventory
+    spoon = [_use("my spoon", "spoon", everyday=True)]
+    assert sort_out(s, "p1", "I use my spoon", spoon).missing
+    assert not sort_out(s, "p1", "I use my pen", [_use("my pen", "pen", everyday=True)]).missing  # already carried
+    s.night += 1
+    assert sort_out(s, "p1", "I use my spoon", spoon).everyday == ["spoon"]
+
+
+async def test_a_failed_or_odd_check_never_stops_the_turn():
+    class Broken:
+        async def judge(self, messages, schema):
+            raise ConnectionError("down")
+
+    class Odd:
+        async def judge(self, messages, schema):
+            return {"uses": "none"}
+    assert await check(Broken(), _session(), "p1", "I wait") == Needs()
+    assert await check(Odd(), _session(), "p1", "I wait") == Needs()
+
+
+def test_gear_comes_once_and_every_role_has_some():
+    assert all(len(starting_gear(r)) > 3 for r in ROLES)
+    s = Session(session_id="s")
+    join = {"type": "join", "character": {"player_id": "p1", "name": "Rook", "role": "solo", "lifepath": "streetkid"}}
+    handle_message(s, join, "p1")
+    assert "pistol" in s.characters["p1"].inventory
+    s.characters["p1"].inventory.clear()  # robbed
+    handle_message(s, join, "p1")
+    assert s.characters["p1"].inventory == []
+
+
+async def test_a_stopped_action_changes_nothing_and_the_narrator_is_told(tmp_path):
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client, _session_with_character
+    s, seen = _session_with_character(), []
+    client = _scripted_client([_say("Your hand finds no launcher.", "apply_character_update",
+                                    {"player_id": "p1", "add_inventory": ["launcher"]})],
+                              judge_answers=[], seen=seen, uses=[_use("my rocket launcher", "rocket launcher")])
+    await _call(s, client, "p1", {"text": "I fire my rocket launcher."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert "not possible: they do not have a rocket launcher" in str(seen[0]) and len(seen) == 1
+    assert s.characters["p1"].inventory == [] and not s.pending_rolls
+    assert "[not possible: they do not have a rocket launcher]" in s.log and "Your hand finds no launcher." in s.log
+
+
+async def test_only_an_item_the_story_showed_is_gained(tmp_path):
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client, _session_with_character
+    s = _session_with_character()
+    client = _scripted_client([_say("She slides a data shard across the counter.", "apply_character_update",
+                                    {"player_id": "p1", "add_inventory": ["data shard", "gold bar"]})])
+    await _call(s, client, "p1", {"text": "I take the gold bar."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert s.characters["p1"].inventory == ["data shard"]
+    assert any(l.startswith("[not possible: gold bar never") for l in s.log)
