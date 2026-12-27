@@ -26,4 +26,6 @@ blocks fair play, so `tools/possible_check.py` does: 20 impossible and 20 fair a
 the dice.
 
 **Results** (`qwen3:8b`, processor only). First run: impossible 19/20 stopped, fair 18/20 allowed; all three misses were about
-people who were only mentioned, now read by code. Second set of 20 new actions: see below.
+people who were only mentioned, now read by code. Second set, 20 actions never run before: impossible 9/10,
+fair 9/10. Since fixed: lying about having something ("I bluff that I have a gun"). Still passes: "I walk straight through the
+wall". The check adds about 23 s a typed turn on a processor; not yet timed on the graphics card.

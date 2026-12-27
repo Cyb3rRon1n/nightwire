@@ -61,6 +61,14 @@ def test_only_what_the_player_says_is_theirs_goes_in_a_pocket():
     assert sort_out(_session(), "p1", "I take out a pen", [_use("a pen", "pen", everyday=True)]).everyday == ["pen"]
 
 
+@pytest.mark.parametrize("action, stopped", [
+    ("I bluff that I have a gun under the table.", False), ("I tell Mama Sato I have a gun.", False),
+    ("I pretend to have a gun in my pocket.", False), ("I bluff him, then draw my gun.", True), ("I point my gun at him.", True)])
+def test_lying_about_having_something_is_allowed(action, stopped):
+    quote = "a gun" if "a gun" in action else "my gun"
+    assert bool(sort_out(_session(), "p1", action, [_use(quote, "gun")]).missing) == stopped
+
+
 def test_going_to_someone_is_not_claiming_they_are_here():
     use = _use("Captain Ide", "Captain Ide", "person")
     assert sort_out(_session(), "p1", "I go to the docks and ask Captain Ide", [use], moved=True) == Needs()

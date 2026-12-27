@@ -54,6 +54,9 @@ _FILLER = {"a", "an", "the", "my", "of", "own", "some", "old", "little", "pack",
 _ONLY_MENTIONED = re.compile(
     r"\b(?:where|that|about|if|whether|who|whose|what|when|why|how|than|for|like|as|call|phone|text|message|write|ring|"
     r"find|remember|mention|name|imagine|\w+'s)\b(?! right here)", re.I)
+# A lie about having something is talk, and the dice judge it ("I bluff that I have a gun under the table").
+_TALK = re.compile(r"\b(?:bluff|pretend|lie|claim|act like|act as if|make (?:him|her|them) think|"
+                   r"(?:say|tell|swear|insist|warn|convince|hint)\b[^.;]*?\b(?:i have|i've got|i carry|i own|there's|there is))\b", re.I)
 # Things that are never something in a pocket.
 _NOT_THINGS = {"number", "name", "noodle", "food", "meal", "drink", "tea", "sake", "beer", "action", "voice", "hand", "face"}
 
@@ -123,6 +126,9 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
         quote, thing = _squash(str(use.get("quote", ""))), " ".join(str(use.get("thing", "")).split())[:40]
         kind = use.get("kind")
         if not thing or not quote or not _close(quote, said):
+            continue
+        at = said.find(_squash(thing))
+        if kind != "person" and at >= 0 and _TALK.search(re.split(r" (?:then|and then) ", said[:at])[-1]):
             continue
         if kind == "person":
             here = {*session.present, *_named(story, session)}
