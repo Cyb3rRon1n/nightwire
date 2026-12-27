@@ -67,16 +67,19 @@ def kuroshio_ties() -> tuple[Tie, ...]:
 
 
 def ties_line(session: Session, action_text: str) -> str:
-    """The ties that matter this turn: both ends in play first, then those of someone the action names, then those of
+    """The ties that matter this turn: those touching two names in play first, then those of someone the action names, then those of
     whoever is here; strong before weak, up to MAX_LINE. Empty when none apply."""
     world = kuroshio()
     action = _normalize(action_text)
-    named = {e.name for e in world.districts + world.places + world.factions + world.npcs if _mentions(e, action)}
+    entries = world.districts + world.places + world.factions + world.npcs
+    named = {e.name for e in entries if _mentions(e, action)}
     here = {*session.present, *(e.name for e in _where(world, session.location) if e)}
+    in_play = [e for e in entries if e.name in named | here]
 
     def rank(t: Tie) -> tuple:
-        ends = {t.source, t.target}
-        return (not ends <= named | here, not ends & named, t.strength != "strong")
+        # The words count, not just the ends: at the Docks, "who pays Ōgane?" is answered by Minagiwa > Kuroshio Docks.
+        text = _normalize(t.text())
+        return (sum(_mentions(e, text) for e in in_play) < 2, not {t.source, t.target} & named, t.strength != "strong")
 
     lines, size = [_HEADER], len(_HEADER)
     for t in sorted((t for t in kuroshio_ties() if {t.source, t.target} & (named | here)), key=rank):

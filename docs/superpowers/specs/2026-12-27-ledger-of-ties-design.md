@@ -21,8 +21,8 @@ Five departments. Each owns files and a check; none is a new always-running AI.
 ## Design
 - `narrator/worlds/ties.toml`: `from`, `to`, `kind`, `strength`, `secret`, `what` (80 characters at most). Both ends must be
   full names of a district, place, faction or NPC. A bad file fails at start-up.
-- `narrator/ties.py` `ties_line()`: at most 320 characters, after World notes. Both ends in play first, then someone the
-  action names, then someone here; strong before weak. No match, no line.
+- `narrator/ties.py` `ties_line()`: at most 320 characters, after World notes. Ties touching two names in play first (their
+  words count, not only their ends), then someone the action names, then someone here; strong before weak. No match, no line.
 - "Here" is `session.present` plus the current place and district.
 - Secret ties are labelled, as "Secret:" is on cards.
 - The player's own debts and promises stay on `CharacterSheet` and `session.promises`: one copy of each fact.
