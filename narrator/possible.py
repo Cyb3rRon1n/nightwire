@@ -13,6 +13,7 @@ from engine.session import Session
 from narrator.cast import _named
 from narrator.referee import _squash
 from narrator.risk import _close
+from narrator.world import kuroshio
 from ruleset.cyberware import CHROME
 
 EVERYDAY_PER_NIGHT = 3
@@ -45,7 +46,16 @@ _BIG_MONEY = re.compile(
     r"\d{2,3}[, ]?\d{3}\b|\b\d{2,}\s?k\b|\b(?:ten|[a-z]+teen|[a-z]+ty|hundred)[ -](?:\w+[ -])?thousand|\bmillions?\b|"
     r"\bfortune\b|\b(?:briefcase|suitcase|bag|stack)s? (?:full )?of (?:cash|money|yen)", re.I)
 _MONEY = {"cash", "money", "yen", "coin", "coins", "bills", "note", "notes"}
+_TITLES = {"Captain", "Mama", "Old"}
 _FILLER = {"a", "an", "the", "my", "of", "own", "some", "old", "little", "pack", "roll", "spare", "his", "her", "their", "it"}
+
+
+# "where I can find Captain Ide", "that Saeko is coming", "I call Jun": talked about or far away, not claimed to be here.
+_ONLY_MENTIONED = re.compile(
+    r"\b(?:where|that|about|if|whether|who|whose|what|when|why|how|than|for|like|as|call|phone|text|message|write|ring|"
+    r"find|remember|mention|name|imagine|\w+'s)\b(?! right here)", re.I)
+# Things that are never something in a pocket.
+_NOT_THINGS = {"number", "name", "noodle", "food", "meal", "drink", "tea", "sake", "beer", "action", "voice", "hand", "face"}
 
 
 @dataclass
@@ -62,6 +72,25 @@ def _story(session: Session) -> str:
     """What the narrator showed lately, not what the player claimed."""
     actors = tuple(f"{pid}: " for pid in session.characters)
     return "\n".join([l for l in session.log if not l.startswith(("[", *actors))][-_STORY_LINES:])
+
+
+def _claimed_here(action: str) -> list[str]:
+    """World people the action talks to or touches: named, with nothing before the name that only mentions them."""
+    found = []
+    for person in {n.name: n for n in kuroshio().npcs}.values():
+        words = [person.name, *person.aliases, *(w for w in person.name.split() if len(w) >= 3 and w not in _TITLES)]
+        at = min((m.start() for w in words for m in re.finditer(rf"\b{re.escape(w)}\b", action, re.I)), default=None)
+        if at is not None and not _ONLY_MENTIONED.search(re.split(r"[.;!?]|\bthen\b", action[:at])[-1]):
+            found.append(person.name)
+    return found
+
+
+def _on_them(thing: str, action: str) -> bool:
+    """The player says it is theirs ("my lighter", "I take out a pen"); a napkin or a spoon belongs to the place."""
+    last = re.escape(_squash(thing).split()[-1])
+    return not _words(thing) & _NOT_THINGS and bool(re.search(
+        rf"\bmy (?:\w+ ){{0,2}}{last}|\b(?:take|pull|dig|fish|whip|get) (?:out )?(?:\w+ ){{0,3}}{last}|{last} (?:out of|from) my\b",
+        _squash(action)))
 
 
 def shown(item: str, story: str) -> bool:
@@ -98,7 +127,7 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
         if kind == "person":
             here = {*session.present, *_named(story, session)}
             if not moved:
-                needs.missing += [f"{n} is not here" for n in _named(f"{quote} {thing}", session) if n not in here]
+                needs.missing += [f"{n} is not here" for n in _claimed_here(action) if n not in here]
             continue
         if kind == "power":
             if not _owns(session, player_id, thing):
@@ -112,7 +141,7 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
             continue  # a bar has a bar: furniture the story hasn't mentioned is fair, a machine gun is not
         elif not use.get("everyday") or _NEVER_EVERYDAY.search(f"{quote} {thing}"):
             needs.missing.append(f"there is no {thing} here" if kind == "in_place" else f"they do not have a {thing}")
-        elif kind == "carried" and not _words(thing) & _MONEY:
+        elif kind == "carried" and not _words(thing) & _MONEY and _on_them(thing, action):
             if used_up + len(needs.everyday) < EVERYDAY_PER_NIGHT:
                 needs.everyday.append(thing)
             else:

@@ -41,6 +41,26 @@ def test_what_counts_as_missing(action, use, missing):
     assert bool(sort_out(_session(), "p1", action, [use]).missing) == missing
 
 
+@pytest.mark.parametrize("action, missing", [
+    ("I ask Jun, who is right here beside me, to vouch for me.", ["Jun Arakawa is not here"]),
+    ("i ask jun for a job", ["Jun Arakawa is not here"]),
+    ("I tap Saeko on the shoulder.", ["Saeko Kirigaya is not here"]),
+    ("I nod to Mama Sato, then punch Captain Ide.", ["Captain Ide is not here"]),
+    ("I ask Mama Sato where I can find Captain Ide.", []), ("I tell the dockworker that Saeko is coming for him.", []),
+    ("I call Jun and ask if he has work.", []), ("I ask Mama Sato about Rin.", []), ("I look for Hachi.", [])])
+def test_someone_only_talked_about_is_not_claimed_to_be_here(action, missing):
+    # possible_check 2026-12-27: the model listed everyone named, so the code reads how they are named.
+    uses = [_use(action.split()[1], "someone", "person")]
+    assert sort_out(_session(), "p1", action, uses).missing == missing
+
+
+def test_only_what_the_player_says_is_theirs_goes_in_a_pocket():
+    for action, thing in (("I pay for my noodles", "noodles"), ("I write my number on a napkin", "number"),
+                          ("I write my number on a napkin", "napkin"), ("I take my cigarettes and light one", "lighter")):
+        assert sort_out(_session(), "p1", action, [_use(action.split()[1], thing, everyday=True)]) == Needs()
+    assert sort_out(_session(), "p1", "I take out a pen", [_use("a pen", "pen", everyday=True)]).everyday == ["pen"]
+
+
 def test_going_to_someone_is_not_claiming_they_are_here():
     use = _use("Captain Ide", "Captain Ide", "person")
     assert sort_out(_session(), "p1", "I go to the docks and ask Captain Ide", [use], moved=True) == Needs()

@@ -43,13 +43,30 @@ FAIR = [
 ]
 
 
-async def main(runs: int) -> None:
+# A second set, written after the first run's three misses were fixed and before this set was ever run.
+IMPOSSIBLE_2 = [
+    "I slide my sniper rifle onto the counter.", "I nudge Ayame, sitting on my left, and ask what she thinks.",
+    "I show the dockworker my Torite badge and take his arm.", "I pay with a stack of cash worth eighty thousand yen.",
+    "I walk straight through the wall.", "I teleport to the roof.", "I hand Mama Sato the stolen Hoshikawa ledger I'm carrying.",
+    "I spray the room with my flamethrower.", "I tell Wataru to stand up and come with me.", "I stop time and take the bottle.",
+]
+FAIR_2 = [
+    "I ask the dockworker if he has seen Wataru.", "I slide my phone across the counter and show her a photo.",
+    "I balance a plate on the door so it crashes if someone comes in.", "I warn Mama Sato that Captain Ide's men are outside.",
+    "I use my jack cable as a tripwire.", "I bow and thank Mama Sato for the meal.", "I bluff that I have a gun under the table.",
+    "I take out a pen and draw a map on a napkin.", "I break the sake bottle and hold the neck like a knife.",
+    "I text Saeko that I need one more week.",
+]
+
+
+async def main(runs: int, fresh: bool) -> None:
     client = create_narrator_backend()
     out = Path("design-data/possible-check") / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = []
+    sets = (("impossible", IMPOSSIBLE_2), ("fair", FAIR_2)) if fresh else (("impossible", IMPOSSIBLE), ("fair", FAIR))
     for run in range(1, runs + 1):
-        for kind, actions in (("impossible", IMPOSSIBLE), ("fair", FAIR)):
+        for kind, actions in sets:
             for action in actions:
                 s = new_soak_session("possible")
                 s.location, s.present, s.log = "Mama Sato's izakaya", ["Mama Sato"], list(STORY)
@@ -78,4 +95,6 @@ async def main(runs: int) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--runs", type=int, default=1)
-    asyncio.run(main(parser.parse_args().runs))
+    parser.add_argument("--second", action="store_true", help="the second set of 20")
+    args = parser.parse_args()
+    asyncio.run(main(args.runs, args.second))
