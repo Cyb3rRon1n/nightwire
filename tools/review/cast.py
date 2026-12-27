@@ -40,9 +40,9 @@ ol li.now{color:var(--accent);font-weight:600} ol li.now::before{content:"● "}
 def cards_for(slug: str, slugs, cards) -> list[str]:
     """The panel cards of one character. A card is `<name>-...` where <name> is the whole slug, or one word of it that
     no other character's slug has ("tadamori-sheet-4", not "hoshikawa-..."). `cal-*` cards are reviewer calibration
-    runs, not a character's set."""
+    runs, not a character's set. The gate office names its cards `<slug>:<outfit>`."""
     own = {w for w in slug.split("-") if sum(w in s.split("-") for s in slugs) == 1}
-    return [c for c in cards if not c.startswith("cal-") and (c.startswith(slug + "-") or c.split("-")[0] in own)]
+    return [c for c in cards if not c.startswith("cal-") and (c.startswith((slug + "-", slug + ":")) or c.split("-")[0] in own)]
 
 
 def panel_summary(design_dir: Path, cards: list[str]) -> dict | None:

@@ -127,6 +127,15 @@ def fix_list(store: dict, sources: dict, titles: dict, projects: dict[str, str] 
     return sorted(out, key=lambda f: f["at"] or "", reverse=True)
 
 
+FRESH_START = "2026-12-22T00:00:00+00:00"  # owner 2026-12-22 "start fresh": fixes asked before it are on retired pictures
+
+
+def split_fresh(fixes: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(open, archived): fixes asked since the fresh start stay open; older ones go to fixes-archive.json (owner 2026-12-27)."""
+    old = [f for f in fixes if (f["at"] or "") < FRESH_START]
+    return [f for f in fixes if f not in old], old
+
+
 def _label(url: str) -> str:
     *_, folder, name = url.split("/")
     return f"{folder.replace('-', ' ').capitalize()}: {Path(name).stem.replace('-', ' ').capitalize()}"

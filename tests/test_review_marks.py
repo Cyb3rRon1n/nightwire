@@ -145,3 +145,8 @@ def test_a_settled_fix_closes_only_while_the_later_card_holds_a_keep():
     assert closed({**new, "verdict": None}) is None                      # a draft answer
     assert closed({**new, "at": "2026-12-01T00:00:00+00:00"}) is None    # kept before the fix was asked
     assert marks.fix_list({"old": old}, {}, {"old": "Daichi"}, None, {"old": "gone"})[0]["superseded"] is None
+
+
+def test_fixes_before_the_fresh_start_are_archived():
+    new, old = {"at": "2026-12-26T01:00:00+00:00"}, {"at": "2026-12-10T01:00:00+00:00"}
+    assert marks.split_fresh([new, old, {"at": None}]) == ([new], [old, {"at": None}])

@@ -118,7 +118,7 @@ def status(dd: Path) -> dict:
     chars, idle = [], []
     for slug in slugs:
         folder = dd / slug
-        mine = cards_for(slug, slugs, cards) + [c for c in cards if c.startswith(slug + ":")]  # WHO:OUTFIT cards
+        mine = cards_for(slug, slugs, cards)
         p, w = panel_summary(dd, mine), where.read(folder)
         if not (p or w):
             idle.append(slug)

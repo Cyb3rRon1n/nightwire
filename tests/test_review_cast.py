@@ -26,6 +26,7 @@ def test_cards_match_by_a_name_token_no_other_character_shares():
     assert cards_for("rin-kageyama", slugs, cards) == ["rin-sheet-angles"]  # cal-* are calibration runs, not her cards
     assert cards_for("hoshikawa-tadamori", slugs, cards) == ["tadamori-sheet-4"]
     assert cards_for("captain-ide", slugs, cards) == ["ide-sheet-pier"]
+    assert cards_for("hoshikawa-tadamori", slugs, ["hoshikawa-tadamori:signature"]) == ["hoshikawa-tadamori:signature"]  # gate office cards
     assert cards_for("hoshikawa-rei", slugs, cards) == ["hoshikawa-rei-sheet"]  # the shared surname alone picks nobody
 
 

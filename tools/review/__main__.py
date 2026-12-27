@@ -126,9 +126,10 @@ def main(argv=None) -> int:
     sources = json.loads(write_sources(site).read_text())
     sf = dd / "review" / "settled.json"  # {card with a fix: card where the owner kept the corrected picture}
     settled = json.loads(sf.read_text()) if sf.exists() else {}
-    (site / "fixes.json").write_text(json.dumps(  # the studio home's Fixes panel (spec 2026-12-03-review-redo-loop)
-        marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items},
-        {i.id: i.project for i in items}, settled), indent=1))
+    fixes, retired = marks.split_fresh(marks.fix_list(ctx["images"] or {}, sources, {i.id: i.title for i in items},
+                                                      {i.id: i.project for i in items}, settled))
+    (site / "fixes.json").write_text(json.dumps(fixes, indent=1))  # the studio home's Fixes panel (spec 2026-12-03-review-redo-loop)
+    (site / "fixes-archive.json").write_text(json.dumps(retired, indent=1))  # asked before the fresh start: kept, not shown
     (site / "board.json").write_text(json.dumps(build_board(items), indent=1))
     (site / "index.html").write_text(PAGE.read_text())
     try:
