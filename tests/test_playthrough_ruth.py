@@ -24,7 +24,7 @@ def test_a_handover_the_story_skipped_is_said_in_plain_words():
 
 
 @pytest.mark.parametrize("text,yes", [("Who did you see at this crane?", True), ("> I ask Jun about work", True),
-                                      ("I sit at the counter.", False), ("I take the task", False)])
+                                      ("I sit at the counter.", False), ("I take the task", False), ("I go to the yard and ask Goro about the wedge.", True)])
 def test_a_plain_question_is_spotted(text, yes):
     assert asks(text) is yes
 

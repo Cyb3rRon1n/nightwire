@@ -35,7 +35,7 @@ NO_ROLL = "Engine: this action is not risky. Narrate it through to what happens,
 
 
 # Playthrough 2026-12-28: "Who did you see at this crane?" got a riddle, and so did two other plain questions in a row.
-_ASKS = re.compile(r"\?|^\W*(?:(?:i|we)\s+)?asks?\b", re.I)
+_ASKS = re.compile(r"\?|(?:^\W*(?:(?:i|we)\s+)?|\b(?:and|then)\s+(?:i\s+)?)asks?\b", re.I)
 ANSWER = ("Engine: this is a plain question. Whoever is asked answers it out loud now, in their own voice, with one thing the "
           "player can use: a name, a place, a time or a price that fits the notes. If they don't know, they say who would. If "
           "they won't tell, they say plainly what they want for it. No riddles.")
