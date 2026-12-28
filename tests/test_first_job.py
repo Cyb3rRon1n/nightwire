@@ -44,6 +44,15 @@ def test_jun_takes_it_and_pays(words, place):
     assert job.PAY in bag and job.CASE not in bag and s.active_objectives == []
 
 
+def test_jun_is_wherever_he_is_at_this_hour(monkeypatch):
+    s = _game()
+    job.step(s, "p", "I take the case", s.location)
+    monkeypatch.setattr(job.clock, "where", lambda session, name: "Pachinko back room" if name == "Jun Arakawa" else None)
+    assert not job.speaks_of_case(s, "I scan the case.")
+    assert "pays in cash" in job.step(s, "p", "I bring the case to Jun.", "Pachinko back room")
+    assert job.speaks_of_case(s, "I scan the case.") and not job.speaks_of_case(s, "I ask about the crane.")
+
+
 def test_not_handed_to_someone_else():
     s = _game()
     job.step(s, "p", "I take the case", s.location)

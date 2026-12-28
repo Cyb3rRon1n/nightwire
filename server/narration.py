@@ -608,7 +608,8 @@ async def handle_action(
     if not going and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
-    if chip is None and character is not None and not handover:  # a chip is the engine's own offer; a typed action may invent things
+    gone = not handover and first_job.speaks_of_case(session, action_text)
+    if chip is None and character is not None and not handover and not gone:  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -634,6 +635,8 @@ async def handle_action(
         session.log.append(f"[moved: {going} (action)]")
     if handover:
         arrival += f"\n\n{handover}"
+    elif gone:
+        arrival += "\n\nEngine: Jun already has the sealed case and has paid. Nobody else is carrying it."
     if handover:
         chip = None
         must_roll, no_roll, roll_skill = False, True, None
@@ -1146,6 +1149,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         did = " ".join(re.findall(r"\w+", unwrap(_last_action(session, player_id) or "")[0].lower()))
         raw = [c for c in raw or [] if not (isinstance(c, dict) and did.count(" ") >= 3 and
                                             " ".join(re.findall(r"\w+", str(c.get("text")).lower())).startswith(did))]
+        raw = [c for c in raw if not first_job.speaks_of_case(session, str(c.get("text") if isinstance(c, dict) else c))]
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
