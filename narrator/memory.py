@@ -64,7 +64,8 @@ def remember(session: Session, name: str, text: str, weight: int | None = None) 
         weight = NOTABLE if _words(text) & (_NOTABLE | players) else PLAIN
     now, name = _player_turns(session), canonical(session, name)
     facts = [fact(f) for f in session.npc_memory.pop(name, [])]
-    facts = [f for f in facts if f["text"] != text]
+    # The new fact replaces one it says in full ("offered a job" / "offered the party a job").
+    facts = [f for f in facts if not _words(f["text"]) <= _words(text)]
     facts.append({"text": text, "turn": now, "last_used": now, "weight": weight})
     while len(facts) > MAX_FACTS:
         facts.remove(min(facts, key=lambda f: (_score(f, now, set()), f["turn"])))

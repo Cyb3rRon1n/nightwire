@@ -95,3 +95,48 @@ def visit(action: str, location: str | None) -> str | None:
     if not venue or venue.lower() in location.lower():
         return None
     return known_place(venue, cased=False)
+
+
+# "I go and find Jun", "I look for Old Hara": the player's own search, not "I ask where to find Jun" or "find out".
+_SEEK = re.compile(r"^\W*(?:(?:i|we)\s+)?(?:(?:then|now|just|want to|try to|decide to)\s+)?"
+                   r"(?:(?:go|goes|head|heads|leave|leaves|set)\s+(?:off\s+|out\s+|back\s+)?(?:and\s+|to\s+)?(?:see|visit|find|meet|look for)"
+                   r"|finds?|looks? for|search(?:es)? for|tracks? down|meets?|visits?)\s+(?!out\b)((?:\S+\s*){1,3})")
+
+
+def seek(action: str, session) -> str | None:
+    """Where the person the player goes looking for is right now: the hour's schedule, their own place, or their home
+    district. Beginner playtest 2026-12-27: "I go and find Jun" was ignored and the last scene played again."""
+    from narrator import clock
+    from narrator.world import _design_places, _mentions
+
+    m = _SEEK.search(_norm(action))
+    if not m or not session.location:
+        return None
+    world, words = kuroshio(), m.group(1)
+    npc = next((n for n in world.npcs if _mentions(n, words)), None)
+    if npc is None:
+        met = next((n for n in session.people if re.search(rf"\b{re.escape(_norm(n))}\b", words)), None)
+        place = session.people[met].get("place") if met and met not in session.present else None
+        return place if place != session.location else None
+    if npc.name in session.present:
+        return None
+    own = next((p for p in _design_places() if _mentions(npc, _normalize(p))), None)
+    place = clock.where(session, npc.name) or known_place(own, cased=False) or npc.home
+    if not place or place == session.location or (place == npc.home and home_district(session.location) == place):
+        return None
+    return place
+
+
+def home_district(place: str | None) -> str | None:
+    from narrator.world import _where
+    d = _where(kuroshio(), place)[1]
+    return d.name if d else None
+
+
+def wanders(action: str, here: str | None, place: str | None) -> bool:
+    """The story would carry the player to another district though the action never asked to move (soak 2026-11-24
+    turn 33: "I ask around where Jun is" walked Rin across the city)."""
+    if not place or destination(action) or _MOVE.search(_norm(action)):
+        return False
+    a, b = home_district(here), home_district(place)
+    return bool(a and b and a != b)

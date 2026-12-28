@@ -9,7 +9,7 @@ Setting: Kuroshio, a Pacific megacity in Japan, 2089. Five keiretsu houses built
 
 [glossary]
 chrome = "cyberware, any implant or cybernetic part"
-chrome-ya = "a back-alley cyberware clinic, or the doctor who runs one"
+chrome-ya = "a back-alley clinic for chrome, or its doctor; never a machine"
 torite = "a repo crew that reclaims unpaid chrome, by force if needed"
 giri = "obligation; a debt of favor you owe someone"
 keiretsu = "one of the five corporate houses that run the city"
@@ -227,7 +227,7 @@ card = "Old Hara is an off-the-books chrome-ya behind a noren curtain in Ikebe L
 
 [[npc]]
 name = "Jun Arakawa"
-aliases = ["Arakawa"]
+aliases = ["Jun", "Arakawa"]
 home = "Hanabira-chō"
 card = "Jun 'Ledger' Arakawa is a fixer working out of a Hanabira-chō karaoke box, handing out gigs to crews who need the money. Wants: to clear his own debt to the Kuze-gumi. Secret: he sells crews' movements to Hoshikawa. Voice: fast, friendly, always counting; every favor goes in his ledger. The usual source of paid work."
 

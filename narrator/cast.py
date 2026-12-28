@@ -6,7 +6,7 @@ names; an NPC joins when the story has them speak or names them."""
 import re
 
 from engine.session import Session
-from narrator.world import _mentions, _normalize, _venues, kuroshio
+from narrator.world import _mentions, _normalize, _venues, _where, kuroshio
 
 # Someone who runs a place stays in it, but steps out now and then (owner 2026-11-21: "eventually or special events
 # where person leaves their place. keeps it immersive"): one drop-in elsewhere per this many player turns.
@@ -27,6 +27,21 @@ def _away_keepers(session: Session) -> set[str]:
         return set()  # nowhere known yet (the first turn): nobody is away
     here = session.location.lower()
     return {name for name, venue in _venues(kuroshio()).items() if venue.lower() not in here}
+
+
+def _live_elsewhere(session: Session) -> set[str]:
+    """Who belongs in another district: Jun and Hachi both answered a question asked in Ikebe Low (playtest 2026-12-27)."""
+    district = _where(kuroshio(), session.location)[1]
+    return {n.name for n in kuroshio().npcs if n.home and n.home != district.name} if district else set()
+
+
+def absent_speakers(session: Session, action: str, speakers: list[str]) -> list[str]:
+    """Known people the story has speak though they aren't here and the action didn't call on them; none when a rare
+    drop-in is due (keep_away_keepers)."""
+    if _player_turns(session) - (session.drop_in_turn or 0) >= _DROP_IN_EVERY:
+        return []
+    away = (_away_keepers(session) | _live_elsewhere(session)) - set(session.present) - set(_named(action, session))
+    return sorted(away.intersection(n for s in speakers if s != "narrator" for n in _named(s)))
 
 
 def _player_turns(session: Session) -> int:
@@ -55,7 +70,7 @@ def refresh(session: Session, action_text: str) -> None:
 def keep_away_keepers(session: Session, lines: list[tuple]) -> list[tuple]:
     """(speaker, anything) pairs minus lines by a keeper away from their place, unless the cast already has them or
     it is time for a rare drop-in. Never empties the turn."""
-    away = _away_keepers(session) - set(session.present)
+    away = (_away_keepers(session) | _live_elsewhere(session)) - set(session.present)
     def is_away(speaker: str) -> bool:
         return bool(away.intersection(_named(speaker)))
 

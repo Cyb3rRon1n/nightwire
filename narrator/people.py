@@ -91,10 +91,22 @@ def _taken(session: Session) -> set[str]:
     return {*session.people, *session.npc_memory, *(n.name for n in kuroshio().npcs), *contacts, *players}
 
 
-def _fresh_name(session: Session, district: str | None) -> str | None:
+# Names that say man or woman to a reader; the rest fit anyone. A "man in a hoodie" became Tomoe (playtest 2026-12-27).
+_MENS = {"Goro", "Daisuke", "Tetsu", "Yasu", "Bunta", "Shin", "Jin", "Takumi", "Seiji", "Gen", "Shiro"}
+_WOMENS = {"Tomoe", "Fumi", "Okiku", "Rika", "Momo", "Ayane", "Sumi", "Tama", "Oyuki", "Ume"}
+
+
+def _wrong_names(who: str) -> set[str]:
+    words = set(re.findall(r"[a-z]+", who.lower()))
+    man, woman = words & {"man", "boy", "guy", "his", "salaryman"}, words & {"woman", "girl", "lady", "her", "hostess"}
+    return _WOMENS if man and not woman else _MENS if woman and not man else set()
+
+
+def _fresh_name(session: Session, district: str | None, who: str = "") -> str | None:
     taken = {w for n in _taken(session) for w in _normalize(n).split()}  # first names too: "Goro" is Goro Bessho
     pools = [names().get(district or "", []), *names().values()]
-    return next((n for pool in pools for n in pool if _normalize(n) not in taken), None)
+    wrong = _wrong_names(who)
+    return next((n for pool in pools for n in pool if _normalize(n) not in taken and n not in wrong), None)
 
 
 def find(session: Session, who: str) -> str | None:
@@ -123,7 +135,7 @@ def meet(session: Session, who: str, what: str) -> str | None:
         p.update(weight=min(MAX_WEIGHT, p["weight"] + 1), turn=now, what=what)
     else:
         district = _district(session)
-        name = _fresh_name(session, district)
+        name = _fresh_name(session, district, who)
         if name is None:
             return None
         session.people[name] = {"who": who, "what": what, "district": district, "place": session.location,
