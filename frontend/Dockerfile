@@ -8,6 +8,9 @@ FROM node:22-slim AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Baked into the page at build time: the game server's address as the player's browser sees it.
+ARG NEXT_PUBLIC_NIGHTWIRE_WS_URL=ws://localhost:8000
+ENV NEXT_PUBLIC_NIGHTWIRE_WS_URL=$NEXT_PUBLIC_NIGHTWIRE_WS_URL
 RUN npm run build
 
 FROM node:22-slim AS runner

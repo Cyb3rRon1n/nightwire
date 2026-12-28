@@ -63,6 +63,9 @@ services:
     build:
       context: frontend
       dockerfile: Dockerfile
+      args:
+        # For phones and other computers, e.g. WEB_WS_URL=ws://192.168.10.41:8000 docker compose build web
+        NEXT_PUBLIC_NIGHTWIRE_WS_URL: ${WEB_WS_URL:-ws://localhost:8000}
     image: nightwire-web
     restart: unless-stopped
     environment:
