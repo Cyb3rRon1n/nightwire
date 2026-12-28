@@ -26,6 +26,7 @@ from narrator.voice_assignment import assign_voice
 from narrator.voices import voice_block
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, places, possible, ratings
+from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.ties import pick_ties, ties_text
 from narrator.world import kuroshio, locals_line, select_cards
@@ -190,7 +191,8 @@ def _drop_tool_lines(response) -> None:
 
 
 # The model writes the face it picked into the words: "smirk You're not the first to ask" (playtest 2026-12-27).
-_FACE = re.compile(r"^\s*[\[(]?(?:neutral|smile|angry|surprised|sad|smirk)s?[\])]?(?:[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|[\s.]*$)")
+_MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
+_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
 
 
 def _tidy(response) -> None:
@@ -741,6 +743,8 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
             "\n".join(line for line in scene.splitlines() if not _SPEECH.match(line)))):
         session.log.append(f"[update_world: location {where} not in the scene, ignored]")
         tool_args["location"] = None
+    if tool_args.get("remove_objectives"):
+        tool_args["remove_objectives"] = [o for o in tool_args["remove_objectives"] if in_scene(o, scene)]
     if story is not None and tool_args.get("add_inventory"):  # only what the story showed, not what the player claimed
         invented = [i for i in tool_args["add_inventory"] if not possible.shown(str(i), story)]
         if invented:
@@ -1039,7 +1043,7 @@ def resolve_roll(session: Session, player_id: str, overclock: str | None = None)
 _START = {"streetkid": "Ikebe Low", "corpo": "Tenjō Heights", "nomad": "Kuroshio Docks", "tsukumogami": "Ring Line"}
 _FIRST_JOB = ("{first}, it's Jun. Heard you're new on the board. Courier job tonight: pick up a sealed case from Hachi "
               "at the Kuroshio Docks and bring it to my karaoke box in Hanabira-chō. Cash on delivery. Don't open it.")
-_FIRST_OBJECTIVE = "Pick up Jun's case from Hachi at Kuroshio Docks"
+_FIRST_OBJECTIVE = FIRST_JOB
 
 
 async def open_scene(session: Session, narrator_client: NarratorClient, store: JSONFileSessionStore,
@@ -1052,7 +1056,8 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
     c = session.characters[player_id]
     session.location = session.location or _START.get(c.lifepath, "Ikebe Low")
     prompt = (f"Engine: opening scene. {c.name}, a {c.lifepath} {c.role}, is in {session.location} at night. In about "
-              "150 words, start them in the middle of something small and sensory - no recap, no backstory - and end "
+              "150 words, start them in the middle of something small and sensory - no recap, no backstory. They are "
+              "in a public spot among strangers: they enter no building and meet nobody with a name yet. End "
               "on a moment where they can act. No roll.")
     await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
                     actor_line=None, allow_roll=False, no_roll=True)
@@ -1121,6 +1126,10 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     try:
         raw = await suggest(narrator_client, story, session.location, character, session.present)
         scene = "\n".join([*story, session.location or ""])  # where the player stands counts as shown
+        # Not the move just made: the test game 2026-12-27 offered "I slip past the curtain" again after it was tapped.
+        did = " ".join(re.findall(r"\w+", unwrap(_last_action(session, player_id) or "")[0].lower()))
+        raw = [c for c in raw or [] if not (isinstance(c, dict) and did.count(" ") >= 3 and
+                                            " ".join(re.findall(r"\w+", str(c.get("text")).lower())).startswith(did))]
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")

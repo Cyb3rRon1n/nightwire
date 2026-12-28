@@ -45,6 +45,25 @@ def add_lead(session: Session, lead: str) -> None:
     session.active_objectives = grown[-MAX_OBJECTIVES:]
 
 
+# A finished step hands over to the next, so the goal on screen never runs out mid-job.
+FIRST_JOB = "Pick up Jun's case from Hachi at Kuroshio Docks"
+_NEXT = {FIRST_JOB: "Bring the sealed case to Jun's karaoke box in Hanabira-chō"}
+
+
+def finish(session: Session, objective: str) -> None:
+    after = _NEXT.get(objective)
+    left = [o for o in session.active_objectives if o != objective]
+    session.active_objectives = [after, *left] if after and after not in left else left
+    note(session, objective, "done")
+
+
+def in_scene(objective: str, scene: str) -> bool:
+    """At least two of the objective's real words (all, if it has fewer) are in the scene: "I go and find Jun"
+    finished Jun's courier job without the case ever appearing (test game 2026-12-27)."""
+    words = {w for w in _key(objective).split() if len(w) >= 4 and w not in {"from", "with", "about", "find", "pick", "kuroshio"}}
+    return len(words & set(_key(scene).split())) >= min(2, len(words))
+
+
 def record(session: Session, who: str, what: str) -> None:
     if any(_key(p["who"]) == _key(who) and _key(p["what"]) == _key(what) for p in session.promises):
         return

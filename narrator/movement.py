@@ -18,7 +18,8 @@ _TOWARD = re.compile(r"\b(?:to|toward|towards|into|for)\b")
 
 
 def _norm(text: str) -> str:
-    return _normalize(text).replace("’", "'")
+    # The story calls his clinic "Old Hara's chrome-ya" (test game 2026-12-27: the player was inside, the game wasn't).
+    return _normalize(text).replace("’", "'").replace("hara's chrome-ya", "hara's clinic")
 
 
 @functools.cache

@@ -92,3 +92,25 @@ def test_a_man_gets_a_man_s_name():
     s = _session(people={"Goro": {"who": "x", "what": "", "district": "Ikebe Low", "place": None, "turn": 0, "weight": 1, "returned": None}})
     assert people._fresh_name(s, "Ikebe Low", "man in a hoodie") == "Daisuke"
     assert people._fresh_name(s, "Ikebe Low", "woman with a cane") == "Tomoe"
+
+
+@pytest.mark.parametrize("said", ["Smirk, neutral", "smirk", "(smile)", "Neutral."])
+def test_mood_words_alone_are_no_line(said):
+    from server.narration import _FACE
+    assert _FACE.sub("", said) == ""
+
+
+def test_a_goal_is_done_only_when_the_scene_shows_it_and_leads_on():
+    from narrator.promises import FIRST_JOB
+    s = _session("Kuroshio Docks", active_objectives=[FIRST_JOB, "Find Fumi"])
+    v = ground(s, {"objective_done": FIRST_JOB}, "I go and find Jun.", "You step onto the docks, the air thick with salt.")
+    assert v["objective_done"] == ""
+    v = ground(s, {"objective_done": FIRST_JOB}, "I take the case.", "Hachi hands you the sealed case.")
+    from narrator.referee import apply_verdict
+    apply_verdict(s, "p1", v)
+    assert s.active_objectives == ["Bring the sealed case to Jun's karaoke box in Hanabira-chō", "Find Fumi"]
+
+
+def test_old_hara_s_chrome_ya_is_his_clinic():
+    from narrator.movement import known_place
+    assert known_place("Old Hara’s chrome-ya") == "Old Hara's clinic"

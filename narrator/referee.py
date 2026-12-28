@@ -251,6 +251,10 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     if moved and not known_place(moved):
         session.log.append("[referee: moved_to is not a known place, ignored]")
     grounded["moved_to"] = known_place(moved) or ""
+    done = str(grounded.get("objective_done", ""))
+    if done in session.active_objectives and not promises.in_scene(done, f"{action}\n{narration}"):
+        session.log.append(f'[referee: objective_done "{done}" is not in the scene, ignored]')
+        grounded["objective_done"] = ""
     lead = " ".join(str(grounded.get("new_lead", "")).split())[:_LOCATION_MAX]
     if lead and not _names_something_in(lead, f"{action}\n{narration}", session):
         session.log.append(f'[referee: new_lead "{lead}" names nothing in the scene, ignored]')
@@ -444,8 +448,7 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
         memory.remember(session, parts[0], f"{name} told them: {parts[1]}", memory.NOTABLE)
     done = verdict.get("objective_done")
     if done in session.active_objectives:
-        session.active_objectives = [o for o in session.active_objectives if o != done]
-        promises.note(session, done, "done")
+        promises.finish(session, done)
     if verdict.get("new_person") and (parts := people.split(verdict["new_person"])):
         people.meet(session, *parts)
         if (good := gossip.classify(parts[1])) is not None:
