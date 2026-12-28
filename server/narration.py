@@ -6,7 +6,7 @@ import httpx
 import ollama
 
 from engine.character import is_tsukumogami
-from narrator.ooc import answer_ooc, is_ooc, unwrap
+from narrator.ooc import answer_ooc, is_ooc, quick_answer, unwrap
 from narrator.risk import INSTRUCTION as RISK_INSTRUCTION, NO_ROLL, assess, cut_at_outcome, leaked_outcome, outcome_redo
 from engine.chrome import change_humanity, usable_overclocks
 from engine.debt import repo_target_name, tick_debt
@@ -582,6 +582,11 @@ async def handle_action(
     if len(action_text) > 1000:
         raise ValueError("action text too long")
     character = session.characters.get(player_id)
+    quick = quick_answer(session, player_id, action_text) if character is not None and chip is None else None
+    if quick is not None:
+        session.log.append(f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]")
+        session.log.append(f"[ooc: {quick}]")
+        return
     if is_ooc(action_text):
         # Out of character (dry run 2026-11-06): a help-desk answer, kept out of the story and the narrator's context.
         who = character.name if character else player_id
@@ -1025,9 +1030,11 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
                     actor_line=None, allow_roll=False, no_roll=True)
     add_contact(session, player_id, "Jun Arakawa", "fixer")
     post(session, player_id, "Jun Arakawa", "Jun Arakawa", _FIRST_JOB.format(first=c.name.split()[0]),
-         phone_of(session, player_id)["turn"] + 1)
+         phone_of(session, player_id)["turn"])
+    # Said in the story too: in the playtest the job sat unread in the phone and nobody knew the goal.
+    session.log.append(f"[phone: Jun Arakawa: {_FIRST_JOB.format(first=c.name.split()[0])}]")
     if _FIRST_OBJECTIVE not in session.active_objectives:
-        session.active_objectives = [*session.active_objectives, _FIRST_OBJECTIVE]
+        session.active_objectives = [_FIRST_OBJECTIVE, *session.active_objectives]
 
 
 async def narrate_roll(

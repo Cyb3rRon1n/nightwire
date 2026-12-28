@@ -108,7 +108,7 @@ function SceneBackdrop({ src }: { src: string }) {
 const FADE = 36;
 function newestTarget(el: HTMLDivElement): number {
   const bottom = el.scrollHeight - el.clientHeight;
-  const own = el.querySelectorAll<HTMLElement>(".nw-line-own");
+  const own = el.querySelectorAll<HTMLElement>(".nw-line-own, [data-own]");
   const last = own[own.length - 1];
   if (!last) return bottom;
   return Math.min(bottom, Math.max(0, last.offsetTop - FADE));
@@ -131,6 +131,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   const [composerMode, setComposerMode] = useState<ComposerMode>("do");
   const [composerText, setComposerText] = useState("");
   const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState("");  // shown at once, until the story answers (playtest: the phone looked dead while waiting)
   const [rolling, setRolling] = useState(false);
   const [combatActionPending, setCombatActionPending] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -213,6 +214,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     event.preventDefault();
     if (!composerText.trim() || sending) return;
     send({ type: "action", text: formatComposerInput(composerMode, composerText) });
+    setSent(composerText.trim());
     setComposerText("");
     setSending(true);
     setPinned(true);
@@ -223,6 +225,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   function sendChip(s: Suggestion) {
     if (sending) return;
     send({ type: "action", text: s.text, chip: s.id });
+    setSent(s.text);
     setSending(true);
     setPinned(true);
     pinnedRef.current = true;
@@ -241,12 +244,12 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 
       {compact && sceneArt && art && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={art} alt="" className="w-full shrink-0 object-cover" style={{ height: 150, borderBottom: "1.5px solid var(--nw-frame-cool)" }} />
+        <img src={art} alt="" className="w-full shrink-0 object-cover" style={{ height: 118, borderBottom: "1.5px solid var(--nw-frame-cool)" }} />
       )}
       {onStage && <StagePortrait name={onStage.name} mood={onStage.mood} compact={compact} />}
-      <div className={(backdrop ? "nw-scene-title" : "nw-scene-title nw-scene-title-plain") + (onStage && backdrop ? " nw-scene-title-staged" : "")}>
+      <div className={(backdrop ? "nw-scene-title" : `nw-scene-title nw-scene-title-plain${compact && sceneArt && art ? " nw-scene-title-over" : ""}`) + (onStage && backdrop ? " nw-scene-title-staged" : "")}>
         <h1>{view.location ?? "Kuroshio"}</h1>
-        <p className="nw-session-id">SES {view.session_id}{view.scene_mood ? ` · ${view.scene_mood.toUpperCase()}` : ""}</p>
+        {view.active_objectives.length > 0 && <p className="nw-goal"><b>Goal</b> {view.active_objectives[0]}</p>}
       </div>
 
       <div ref={listRef} onScroll={onScroll} className="nw-feed relative min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-8">
@@ -304,9 +307,18 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
           if (entry.kind === "meta" && (entry.text.startsWith("[ooc question: ") || entry.text.startsWith("[ooc: "))) {
             const question = entry.text.startsWith("[ooc question: ");
             return (
-              <p key={i} className="nw-ooc">
-                <span className="nw-ooc-label">{question ? "Out of character" : "Help"}</span>
+              <p key={i} className="nw-ooc" data-own={question || undefined}>
+                <span className="nw-ooc-label">{question ? "You asked" : "Game"}</span>
                 {entry.text.slice(question ? "[ooc question: ".length : "[ooc: ".length, -1)}
+              </p>
+            );
+          }
+          if (entry.kind === "meta" && entry.text.startsWith("[phone: ")) {
+            const [who, ...rest] = entry.text.slice("[phone: ".length, -1).split(": ");
+            return (
+              <p key={i} className="nw-ooc nw-text-in">
+                <span className="nw-ooc-label">New text from {who}</span>
+                {rest.join(": ")}
               </p>
             );
           }
@@ -343,9 +355,18 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             rolling={rolling}
           />
         ))}
+        {sending && me && (
+          <div className="nw-line-own">
+            <SpeakerAvatar name={me.name} character={me} colour="var(--nw-cyan)" />
+            <div>
+              <div className="nw-speaker" style={{ color: "var(--nw-cyan)" }}>{me.name}</div>
+              <div className="nw-speech" style={{ color: "#c9f6f7" }}>{sent}</div>
+            </div>
+          </div>
+        )}
         {sending && (
           <div className="nw-typing" role="status" aria-live="polite">
-            <span>NARRATOR</span><i /><i /><i />
+            <span>THE STORY CONTINUES</span><i /><i /><i />
           </div>
         )}
       </div>
@@ -394,7 +415,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               <button type="button" onClick={() => combat({ type: "end_combat" })} disabled={combatActionPending} className="nw-chip" style={{ borderColor: "var(--nw-red)", color: "#ff8a80" }}>End combat</button>
             </>
           ) : (
-            <button type="button" onClick={() => combat({ type: "roll_initiative" })} disabled={combatActionPending} className="nw-chip">Roll initiative</button>
+            <button type="button" onClick={() => combat({ type: "roll_initiative" })} disabled={combatActionPending} className="nw-chip" title="Take turns: everyone rolls to see who goes first">Start a fight</button>
           )}
         </div>
         <div className="flex items-end gap-2">

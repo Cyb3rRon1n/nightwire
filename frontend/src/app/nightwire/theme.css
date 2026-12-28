@@ -227,3 +227,22 @@
   color: #fdba74;
   padding: 0.25rem 0.5rem;
 }
+
+/* Easy start (beginner playtest 2026-12-27) */
+.nw-welcome { position: relative; margin: -1.5rem -1.5rem 0; min-height: 230px; display: flex; align-items: flex-end; overflow: hidden; }
+.nw-welcome img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.nw-welcome::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, var(--nw-bg-0) 96%); }
+.nw-welcome > div { position: relative; z-index: 1; padding: 1.5rem; color: var(--nw-text); font-size: 1.0625rem; line-height: 1.5; text-shadow: 0 0 6px #000; }
+.nw-ask { display: flex; flex-direction: column; gap: 6px; font-size: 1.0625rem; font-weight: 600; color: var(--nw-text); }
+.nw-ask small { font-size: .875rem; font-weight: 400; color: #bdb2cf; }
+.nw-ask .nw-field { font-size: 1rem; min-height: 48px; }
+.nw-big { min-height: 52px; font-size: 1.125rem; }
+.nw-choice { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+@media (min-width: 640px) { .nw-choice { grid-template-columns: 1fr 1fr; } }
+.nw-choice legend { font-size: 1.0625rem; font-weight: 600; color: var(--nw-text); margin-bottom: 8px; }
+.nw-choice button { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; text-align: left; border: 1px solid var(--nw-border); border-radius: .375rem; background: rgba(255, 255, 255, .03); cursor: pointer; }
+.nw-choice button b { font: 700 1.0625rem var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .05em; color: var(--nw-text); }
+.nw-choice button span { font-size: .9375rem; line-height: 1.4; color: #bdb2cf; }
+.nw-choice button[aria-pressed="true"] { border-color: var(--nw-violet); background: rgba(185, 103, 255, .16); box-shadow: 0 0 0 1px var(--nw-violet); }
+.nw-choice button:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
+.nw-fine summary { cursor: pointer; padding: 8px 0; color: var(--nw-cyan); font-size: .9375rem; }
