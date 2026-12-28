@@ -93,6 +93,8 @@ def fire(session: Session, event: dict) -> None:
     session.events_used[event["id"]] = _player_turns(session)
     session.log.append(f"[director: {event['id']}]")
     if lead:
+        if "{" not in event["text"]:  # told to the player as it happens, so its goal never comes from nowhere (playtest 2026-12-27)
+            session.log.append(text)
         promises.add_lead(session, lead)
 
 

@@ -10,8 +10,8 @@ from engine.chrome import change_humanity
 from engine.debt import SHELL, new_shell, pay_installment, repo_target_name, repossess, unthrottle
 from engine.session import Session
 from narrator import clock, gossip, lore, memory, people, places, promises
-from narrator.movement import _MOVE, _norm, destination, known_place, places_in
-from narrator.world import _mentions, _normalize, _where, kuroshio
+from narrator.movement import destination, known_place, places_in, wanders
+from narrator.world import _mentions, _normalize, kuroshio
 from ruleset.cyberware import CHROME
 
 _LEVELS = ["none", "small", "big"]
@@ -244,19 +244,23 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
             moved = ""
     # Soak 2026-11-24 turn 33: "I ask around where Jun is" and the narrator walked Rin across the city. An action that
     # doesn't ask to move can step inside somewhere nearby, but not change district.
-    if moved and not went and not _MOVE.search(_norm(action)) and known_place(moved):
-        here, there = (_where(kuroshio(), p)[1] for p in (session.location, known_place(moved)))
-        if here and there and here.name != there.name:
-            session.log.append(f'[referee: moved_to "{moved}" is another district and the action did not ask to move, ignored]')
-            moved = ""
+    if moved and wanders(action, session.location, known_place(moved)):
+        session.log.append(f'[referee: moved_to "{moved}" is another district and the action did not ask to move, ignored]')
+        moved = ""
     # Only a known place moves the player, by its own name ("Ikebe Low - Old Hara's clinic" -> Old Hara's clinic).
     if moved and not known_place(moved):
         session.log.append("[referee: moved_to is not a known place, ignored]")
     grounded["moved_to"] = known_place(moved) or ""
+    done = str(grounded.get("objective_done", ""))
+    if done in session.active_objectives and not promises.in_scene(done, f"{action}\n{narration}"):
+        session.log.append(f'[referee: objective_done "{done}" is not in the scene, ignored]')
+        grounded["objective_done"] = ""
     lead = " ".join(str(grounded.get("new_lead", "")).split())[:_LOCATION_MAX]
     if lead and not _names_something_in(lead, f"{action}\n{narration}", session):
         session.log.append(f'[referee: new_lead "{lead}" names nothing in the scene, ignored]')
         lead = ""
+    if "yomi line data" in _squash(lead) and "yomi" not in _squash(f"{action}\n{narration}"):
+        lead = ""  # the question's own example, copied (test game 2026-12-27)
     if "new_lead" in grounded or lead:
         grounded["new_lead"] = lead
     # A promise counts only if its person is in the scene and its "what" names or quotes something there too.
@@ -318,6 +322,8 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     person = " ".join(str(grounded.get("new_person", "")).split())
     # Soak 2026-11-22: the bare action made Daisuke "remember" "I punch the guy who bumps into me."; quote it as Rin's.
     deed = f'{player} did this: "{" ".join(action.split()).rstrip(".")}"'
+    if action.startswith("Engine:"):  # the opening scene: the player hasn't done anything yet (playtest 2026-12-27)
+        deed = f"spoke to {player} on their first night"
     if person and ":" not in person:
         person = f"{person}: {deed}"
     if person:
@@ -444,8 +450,7 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
         memory.remember(session, parts[0], f"{name} told them: {parts[1]}", memory.NOTABLE)
     done = verdict.get("objective_done")
     if done in session.active_objectives:
-        session.active_objectives = [o for o in session.active_objectives if o != done]
-        promises.note(session, done, "done")
+        promises.finish(session, done)
     if verdict.get("new_person") and (parts := people.split(verdict["new_person"])):
         people.meet(session, *parts)
         if (good := gossip.classify(parts[1])) is not None:

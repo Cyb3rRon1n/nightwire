@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from engine.debt import active_chrome
 from engine.session import Session
-from narrator import memory
+from narrator import memory, promises
 from narrator.movement import known_place
 from ruleset.attributes import modifier
 from ruleset.cyberware import CHROME, SOCIAL_SKILLS, chrome_roll_bonus, overclock_tier_bonus, slot_capacity, social_penalty
@@ -165,7 +165,7 @@ def _execute_update_world(session: Session, tool: UpdateWorld) -> dict:
             session.active_objectives.append(objective)
     for objective in tool.remove_objectives:
         if objective in session.active_objectives:
-            session.active_objectives.remove(objective)
+            promises.finish(session, objective)
 
     return {
         "location": session.location,

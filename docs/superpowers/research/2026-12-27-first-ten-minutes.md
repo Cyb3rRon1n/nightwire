@@ -22,3 +22,12 @@ count how often they happen.
 | 15 | Voice and name can mismatch the person (Tomoe, a man, gets a woman's name and voice) | sense | open, voice ids not checked |
 
 Works well: tappable suggestions, readable story text, clear sense of place, the refusal for a thing you don't have.
+
+## After the fixes (same day)
+Easy start (PR #14) covers 3, 4, 5, 6, 13 and 14; story sense (PR #15) covers 7-12 and the name half of 15. Three more
+private games were played on the processor (10, 5 and 7 turns): "I go and find Jun" reached his karaoke box, "Who has
+work?" was answered in Ikebe Low by someone who was there, and no clinic was told as a machine. The games also turned up
+goals that vanished or were notes, a repeated suggestion, and an opening inside a building the game did not know about;
+those are fixed and tested, but the last three fixes (a lone "Neutral.", notes as goals, Jun's job pushed out by a sixth
+goal) were not replayed. Nobody has yet finished Jun's whole job in a test game. Voice ids are still unchecked, and 1 is
+the owner's decision.

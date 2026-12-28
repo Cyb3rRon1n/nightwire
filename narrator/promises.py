@@ -37,12 +37,34 @@ MAX_OBJECTIVES = 5
 
 def add_lead(session: Session, lead: str) -> None:
     """A new objective; the oldest past 5 are journaled as set aside (referee leads and director events)."""
-    if lead in session.active_objectives:
+    if lead in session.active_objectives or ":" in lead:  # "Old Hara: patching chrome" is a note, not something to do
         return
-    grown = [*session.active_objectives, lead]
-    for dropped in grown[:-MAX_OBJECTIVES]:
+    # The job in hand is never set aside for a new lead (test game 2026-12-27: the sixth goal pushed Jun's out).
+    job = [o for o in session.active_objectives if o in (*_NEXT, *_NEXT.values())]
+    grown = [*(o for o in session.active_objectives if o not in job), lead]
+    room = MAX_OBJECTIVES - len(job)
+    for dropped in grown[:-room]:
         note(session, dropped, "set aside")
-    session.active_objectives = grown[-MAX_OBJECTIVES:]
+    session.active_objectives = [*job, *grown[-room:]]
+
+
+# A finished step hands over to the next, so the goal on screen never runs out mid-job.
+FIRST_JOB = "Pick up Jun's case from Hachi at Kuroshio Docks"
+_NEXT = {FIRST_JOB: "Bring the sealed case to Jun's karaoke box in Hanabira-chō"}
+
+
+def finish(session: Session, objective: str) -> None:
+    after = _NEXT.get(objective)
+    left = [o for o in session.active_objectives if o != objective]
+    session.active_objectives = [after, *left] if after and after not in left else left
+    note(session, objective, "done")
+
+
+def in_scene(objective: str, scene: str) -> bool:
+    """At least two of the objective's real words (all, if it has fewer) are in the scene: "I go and find Jun"
+    finished Jun's courier job without the case ever appearing (test game 2026-12-27)."""
+    words = {w for w in _key(objective).split() if len(w) >= 4 and w not in {"from", "with", "about", "find", "pick", "kuroshio"}}
+    return len(words & set(_key(scene).split())) >= min(2, len(words))
 
 
 def record(session: Session, who: str, what: str) -> None:

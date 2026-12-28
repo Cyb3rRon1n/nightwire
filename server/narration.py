@@ -16,7 +16,7 @@ from engine.session import Session
 from narrator.client import NarrationSegment, NarratorClient, _NoTool
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
-from narrator.movement import destination, known_place, places_in, visit
+from narrator.movement import destination, known_place, places_in, seek, visit, wanders
 from narrator.place_art import district_art, location_art
 from narrator.referee import run_referee
 from narrator.suggestions import check_chips, suggest
@@ -26,7 +26,8 @@ from narrator.voice_assignment import assign_voice
 from narrator.voices import voice_block
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, places, possible, ratings
-from narrator.cast import keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
+from narrator.promises import FIRST_JOB, in_scene
+from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.ties import pick_ties, ties_text
 from narrator.world import kuroshio, locals_line, select_cards
 from server import status
@@ -189,16 +190,23 @@ def _drop_tool_lines(response) -> None:
                              if seg.speaker.strip().lower() not in TOOL_REGISTRY and not _TOOL_LINE.match(seg.text)]
 
 
+# The model writes the face it picked into the words: "smirk You're not the first to ask" (playtest 2026-12-27).
+_MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
+_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
+
+
 def _tidy(response) -> None:
     """Markdown emphasis shows as asterisks in the feed; "child" is Mama Sato's word, and the prompt rule alone
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
     for seg in response.narration:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
+        seg.text = _FACE.sub("", seg.text)
         if seg.speaker != "narrator" and "sato" not in seg.speaker.lower():
             seg.text = _CHILD_AFTER.sub("", seg.text)
             if _CHILD_FIRST.match(seg.text):
                 rest = _CHILD_FIRST.sub("", seg.text)
                 seg.text = rest[:1].upper() + rest[1:]
+    response.narration[:] = [seg for seg in response.narration if seg.text.strip()] or response.narration
 
 
 _RECENT_LINES = 40
@@ -595,8 +603,10 @@ async def handle_action(
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
+    going = destination(action_text) or visit(action_text, session.location)
+    if not going and not unwrap(action_text)[1]:
+        going = seek(unwrap(action_text)[0], session)
     if chip is None and character is not None:  # a chip is the engine's own offer; a typed action may invent things
-        going = destination(action_text) or visit(action_text, session.location)
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -614,10 +624,12 @@ async def handle_action(
             session.log.append(f"[torite: {event}]")
             _saeko_text(session, player_id, character, event)
     # The engine moves the player before the narrator runs, so a narrator timeout can't lose the move (soak run 5).
-    moved_to = destination(action_text) or visit(action_text, session.location)
-    if moved_to and moved_to != session.location:
-        session.location = moved_to
-        session.log.append(f"[moved: {moved_to} (action)]")
+    arrival = ""
+    if going and going != session.location:
+        if session.location:  # the playtest's narrator went on with the scene the player had just left
+            arrival = f"\n\nEngine: you have left {session.location} and arrive at {going} now. Start there; the last scene is over."
+        session.location = going
+        session.log.append(f"[moved: {going} (action)]")
     if chip is not None and chip["skill"]:
         must_roll, no_roll, roll_skill = True, False, None
     elif chip is not None:
@@ -627,7 +639,7 @@ async def handle_action(
         must_roll, no_roll = risky is True, risky is False
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
-        prompt_text=f"{action_text}\n\n{RISK_INSTRUCTION}" if must_roll else action_text,
+        prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
         actor_line=f"{player_id}: {action_text}", allow_roll=True, referee_action=action_text, must_roll=must_roll,
         no_roll=no_roll, roll_skill=roll_skill, chip_roll=chip if chip is not None and chip["skill"] else None,
     )
@@ -672,6 +684,8 @@ async def _log_narration(session, response, store, tts_backend, player_id) -> st
     """Logs and voices the response's segments; returns the narration text that was kept."""
     texts: list[str] = []
     for i, segment in enumerate(response.narration):
+        if not _FACE.sub("", segment.text).strip():  # later cuts can leave the face alone: "Neutral." (test game 2026-12-27)
+            continue
         if segment.speaker != "narrator" and _is_player_voice(session, segment.speaker):
             session.log.append(f"[voice filtered: {segment.speaker}]")
             continue
@@ -723,10 +737,17 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
     # A move needs the place named in the action or the narrator's own prose, as for the referee (soak 2026-11-21
     # turn 8: update_world took Rin out of the izakaya to Ikebe Low while she was talking to Mama Sato).
     where = tool_args.get("location") if response.tool == "update_world" else None
+    if where and wanders(scene.partition("\n")[0], session.location, known_place(where)):
+        session.log.append(f"[update_world: location {where} is another district and the action did not ask to move, ignored]")
+        tool_args["location"] = where = None
     if where and known_place(where) not in (session.location, *places_in(
             "\n".join(line for line in scene.splitlines() if not _SPEECH.match(line)))):
         session.log.append(f"[update_world: location {where} not in the scene, ignored]")
         tool_args["location"] = None
+    if tool_args.get("add_objectives"):  # "Daichi Tanabe: the alley" is a note, not something to do (test game 2026-12-27)
+        tool_args["add_objectives"] = [o for o in tool_args["add_objectives"] if ":" not in o]
+    if tool_args.get("remove_objectives"):
+        tool_args["remove_objectives"] = [o for o in tool_args["remove_objectives"] if in_scene(o, scene)]
     if story is not None and tool_args.get("add_inventory"):  # only what the story showed, not what the player claimed
         invented = [i for i in tool_args["add_inventory"] if not possible.shown(str(i), story)]
         if invented:
@@ -807,6 +828,20 @@ async def _run_turn(
         messages = _build_messages(session, retry_prompt, narrator_client.num_ctx, voices)
         response = await narrator_client.respond(messages)
         del session.pending_world_events[:len(shown_events)]
+
+    # Beginner playtest 2026-12-27: "Who has work?" in Ikebe Low walked the player to the docks, where Jun and Hachi
+    # answered. Redo once; after that their lines are dropped below and the move is refused in _apply_tool.
+    if referee_action and session.location:
+        absent = absent_speakers(session, referee_action, [s.speaker for s in response.narration])
+        moved = response.tool_args.get("location") if response.tool == "update_world" else None
+        if absent or wanders(referee_action, session.location, known_place(moved)):
+            session.pending_world_events[:0] = shown_events
+            gone = f"{' and '.join(absent)} {'is' if len(absent) == 1 else 'are'} not here and can't speak. " if absent else ""
+            redo = (f"{prompt_text}\n\nEngine: the player is still at {session.location} and did not leave. {gone}"
+                    "Answer the action here, with who and what is here.")
+            session.log.append(f"[stay redo: {', '.join(absent) or moved}]")
+            response = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+            del session.pending_world_events[:len(shown_events)]
 
     opening = _opening(response)
     if opening and opening in _recent_openings(session):
@@ -1011,7 +1046,7 @@ def resolve_roll(session: Session, player_id: str, overclock: str | None = None)
 _START = {"streetkid": "Ikebe Low", "corpo": "Tenjō Heights", "nomad": "Kuroshio Docks", "tsukumogami": "Ring Line"}
 _FIRST_JOB = ("{first}, it's Jun. Heard you're new on the board. Courier job tonight: pick up a sealed case from Hachi "
               "at the Kuroshio Docks and bring it to my karaoke box in Hanabira-chō. Cash on delivery. Don't open it.")
-_FIRST_OBJECTIVE = "Pick up Jun's case from Hachi at Kuroshio Docks"
+_FIRST_OBJECTIVE = FIRST_JOB
 
 
 async def open_scene(session: Session, narrator_client: NarratorClient, store: JSONFileSessionStore,
@@ -1024,7 +1059,8 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
     c = session.characters[player_id]
     session.location = session.location or _START.get(c.lifepath, "Ikebe Low")
     prompt = (f"Engine: opening scene. {c.name}, a {c.lifepath} {c.role}, is in {session.location} at night. In about "
-              "150 words, start them in the middle of something small and sensory - no recap, no backstory - and end "
+              "150 words, start them in the middle of something small and sensory - no recap, no backstory. They are "
+              "in a public spot among strangers: they enter no building and meet nobody with a name yet. End "
               "on a moment where they can act. No roll.")
     await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
                     actor_line=None, allow_roll=False, no_roll=True)
@@ -1093,6 +1129,10 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     try:
         raw = await suggest(narrator_client, story, session.location, character, session.present)
         scene = "\n".join([*story, session.location or ""])  # where the player stands counts as shown
+        # Not the move just made: the test game 2026-12-27 offered "I slip past the curtain" again after it was tapped.
+        did = " ".join(re.findall(r"\w+", unwrap(_last_action(session, player_id) or "")[0].lower()))
+        raw = [c for c in raw or [] if not (isinstance(c, dict) and did.count(" ") >= 3 and
+                                            " ".join(re.findall(r"\w+", str(c.get("text")).lower())).startswith(did))]
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
