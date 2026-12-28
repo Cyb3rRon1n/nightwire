@@ -114,3 +114,16 @@ def test_a_goal_is_done_only_when_the_scene_shows_it_and_leads_on():
 def test_old_hara_s_chrome_ya_is_his_clinic():
     from narrator.movement import known_place
     assert known_place("Old Hara’s chrome-ya") == "Old Hara's clinic"
+
+
+def test_a_capital_smirk_before_speech_goes_and_ordinary_words_stay():
+    from server.narration import _FACE
+    assert _FACE.sub("", "Smirk. 'Who I talk to? Everybody.'") == "'Who I talk to? Everybody.'"
+    assert _FACE.sub("", "Sad. But true.") == "Sad. But true."
+    assert _FACE.sub("", "Smirking, he waits.") == "Smirking, he waits."
+
+
+def test_the_example_lead_is_not_a_goal():
+    s = _session("Hanabira-chō", present=["Jun Arakawa"])
+    v = ground(s, {"new_lead": "Talk to Jun Arakawa about the Yomi Line data"}, "I go and find Jun.", "Jun Arakawa: Got a job for you.")
+    assert v["new_lead"] == ""

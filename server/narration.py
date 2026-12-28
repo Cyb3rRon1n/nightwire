@@ -192,7 +192,7 @@ def _drop_tool_lines(response) -> None:
 
 # The model writes the face it picked into the words: "smirk You're not the first to ask" (playtest 2026-12-27).
 _MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
-_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
+_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
 
 
 def _tidy(response) -> None:
@@ -200,8 +200,7 @@ def _tidy(response) -> None:
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
     for seg in response.narration:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
-        if seg.speaker != "narrator":
-            seg.text = _FACE.sub("", seg.text)
+        seg.text = _FACE.sub("", seg.text)
         if seg.speaker != "narrator" and "sato" not in seg.speaker.lower():
             seg.text = _CHILD_AFTER.sub("", seg.text)
             if _CHILD_FIRST.match(seg.text):
@@ -743,6 +742,8 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
             "\n".join(line for line in scene.splitlines() if not _SPEECH.match(line)))):
         session.log.append(f"[update_world: location {where} not in the scene, ignored]")
         tool_args["location"] = None
+    if tool_args.get("add_objectives"):  # "Daichi Tanabe: the alley" is a note, not something to do (test game 2026-12-27)
+        tool_args["add_objectives"] = [o for o in tool_args["add_objectives"] if ":" not in o]
     if tool_args.get("remove_objectives"):
         tool_args["remove_objectives"] = [o for o in tool_args["remove_objectives"] if in_scene(o, scene)]
     if story is not None and tool_args.get("add_inventory"):  # only what the story showed, not what the player claimed
