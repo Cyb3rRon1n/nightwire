@@ -364,9 +364,10 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             </div>
           </div>
         )}
-        {sending && (
+        {/* A new game's opening takes a while to write: say so instead of showing an empty page. */}
+        {(sending || (view.log.length === 0 && !error)) && (
           <div className="nw-typing" role="status" aria-live="polite">
-            <span>THE STORY CONTINUES</span><i /><i /><i />
+            <span>{sending ? "THE STORY CONTINUES" : "YOUR STORY IS BEING WRITTEN"}</span><i /><i /><i />
           </div>
         )}
       </div>
