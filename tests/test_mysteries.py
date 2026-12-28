@@ -74,3 +74,16 @@ def test_clues_are_saved(tmp_path):
     store = JSONFileSessionStore(tmp_path)
     store.save(s)
     assert store.load("m").clues == {"crane-jam": ["Hachi"]}
+
+
+def test_asking_about_what_you_just_heard_works():
+    # Replay 2026-12-28: Hachi named a wedge from Goro's yard, and "I ask Goro about the wedge" was not understood.
+    from narrator.world import _normalize
+    for t in mysteries.truths().values():
+        for s in t["says"]:
+            if not s.get("solves"):
+                assert any(_normalize(w) in _normalize(s["line"]) for w in t["about"]), (t["event"], s["who"])
+    s = _game("Junkyard workshop", ("Goro Bessho",))
+    s.clues = {"crane-jam": ["Hachi"]}
+    assert mysteries.telling(s, "I go to the junkyard workshop and ask Goro Bessho about the wedge from the crane.", going=True).solves
+    assert mysteries.telling(s, "I ask Goro about the wedge").solves

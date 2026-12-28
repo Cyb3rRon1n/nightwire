@@ -6,7 +6,7 @@
 
 [[truth]]
 event = "ikebe-blackout"
-about = ["blackout", "power", "lights", "lanterns", "dark"]
+about = ["blackout", "power", "lights", "lanterns", "dark", "hatch", "white gloves"]
 truth = "Asahina Keiretsu cut the street's power on purpose, so its crew could weld an old Yomi Line hatch behind the shrine shut unseen."
 find = "behind the shrine, a floor hatch with a weld still warm and a white glove dropped beside it"
 [[truth.says]]
@@ -21,7 +21,7 @@ solves = true
 
 [[truth]]
 event = "torite-van"
-about = ["van", "list"]
+about = ["van", "list", "hanazawa"]
 truth = "There is one name on the list: Ryo Hanazawa, the Light Faker. The player is not on it tonight."
 find = "a clipboard on the dashboard with a single name on it: Hanazawa"
 [[truth.says]]
@@ -37,7 +37,7 @@ solves = true
 
 [[truth]]
 event = "charm-kid"
-about = ["charm", "charms", "repo men", "floor", "stacked block"]
+about = ["charm", "charms", "repo men", "floor", "stacked block", "hall reader", "moved the wires", "wires"]
 truth = "It was not the charm. Rin Kageyama looped the hallway reader on that floor, so every door shows green."
 find = "a hallway status reader on that floor with a thin wire spliced into it, showing the same green over and over"
 [[truth.says]]
@@ -52,7 +52,7 @@ solves = true
 
 [[truth]]
 event = "crane-jam"
-about = ["crane", "cranes", "feed", "jam", "jammed", "control box"]
+about = ["crane", "cranes", "feed", "jam", "jammed", "control box", "wedge", "teppei", "dockworker", "night shift", "container"]
 truth = "Teppei, a night-shift dockworker, jammed the crane with an iron wedge so the container with no manifest would stay on the pier. Captain Ide paid him."
 find = "an iron wedge hammered into the gears, cut from scrap, with a yard mark from Goro Bessho's junkyard"
 [[truth.says]]
@@ -76,7 +76,7 @@ key = ["hachi"]
 
 [[truth]]
 event = "three-horns"
-about = ["body", "horn", "horns", "water", "drowned"]
+about = ["body", "horn", "horns", "water", "drowned", "shell", "ticket machine", "corpse"]
 truth = "Nobody died. The body is an empty rented shell: the old ticket machine that wore it walked out and hides in Goro Bessho's junkyard."
 find = "a rented shell floating face down, no wounds, the back of its neck open and nothing inside"
 [[truth.says]]
@@ -91,7 +91,7 @@ solves = true
 
 [[truth]]
 event = "mitsu-glitch"
-about = ["mitsu", "screens", "glitch", "hacked", "debt notice"]
+about = ["mitsu", "screens", "glitch", "hacked", "debt notice", "overlay", "notice"]
 truth = "Nobody hacked Mitsu's feed. The cheap overlay Ryo Hanazawa sold her is failing, and the debt notice on the screens was her own."
 find = "the notice on a paused frame: it carries Mitsu's real name and an unpaid balance for voice chrome"
 [[truth.says]]
@@ -111,7 +111,7 @@ solves = true
 
 [[truth]]
 event = "kuze-envelopes"
-about = ["envelope", "envelopes", "door", "didn't pay", "enforcer"]
+about = ["envelope", "envelopes", "door", "didn't pay", "enforcer", "oyabun's chair", "empty chair"]
 truth = "The jazz club did not pay. The oyabun's chair has been empty for a week, and the club will not pay until it knows who is collecting."
 find = "every door has a small chalk tick beside it except the jazz club's"
 [[truth.says]]
@@ -132,7 +132,7 @@ solves = true
 
 [[truth]]
 event = "loop-race"
-about = ["fell off", "bike", "race", "part", "chip", "small and expensive"]
+about = ["fell off", "bike", "race", "part", "chip", "small and expensive", "reflex chip"]
 truth = "It is a rented reflex chip. Kenji Moro races on it because his own chrome is throttled, and he does not want his crew to know."
 find = "a reflex chip no bigger than a tooth, with a rental sticker half scratched off"
 [[truth.says]]
@@ -147,7 +147,7 @@ solves = true
 
 [[truth]]
 event = "audit-drone"
-about = ["drone", "audit", "scanning"]
+about = ["drone", "audit", "scanning", "nephew", "young man"]
 truth = "The drone is looking for Mama Sato's nephew, who left the city with the Night Movers and left her his debt."
 find = "the drone's screen shows a young man's face and one word under it: Sato"
 [[truth.says]]
@@ -162,7 +162,7 @@ solves = true
 
 [[truth]]
 event = "train-settlement"
-about = ["train", "settled", "settlement", "passenger"]
+about = ["train", "settled", "settlement", "passenger", "nishio", "timetable"]
 truth = "The settled passenger was Nishio, an Asahina timetable clerk who was carrying the Yomi Line's last timetable to the Lantern Guild."
 find = "an empty seat with a white-gloved clerk's cap on it and a torn corner of an old timetable"
 [[truth.says]]
@@ -177,7 +177,7 @@ key = ["nishio"]
 
 [[truth]]
 event = "yomi-lantern"
-about = ["lantern", "tunnel", "drifts"]
+about = ["lantern", "tunnel", "drifts", "platform four", "last train", "departure lamp"]
 truth = "The dead of the last train send the lantern. It stops at platform four, where they wait for Nagi Sumida, whose name they keep calling."
 find = "the lantern stops over platform four, where the dust shows many footprints and none of them leave"
 [[truth.says]]
@@ -192,7 +192,7 @@ solves = true
 
 [[truth]]
 event = "photo-text"
-about = ["photo", "photos", "following", "unknown number", "picture"]
+about = ["photo", "photos", "following", "unknown number", "picture", "mechanical eye", "precinct stamp"]
 truth = "The photos come from Shinji Okubo's mechanical eye. He is warning the player that Jun Arakawa sells people's movements to Hoshikawa."
 find = "the photo has no phone data at all, only a time stamp from a police camera"
 [[truth.says]]
@@ -207,7 +207,7 @@ solves = true
 
 [[truth]]
 event = "doorway-job"
-about = ["job", "doorway", "tonight", "stranger"]
+about = ["job", "doorway", "tonight", "stranger", "lookout", "danchi"]
 truth = "The Night Movers need a lookout for one hour before dawn while Tomo Kashiwagi moves a family of three out of the Harbor danchi. It pays cash."
 find = "a slip of paper in the doorway: Harbor danchi, one hour before the first train, bring nobody"
 [[truth.says]]
@@ -223,7 +223,7 @@ solves = true
 
 [[truth]]
 event = "red-light"
-about = ["red", "status light", "light"]
+about = ["red", "status light", "light", "brother"]
 truth = "The stranger's brother paid for them both. He went to the lantern yesterday, so the payment bounced and his debt is now theirs too."
 find = "the stranger's phone shows a bounced payment and a condolence card from the same company"
 [[truth.says]]
