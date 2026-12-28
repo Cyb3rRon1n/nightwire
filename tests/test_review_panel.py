@@ -336,3 +336,11 @@ def test_locked_details_tagged_with_an_outfit_stay_out_of_other_outfits_briefs()
     assert review_panel._locked(d, "offduty") == ["Locked details: glasses always on"]
     assert review_panel._sides(d, "offduty") == ["scar over his right eye"]
     assert len(review_panel._sides(d, "work")) == 2
+
+
+def test_accessories_checker_sees_the_whole_body():
+    """A hip pouch or cuff trim is an accessory too: the checker must get more than the head crop."""
+    from tools.review_panel import PART_REVIEWERS, SHOWN_IN
+    keys = {k for p in PART_REVIEWERS["accessories"] for k in SHOWN_IN[p]}
+    assert {"head", "top", "bottom", "feet"} <= keys
+    assert {k for p in PART_REVIEWERS["hair"] for k in SHOWN_IN[p]} == {"head"}

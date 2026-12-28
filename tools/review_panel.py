@@ -43,7 +43,10 @@ PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity":
 # Part checkers (spec 2026-12-22-studio-departments): each sees only its parts' crops, beside the main reference, and
 # answers item by item from the inventory. Sides come from code (tools.inventory.expected_side), never from them.
 PART_REVIEWERS = {"hair": ("hair", "face"), "clothes": ("top", "bottom", "feet", "hands"), "accessories": ("accessory",)}
-SHOWN_IN = {"hair": "head", "face": "head", "accessory": "head", "top": "top", "hands": "top", "bottom": "bottom", "feet": "feet"}
+# Accessories sit anywhere (an earpiece, a hip pouch, cuff trim): the Accessories checker saw only the head until
+# 2026-12-27, so Hachi's pouch and sleeve rows were never judged.
+SHOWN_IN = {"hair": ("head",), "face": ("head",), "accessory": ("head", "top", "bottom", "feet"), "top": ("top",),
+            "hands": ("top",), "bottom": ("bottom",), "feet": ("feet",)}
 WHERE = {"image-left": "on the LEFT of the picture", "image-right": "on the RIGHT of the picture", "both": "on both sides",
          "visible": "visible in this view", "hidden": "hidden in this view (it is on the far side)",
          "image-left-maybe": "on the LEFT of the picture, or hidden from this angle",
@@ -420,7 +423,7 @@ def main(argv=None) -> None:
             sys.exit(f"the part cutter knows only {', '.join(VIEWS)}; it cannot cut: {', '.join(cannot)}")
         BRIEFS.mkdir(parents=True, exist_ok=True)
         tmp = Path(tempfile.mkdtemp(dir=BRIEFS))
-        keys = list(dict.fromkeys(SHOWN_IN[p] for p in PART_REVIEWERS[a.reviewer]))
+        keys = list(dict.fromkeys(k for p in PART_REVIEWERS[a.reviewer] for k in SHOWN_IN[p]))
         crops, expect = {}, {}
         fj = a.views / "facing.json"  # known facings (one-canvas sheets): a hood behind a profile fools the head-box guess
         known = json.loads(fj.read_text()) if fj.exists() else {}
