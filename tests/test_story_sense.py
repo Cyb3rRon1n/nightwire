@@ -127,3 +127,13 @@ def test_the_example_lead_is_not_a_goal():
     s = _session("Hanabira-chō", present=["Jun Arakawa"])
     v = ground(s, {"new_lead": "Talk to Jun Arakawa about the Yomi Line data"}, "I go and find Jun.", "Jun Arakawa: Got a job for you.")
     assert v["new_lead"] == ""
+
+
+def test_the_job_in_hand_outlives_new_leads():
+    from narrator.promises import FIRST_JOB, add_lead
+    s = _session(active_objectives=[FIRST_JOB])
+    for i in range(6):
+        add_lead(s, f"Lead {i}")
+    add_lead(s, "Old Hara: patching chrome")
+    assert s.active_objectives == [FIRST_JOB, "Lead 2", "Lead 3", "Lead 4", "Lead 5"]
+    assert [j["text"] for j in s.journal] == ["Lead 0", "Lead 1"]

@@ -37,12 +37,15 @@ MAX_OBJECTIVES = 5
 
 def add_lead(session: Session, lead: str) -> None:
     """A new objective; the oldest past 5 are journaled as set aside (referee leads and director events)."""
-    if lead in session.active_objectives:
+    if lead in session.active_objectives or ":" in lead:  # "Old Hara: patching chrome" is a note, not something to do
         return
-    grown = [*session.active_objectives, lead]
-    for dropped in grown[:-MAX_OBJECTIVES]:
+    # The job in hand is never set aside for a new lead (test game 2026-12-27: the sixth goal pushed Jun's out).
+    job = [o for o in session.active_objectives if o in (*_NEXT, *_NEXT.values())]
+    grown = [*(o for o in session.active_objectives if o not in job), lead]
+    room = MAX_OBJECTIVES - len(job)
+    for dropped in grown[:-room]:
         note(session, dropped, "set aside")
-    session.active_objectives = grown[-MAX_OBJECTIVES:]
+    session.active_objectives = [*job, *grown[-room:]]
 
 
 # A finished step hands over to the next, so the goal on screen never runs out mid-job.

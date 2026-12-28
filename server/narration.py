@@ -684,6 +684,8 @@ async def _log_narration(session, response, store, tts_backend, player_id) -> st
     """Logs and voices the response's segments; returns the narration text that was kept."""
     texts: list[str] = []
     for i, segment in enumerate(response.narration):
+        if not _FACE.sub("", segment.text).strip():  # later cuts can leave the face alone: "Neutral." (test game 2026-12-27)
+            continue
         if segment.speaker != "narrator" and _is_player_voice(session, segment.speaker):
             session.log.append(f"[voice filtered: {segment.speaker}]")
             continue
