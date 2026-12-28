@@ -25,7 +25,6 @@ _QUESTION = (
     "in_place: an object in the room or street that the player picks up or uses.\n"
     "person: someone the player talks to, touches or acts on right now, face to face. Not someone they only mention, "
     "look for, go to, call or write to.\n"
-    "power: something no ordinary human body can do (fly, turn invisible, read minds, stop time).\n"
     "Leave out body parts, clothes, words, plans, and things the player asks for, wants or looks for. "
     "quote copies the exact words from the action. thing names it in one to three words. everyday is true only for cheap "
     "common things almost anyone could have (a pen, a lighter, a coin, a napkin, a chair), false for weapons, valuables, "
@@ -33,7 +32,7 @@ _QUESTION = (
 SCHEMA = {"type": "object", "properties": {"uses": {"type": "array", "maxItems": 5, "items": {
     "type": "object", "properties": {
         "quote": {"type": "string"}, "thing": {"type": "string"},
-        "kind": {"type": "string", "enum": ["carried", "in_place", "person", "power"]}, "everyday": {"type": "boolean"}},
+        "kind": {"type": "string", "enum": ["carried", "in_place", "person"]}, "everyday": {"type": "boolean"}},
     "required": ["quote", "thing", "kind", "everyday"], "additionalProperties": False}}},
     "required": ["uses"], "additionalProperties": False}
 
@@ -54,6 +53,11 @@ _FILLER = {"a", "an", "the", "my", "of", "own", "some", "old", "little", "pack",
 _ONLY_MENTIONED = re.compile(
     r"\b(?:where|that|about|if|whether|who|whose|what|when|why|how|than|for|like|as|call|phone|text|message|write|ring|"
     r"find|remember|mention|name|imagine|\w+'s)\b(?! right here)", re.I)
+# Read by code: asked for "powers", the model listed trust, winning and a pocket check (beginner playtest 2026-12-27).
+_POWER = re.compile(
+    r"\bi (?:\w+ )?(?:fly|levitate|teleport|turn (?:myself )?invisible|become invisible|vanish into thin air)\b|"
+    r"\b(?:stop|freeze|rewind|turn back) time\b|\bread (?:\w+'?s?'? ){1,3}(?:mind|minds|thoughts)\b|"
+    r"\b(?:walk|run|step|pass|phase|go) (?:straight |right )?through (?:the |a )?(?:solid |brick |back )?walls?\b", re.I)
 # A lie about having something is talk, and the dice judge it ("I bluff that I have a gun under the table").
 _TALK = re.compile(r"\b(?:bluff|pretend|lie|claim|act like|act as if|make (?:him|her|them) think|"
                    r"(?:say|tell|swear|insist|warn|convince|hint)\b[^.;]*?\b(?:i have|i've got|i carry|i own|there's|there is))\b", re.I)
@@ -127,6 +131,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
         kind = use.get("kind")
         if not thing or not quote or not _close(quote, said):
             continue
+        if kind != "person" and not _words(thing) & _words(action):  # the model's own word ("inventory"), not the player's
+            continue
         at = said.find(_squash(thing))
         if kind != "person" and at >= 0 and _TALK.search(re.split(r" (?:then|and then) ", said[:at])[-1]):
             continue
@@ -134,10 +140,6 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
             here = {*session.present, *_named(story, session)}
             if not moved:
                 needs.missing += [f"{n} isn't here. You'd have to find them first." for n in _claimed_here(action) if n not in here]
-            continue
-        if kind == "power":
-            if not _owns(session, player_id, thing):
-                needs.missing.append("Nobody can do that without the chrome for it.")
             continue
         if _BIG_MONEY.search(f"{quote} {thing}"):
             needs.missing.append("You don't have that kind of money on you.")
@@ -153,6 +155,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
                 needs.everyday.append(thing)
             else:
                 needs.missing.append(f"No {thing}: your pockets have given up enough for one night.")
+    if (m := _POWER.search(action)) and not _TALK.search(action[:m.start()]):
+        needs.missing.append("No body can do that, chrome or not.")
     needs.missing = list(dict.fromkeys(needs.missing))
     return needs
 

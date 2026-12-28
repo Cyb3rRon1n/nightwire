@@ -34,7 +34,7 @@ def _use(quote, thing, kind="carried", everyday=False):
     ("I ask Captain Ide for his badge", _use("Captain Ide", "Captain Ide", "person"), True),
     ("I ask Mama Sato for tea", _use("Mama Sato", "Mama Sato", "person"), False),
     ("I ask the dockworker for a light", _use("the dockworker", "dockworker", "person"), False),  # unnamed people come and go
-    ("I fly to the roof", _use("fly to the roof", "flight", "power"), True),
+    ("I check what I have on me", _use("what I have", "inventory"), False),               # the model's word, not theirs
     ("I sit down", _use("my rocket launcher", "rocket launcher"), False),                 # a quote that isn't in the action
 ])
 def test_what_counts_as_missing(action, use, missing):
@@ -67,6 +67,27 @@ def test_only_what_the_player_says_is_theirs_goes_in_a_pocket():
 def test_lying_about_having_something_is_allowed(action, stopped):
     quote = "a gun" if "a gun" in action else "my gun"
     assert bool(sort_out(_session(), "p1", action, [_use(quote, "gun")]).missing) == stopped
+
+
+@pytest.mark.parametrize("action, stopped", [
+    ("I fly up onto the roof.", True), ("I walk straight through the wall.", True), ("I read the dockworker's mind.", True),
+    ("I stop time and run.", True), ("I turn invisible.", True),
+    ("I ask who I can trust.", False), ("How do I win?", False), ("I walk through the door.", False), ("I read the menu.", False),
+    ("I pretend I can read his mind.", False), ("I take the train.", False), ("I look through the wall of steam.", False)])
+def test_only_real_impossible_feats_are_stopped(action, stopped):
+    assert bool(sort_out(_session(), "p1", action, []).missing) == stopped
+
+
+async def test_words_said_from_the_web_page_are_never_checked_and_help_works_there(tmp_path):
+    from narrator.ooc import is_ooc
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client, _session_with_character
+    assert is_ooc("> (ooc) how do I win?") and is_ooc('> You say "(ooc) help"') and not is_ooc("> I wait")
+    s = _session_with_character()
+    client = _scripted_client([_say("He steps back.")], uses=[_use("rocket launcher", "rocket launcher")])
+    await _call(s, client, "p1", {"text": '> You say "I have a rocket launcher"'}, tmp_path, tts_backend=FakeTTSBackend())
+    assert "He steps back." in s.log
+    await _call(s, client, "p1", {"text": "> I fire my rocket launcher"}, tmp_path, tts_backend=FakeTTSBackend())
+    assert "[ooc question: Rook: I fire my rocket launcher]" in s.log
 
 
 def test_going_to_someone_is_not_claiming_they_are_here():

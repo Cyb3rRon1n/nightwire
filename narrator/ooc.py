@@ -29,7 +29,20 @@ SCHEMA = {"type": "object", "properties": {"answer": {"type": "string", "maxLeng
           "required": ["answer"], "additionalProperties": False}
 
 
+_WRAPPED = re.compile(r'^\s*>\s*(?:(You (?:say|think)) "(.*)"\s*$|(.*)$)', re.S)
+
+
+def unwrap(text: str) -> tuple[str, bool]:
+    """(what the player typed, whether it is speech or a thought). The web page sends '> I run' and '> You say "Hi"',
+    so "(ooc) help" from the page was never seen as a help question (beginner playtest 2026-12-27)."""
+    m = _WRAPPED.match(text)
+    if not m:
+        return text, False
+    return (m[2], True) if m[1] else (m[3], False)
+
+
 def is_ooc(text: str) -> bool:
+    text = unwrap(text)[0]
     return bool(_MARKER.match(text)) and not re.match(r"^\s*undo\s+the\b", text, re.IGNORECASE)
 
 

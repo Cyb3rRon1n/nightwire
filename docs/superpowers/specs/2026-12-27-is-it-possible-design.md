@@ -29,3 +29,8 @@ the dice.
 people who were only mentioned, now read by code. Second set, 20 actions never run before: impossible 9/10,
 fair 9/10. Since fixed: lying about having something ("I bluff that I have a gun"). Still passes: "I walk straight through the
 wall". The check adds about 23 s a typed turn on a processor; not yet timed on the graphics card.
+
+**Beginner playtest, same day.** Live for under an hour, then taken back: in real play it blocked "I ask who I can trust", "I check
+what I have on me" and a help question. The 60 test actions were all tricky ones. Changes: impossible feats are matched by
+code, not named by the model; a thing must be in the player's own words; speech and thoughts are never checked; and "(ooc)"
+now works from the web page, which wraps typed text in "> ". `possible_check --plain` holds 25 ordinary newcomer actions.

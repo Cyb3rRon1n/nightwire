@@ -6,7 +6,7 @@ import httpx
 import ollama
 
 from engine.character import is_tsukumogami
-from narrator.ooc import answer_ooc, is_ooc
+from narrator.ooc import answer_ooc, is_ooc, unwrap
 from narrator.risk import INSTRUCTION as RISK_INSTRUCTION, NO_ROLL, assess, cut_at_outcome, leaked_outcome, outcome_redo
 from engine.chrome import change_humanity, usable_overclocks
 from engine.debt import repo_target_name, tick_debt
@@ -585,17 +585,19 @@ async def handle_action(
     if is_ooc(action_text):
         # Out of character (dry run 2026-11-06): a help-desk answer, kept out of the story and the narrator's context.
         who = character.name if character else player_id
-        session.log.append(f"[ooc question: {who}: {action_text.strip()}]")
+        session.log.append(f"[ooc question: {who}: {unwrap(action_text)[0].strip()}]")
         session.log.append(f"[ooc: {await answer_ooc(narrator_client, action_text)}]")
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
     if chip is None and character is not None:  # a chip is the engine's own offer; a typed action may invent things
         going = destination(action_text) or visit(action_text, session.location)
-        needs = await possible.check(narrator_client, session, player_id, action_text, moved=going is not None)
+        typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
+        needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
+                                                                     moved=going is not None)
         if needs.missing:  # answered like a rules question: no turn spent, and nothing for the narrator to play along with
             session.log.append(f"[not possible: {' '.join(needs.missing)}]")
-            session.log.append(f"[ooc question: {character.name}: {action_text.strip()}]")
+            session.log.append(f"[ooc question: {character.name}: {typed.strip()}]")
             session.log.append(f"[ooc: {possible.answer(needs.missing)}]")
             return
         possible.keep_everyday(session, player_id, needs.everyday)
