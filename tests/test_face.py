@@ -2,7 +2,7 @@ import base64
 import io
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageStat
 
 from narrator import face
 from narrator.comfyui_backend import PHOTO_STRENGTH, _BLANK, ComfyUIBackend
@@ -12,7 +12,9 @@ RUTH = {"people": "one", "sex": "woman", "age": "40s", "skin": "pale", "hair_col
         "facial_hair": "none", "eye_colour": "green", "glasses": "round gold", "marks": "freckles"}
 OMAR = {"people": "one", "sex": "man", "age": "50s", "skin": "dark brown", "hair_colour": "none", "hair_style": "bald",
         "facial_hair": "gray and black beard/mustache", "eye_colour": "brown", "glasses": "none", "marks": "none"}
-PHOTO = "data:image/jpeg;base64," + base64.b64encode(b"the-face").decode()
+_BUF = io.BytesIO()
+Image.effect_noise((900, 1200), 90).convert("RGB").save(_BUF, "JPEG")
+PHOTO = "data:image/jpeg;base64," + base64.b64encode(_BUF.getvalue()).decode()
 
 
 class _Eyes:
@@ -27,7 +29,7 @@ class _Eyes:
 
 def test_the_face_becomes_tags():
     ruth, omar = face.tags(RUTH), face.tags(OMAR)
-    assert ruth[0] == "1girl" and {"copper orange hair", "curly hair", "(gold-framed eyewear:1.2)", "green eyes", "glasses", "round eyewear", "(freckles:1.2)"} <= set(ruth)
+    assert ruth[0] == "1girl" and {"copper orange hair", "(curly hair:1.2)", "(gold-framed eyewear:1.2)", "green eyes", "glasses", "round eyewear", "(freckles:1.2)"} <= set(ruth)
     assert omar[0] == "1boy" and "(bald:1.2)" in omar and any("dark-skinned male" in t for t in omar)
     assert any("grey beard" in t for t in omar) and any("wrinkled" in t for t in omar)
     assert not any("none" in t or "glasses" in t for t in omar)
@@ -64,7 +66,7 @@ async def test_the_portrait_starts_from_the_photo_and_the_photo_is_wiped():
     client = _Comfy()
     await ComfyUIBackend(client=client, sleep_fn=_no_sleep, profile="noobai").generate_portrait("a fixer", reference_photos=[PHOTO])
     uploads = [c[2]["image"] for c in client.calls if c[1] == "/upload/image"]
-    assert [u[1] for u in uploads] == [b"the-face", _BLANK] and uploads[0][0] == uploads[1][0]
+    assert [u[1] for u in uploads] == [face.flatten(_BUF.getvalue()), _BLANK] and uploads[0][0] == uploads[1][0]
     graph = next(c[2]["prompt"] for c in client.calls if c[1] == "/prompt")
     assert graph["70"]["inputs"]["image"] == uploads[0][0] and graph["3"]["inputs"]["denoise"] == PHOTO_STRENGTH
     Image.open(io.BytesIO(_BLANK)).load()
@@ -97,3 +99,46 @@ async def test_a_refused_photo_is_not_an_alarm():
         with pytest.raises(face.PhotoError) as e:
             await face.describe(_Eyes(answer), b"x")
         assert is_refusal(e.value) is refused
+
+
+def test_the_photo_is_smoothed_and_darkened_and_a_broken_one_is_refused():
+    before, after = Image.open(_BUF).convert("L"), Image.open(io.BytesIO(face.flatten(_BUF.getvalue()))).convert("L")
+    assert ImageStat.Stat(after).mean[0] < ImageStat.Stat(before).mean[0] - 20 and max(after.size) <= 1216
+    assert ImageStat.Stat(after).stddev[0] < ImageStat.Stat(before).stddev[0] / 2
+    with pytest.raises(face.PhotoError, match="couldn't be opened"):
+        face.flatten(b"not a picture")
+
+
+async def test_one_bad_answer_does_not_refuse_a_good_photo():
+    class _Once:
+        n = 0
+
+        async def look(self, *a):
+            self.n += 1
+            if self.n == 1:
+                raise ValueError("cut off")
+            return RUTH
+    assert "glasses" in await face.describe(_Once(), b"x")
+
+
+async def test_portraits_use_the_house_style_when_it_is_installed():
+    class _WithHouse(_Comfy):
+        async def get(self, url, params=None):
+            if url == "/object_info/LoraLoader":
+                return _FakeResponse(json_data={"LoraLoader": {"input": {"required": {"lora_name": [["nw_house.safetensors"]]}}}})
+            return await super().get(url, params)
+    for client, there in ((_WithHouse(), True), (_Comfy(), False)):
+        await ComfyUIBackend(client=client, sleep_fn=_no_sleep, profile="noobai").generate_portrait("a fixer")
+        graph = next(c[2]["prompt"] for c in client.calls if c[1] == "/prompt")
+        assert ("81" in graph) is there and (graph["21"]["inputs"]["model"] == ["81", 0]) is there
+
+
+async def test_a_portrait_has_a_quiet_background():
+    from narrator.image_prompt import PORTRAIT_STYLE, resolve
+
+    class _Tagger:
+        async def judge(self, messages, schema):
+            return {"tags": ["leather jacket", "neon signs", "rainy street", "gold earring", "wet pavement"]}
+    prompt, _, source = await resolve(_Tagger(), "portrait", "x")
+    assert PORTRAIT_STYLE in prompt and "leather jacket, gold earring" in prompt and source == "tags"
+    assert "neon" not in prompt and "pavement" not in prompt

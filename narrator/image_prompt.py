@@ -15,7 +15,19 @@ NEGATIVE = ("nsfw, worst quality, old, early, low quality, lowres, signature, us
             "mutated hands, mammal, anthro, furry, ambiguous form, feral, semi-anthro, text, watermark, "
             "jpeg artifacts, blurry, worst aesthetic, flat color, simple background, blue skin, colored skin, "
             "monochrome, limited palette")
-PORTRAIT_NEGATIVE = NEGATIVE + ", full body, feet, shoes, boots, legs, lower body"
+# Player portraits must look drawn by the same artist as the cast (owner 2026-12-28): flat shadows, a quiet dark
+# background, a cyan edge light. STYLE's neon signs and high contrast came out glossy and half photo.
+PORTRAIT_STYLE = ("anime screenshot, anime coloring, soft cel shading, (thin lineart:1.2), soft edges, (low contrast:1.2), "
+                  "dim lighting, muted colors, (cyan rim light:1.2), (dark background:1.3), dark teal ambient light, "
+                  "faint distant lights, blurry background, cyberpunk, night, (dark:1.2)")
+PORTRAIT_NEGATIVE = (NEGATIVE.replace("flat color, simple background, ", "").replace(", limited palette", "")
+                     + ", full body, feet, shoes, boots, legs, lower body, (thick outlines:1.3), bold lineart, "
+                       "(high contrast:1.3), glossy, shiny skin, bright highlights, overexposed, (photorealistic, realistic, 3d, "
+                       "photo:1.3), daylight, (neon sign, signboard, bright background, yellow background:1.3), (ringed eyes, @_@, "
+                       "glowing eyes:1.3), white hair streak, tattoo")
+_BACKDROP_WORDS = {"neon", "sign", "signs", "city", "cityscape", "cyberpunk", "street", "streets", "alley", "rain", "rainy", "fog",
+                   "foggy", "lighting", "lights", "background", "backdrop", "atmosphere", "pavement", "mood", "moody", "weather",
+                   "urban", "skyline", "building", "buildings", "bloom", "glow", "glowing", "wet"}
 TAGGER_PROMPT = ("Convert the image description into Danbooru-style tags for an anime image model. "
                  "Output 10-25 lowercase tags of one to three words with normal spaces between words: setting, objects, people's clothing and features, lighting, "
                  "weather, mood. Concrete nouns only; no subject-count tags, no style or quality tags, "
@@ -58,9 +70,9 @@ def _below_chest(tag: str) -> bool:
     return any(w in _LOWER_BODY_WORDS for w in tag.split()) or bool(_LOWER_BODY_PHRASE.search(tag))
 
 
-def build_prompt(subject: list[str], content: list[str] | str) -> str:
+def build_prompt(subject: list[str], content: list[str] | str, style: str = STYLE) -> str:
     body = content if isinstance(content, str) else ", ".join(content)
-    return ", ".join([QUALITY, *subject, STYLE, body])
+    return ", ".join([QUALITY, *subject, style, body])
 
 
 async def tagify(client, text: str) -> list[str]:
@@ -92,7 +104,7 @@ async def resolve(client, kind: str, text: str, character=None, face: list[str] 
         tags = []
     negative = PORTRAIT_NEGATIVE if kind == "portrait" else NEGATIVE
     if kind == "portrait":  # framing is bust-up: content tags below the chest would pull it to full body
-        tags = [t for t in tags if not _below_chest(t)]
+        tags = [t for t in tags if not _below_chest(t) and t.split()[-1] not in _BACKDROP_WORDS]
         if face:
             from narrator.face import not_the_face
             tags = not_the_face(tags)
@@ -102,9 +114,10 @@ async def resolve(client, kind: str, text: str, character=None, face: list[str] 
         if identity:
             subject = list(dict.fromkeys(subject + identity))
             negative = ", ".join(x for x in (negative, identity_negative) if x)
-    if len(tags) >= _MIN_TAGS:
-        return build_prompt(subject, tags), negative, "tags"
-    return build_prompt(subject, text), negative, "sentence"
+    style = PORTRAIT_STYLE if kind == "portrait" else STYLE
+    if len(tags) >= (2 if kind == "portrait" else _MIN_TAGS):  # a portrait needs only the clothes
+        return build_prompt(subject, tags, style), negative, "tags"
+    return build_prompt(subject, text, style), negative, "sentence"
 
 
 def weight(text: str, w: float) -> str:
