@@ -1,6 +1,8 @@
 """Unfinished business: promises, debts and favours that come back, and the player's journal of what is over.
 See docs/superpowers/specs/2026-11-22-unfinished-business-design.md."""
 
+import re
+
 from engine.session import Session
 from narrator import memory
 from narrator.cast import _player_turns
@@ -35,9 +37,23 @@ def split(answer: str) -> tuple[str, str] | None:
 MAX_OBJECTIVES = 5
 
 
+_GOAL_WORDS = {"look", "find", "meet", "talk", "speak", "from", "with", "about", "before", "does", "take", "bring", "pick", "the",
+               "for", "out", "who", "and", "ask", "get", "what", "his", "her", "their"}
+
+
+def _goal_words(text: str) -> set[str]:
+    return {w for w in _key(re.sub(r"['’]s\b", "", text)).split() if len(w) >= 3 or w.isdigit()} - _GOAL_WORDS
+
+
+def already(session: Session, lead: str) -> bool:
+    """The list filled with copies of one goal ("Look for Hachi at...", "Go to... to meet Hachi", test game 2026-12-28)."""
+    head = _goal_words(re.split(r"\s(?:at|in|on)\s", lead)[0])
+    return bool(head) and any(len(head & _goal_words(o)) >= 0.75 * len(head) for o in session.active_objectives)
+
+
 def add_lead(session: Session, lead: str) -> None:
     """A new objective; the oldest past 5 are journaled as set aside (referee leads and director events)."""
-    if lead in session.active_objectives or ":" in lead:  # "Old Hara: patching chrome" is a note, not something to do
+    if lead in session.active_objectives or already(session, lead) or re.search(r"[.!?]\s", lead) or ":" in lead:  # "Old Hara: patching chrome" is a note, not something to do
         return
     # The job in hand is never set aside for a new lead (test game 2026-12-27: the sixth goal pushed Jun's out).
     job = [o for o in session.active_objectives if o in (*_NEXT, *_NEXT.values())]
@@ -50,10 +66,13 @@ def add_lead(session: Session, lead: str) -> None:
 
 # A finished step hands over to the next, so the goal on screen never runs out mid-job.
 FIRST_JOB = "Pick up Jun's case from Hachi at Kuroshio Docks"
-_NEXT = {FIRST_JOB: "Bring the sealed case to Jun's karaoke box in Hanabira-chō"}
+SECOND_STEP = "Bring the sealed case to Jun's karaoke box in Hanabira-chō"
+_NEXT = {FIRST_JOB: SECOND_STEP}
 
 
-def finish(session: Session, objective: str) -> None:
+def finish(session: Session, objective: str, engine: bool = False) -> None:
+    if objective in (FIRST_JOB, SECOND_STEP) and not engine:  # only the case changing hands does (narrator/first_job.py)
+        return
     after = _NEXT.get(objective)
     left = [o for o in session.active_objectives if o != objective]
     session.active_objectives = [after, *left] if after and after not in left else left

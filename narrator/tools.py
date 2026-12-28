@@ -161,7 +161,7 @@ def _execute_update_world(session: Session, tool: UpdateWorld) -> dict:
     if tool.scene_mood is not None:
         session.scene_mood = tool.scene_mood
     for objective in tool.add_objectives:
-        if objective not in session.active_objectives:
+        if objective not in session.active_objectives and not promises.already(session, objective):
             session.active_objectives.append(objective)
     for objective in tool.remove_objectives:
         if objective in session.active_objectives:
