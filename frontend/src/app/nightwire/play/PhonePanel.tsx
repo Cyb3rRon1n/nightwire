@@ -67,7 +67,8 @@ export function PhonePanel({ view, send, onClose }: { view: StateView; send: (ms
             {thread.map((m, i) => (
               <p key={i} className={m.sender === "me" ? "nw-bubble nw-bubble-me" : "nw-bubble"}>{m.text}</p>
             ))}
-            {typing && <p className="nw-phone-typing" role="status">{name} is typing…</p>}
+            {/* Replies come with the next turns, so "is typing" hung there for as long as the player waited (playthrough 2026-12-28). */}
+            {typing && <p className="nw-phone-typing" role="status">Sent. {name?.split(" ")[0]} will answer as your story goes on.</p>}
             <div ref={endRef} />
           </div>
           <form className="nw-phone-form" onSubmit={submit}>

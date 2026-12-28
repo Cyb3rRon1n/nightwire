@@ -63,12 +63,18 @@ def places_in(text: str | None) -> set[str]:
     return {name for key, name in _keys() if _named(key, t, raw, True)}
 
 
+_CARRY = re.compile(r"(?:^\W*(?:(?:i|we)\s+)?|\band\s+(?:then\s+)?(?:i\s+)?)(?:carry|bring|take|haul|deliver)\b[^.!?]{0,40}?\bto\s+(.+)")
+
+
 def destination(action: str) -> str | None:
     """The known place the action moves the player to, or None when it doesn't clearly move them."""
     t = _norm(action)
     move = _MOVE.search(t)
     if not move:
-        return None
+        # "carry the case to Mama Sato's": the story went there and the game stayed on the pier (playthrough 2026-12-28).
+        carry = _CARRY.search(_norm(re.sub(r'"[^"]*"', " ", action)))
+        to = carry.group(1).removeprefix("the ") if carry else ""
+        return next((name for key, name in _keys() if re.match(rf"{re.escape(key.removeprefix('the '))}(?!\w)", to)), None)
     tail = t[move.end():]
     toward = _TOWARD.search(tail)
     return known_place(tail[toward.end():] if toward else tail, cased=False)

@@ -6,11 +6,13 @@ _SCHEMA = {"type": "object", "properties": {"reply": {"type": "string", "maxLeng
 _FALLBACK = {"creditor": "Payment's due.", "fixer": "Busy. Later."}
 
 
-async def write_reply(client, contact: dict, tone: str, thread: list[dict], character_name: str) -> str:
+async def write_reply(client, contact: dict, tone: str, thread: list[dict], character_name: str,
+                      facts: str = "") -> str:
     name = contact["name"]
     system = (f"You write one text message from {name} to {character_name} in a cyberpunk RPG. "
               f"Role: {contact['role']}. Tone: {tone}. Under 2 sentences, no emoji spam, "
-              f"never act for {character_name}. You know only: {contact['knows'][-6:]}.")
+              f"never act for {character_name}. You know only: {contact['knows'][-6:]}."
+              + (f" True right now, never contradict it: {facts}" if facts else ""))
     lines = [f"{character_name if m['sender'] == 'me' else m['sender']}: {m['text']}"
              for m in thread if m.get("text")][-6:]
     user = "\n".join(lines) or f"Write the first text of a new conversation with {character_name}."

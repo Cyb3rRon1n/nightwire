@@ -27,11 +27,22 @@ SCHEMA = {"type": "object", "properties": {"risky_quote": {"type": "string"}, "r
           "required": ["risky_quote", "risky", "skill"], "additionalProperties": False}
 # Playthrough 2026-11-07: the set-up said the punch caught the enforcer "square in the jaw", then the roll came.
 INSTRUCTION = ("Engine: this action is risky. Narrate only the set-up, up to the moment of risk, and call request_roll. "
-               "Stop on the moment before it lands: the punch is thrown, not landed; the lie is told, not believed; the "
-               "jump begins, not ends. Do not say how it turns out.")
+               "Stop on the moment before it lands: the punch is thrown, not landed; the lie is told, not believed; the question is asked, not "
+               "answered; the jump begins, not ends. Do not say how it turns out.")
 
 
 NO_ROLL = "Engine: this action is not risky. Narrate it through to what happens, without a roll."
+
+
+# Playthrough 2026-12-28: "Who did you see at this crane?" got a riddle, and so did two other plain questions in a row.
+_ASKS = re.compile(r"\?|^\W*(?:(?:i|we)\s+)?asks?\b", re.I)
+ANSWER = ("Engine: this is a plain question. Whoever is asked answers it out loud now, in their own voice, with one thing the "
+          "player can use: a name, a place, a time or a price that fits the notes. If they don't know, they say who would. If "
+          "they won't tell, they say plainly what they want for it. No riddles.")
+
+
+def asks(action_text: str) -> bool:
+    return bool(_ASKS.search(action_text))
 
 
 async def assess(client, action_text: str) -> tuple[bool | None, str | None]:
@@ -77,6 +88,13 @@ OUTCOME_SCHEMA = {"type": "object", "properties": {
     "required": ["evidence", "result"], "additionalProperties": False}
 
 
+# Only for words, not blows: with this line on every attempt a thrown punch counted as landed (probe 2026-12-28).
+_SOCIAL = re.compile(r"\b(?:asks?|press\w*|persua\w*|convinc\w*|charm\w*|talk\w*|bargain\w*|haggl\w*|barter\w*|plead\w*|beg|demand\w*|"
+                     r"questions?|tell|bluff\w*|lie|lying)\b", re.I)
+_SOCIAL_OUTCOME = (" The attempt is to get someone to tell or give something: them telling or giving it is succeeded, a plain "
+                   "refusal is failed.")
+
+
 def outcome_redo(quote: str) -> str:
     return (f"Engine: the set-up already gave the outcome away (\"{quote}\"). The dice decide that. Narrate the set-up "
             "again and stop on the moment before it resolves.")
@@ -87,7 +105,8 @@ async def leaked_outcome(client, action_text: str, setup_text: str) -> str | Non
     set-up, or a failed check: the turn always goes ahead)."""
     try:
         answer = await client.judge([{"role": "system", "content": _OUTCOME_SYSTEM}, {"role": "user", "content":
-                                     f"Passage: {setup_text}\n\nThe player tried: {action_text}\n{_OUTCOME_QUESTION}"}],
+                                     f"Passage: {setup_text}\n\nThe player tried: {action_text}\n{_OUTCOME_QUESTION}"
+                                     f"{_SOCIAL_OUTCOME if _SOCIAL.search(action_text) else ''}"}],
                                     OUTCOME_SCHEMA)
     except Exception:
         return None

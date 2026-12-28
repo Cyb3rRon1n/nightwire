@@ -3,6 +3,7 @@ decides the state changes qwen3:8b never volunteered as optional tool fields.
 See docs/superpowers/specs/2026-10-28-narrator-reliability-18-design.md."""
 
 import re
+import textwrap
 
 from engine import phone
 from engine.character import is_tsukumogami
@@ -321,7 +322,8 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
         grounded["told_npc"] = told
     person = " ".join(str(grounded.get("new_person", "")).split())
     # Soak 2026-11-22: the bare action made Daisuke "remember" "I punch the guy who bumps into me."; quote it as Rin's.
-    deed = f'{player} did this: "{" ".join(action.split()).rstrip(".")}"'
+    # The player reads this line under People, so no "> " marker and no cut mid-word (playthrough 2026-12-28).
+    deed = f'remembers {player}: "{textwrap.shorten(action.lstrip("> ").rstrip("."), 50, placeholder="…")}"'
     if action.startswith("Engine:"):  # the opening scene: the player hasn't done anything yet (playtest 2026-12-27)
         deed = f"spoke to {player} on their first night"
     if person and ":" not in person:
