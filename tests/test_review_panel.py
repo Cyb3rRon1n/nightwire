@@ -373,4 +373,7 @@ def test_whole_view_briefs_get_code_given_sides_per_view():
     assert w["side"] == ["[pouch] hip pouch with a magenta strip: should be visible in this view"]
     b = brief("continuity", "hachi", "signature", {"tqb": Path("/x/tqb.png")}, {}, where={"tqb": w["tqb"]})
     assert "or hidden from this angle" in b and "worked out by code" in b
-    assert "or hidden" not in brief("model", "hachi", "signature", {"tqb": Path("/x/tqb.png")}, {}, where={"tqb": w["tqb"]})
+    m = brief("model", "hachi", "signature", {"tqb": Path("/x/tqb.png"), "front": Path("/x/front.png")}, {},
+              where={"tqb": w["tqb"], "front": w["front"]})
+    assert "or hidden from this angle" in m and "can hide" in m  # Model judges "nothing lost": it needs the hiding notes
+    assert "on the RIGHT of the picture" not in m  # but not the plain side lines: sides are Continuity's job
