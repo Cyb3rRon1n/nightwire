@@ -7,6 +7,7 @@ screen and the rules. Neither the question nor the answer reaches the narrator (
 
 import re
 
+from narrator import promises
 from ruleset.cyberware import CHROME
 
 _MARKER = re.compile(r"^\s*(\(\s*ooc\b|\[\s*ooc\b|ooc\s*[:\-]|\(\(|//|undo\b)", re.IGNORECASE)
@@ -59,7 +60,7 @@ def quick_answer(session, player_id: str, text: str) -> str | None:
         chrome = ", ".join(CHROME[i].name for i in c.chrome if i in CHROME)
         return f"On you: {', '.join(c.inventory) or 'nothing'}.{f' Chrome in your body: {chrome}.' if chrome else ''}"
     if _LOST.match(text):
-        goal = f"Your goal right now: {session.active_objectives[0]}. " if session.active_objectives else ""
+        goal = f"Your goal right now: {promises.goals(session)[0]}. " if session.active_objectives else ""
         return (f"{goal}Say what your character does, says or thinks, and the story answers. Not sure? Tap one of the suggestions, "
                 "talk to whoever is here, or check your phone. There is no winning or losing: you follow leads, make friends "
                 "and enemies, and live with it.")

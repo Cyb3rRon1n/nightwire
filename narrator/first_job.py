@@ -53,6 +53,28 @@ def step(session: Session, player_id: str, action: str, place: str) -> str:
     return ""
 
 
+def missing(handover: str, narration: str) -> str:
+    """The handover in plain words when the narrator was told to show it and didn't: Ruth had the case in her bag and
+    never saw Hachi give it to her (playthrough 2026-12-28)."""
+    if handover.startswith("Engine: Hachi"):
+        return "" if _HANDED.search(narration) else "Hachi holds out a small sealed case. You take it. Jun is waiting for it."
+    if handover.startswith("Engine: Jun"):
+        return "" if re.search(r"\b(?:cash|bills|money|notes|pays|yen)\b", narration, re.I) else (
+            "Jun takes the sealed case and counts out your pay in cash.")
+    return ""
+
+
+def for_jun(session: Session) -> str:
+    """What Jun knows about his own job when he writes a text: he once wrote "Hachi's not there" after paying for it."""
+    if case_is_gone(session):
+        return "The player already brought you the sealed case and you paid in cash. That job is finished."
+    if promises.SECOND_STEP in session.active_objectives:
+        return "Hachi gave the player your sealed case. They are bringing it to you."
+    if promises.FIRST_JOB in session.active_objectives:
+        return "Hachi is at the Kuroshio Docks with your sealed case. The player should fetch it from her and bring it to you."
+    return ""
+
+
 def case_is_gone(session: Session) -> bool:
     return any(j["text"] == promises.SECOND_STEP and j["kind"] == "done" for j in session.journal)
 

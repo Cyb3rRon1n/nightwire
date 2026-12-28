@@ -7,7 +7,7 @@ import ollama
 
 from engine.character import is_tsukumogami
 from narrator.ooc import answer_ooc, is_ooc, quick_answer, unwrap
-from narrator.risk import INSTRUCTION as RISK_INSTRUCTION, NO_ROLL, assess, cut_at_outcome, leaked_outcome, outcome_redo
+from narrator.risk import ANSWER, INSTRUCTION as RISK_INSTRUCTION, NO_ROLL, asks, assess, cut_at_outcome, leaked_outcome, outcome_redo
 from engine.chrome import change_humanity, usable_overclocks
 from engine.debt import repo_target_name, tick_debt
 from engine.phone import add_contact, find_contact, phone_of, post
@@ -647,11 +647,14 @@ async def handle_action(
     else:
         risky, roll_skill = await assess(narrator_client, action_text) if character is not None else (None, None)
         must_roll, no_roll = risky is True, risky is False
+    if not must_roll and not handover and asks(action_text):
+        arrival += f"\n\n{ANSWER}"
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
         actor_line=f"{player_id}: {action_text}", allow_roll=True, referee_action=action_text, must_roll=must_roll,
         no_roll=no_roll, roll_skill=roll_skill, chip_roll=chip if chip is not None and chip["skill"] else None,
+        handover=handover,
     )
 
 
@@ -792,7 +795,7 @@ async def _run_turn(
     must_roll: bool = False,
     no_roll: bool = False,
     roll_skill: str | None = None,
-    chip_roll: dict | None = None,
+    chip_roll: dict | None = None, handover: str = "",
 ) -> None:
     # Events are shown once, but only dropped after the narrator actually
     # responded; events queued during the turn survive to the next one.
@@ -906,6 +909,8 @@ async def _run_turn(
     if not any(seg.text.strip() for seg in response.narration):
         session.log.append(f"[empty reply: tool {response.tool}]")  # soak 2026-11-19 turn 2: cause not yet seen
 
+    if line := first_job.missing(handover, _prose(response)):
+        response.narration.append(NarrationSegment(speaker="narrator", text=line))
     if actor_line is not None:
         session.log.append(actor_line)
     session.log += wait_lines

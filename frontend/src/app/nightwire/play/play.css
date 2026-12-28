@@ -73,7 +73,8 @@
 .nw-session-id { font: 13px ui-monospace, monospace; letter-spacing: .12em; color: #ff8a80; text-shadow: 0 0 4px #000, 0 0 2px #000; }
 /* Stage portrait (2026-12-02): the NPC who spoke last this turn, on the scene band, with the face for their line's mood */
 .nw-stage { position: absolute; top: 12px; right: 24px; height: clamp(96px, calc(34% - 24px), 266px); aspect-ratio: 1; object-fit: cover; border: 1.5px solid; background: #0b0d11; pointer-events: none; animation: nw-stage-in 300ms ease; }
-.nw-stage-compact { top: 8px; right: 12px; height: 134px; }
+.nw-stage-compact { top: 8px; right: 12px; height: 104px; z-index: 1; }  /* above the title's fade, and the goal wraps beside it */
+.nw-scene-title-beside { padding-right: 128px !important; }
 .nw-scene-title-staged { padding-right: calc(clamp(96px, 34vh, 266px) + 40px); }
 @keyframes nw-stage-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .nw-scene-bg { transition: none; } .nw-stage { animation: none; } }
@@ -180,5 +181,7 @@
   .nw-play-header { overflow: visible; }
   .nw-scene-title-over { margin-top: -64px; margin-bottom: 4px; border-bottom: 0; background: linear-gradient(180deg, transparent, rgba(7,8,11,.92) 55%); }
   .nw-suggestions { flex-direction: column; gap: 6px; }
-  .nw-suggestion { max-width: none; width: 100%; padding: 5px 10px; min-height: 40px; justify-content: center; }
+  .nw-suggestion { display: block; max-width: none; width: 100%; padding: 5px 10px; min-height: 40px; line-height: 1.25; }
+  .nw-suggestion-tag { margin-left: 8px; white-space: nowrap; }  /* on the text's last line: the story gets the room */
+  .nw-voice { margin: -12px 0 -8px; }
 }

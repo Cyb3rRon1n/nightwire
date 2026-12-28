@@ -70,6 +70,13 @@ SECOND_STEP = "Bring the sealed case to Jun's karaoke box in Hanabira-chō"
 _NEXT = {FIRST_JOB: SECOND_STEP}
 
 
+def goals(session: Session) -> list[str]:
+    """For the screen: Jun's first job on top while it runs, then the newest. After the job the top line still said
+    "Find Hachi's map location" while the player was on Ayame's (playthrough 2026-12-28)."""
+    job = [o for o in session.active_objectives if o in (*_NEXT, *_NEXT.values())]
+    return job + [o for o in reversed(session.active_objectives) if o not in job]
+
+
 def finish(session: Session, objective: str, engine: bool = False) -> None:
     if objective in (FIRST_JOB, SECOND_STEP) and not engine:  # only the case changing hands does (narrator/first_job.py)
         return

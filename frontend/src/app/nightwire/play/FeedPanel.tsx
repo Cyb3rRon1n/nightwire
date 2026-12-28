@@ -6,7 +6,7 @@ import { portraitFor } from "@/lib/nightwire/portrait";
 import { mediaUrl, serverUrl } from "@/lib/nightwire/media";
 import { AUDIO_LINE, IMAGE_LINE, ROLL_LINE, ROLL_PENDING_LINE, classifyLine, groupStarts, isPlayerFacing, pickBackdrop, sceneImages, speakerKey, stageSpeaker } from "@/lib/nightwire/feed";
 import { chipTag, chipTitle } from "@/lib/nightwire/chips";
-import { npcColour, npcFace, npcPortrait } from "@/lib/nightwire/npcColour";
+import { npcColour, npcPortrait } from "@/lib/nightwire/npcColour";
 import { PendingRollCard, RollResultCard } from "../RollCard";
 import { ChromeOfferCard } from "../ChromeOfferCard";
 import { RateTurn } from "./RateTurn";
@@ -58,12 +58,11 @@ function SpeakerAvatar({ name, character, colour }: { name: string; character?: 
   );
 }
 
-// Visual-novel stage (2026-12-02): the NPC who spoke last this turn, larger than the line icon, with the face for the
-// mood the narrator gave their line. Falls back to the line icon until a character's mood crops are exported.
-function StagePortrait({ name, mood, compact }: { name: string; mood: string; compact: boolean }) {
-  const face = npcFace(name, mood);
+// Visual-novel stage (2026-12-02): the NPC who spoke last this turn, larger than the line icon. The approved dark
+// portrait, not the mood faces: those are drawn on light grey and stood out as white cards over the night (owner 2026-12-28).
+function StagePortrait({ name, compact }: { name: string; compact: boolean }) {
   const [broken, setBroken] = useState<string[]>([]);
-  const src = [face, npcPortrait(name)].find((p) => p && !broken.includes(p));
+  const src = [npcPortrait(name)].find((p) => p && !broken.includes(p));
   if (!src) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -246,8 +245,8 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
         // eslint-disable-next-line @next/next/no-img-element
         <img src={art} alt="" className="w-full shrink-0 object-cover" style={{ height: 118, borderBottom: "1.5px solid var(--nw-frame-cool)" }} />
       )}
-      {onStage && <StagePortrait name={onStage.name} mood={onStage.mood} compact={compact} />}
-      <div className={(backdrop ? "nw-scene-title" : `nw-scene-title nw-scene-title-plain${compact && sceneArt && art ? " nw-scene-title-over" : ""}`) + (onStage && backdrop ? " nw-scene-title-staged" : "")}>
+      {onStage && <StagePortrait name={onStage.name} compact={compact} />}
+      <div className={(backdrop ? "nw-scene-title" : `nw-scene-title nw-scene-title-plain${compact && sceneArt && art ? " nw-scene-title-over" : ""}`) + (onStage && backdrop ? " nw-scene-title-staged" : onStage && compact ? " nw-scene-title-beside" : "")}>
         <h1>{view.location ?? "Kuroshio"}</h1>
         {view.active_objectives.length > 0 && <p className="nw-goal"><b>Goal</b> {view.active_objectives[0]}</p>}
       </div>

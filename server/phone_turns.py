@@ -3,7 +3,7 @@
 import re
 
 from engine import phone
-from narrator import clock
+from narrator import clock, first_job
 from narrator.phone_reply import write_reply
 
 MAX_TEXT = 500
@@ -13,7 +13,8 @@ async def _fill(session, client, player_id, msg, contact_name) -> None:
     p = phone.phone_of(session, player_id)
     contact = p["contacts"][contact_name]
     msg["text"] = await write_reply(client, contact, phone.tone(contact, p["turn"]), p["threads"][contact_name],
-                                    session.characters[player_id].name)
+                                    session.characters[player_id].name,
+                                    first_job.for_jun(session) if contact_name == "Jun Arakawa" else "")
 
 
 async def deliver_due(session, client, player_id) -> None:

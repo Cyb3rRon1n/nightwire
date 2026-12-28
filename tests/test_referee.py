@@ -444,7 +444,7 @@ async def test_a_promoted_walk_on_remembers_the_action_as_the_players_deed():
     who = s.characters["p1"].name
     client = _Client({"human_moment_quote": "", "human_moment": "none", "new_person": "enforcer"})
     await run_referee(s, client, "p1", "I punch the enforcer.", "The enforcer staggers back, spitting blood.")
-    assert [p["what"] for p in s.people.values()] == [f'{who} did this: "I punch the enforcer"']
+    assert [p["what"] for p in s.people.values()] == [f'remembers {who}: "I punch the enforcer"']
 
 
 def test_none_in_a_text_field_is_an_empty_answer_not_an_ignored_one():
