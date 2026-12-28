@@ -195,7 +195,7 @@ def test_part_brief_lists_each_item_per_view_with_code_given_sides():
     expect = {"front": {"undercut": "image-left", "pants": "both"}, "back": {"undercut": "image-right", "pants": "both"}}
     b = part_brief("hair", "rin-kageyama", "signature", crops, rows, expect, Path("/x/ref.png"))
     assert b.count("[undercut] should be") == 2 and "on the LEFT of the picture" in b and "on the RIGHT of the picture" in b
-    assert "must NOT appear: a second coloured streak" in b and "pants" not in b
+    assert "must NOT appear: a second coloured streak" in b and "[pants]" not in b and "- black cargo pants" in b.split("checked by the other checkers")[1]
     assert "character's left" not in b and "character's right" not in b
     assert "/x/front-head.png" in b and "/x/ref.png" in b and '"ok"' in b
 
@@ -344,3 +344,16 @@ def test_accessories_checker_sees_the_whole_body():
     keys = {k for p in PART_REVIEWERS["accessories"] for k in SHOWN_IN[p]}
     assert {"head", "top", "bottom", "feet"} <= keys
     assert {k for p in PART_REVIEWERS["hair"] for k in SHOWN_IN[p]} == {"head"}
+
+
+def test_part_brief_names_the_other_checkers_items(monkeypatch):
+    """Items on another checker's list must not come back as 'extra' (Hachi's midriff straps, 2026-12-27)."""
+    from types import SimpleNamespace as NS
+    from tools import review_panel
+    monkeypatch.setattr(review_panel, "load_designs", lambda: {"x": NS(name="X")})
+    rows = [NS(id="pouch", part="accessory", item="hip pouch", absent=False, colour=None, side="left"),
+            NS(id="harness", part="top", item="thin black side straps", absent=False, colour=None, side="centre"),
+            NS(id="no-hat", part="accessory", item="hats", absent=True, colour=None, side="both")]
+    text = review_panel.part_brief("accessories", "x", "signature", {}, rows, {}, None)
+    assert "- thin black side straps" in text.split("checked by the other checkers")[1]
+    assert "[harness]" not in text

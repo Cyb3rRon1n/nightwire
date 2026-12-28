@@ -196,6 +196,9 @@ def part_brief(reviewer: str, who: str, state: str, crops: dict[str, dict[str, P
     out += ["The list. Check every item in every view:"]
     out += [f"- [{r.id}] " + (f"must NOT appear: {r.item}" if r.absent else r.item + (f" (colour {r.colour})" if r.colour else ""))
             for r in mine]
+    if others := [r for r in rows if r.part not in parts and not r.absent]:  # Hachi's harness straps read as "extra" to Accessories, 3/3
+        out += ["", "Also in the outfit, checked by the other checkers (never report these as extra or unlisted):",
+                *[f"- {r.item}" for r in others]]
     for view, files in crops.items():
         out += ["", f"{_label(view)}. Read each crop (Read tool; they are cut from the view at full size):"]
         out += [f"- {k}: {_abs(p)}" for k, p in files.items()]
