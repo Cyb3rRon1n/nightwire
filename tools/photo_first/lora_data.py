@@ -223,24 +223,54 @@ SHEET_VIEWS = {"front": "front view, looking at viewer", "tqf": "three-quarter v
                "tqb": "from behind, three-quarter view, facing away", "back": "from behind, back view, facing away"}
 
 
+HEAD_VIEWS = {"front": "looking at viewer", "three-quarter": "three-quarter view", "profile": "from side, profile",
+              "from-above": "from above", "from-below": "from below"}
+VIEW_FILES = {"front": "front", "tqf": "three-quarter-front", "side": "side", "tqb": "three-quarter-back", "back": "back"}
+
+
+def fresh_outfits(who: str, states) -> set:
+    """Outfits whose fresh set passed (fresh.json, written only by tools.fresh_set): their head angles and expressions
+    were drawn from the main reference and kept, so they train too. An older entry without WHO:OUTFIT covers every outfit."""
+    f = DESIGN / who / "fresh.json"
+    if not f.exists():
+        return set()
+    panel = json.loads(f.read_text()).get("panel", [])
+    return {p.split(":", 1)[1] for p in panel if p.startswith(who + ":")} or (set(states) if panel else set())
+
+
+def body_view(base: Path, view: str) -> Path | None:
+    """One body view of an outfit: the installed five-view sheet first, else the single views of an older install."""
+    return next((f for f in (base / "sheet" / f"{view}.png", base / "views" / f"{VIEW_FILES[view]}.png") if f.exists()), None)
+
+
 def from_reference(who: str, d, save, out: Path, manifest: dict) -> None:
     """The main reference (counted as a still, so SCENE_REPEATS weights it) with its head crop, plus every installed
-    five-view sheet (wardrobe/<outfit>/sheet/, tools/install_sheet.py). The older portraits, expressions, head angles
-    and kept stills are left out: they disagree with the reference (owner 2026-12-20)."""
+    five-view sheet (wardrobe/<outfit>/sheet/, tools/install_sheet.py, else views/). For outfits whose fresh set passed
+    (2026-12-22 fresh start) also the kept head angles and expressions; the older portraits and stills stay out: they
+    disagree with the reference (owner 2026-12-20)."""
     ref = Image.open(d.main_reference)
     key = "still/main-reference"
     save(key, ref, d.appearance, "night, cyberpunk, scenery", PIER_STYLE)
     for i, h in enumerate(heads(ref, 160)[:1]):
         save(f"{key}/head{i}", h, d.appearance, "close-up, face, night, cyberpunk", PIER_STYLE)
+    fresh = fresh_outfits(who, d.wardrobe)
     for state, w in d.wardrobe.items():
-        sheet = DESIGN / who / "wardrobe" / state / "sheet"
+        base = DESIGN / who / "wardrobe" / state
         for view, caption in SHEET_VIEWS.items():
-            if (f := sheet / f"{view}.png").exists():
+            if f := body_view(base, view):
                 im = Image.open(f)
                 save(f"{state}/sheet/{view}", im, d.appearance, w.tags, "full body, standing", caption, "dark background, simple background", PIER_STYLE)
                 if view in ("front", "tqf"):
                     for i, h in enumerate(heads(im)[:1]):
                         save(f"{state}/sheet/{view}/head{i}", h, d.appearance, "close-up, face", caption, PIER_STYLE)
+        if state not in fresh:
+            continue
+        for name, caption in HEAD_VIEWS.items():
+            if (f := base / "headangles" / f"{name}.png").exists():
+                save(f"{state}/headangles/{name}", Image.open(f), d.appearance, w.tags, "portrait, head and shoulders", caption, "simple background", PIER_STYLE)
+        for f in sorted((base / "expressions").glob("*.png")):
+            save(f"{state}/expressions/{f.stem}", Image.open(f), d.appearance, w.tags, "portrait, head and shoulders, looking at viewer",
+                 f.stem.replace("-", " ") + " expression", "simple background", PIER_STYLE)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(who, len(manifest), "images ->", out)
 

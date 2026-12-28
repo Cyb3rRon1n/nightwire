@@ -42,3 +42,23 @@ def test_stills_skip_places_establishing_shots_unkept_and_repeats():
     assert not lora_data.still_ok("wall-mama-satos-izakaya-alternate", keep, places, seen)
     assert not lora_data.still_ok("ed-mama-sato-establishing", keep, places, seen)
     assert not lora_data.still_ok("ed-mama-sato-99", keep, places, seen)
+
+
+def test_fresh_outfits_and_body_view_fallback(tmp_path, monkeypatch):
+    import json
+    from tools.photo_first import lora_data as ld
+    monkeypatch.setattr(ld, "DESIGN", tmp_path)
+    (tmp_path / "ide").mkdir()
+    assert ld.fresh_outfits("ide", ["work"]) == set()
+    (tmp_path / "ide" / "fresh.json").write_text(json.dumps({"panel": ["ide:work", "other:x"]}))
+    assert ld.fresh_outfits("ide", ["work", "offduty"]) == {"work"}
+    (tmp_path / "ide" / "fresh.json").write_text(json.dumps({"panel": ["ide-sheet-16"]}))
+    assert ld.fresh_outfits("ide", ["work", "offduty"]) == {"work", "offduty"}
+    base = tmp_path / "w"
+    (base / "views").mkdir(parents=True)
+    assert ld.body_view(base, "tqf") is None
+    (base / "views" / "three-quarter-front.png").write_bytes(b"")
+    assert ld.body_view(base, "tqf") == base / "views" / "three-quarter-front.png"
+    (base / "sheet").mkdir()
+    (base / "sheet" / "tqf.png").write_bytes(b"")
+    assert ld.body_view(base, "tqf") == base / "sheet" / "tqf.png"
