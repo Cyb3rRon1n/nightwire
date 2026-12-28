@@ -2386,3 +2386,17 @@ def test_a_short_sentence_tag_copied_from_a_voice_sample_is_cut_and_retired():
     assert _drop_repeated_lines(R, session) is False
     assert [s.text for s in R.narration] == ["You look tired, child."]
     assert session.copied_lines == ["Sit. Eat. Then we'll talk."]
+
+
+async def test_a_question_nobody_answered_is_redone_once(tmp_path):
+    # Live check 2026-12-28: "Who was at this crane tonight?" and Hachi only held her map.
+    for present, calls in ((["Hachi"], 2), ([], 1)):
+        session = _session_with_character()
+        session.present = list(present)
+        sent = []
+        client = _segments_client([[{"speaker": "narrator", "text": "Hachi stands at the edge, her map in one hand."}],
+                                   [{"speaker": "Hachi", "text": "A man with a burned hand. He left by the depot."}]], sent)
+        await handle_action(session, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(),
+                            "p1", {"type": "action", "text": 'I ask Hachi: "Who was at this crane tonight?"'})
+        assert len(sent) == calls, present
+        assert ("Hachi: A man with a burned hand. He left by the depot." in session.log) is (calls == 2)

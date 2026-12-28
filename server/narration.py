@@ -360,6 +360,10 @@ def _prose(response) -> str:
     return " ".join(seg.text for seg in response.narration)
 
 
+def _someone_speaks(response) -> bool:
+    return any(seg.speaker != "narrator" or re.search(r"[\"“‘]\w|(?:^|\s)'\w", seg.text) for seg in response.narration)
+
+
 def _drop_opening(response) -> None:
     first = response.narration[0]
     rest = _FIRST_SENTENCE.sub("", first.text, count=1)
@@ -904,6 +908,18 @@ async def _run_turn(
             first = response.narration[0]
             first.text = _SENTENCE.split(first.text.strip())[0]
             response.narration[:] = [first]
+    if ANSWER in prompt_text and session.present and not _someone_speaks(response):
+        # Live check 2026-12-28: "Who was at this crane tonight?" and Hachi only stood there. Redo once for the answer.
+        session.pending_world_events[:0] = shown_events
+        redo = f"{prompt_text}\n\nEngine: nobody answered. The one who was asked speaks now, with something they have not said before."
+        retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+        del session.pending_world_events[:len(shown_events)]
+        _split_prose_from_speech(retry)
+        _drop_tool_lines(retry)
+        _tidy(retry)
+        session.log.append("[answer redo]")
+        if not _drop_repeated_lines(retry, session) and _someone_speaks(retry):
+            response.narration[:] = retry.narration
     _drop_repeated_senses(response, session)
     response.narration[:] = [seg for _, seg in keep_away_keepers(session, [(s.speaker, s) for s in response.narration])]
     if not any(seg.text.strip() for seg in response.narration):
