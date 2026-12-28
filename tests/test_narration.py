@@ -222,7 +222,7 @@ async def test_handle_action_logs_a_tool_error_without_raising(tmp_path):
         tool_args={"player_id": "ghost"},
     )
 
-    await _call(session, client, "p1", {"text": "I check my gear."}, tmp_path, tts_backend=FakeTTSBackend())
+    await _call(session, client, "p1", {"text": "I wait by the door."}, tmp_path, tts_backend=FakeTTSBackend())
 
     assert any("tool error" in line for line in session.log)
 
@@ -1449,7 +1449,7 @@ async def test_unknown_player_id_tool_error_does_not_redo(tmp_path):
     session = _session_with_character()
     seen = []
     client = _scripted_client([_say("You check your gear.", "apply_character_update", {"player_id": "ghost"})], seen=seen)
-    await _call(session, client, "p1", {"text": "I check my gear."}, tmp_path, tts_backend=FakeTTSBackend())
+    await _call(session, client, "p1", {"text": "I wait by the door."}, tmp_path, tts_backend=FakeTTSBackend())
     assert len(seen) == 1
     assert "You check your gear." in session.log
     assert any(line.startswith("[tool error: unknown player_id") for line in session.log)
@@ -1884,7 +1884,8 @@ async def test_a_new_game_opens_with_a_scene_and_jun_s_first_job(tmp_path):
     assert "Rain hammers the tin awning over the noodle stall." in session.log
     assert "opening scene" in sent[0][-1]["content"]
     jun = session.phone["p1"]["threads"]["Jun Arakawa"]
-    assert "Hachi" in jun[-1]["text"] and jun[-1]["deliver_at"] == session.phone["p1"]["turn"] + 1
+    assert "Hachi" in jun[-1]["text"] and jun[-1]["deliver_at"] == session.phone["p1"]["turn"]
+    assert any(line.startswith("[phone: Jun Arakawa: ") and "Hachi" in line for line in session.log)
     assert session.active_objectives == ["Pick up Jun's case from Hachi at Kuroshio Docks"]
 
 

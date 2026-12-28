@@ -8,6 +8,7 @@ import { sceneImages } from "@/lib/nightwire/feed";
 import { totalUnread } from "@/lib/nightwire/phone";
 import { FeedPanel } from "./FeedPanel";
 import { GalleryOverlay } from "./GalleryOverlay";
+import { HowToPlay } from "./HowToPlay";
 import { PhonePanel } from "./PhonePanel";
 import { Rail } from "./Rail";
 import { StatusPanel } from "./StatusPanel";
@@ -19,6 +20,7 @@ const SCENE_ART_KEY = "nightwire-scene-art";
 const CHIPS_KEY = "nightwire-chips";
 const DEV_KEY = "nightwire-dev";
 const NARROW = "(max-width: 1023.98px)";
+const TAB_LABEL = { feed: "STORY", status: "STATUS", world: "MAP", phone: "PHONE" };
 const TABS = ["feed", "status", "world", "phone"] as const;
 
 function subscribeNarrow(onChange: () => void) {
@@ -118,23 +120,29 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
       <header className="nw-play-header">
         <span style={{ color: "var(--nw-cyan)", fontWeight: 700, letterSpacing: ".22em" }}>NIGHTWIRE</span>
         <span className="flex-1" />
-        <button type="button" className="nw-chip" aria-pressed={sceneArt} onClick={toggleSceneArt}>Scene art {sceneArt ? "on" : "off"}</button>
-        <button type="button" className="nw-chip" aria-pressed={chips} onClick={toggleChips}>Suggestions {chips ? "on" : "off"}</button>
-        <button type="button" className="nw-chip" aria-pressed={dev} onClick={toggleDev} title="Developer mode: rate every turn">Dev {dev ? "on" : "off"}</button>
+        <HowToPlay goal={view.active_objectives[0]} code={view.session_id} />
         {!narrow && (
           <button type="button" className="nw-chip" aria-pressed={phoneOpen} aria-label={unread ? `Phone, ${unread} unread` : "Phone"} onClick={() => setPhoneOpen(!phoneOpen)}>
             Phone{unread > 0 && <b className="nw-badge" aria-hidden="true">{unread}</b>}
           </button>
         )}
-        <button type="button" className="nw-chip" disabled={images.length === 0} onClick={() => setGalleryIndex(images.length - 1)}>Gallery · {images.length}</button>
-        {!narrow && (
-          <>
-            <button type="button" className="nw-chip" aria-pressed={immersive} onClick={toggleImmersive}>Immersive view</button>
-            <button type="button" className="nw-chip" onClick={resetLayout}>Reset layout</button>
-          </>
-        )}
-        <span className="nw-chip" style={{ cursor: "default" }} role="status">{readyLabel}</span>
-        <button type="button" className="nw-chip" onClick={onLeave} title="Forget this session on this browser and go back to Connect">Leave</button>
+        <details className="nw-menu">
+          <summary className="nw-chip">Menu</summary>
+          <div className="nw-menu-list">
+            <button type="button" className="nw-chip" aria-pressed={sceneArt} onClick={toggleSceneArt}>Scene art {sceneArt ? "on" : "off"}</button>
+            <button type="button" className="nw-chip" aria-pressed={chips} onClick={toggleChips}>Suggestions {chips ? "on" : "off"}</button>
+            <button type="button" className="nw-chip" aria-pressed={dev} onClick={toggleDev} title="Developer mode: rate every turn">Dev {dev ? "on" : "off"}</button>
+            <button type="button" className="nw-chip" disabled={images.length === 0} onClick={() => setGalleryIndex(images.length - 1)}>Gallery · {images.length}</button>
+            {!narrow && (
+              <>
+                <button type="button" className="nw-chip" aria-pressed={immersive} onClick={toggleImmersive}>Immersive view</button>
+                <button type="button" className="nw-chip" onClick={resetLayout}>Reset layout</button>
+              </>
+            )}
+            <span className="nw-chip" style={{ cursor: "default" }} role="status">{readyLabel}</span>
+            <button type="button" className="nw-chip" onClick={onLeave} title="Back to the first screen. Your game is kept: come back with the same code and name.">Leave</button>
+          </div>
+        </details>
       </header>
       {narrow ? (
         <>
@@ -147,7 +155,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           <nav aria-label="Panels" className="nw-tabs">
             {TABS.map((t) => (
               <button key={t} type="button" aria-current={tab === t ? "page" : undefined} aria-label={t === "phone" && unread ? `Phone, ${unread} unread` : undefined} onClick={() => setTab(t)}>
-                {t.toUpperCase()}{t === "phone" && unread > 0 && <b className="nw-badge" aria-hidden="true">{unread}</b>}
+                {TAB_LABEL[t]}{t === "phone" && unread > 0 && <b className="nw-badge" aria-hidden="true">{unread}</b>}
               </button>
             ))}
           </nav>

@@ -1,3 +1,5 @@
+import pytest
+
 from narrator.ooc import answer_ooc, is_ooc
 
 
@@ -26,3 +28,18 @@ async def test_the_help_desk_answers_from_the_game_guide():
 
 async def test_a_failed_help_desk_still_answers():
     assert "Status panel" in await answer_ooc(_Judge(error=RuntimeError("down")), "(ooc) where is my sheet?")
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("> What am I supposed to do here?", "goal"), ("help", "goal"), ("> (ooc) how do I win this game?", "goal"), ("I'm lost.", "goal"),
+    ("> I check what I have on me.", "pockets"), ("What do I have on me?", "pockets"), ("I check my pockets", "pockets"),
+    ("I help Mama Sato.", None), ("Help me lift this crate, Hachi!", None), ("I check my phone.", None), ("I search the room.", None),
+    ("What do I do with the case?", None), ("I ask Jun what I should do.", None), ("I search his pockets.", None)])
+def test_a_stuck_newcomer_gets_the_goal_or_their_pockets_at_once(text, kind):
+    from engine.character import CharacterSheet
+    from engine.session import Session
+    from narrator.ooc import quick_answer
+    s = Session(session_id="s", active_objectives=["Pick up Jun's case"])
+    s.characters["p1"] = CharacterSheet("p1", "Sam", "fixer", "streetkid", inventory=["phone", "folding knife"])
+    answer = quick_answer(s, "p1", text)
+    assert {None: answer is None, "goal": "Pick up Jun's case" in str(answer), "pockets": "phone, folding knife" in str(answer)}[kind]

@@ -7,6 +7,8 @@ screen and the rules. Neither the question nor the answer reaches the narrator (
 
 import re
 
+from ruleset.cyberware import CHROME
+
 _MARKER = re.compile(r"^\s*(\(\s*ooc\b|\[\s*ooc\b|ooc\s*[:\-]|\(\(|//|undo\b)", re.IGNORECASE)
 
 GUIDE = """Nightwire screen and rules, for answering players' out-of-character questions:
@@ -39,6 +41,29 @@ def unwrap(text: str) -> tuple[str, bool]:
     if not m:
         return text, False
     return (m[2], True) if m[1] else (m[3], False)
+
+
+# A newcomer who is stuck, or who pats their pockets, gets the plain facts at once: no model, no turn (beginner playtest
+# 2026-12-27: "What am I supposed to do here?" got a character repeating himself).
+_LOST = re.compile(r"^\W*(?:(?:\(\s*)?ooc\W+)?(?:help(?: me)?|what am i (?:supposed|meant) to do(?: here| now)?|what (?:do|should|can) i do(?: here| now)?|"
+                   r"how (?:do|can) (?:i|you|we) (?:play|win)(?: (?:this|the)(?: game)?)?|what(?:'s| is) (?:my|the) (?:goal|point|objective)|"
+                   r"i(?: a|')m (?:lost|stuck|confused)|how does this work)\W*$", re.I)
+_POCKETS = re.compile(r"^\W*(?:what (?:do i have|have i got|am i carrying)(?: on me| with me)?|(?:i )?(?:check|look (?:through|in|at)|go through|search) "
+                      r"(?:what i have(?: on me)?|my (?:own )?(?:inventory|pockets?|stuff|gear|bag|things|belongings))|inventory)\W*$", re.I)
+
+
+def quick_answer(session, player_id: str, text: str) -> str | None:
+    text = unwrap(text)[0]
+    if _POCKETS.match(text):
+        c = session.characters[player_id]
+        chrome = ", ".join(CHROME[i].name for i in c.chrome if i in CHROME)
+        return f"On you: {', '.join(c.inventory) or 'nothing'}.{f' Chrome in your body: {chrome}.' if chrome else ''}"
+    if _LOST.match(text):
+        goal = f"Your goal right now: {session.active_objectives[0]}. " if session.active_objectives else ""
+        return (f"{goal}Say what your character does, says or thinks, and the story answers. Not sure? Tap one of the suggestions, "
+                "talk to whoever is here, or check your phone. There is no winning or losing: you follow leads, make friends "
+                "and enemies, and live with it.")
+    return None
 
 
 def is_ooc(text: str) -> bool:
