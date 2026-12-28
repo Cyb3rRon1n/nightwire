@@ -2400,3 +2400,14 @@ async def test_a_question_nobody_answered_is_redone_once(tmp_path):
                             "p1", {"type": "action", "text": 'I ask Hachi: "Who was at this crane tonight?"'})
         assert len(sent) == calls, present
         assert ("Hachi: A man with a burned hand. He left by the depot." in session.log) is (calls == 2)
+
+
+async def test_when_the_storyteller_dodges_the_witness_still_says_what_she_saw(tmp_path):
+    session = _session_with_character()
+    session.location, session.present, session.events_used = "Kuroshio Docks", ["Hachi"], {"crane-jam": 1}
+    sent = []
+    client = _segments_client([[{"speaker": "Hachi", "text": "The signal is not a person. It is a place."}]] * 2, sent)
+    await handle_action(session, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(),
+                        "p1", {"type": "action", "text": 'I ask Hachi: "Who was at the crane tonight?"'})
+    assert "Teppei" in sent[0][-1]["content"]
+    assert any(line.startswith("Hachi: ") and "Teppei" in line for line in session.log) and session.clues == {"crane-jam": ["Hachi"]}

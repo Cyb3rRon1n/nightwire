@@ -236,6 +236,21 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     setCombatActionPending(true);
   }
 
+  // On phones they sit at the end of the story, so the story has the screen (owner's go-ahead 2026-12-28).
+  const suggestions = chips && !sending && !myRollPending && (view.suggestions?.length ?? 0) > 0 && (
+          <div className="nw-suggestions" role="group" aria-label="Suggested actions">
+            {view.suggestions!.map((s) => {
+              const tag = chipTag(s);
+              return (
+                <button key={s.id} type="button" className="nw-suggestion" title={chipTitle(s)} onClick={() => sendChip(s)}>
+                  <span>{s.text}</span>
+                  {tag && <span className="nw-suggestion-tag" data-difficulty={s.difficulty}>{tag}</span>}
+                </button>
+              );
+            })}
+          </div>
+        );
+
   return (
     <section aria-label="Conversation" className="relative flex h-full min-h-0 flex-col overflow-hidden">
       {backdrop && <SceneBackdrop src={art} />}
@@ -369,6 +384,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             <span>{sending ? "THE STORY CONTINUES" : "YOUR STORY IS BEING WRITTEN"}</span><i /><i /><i />
           </div>
         )}
+        {compact && suggestions}
       </div>
 
       {unseen && (
@@ -386,19 +402,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 
       <form onSubmit={handleSendAction} className="nw-composer relative flex shrink-0 flex-col gap-2">
         {error && <p className="text-sm" style={{ color: "#ff8a80" }}>{error}</p>}
-        {chips && !sending && !myRollPending && (view.suggestions?.length ?? 0) > 0 && (
-          <div className="nw-suggestions" role="group" aria-label="Suggested actions">
-            {view.suggestions!.map((s) => {
-              const tag = chipTag(s);
-              return (
-                <button key={s.id} type="button" className="nw-suggestion" title={chipTitle(s)} onClick={() => sendChip(s)}>
-                  <span>{s.text}</span>
-                  {tag && <span className="nw-suggestion-tag" data-difficulty={s.difficulty}>{tag}</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {!compact && suggestions}
         <div className="flex flex-wrap items-center gap-2">
           {COMPOSER_MODES.map((m) => (
             <button key={m.value} type="button" aria-pressed={composerMode === m.value} onClick={() => setComposerMode(m.value)} className="nw-chip">

@@ -77,5 +77,7 @@ class Session:
     # role's starting gear, once.
     everyday: dict[str, list[int]] = field(default_factory=dict)
     geared: list[str] = field(default_factory=list)
+    # Mysteries (narrator/mysteries.py): director event id -> who has told the players what they know about it.
+    clues: dict[str, list[str]] = field(default_factory=dict)
     # Proposed canon (narrator/lore.py): things the table named this session, {turn, name, fact, source_line}.
     proposed_facts: list[dict] = field(default_factory=list)

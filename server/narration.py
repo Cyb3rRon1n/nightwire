@@ -25,7 +25,7 @@ from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
 from narrator.voices import voice_block
 from narrator.promises import business_line, call_in
-from narrator import clock, clocks, director, gossip, memory, places, possible, ratings
+from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
 from narrator import first_job
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
@@ -651,14 +651,17 @@ async def handle_action(
     else:
         risky, roll_skill = await assess(narrator_client, action_text) if character is not None else (None, None)
         must_roll, no_roll = risky is True, risky is False
-    if not must_roll and not handover and asks(action_text):
+    told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival))
+    if told:
+        arrival += f"\n\n{told.note}"
+    elif not must_roll and not handover and asks(action_text):
         arrival += f"\n\n{ANSWER}"
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
         actor_line=f"{player_id}: {action_text}", allow_roll=True, referee_action=action_text, must_roll=must_roll,
         no_roll=no_roll, roll_skill=roll_skill, chip_roll=chip if chip is not None and chip["skill"] else None,
-        handover=handover,
+        handover=handover, told=told,
     )
 
 
@@ -799,7 +802,7 @@ async def _run_turn(
     must_roll: bool = False,
     no_roll: bool = False,
     roll_skill: str | None = None,
-    chip_roll: dict | None = None, handover: str = "",
+    chip_roll: dict | None = None, handover: str = "", told: "mysteries.Telling | None" = None,
 ) -> None:
     # Events are shown once, but only dropped after the narrator actually
     # responded; events queued during the turn survive to the next one.
@@ -925,6 +928,10 @@ async def _run_turn(
     if not any(seg.text.strip() for seg in response.narration):
         session.log.append(f"[empty reply: tool {response.tool}]")  # soak 2026-11-19 turn 2: cause not yet seen
 
+    if not mysteries.spoken(session, told, [(s.speaker, s.text) for s in response.narration]):
+        # The narrator dodged again: the asked person says it in the words written for them.
+        response.narration.append(NarrationSegment(speaker=told.who, text=told.line))
+        mysteries.record(session, told)
     if line := first_job.missing(handover, _prose(response)):
         response.narration.append(NarrationSegment(speaker="narrator", text=line))
     if actor_line is not None:
@@ -1122,14 +1129,17 @@ async def narrate_roll(
     # Soak run 5: resolutions re-described the place instead of resolving the punch, then asked for another roll.
     action = _last_action(session, player_id)
     tried = f" They tried: {action}." if action else ""
+    # "I persuade Hachi to tell me who was at the crane": winning the roll wins the answer.
+    told = mysteries.telling(session, action or "", won=True) if rolled["outcome"] != "failure" else None
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=(
             f"Roll result for {rolled['name']}: {_OUTCOME_TEXT[rolled['outcome']]} on "
             f"{rolled['reason']}.{tried} Narrate what happens now, true to that result: start with the "
             f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]} No new roll this turn."
+            + (f"\n\n{told.note}" if told else "")
         ),
-        actor_line=None, allow_roll=False,
+        actor_line=None, allow_roll=False, told=told,
         # The prompt is the engine's instruction; the referee judges what the player chose to do.
         referee_action=action or rolled["reason"],
     )
