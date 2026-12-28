@@ -145,8 +145,23 @@ def kept_look(who: str, state: str = "signature") -> Path | None:
     return folder / "turnaround.png" if fresh else None
 
 
-def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: dict[str, list[str]], attached: bool = False) -> str:
-    """`attached`: the pictures go with the message (the NUC), so no paths and no Read tool."""
+def view_sides(rows, views, facing: dict[str, str]) -> dict[str, list[str]]:
+    """Per view, where each one-sided inventory item should show (code-given, as the part checkers get it)."""
+    from tools.inventory import expected_side
+    out = {}
+    for v in views:
+        f = facing.get(v)
+        lines = [f"[{r.id}] {r.item}: should be {WHERE[e]}" for r in rows if not r.absent and r.side in ("left", "right")
+                 and (e := may_hide(v, expected_side(r.side, v, f), f)) not in (None, "both")]
+        if lines:
+            out[v] = lines
+    return out
+
+
+def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: dict[str, list[str]], attached: bool = False,
+          where: dict[str, list[str]] | None = None) -> str:
+    """`attached`: the pictures go with the message (the NUC), so no paths and no Read tool. `where`: view_sides lines,
+    shown to the reviewers that judge locked details, sides or colours."""
     r, d = REVIEWERS[reviewer], load_designs()[who]
     sees, out = r["sees"], [f"You are the {PLAIN[reviewer]} reviewer for a character sheet of {d.name} ({state} outfit).",
                             f"Your one question: {r['asks']}.", ""]
@@ -173,6 +188,10 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
     if "sides" in sees:
         out += ["", "One-sided details and their side (check the side exactly; remember a back view flips what you see):",
                 *[f"- {x}" for x in _sides(d, state) or ["none listed"]]]
+    if where and {"locked", "sides", "colours"} & set(sees):
+        out += ["", "Where each one-sided item should be in each view (worked out by code from the facing, trust it; "
+                "'or hidden' means the body can cover it at that angle, so its absence there is no fault):"]
+        out += [f"- {_label(v)}: {x}" for v, lines in where.items() for x in lines]
     if "expressions" in sees:
         out += ["", f"The character's tell: {d.expression_tell or 'none recorded'}", "Their expression set:"]
         out += [f"- {label}: {words}" for _, label, words in map(parse_expression, d.expressions)] or ["- shared set"]
@@ -451,7 +470,14 @@ def main(argv=None) -> None:
         who, _, state = a.target.partition(":")
         files = _view_files(a.views)
         facts = json.loads(a.facts.read_text()) if a.facts else card_facts(a.views, files)
-        print(brief(a.reviewer, who, state, blind_copies(files), facts))
+        sides, fj = None, a.views / "facing.json"
+        if fj.exists():  # shortcut: facing.json only; the part briefs' head-box guess is not run here
+            from tools.inventory import load
+            try:
+                sides = view_sides(load(who, state), files, json.loads(fj.read_text()))
+            except FileNotFoundError:
+                pass
+        print(brief(a.reviewer, who, state, blind_copies(files), facts, where=sides))
     elif a.cmd == "save":
         try:
             views = list(_view_files(a.views))

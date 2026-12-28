@@ -357,3 +357,20 @@ def test_part_brief_names_the_other_checkers_items(monkeypatch):
     text = review_panel.part_brief("accessories", "x", "signature", {}, rows, {}, None)
     assert "- thin black side straps" in text.split("checked by the other checkers")[1]
     assert "[harness]" not in text
+
+
+def test_whole_view_briefs_get_code_given_sides_per_view():
+    """Continuity and Colour asked for Hachi's pouch strip in a tqb where the arm hides the far hip (2026-12-28):
+    the part checkers had the 'or hidden' note, the whole-view reviewers had none."""
+    from tools.inventory import Row
+    from tools.review_panel import view_sides
+    rows = [Row("pouch", "accessory", "hip pouch with a magenta strip", "left", None, "m"),
+            Row("skirt", "bottom", "black skirt", "both", None, "m"),
+            Row("no-pink", "accessory", "pink anywhere else", "both", None, "m", absent=True)]
+    w = view_sides(rows, ["front", "tqb", "side"], {"tqb": "image-right", "side": "image-left"})
+    assert w["front"] == ["[pouch] hip pouch with a magenta strip: should be on the RIGHT of the picture"]
+    assert w["tqb"] == ["[pouch] hip pouch with a magenta strip: should be on the LEFT of the picture, or hidden from this angle"]
+    assert w["side"] == ["[pouch] hip pouch with a magenta strip: should be visible in this view"]
+    b = brief("continuity", "hachi", "signature", {"tqb": Path("/x/tqb.png")}, {}, where={"tqb": w["tqb"]})
+    assert "or hidden from this angle" in b and "worked out by code" in b
+    assert "or hidden" not in brief("model", "hachi", "signature", {"tqb": Path("/x/tqb.png")}, {}, where={"tqb": w["tqb"]})
