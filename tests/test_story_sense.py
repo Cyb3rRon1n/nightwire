@@ -108,8 +108,9 @@ def test_a_goal_is_done_only_when_the_scene_shows_it_and_leads_on():
     v = ground(s, {"objective_done": FIRST_JOB}, "I go and find Jun.", "You step onto the docks, the air thick with salt.")
     assert v["objective_done"] == ""
     v = ground(s, {"objective_done": FIRST_JOB}, "I take the case.", "Hachi hands you the sealed case.")
-    from narrator.referee import apply_verdict
-    apply_verdict(s, "p1", v)
+    assert v["objective_done"] == FIRST_JOB
+    from narrator import first_job  # the case itself moves this goal on, not the referee
+    first_job.after(s, "p1", "Hachi hands you the sealed case.")
     assert s.active_objectives == ["Bring the sealed case to Jun's karaoke box in Hanabira-chō", "Find Fumi"]
 
 

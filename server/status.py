@@ -8,6 +8,7 @@ from pathlib import Path
 
 from engine.session import Session
 from narrator import clock
+from narrator.face import PhotoError
 from narrator.ties import Tie
 
 # Log line -> (level, plain words). alarm = something failed; handled = the game caught it and went on. Counted over 288
@@ -39,6 +40,8 @@ told: dict[str, list[Tie]] = {}  # session id -> the ties in its latest narrator
 def is_refusal(error: Exception) -> bool:
     """The game telling a player no ("roll first"), as opposed to something breaking: a plain ValueError raised by the
     server's own rules. Model, picture and voice failures are ValueErrors too, but come from narrator/."""
+    if isinstance(error, PhotoError):  # "no clear face" is a refusal; a photo reader that broke has a cause
+        return error.__cause__ is None
     tb = error.__traceback__
     while tb is not None and tb.tb_next is not None:
         tb = tb.tb_next

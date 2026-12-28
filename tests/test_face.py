@@ -89,3 +89,11 @@ def test_players_see_plain_errors():
     assert _plain_error(face.PhotoError("Use one with only you in it.")) == "Use one with only you in it."
     for e in (ValueError("model returned invalid structured output: x"), RuntimeError("CUDA out of memory")):
         assert "try again" in _plain_error(e)
+
+
+async def test_a_refused_photo_is_not_an_alarm():
+    from server.status import is_refusal
+    for answer, refused in (({**RUTH, "people": "nobody"}, True), (OSError("down"), False)):
+        with pytest.raises(face.PhotoError) as e:
+            await face.describe(_Eyes(answer), b"x")
+        assert is_refusal(e.value) is refused

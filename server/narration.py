@@ -26,6 +26,7 @@ from narrator.voice_assignment import assign_voice
 from narrator.voices import voice_block
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, places, possible, ratings
+from narrator import first_job
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.ties import pick_ties, ties_text
@@ -606,7 +607,9 @@ async def handle_action(
     going = destination(action_text) or visit(action_text, session.location)
     if not going and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
-    if chip is None and character is not None:  # a chip is the engine's own offer; a typed action may invent things
+    handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
+    gone = not handover and first_job.speaks_of_case(session, action_text)
+    if chip is None and character is not None and not handover and not gone:  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -630,7 +633,14 @@ async def handle_action(
             arrival = f"\n\nEngine: you have left {session.location} and arrive at {going} now. Start there; the last scene is over."
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
-    if chip is not None and chip["skill"]:
+    if handover:
+        arrival += f"\n\n{handover}"
+    elif gone:
+        arrival += "\n\nEngine: Jun already has the sealed case and has paid. Nobody else is carrying it."
+    if handover:
+        chip = None
+        must_roll, no_roll, roll_skill = False, True, None
+    elif chip is not None and chip["skill"]:
         must_roll, no_roll, roll_skill = True, False, None
     elif chip is not None:
         must_roll, no_roll, roll_skill = False, True, None
@@ -925,6 +935,7 @@ async def _run_turn(
     # Referee (Phase 18): not on the setup turn that opened a roll - the outcome
     # isn't known yet - nor when every segment was voice-filtered.
     if player_id not in session.pending_rolls and narration_text:
+        first_job.after(session, player_id, narration_text)
         await run_referee(session, narrator_client, player_id, referee_action or prompt_text, narration_text)
     refresh_cast(session, referee_action or prompt_text)  # update_world or the referee may have moved them
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])
@@ -1138,6 +1149,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         did = " ".join(re.findall(r"\w+", unwrap(_last_action(session, player_id) or "")[0].lower()))
         raw = [c for c in raw or [] if not (isinstance(c, dict) and did.count(" ") >= 3 and
                                             " ".join(re.findall(r"\w+", str(c.get("text")).lower())).startswith(did))]
+        raw = [c for c in raw if not first_job.speaks_of_case(session, str(c.get("text") if isinstance(c, dict) else c))]
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
