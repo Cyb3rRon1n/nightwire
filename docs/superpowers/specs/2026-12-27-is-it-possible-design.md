@@ -34,3 +34,5 @@ wall". The check adds about 23 s a typed turn on a processor; not yet timed on t
 what I have on me" and a help question. The 60 test actions were all tricky ones. Changes: impossible feats are matched by
 code, not named by the model; a thing must be in the player's own words; speech and thoughts are never checked; and "(ooc)"
 now works from the web page, which wraps typed text in "> ". `possible_check --plain` holds 25 ordinary newcomer actions.
+Run on the fixed check: 24/25; the miss ("I need a weapon. Where can I buy one?") is fixed since. Replaying all 85 saved answers
+gives the right result for every one.

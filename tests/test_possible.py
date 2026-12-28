@@ -90,6 +90,15 @@ async def test_words_said_from_the_web_page_are_never_checked_and_help_works_the
     assert "[ooc question: Rook: I fire my rocket launcher]" in s.log
 
 
+@pytest.mark.parametrize("action, stopped", [
+    ("I need a weapon. Where can I buy one?", False), ("I ask Mama Sato for a weapon.", False), ("I look for a weapon.", False),
+    ("I want to buy a weapon.", False), ("I need to use my weapon now.", True), ("I want to fire my weapon.", True),
+    ("I find the guard and fire my weapon.", True)])
+def test_wanting_something_is_not_having_it(action, stopped):
+    quote = "my weapon" if "my weapon" in action else "a weapon"
+    assert bool(sort_out(_session(), "p1", action, [_use(quote, "weapon")]).missing) == stopped
+
+
 def test_going_to_someone_is_not_claiming_they_are_here():
     use = _use("Captain Ide", "Captain Ide", "person")
     assert sort_out(_session(), "p1", "I go to the docks and ask Captain Ide", [use], moved=True) == Needs()

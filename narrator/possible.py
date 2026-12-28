@@ -53,6 +53,9 @@ _FILLER = {"a", "an", "the", "my", "of", "own", "some", "old", "little", "pack",
 _ONLY_MENTIONED = re.compile(
     r"\b(?:where|that|about|if|whether|who|whose|what|when|why|how|than|for|like|as|call|phone|text|message|write|ring|"
     r"find|remember|mention|name|imagine|\w+'s)\b(?! right here)", re.I)
+# Wanting a thing is not having it ("I need a weapon. Where can I buy one?").
+_WANTED = re.compile(r"\b(?:(?:need|want|wish for|could use)(?! to\b)|buy|borrow|rent|order|find|(?:look|looking|search|searching|ask|asking|beg|"
+                     r"shop|shopping)(?: \w+){0,3} for)\b(?: \w+){0,4}\s*$", re.I)
 # Read by code: asked for "powers", the model listed trust, winning and a pocket check (beginner playtest 2026-12-27).
 _POWER = re.compile(
     r"\bi (?:\w+ )?(?:fly|levitate|teleport|turn (?:myself )?invisible|become invisible|vanish into thin air)\b|"
@@ -134,7 +137,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
         if kind != "person" and not _words(thing) & _words(action):  # the model's own word ("inventory"), not the player's
             continue
         at = said.find(_squash(thing))
-        if kind != "person" and at >= 0 and _TALK.search(re.split(r" (?:then|and then) ", said[:at])[-1]):
+        before = re.split(r" (?:then|and then) ", said[:at])[-1] if at >= 0 else ""
+        if kind != "person" and (_TALK.search(before) or _WANTED.search(before)):
             continue
         if kind == "person":
             here = {*session.present, *_named(story, session)}
