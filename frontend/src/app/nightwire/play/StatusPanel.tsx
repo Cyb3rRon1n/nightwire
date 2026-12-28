@@ -3,15 +3,12 @@ import type { CharacterSheet, ClientMessage, StateView } from "@/lib/nightwire/p
 import { CharacterSheetBody } from "../CharacterSheetOverlay";
 import { browserStore } from "@/lib/nightwire/safeStorage";
 import { LastNightOverlay } from "./LastNightOverlay";
+import { PortraitMaker } from "../PortraitMaker";
 
 const seenKey = (session: string) => `nightwire-last-night-seen:${session}`;
 
-export function StatusPanel({ view, playerId, send }: { view: StateView; playerId: string; send: (msg: ClientMessage) => void }) {
+export function StatusPanel({ view, playerId, send, error, errorSeq }: { view: StateView; playerId: string; send: (msg: ClientMessage) => void; error: string | null; errorSeq: number }) {
   const me = view.characters[playerId] as CharacterSheet;
-  // Skipped the portrait when making the character? It can still be made here (the portrait question now only
-  // appears right after joining). "Generating" clears when the next view arrives, with or without a portrait.
-  const [requested, setRequested] = useState<StateView | null>(null);
-  const generating = requested === view;
   // The chip is "new" in the new night's first stretch until this player opens it (spec 2026-11-24, last night).
   const [seen, setSeen] = useState(() => browserStore.getItem(seenKey(view.session_id)));
   const lastNight = view.last_night ?? null;
@@ -19,12 +16,11 @@ export function StatusPanel({ view, playerId, send }: { view: StateView; playerI
   return (
     // .nw-theme keeps the sheet's own (older) classes working inside the play screen.
     <aside aria-label="Status" className="nw-side nw-theme flex flex-col gap-4 p-4" style={{ background: "#0b0d11" }}>
-      {!me.portrait_path && (
-        <button type="button" className="nw-chip self-start" disabled={generating}
-          onClick={() => { send({ type: "approve_character" }); setRequested(view); }}>
-          {generating ? "Generating portrait…" : "Generate portrait"}
-        </button>
-      )}
+      <details className="nw-fine">
+        <summary>{me.portrait_path ? "Change your portrait" : "Make your portrait"}</summary>
+        <PortraitMaker character={me} errorSeq={errorSeq} send={send} />
+        {error && <p className="nw-text-danger mt-2 text-sm" role="alert">{error}</p>}
+      </details>
       <CharacterSheetBody
         character={me}
         onAllocateSkill={(skill) => send({ type: "allocate_skill_points", skill, amount: 1 })}

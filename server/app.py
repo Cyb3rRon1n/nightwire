@@ -18,6 +18,14 @@ from server.status import Monitor
 from server.views import build_view
 
 
+def _plain_error(e: Exception) -> str:
+    """The game's own refusals ("roll first") are written for players; a storyteller or picture failure is not (live
+    test 2026-12-28: a new player saw a screen of JSON errors)."""
+    if isinstance(e, ValueError) and "structured output" not in str(e) and "\n" not in str(e):
+        return str(e)
+    return "That didn't work this time, but your game is safe. Please try again."
+
+
 def create_app(
     store: JSONFileSessionStore,
     narrator_client: NarratorClient,
@@ -93,10 +101,27 @@ def create_app(
             # A returning player (refresh, server restart, second tab) gets the game straight away instead of a join form.
             await websocket.send_json(build_view(session, player_id))
 
+        # Keep reading while a turn runs. Without this, anything sent mid-turn (a photo during the opening) stopped the
+        # server reading "still here" replies too, so it dropped the player after 20-40 s and lost the message
+        # (player test 2026-12-28).
+        inbox: asyncio.Queue = asyncio.Queue()
+
+        async def read() -> None:
+            while True:
+                try:
+                    inbox.put_nowait(await websocket.receive_json())
+                except Exception as e:  # gone, or a frame that can't be read
+                    inbox.put_nowait(e)
+                    if isinstance(e, (WebSocketDisconnect, RuntimeError)):
+                        return
+
+        reader = asyncio.create_task(read())
         try:
             while True:
                 try:
-                    message = await websocket.receive_json()
+                    message = await inbox.get()
+                    if isinstance(message, Exception):
+                        raise message
                 except WebSocketDisconnect:
                     raise
                 except Exception as e:
@@ -128,7 +153,7 @@ def create_app(
                     except Exception as e:
                         monitor.end(session, mark, e)
                         try:
-                            await websocket.send_json({"type": "error", "message": str(e)})
+                            await websocket.send_json({"type": "error", "message": _plain_error(e)})
                         except RuntimeError:  # closed mid-turn
                             break
                         continue
@@ -149,6 +174,7 @@ def create_app(
         except WebSocketDisconnect:
             pass
         finally:
+            reader.cancel()
             manager.disconnect(session_id, player_id, websocket)
 
     return app

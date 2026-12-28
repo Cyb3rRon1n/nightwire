@@ -17,7 +17,7 @@ NEGATIVE = ("nsfw, worst quality, old, early, low quality, lowres, signature, us
             "monochrome, limited palette")
 PORTRAIT_NEGATIVE = NEGATIVE + ", full body, feet, shoes, boots, legs, lower body"
 TAGGER_PROMPT = ("Convert the image description into Danbooru-style tags for an anime image model. "
-                 "Output 10-25 lowercase tags: setting, objects, people's clothing and features, lighting, "
+                 "Output 10-25 lowercase tags of one to three words with normal spaces between words: setting, objects, people's clothing and features, lighting, "
                  "weather, mood. Concrete nouns only; no subject-count tags, no style or quality tags, "
                  "no artist names, no sentences.")
 _SCHEMA = {"type": "object", "properties": {"tags": {"type": "array", "items": {"type": "string"}}},
@@ -82,8 +82,10 @@ def character_design(character) -> tuple[list[str], str]:
     return [t.strip() for t in design.tags.split(",") if t.strip()], design.negative.strip()
 
 
-async def resolve(client, kind: str, text: str, character=None) -> tuple[str, str, str]:
+async def resolve(client, kind: str, text: str, character=None, face: list[str] | None = None) -> tuple[str, str, str]:
     subject = subject_tags(kind, character)
+    if face:  # the player's photo (narrator/face.py); a tsukumogami keeps its android look on that face
+        subject = face + [t for t in subject if t in ("android", "robot joints")]
     try:
         tags = await tagify(client, text)
     except Exception:  # any tag-writer failure falls back to the narrator's own words
@@ -91,6 +93,9 @@ async def resolve(client, kind: str, text: str, character=None) -> tuple[str, st
     negative = PORTRAIT_NEGATIVE if kind == "portrait" else NEGATIVE
     if kind == "portrait":  # framing is bust-up: content tags below the chest would pull it to full body
         tags = [t for t in tags if not _below_chest(t)]
+        if face:
+            from narrator.face import not_the_face
+            tags = not_the_face(tags)
         # Scenes are background-only by design, so only a portrait takes the sheet's identity tags.
         identity, identity_negative = character_design(character)
         identity = [t for t in identity if not _below_chest(t)]

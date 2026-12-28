@@ -148,7 +148,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
         <>
           <div className="min-h-0 flex-1">
             {tab === "feed" && <FeedPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} sceneArt={sceneArt} chips={chips} dev={dev} onOpenGallery={setGalleryIndex} draft={draft} onDraftTaken={() => setDraft(null)} compact />}
-            {tab === "status" && <StatusPanel view={view} playerId={playerId} send={send} />}
+            {tab === "status" && <StatusPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} />}
             {tab === "world" && <WorldPanel view={view} playerId={playerId} onGo={go} />}
             {tab === "phone" && <PhonePanel view={view} send={send} />}
           </div>
@@ -165,7 +165,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
         <Panel id="status" panelRef={statusRef} defaultSize="20" minSize="14" collapsible collapsedSize={RAIL_PX} onResize={watchCollapsed(setStatusCollapsed)}>
           {statusCollapsed
             ? <Rail label="Status" side="left" onOpen={() => statusRef.current?.expand()} />
-            : <StatusPanel view={view} playerId={playerId} send={send} />}
+            : <StatusPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} />}
         </Panel>
         <Separator className="nw-separator" aria-label="Resize status panel" />
         <Panel id="feed" defaultSize="58" minSize="40">

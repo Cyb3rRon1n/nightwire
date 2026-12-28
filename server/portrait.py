@@ -1,4 +1,5 @@
 import base64
+import time
 
 import httpx
 from pathlib import Path
@@ -7,6 +8,7 @@ from engine.character import CharacterSheet
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
 from narrator.client import NarratorClient
+from narrator.face import describe
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
 
@@ -23,7 +25,7 @@ _ROLE_VISUALS: dict[str, str] = {
 _LIFEPATH_VISUALS: dict[str, str] = {
     "corpo": "crisp corporate-cut clothing softened by street wear, faint megacorp branding",
     "streetkid": "layered street fashion, hand-me-down cyberware, scuffed boots",
-    "nomad": "weathered leather and denim, dust-scoured gear, a clan tattoo or patch",
+    "nomad": "weathered leather and denim, dust-scoured gear, a clan patch",
     "tsukumogami": "a too-still synthetic shell with seams at the joints, a faint machine glow behind the eyes",
 }
 
@@ -99,7 +101,12 @@ async def handle_approve_character(
     description = _build_portrait_prompt(character)
     negative = None
     if getattr(image_backend, "wants_tags", False):
-        description, negative, _source = await resolve(narrator_client, "portrait", description, character)
+        face = None
+        if reference_photos:
+            photo = base64.b64decode(reference_photos[0].partition(",")[2])
+            face = await describe(narrator_client, photo, character.presentation)
+        description, negative, _source = await resolve(narrator_client, "portrait", description, character, face)
+        session.log.append(f"[portrait prompt{' from a photo' if face else ''}: {description}]")
     # Best-effort VRAM headroom (NoobAI peaks near 8 GB): same as narration's image block.
     try:
         await narrator_client.unload()
@@ -115,9 +122,12 @@ async def handle_approve_character(
     else:
         image_bytes = await image_backend.generate_portrait(description, reference_photos=reference_photos, negative=negative)
 
-    relative_path = f"portraits/{session.session_id}/{player_id}.png"
+    # A new name each time, so a second try isn't hidden by the browser's copy of the first.
+    relative_path = f"portraits/{session.session_id}/{player_id}-{int(time.time())}.png"
     output_path = store.directory / relative_path
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(image_bytes)
 
+    if character.portrait_path and character.portrait_path != relative_path:
+        (store.directory / character.portrait_path).unlink(missing_ok=True)
     character.portrait_path = relative_path

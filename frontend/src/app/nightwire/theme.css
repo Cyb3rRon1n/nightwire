@@ -246,3 +246,8 @@
 .nw-choice button[aria-pressed="true"] { border-color: var(--nw-violet); background: rgba(185, 103, 255, .16); box-shadow: 0 0 0 1px var(--nw-violet); }
 .nw-choice button:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
 .nw-fine summary { cursor: pointer; padding: 8px 0; color: var(--nw-cyan); font-size: .9375rem; }
+.nw-portrait-maker { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 8px; font-size: .9375rem; line-height: 1.5; color: #bdb2cf; }
+.nw-portrait-big { width: min(100%, 320px); border-radius: .375rem; border: 1px solid var(--nw-violet); }
+.nw-photo-pick { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--nw-cyan); border-radius: .375rem; color: var(--nw-cyan); font-weight: 600; cursor: pointer; }
+.nw-photo-pick:focus-within { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
+.nw-photo-pick:disabled { opacity: .7; cursor: default; }
