@@ -20,6 +20,8 @@ def _session(place="Ikebe Low", **kw):
     ("> I go and find Jun.", "Jun Arakawa's karaoke box"), ("I look for Old Hara", "Old Hara's clinic"), ("I want to find Kenji Moro", "The Loop"),
     ("I ask Tomoe where to find Jun.", None), ("I try to find out who Jun is.", None), ("I find a quiet corner.", None),
     ("I look for Daichi", None),  # he lives in this district: no trip needed
+    ("> I take the case to Jun.", "Jun Arakawa's karaoke box"), ("I bring the sealed case back to Jun Arakawa", "Jun Arakawa's karaoke box"),
+    ("I take the case to Old Hara.", "Old Hara's clinic"), ("I bring up the case to Jun", None), ("I take a photo to remember Jun", None), ("I go to sleep", None),
     ("I wonder how to find Jun.", None), ("I find the door", None)])
 def test_going_to_find_someone_goes_there(action, where):
     got = seek(action, _session())

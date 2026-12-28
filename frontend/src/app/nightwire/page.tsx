@@ -12,6 +12,7 @@ import { browserStore } from "@/lib/nightwire/safeStorage";
 import { normalizeId } from "@/lib/nightwire/ids";
 import { BUILDS } from "@/lib/nightwire/builds";
 import { serverUrl } from "@/lib/nightwire/media";
+import { PortraitMaker } from "./PortraitMaker";
 
 const LAST_GAME_KEY = "nightwire-last-game";
 import "./theme.css";
@@ -23,25 +24,6 @@ const READY_STATE_LABEL: Record<ReadyState, string> = {
   [ReadyState.CLOSED]: "Disconnected",
   [ReadyState.UNINSTANTIATED]: "Idle",
 };
-
-// Downscales an uploaded reference photo client-side before sending it
-// inline over the websocket - full phone-camera resolution buys nothing for
-// a reference image and bloats the message (see docs/superpowers/specs/
-// 2026-08-25-photo-reference-portrait-design.md).
-async function fileToResizedDataUrl(file: File, maxDimension: number): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
-  const width = Math.round(bitmap.width * scale);
-  const height = Math.round(bitmap.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas 2d context unavailable");
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.85);
-}
 
 // Mirrors ruleset/roles.py and ruleset/lifepaths.py - same duplication
 // pattern server/portrait.py's own _ROLE_VISUALS/_LIFEPATH_VISUALS already
@@ -82,28 +64,15 @@ export default function NightwirePage() {
   const [connected, setConnected] = useState(false);
   const [connectHint, setConnectHint] = useState("");
   const [startingChrome, setStartingChrome] = useState("");
-  const [approvingPortrait, setApprovingPortrait] = useState(false);
   const [portraitSkipped, setPortraitSkipped] = useState(false);
   // The portrait question belongs to making a character: a returning player (refresh, new tab) goes straight
   // into the game (dry run 2026-11-06: a refresh asked again after the player had skipped it).
   const [justJoined, setJustJoined] = useState(false);
-  const [referencePhotos, setReferencePhotos] = useState<string[]>([]);
 
   const { view, error, errorSeq, send, readyState } = useNightwireSocket(
     connected ? sessionId : null,
     connected ? playerId : null,
   );
-
-  // The only signal a sent action actually resolved is the next broadcast
-  // this connection receives - the protocol has no per-request ack. Key on
-  // errorSeq, not error: a repeated identical error string is Object.is-equal
-  // and would otherwise leave the button stuck at "Generating..." on retry.
-  useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- syncing to an
-     * external system (websocket broadcasts), not derivable during render. */
-    setApprovingPortrait(false);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [view, errorSeq]);
 
   // Remembered per browser, so a refresh goes straight back into the game (dry run 2026-11-06: a refresh lost
   // the session and asked for the IDs and the whole character form again).
@@ -146,34 +115,9 @@ export default function NightwirePage() {
     });
   }
 
-  function handleApprovePortrait() {
-    send({
-      type: "approve_character",
-      ...(referencePhotos.length > 0 ? { reference_photos: referencePhotos } : {}),
-    });
-    setApprovingPortrait(true);
-  }
-
-  async function handleReferencePhotosSelected(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []).slice(0, 2 - referencePhotos.length);
-    event.target.value = "";
-    for (const file of files) {
-      try {
-        const dataUrl = await fileToResizedDataUrl(file, 1024);
-        setReferencePhotos((photos) => [...photos, dataUrl].slice(0, 2));
-      } catch {
-        // Unreadable/corrupt image - skip it, the upload is optional.
-      }
-    }
-  }
-
-  function handleRemoveReferencePhoto(index: number) {
-    setReferencePhotos((photos) => photos.filter((_, i) => i !== index));
-  }
-
   const me = view?.characters[playerId];
   const joined = Boolean(me && "player_id" in me);  // a view can arrive before this player has a character (a friend is playing)
-  const inPlay = me && "player_id" in me && (me.portrait_path || portraitSkipped || !justJoined);
+  const inPlay = me && "player_id" in me && (portraitSkipped || !justJoined);
   if (view && inPlay) {
     return <PlayScreen view={view} playerId={playerId} send={send} readyLabel={READY_STATE_LABEL[readyState]} error={error} errorSeq={errorSeq} onLeave={handleLeave} />;
   }
@@ -272,51 +216,16 @@ export default function NightwirePage() {
 
           {error && <p className="text-sm nw-text-danger">{error}</p>}
 
-          {view && joined &&
-            !(view.characters[playerId] as CharacterSheet).portrait_path &&
-            !portraitSkipped && justJoined && (
-              <div className="nw-divider flex flex-col gap-2 rounded-lg border p-3 text-sm">
-                <p className="nw-text-body">You’re in, {name}. The story is being written now.</p>
-                <button type="button" onClick={() => setPortraitSkipped(true)} disabled={approvingPortrait} className="nw-btn-primary nw-big">Start playing</button>
-                <details className="nw-fine">
+          {view && joined && !portraitSkipped && justJoined && (
+            <div className="nw-divider flex flex-col gap-3 rounded-lg border p-3 text-sm">
+              <p className="nw-text-body">You’re in, {name}. {view.log.every((l) => l.startsWith("[")) ? "The story is being written now." : "Your story is ready."}</p>
+              <button type="button" onClick={() => setPortraitSkipped(true)} className="nw-btn-primary nw-big">Start playing</button>
+              <details className="nw-fine">
                 <summary>Make a portrait first (optional)</summary>
-                <p className="my-2 text-sm nw-text-muted">You can also do this later, under Status.</p>
-                <div className="flex flex-col gap-1">
-                  <label className="nw-hud text-xs nw-text-muted">
-                    Optional — upload 1–2 photos of yourself to guide your portrait&apos;s likeness. Photos are sent once to generate your portrait and are not stored.
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    multiple
-                    onChange={handleReferencePhotosSelected}
-                    disabled={approvingPortrait || referencePhotos.length >= 2}
-                    className="nw-field text-xs"
-                  />
-                  {referencePhotos.length > 0 && (
-                    <div className="flex gap-2">
-                      {referencePhotos.map((photo, i) => (
-                        <div key={i} className="relative">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={photo} alt="" className="size-14 rounded object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveReferencePhoto(i)}
-                            className="nw-btn-ghost absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full p-0 text-[10px] leading-none"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <button type="button" onClick={handleApprovePortrait} disabled={approvingPortrait} className="nw-btn-ghost mt-2">
-                  {approvingPortrait ? "Making your portrait…" : "Make my portrait"}
-                </button>
-                </details>
-              </div>
-            )}
+                <PortraitMaker character={view.characters[playerId] as CharacterSheet} errorSeq={errorSeq} send={send} />
+              </details>
+            </div>
+          )}
 
         </>
       )}

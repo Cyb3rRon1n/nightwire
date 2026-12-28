@@ -372,7 +372,7 @@ def test_create_narrator_backend_reads_nightwire_think(monkeypatch):
     monkeypatch.setenv("NIGHTWIRE_THINK", "on")
     assert create_narrator_backend().think is True
     monkeypatch.delenv("NIGHTWIRE_THINK")
-    assert create_narrator_backend().think is None
+    assert create_narrator_backend().think is False  # thinking cut off 2 of 5 live openings (2026-12-28)
 
 
 async def test_default_chat_caps_reply_length():

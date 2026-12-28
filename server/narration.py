@@ -1062,8 +1062,13 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
               "150 words, start them in the middle of something small and sensory - no recap, no backstory. They are "
               "in a public spot among strangers: they enter no building and meet nobody with a name yet. End "
               "on a moment where they can act. No roll.")
-    await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
-                    actor_line=None, allow_roll=False, no_roll=True)
+    try:
+        await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
+                        actor_line=None, allow_roll=False, no_roll=True)
+    except Exception as e:  # a new player must never start on an error (live test 2026-12-28): a plain opening instead
+        session.log.append(f"[opening error: {e}]")
+        session.log.append(f"Rain on {session.location}. Neon shakes in the puddles, somebody laughs behind a shutter, "
+                           "and the smell of grilled squid drifts past. Nobody here knows your name yet. Your phone buzzes.")
     add_contact(session, player_id, "Jun Arakawa", "fixer")
     post(session, player_id, "Jun Arakawa", "Jun Arakawa", _FIRST_JOB.format(first=c.name.split()[0]),
          phone_of(session, player_id)["turn"])

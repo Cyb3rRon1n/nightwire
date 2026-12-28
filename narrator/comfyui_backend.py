@@ -1,3 +1,4 @@
+import base64
 import os
 import subprocess
 import time
@@ -39,6 +40,8 @@ _NOOBAI_STEPS = 28
 _NOOBAI_RESCALE = 0.6
 
 
+_BLANK = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+PHOTO_STRENGTH = 0.8  # a player's photo: 0.7 stays a photo, 0.88 loses the face (two test faces, 2026-12-28)
 START_STRENGTH = 0.85  # how far a new image may move from its starting art (owner test 2026-11-07)
 
 
@@ -54,11 +57,9 @@ class ComfyUIBackend:
     callback to feed, so there's nothing to stream to; polling avoids a
     new dependency (websockets) for a capability nothing would use.
 
-    No reference-photo/img2img support - the real ComfyUI instance this
-    targets (sentinel, verified live) has no IPAdapter/InstantID custom
-    node installed. reference_photos/reference_paths are accepted (protocol
-    compliance) and silently ignored - a known, documented limitation
-    (see the Phase 10 design spec), not an oversight.
+    A portrait starts from the player's first photo (noobai profile), the
+    owner's photo-to-anime method; scenes still ignore reference_paths
+    (scenes are painted without people).
 
     Profiles: "sd15" is the original graph; "noobai" (NoobAI-XL v-pred,
     optional LoRA, RescaleCFG) is the Phase 19a owner-approved anime look
@@ -159,6 +160,7 @@ class ComfyUIBackend:
                         negative: str | None = None, start_image: bytes | None = None) -> bytes:
         seed = uuid.uuid4().int & 0xFFFFFFFF
         workflow = self._build_workflow(prompt, seed, width, height, filename_prefix, negative)
+        name = None
         if start_image is not None and self.wants_tags:
             # Start from approved art instead of noise, so a new place keeps the approved look (owner 2026-11-07
             # test: 85% from the district art; text-only came out brighter and near-photoreal).
@@ -168,7 +170,8 @@ class ComfyUIBackend:
             workflow["72"] = {"class_type": "ImageScale", "inputs": {"image": ["70", 0], "upscale_method": "lanczos",
                                                                      "width": width, "height": height, "crop": "center"}}
             workflow["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["72", 0], "vae": ["4", 2], **_TILED}}
-            workflow["3"]["inputs"].update(latent_image=["71", 0], denoise=START_STRENGTH)
+            workflow["3"]["inputs"].update(latent_image=["71", 0],
+                                             denoise=PHOTO_STRENGTH if filename_prefix == "nightwire_portrait" else START_STRENGTH)
         if self.wants_tags and filename_prefix == "nightwire_scene":
             # Finished, not a draft (owner 2026-11-07): 2x AnimeSharp in the same job, ~1-6 s on the RTX 2080.
             workflow["30"] = {"class_type": "UpscaleModelLoader", "inputs": {"model_name": UPSCALER}}
@@ -178,6 +181,12 @@ class ComfyUIBackend:
         try:
             return await self.run_workflow(workflow)
         finally:
+            if name and filename_prefix == "nightwire_portrait":
+                # The page promises photos aren't kept, and ComfyUI has no delete: write a blank over the player's face.
+                try:
+                    await self.upload_image(name, _BLANK)
+                except Exception as e:  # noqa: BLE001 - the portrait is fine, but say the promise was missed
+                    print(f"could not clear player photo {name}: {e}", flush=True)
             # In play the narrator needs the card next: without this, qwen3:8b reloaded with 0.6 of 6 GB in VRAM
             # (playthrough 2026-11-07). Batch tools call run_workflow directly and keep their models loaded.
             try:
@@ -255,7 +264,10 @@ class ComfyUIBackend:
     async def generate_portrait(self, description: str, reference_photos: list[str] | None = None,
                                 negative: str | None = None) -> bytes:
         width, height = _NOOBAI_PORTRAIT_SIZE if self.wants_tags else _PORTRAIT_SIZE
-        return await self._generate(description, width, height, "nightwire_portrait", negative)
+        if reference_photos and not self.wants_tags:  # never quietly ignore a player's photo
+            raise ValueError("This game can't draw from a photo. You can still make a portrait without one.")
+        photo = base64.b64decode(reference_photos[0].partition(",")[2]) if reference_photos else None
+        return await self._generate(description, width, height, "nightwire_portrait", negative, photo)
 
     async def generate_scene(self, prompt: str, reference_paths: list[str], negative: str | None = None,
                              start_image: bytes | None = None) -> bytes:

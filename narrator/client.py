@@ -193,6 +193,15 @@ class NarratorClient:
         response = await self._judge_fn(model=self.model, messages=messages, format=schema)
         return json.loads(response["message"]["content"])
 
+    async def look(self, image: bytes, question: str, schema: dict) -> dict:
+        """One question about a picture (narrator/face.py), answered by a small vision model that leaves the card at once."""
+        response = await self._client.chat(
+            model=os.environ.get("NIGHTWIRE_VISION_MODEL", "qwen3-vl:4b"), format=schema, think=False, keep_alive=0,
+            messages=[{"role": "user", "content": question, "images": [image]}],
+            options={"temperature": 0, "num_predict": 300, "num_ctx": 4096},
+        )
+        return json.loads(response["message"]["content"])
+
     async def _default_summarize(self, *, model: str, messages: list[dict]) -> dict:
         return await self._client.chat(
             model=model,
@@ -209,15 +218,17 @@ class NarratorClient:
 
     async def respond(self, messages: list[dict]) -> NarratorResponse:
         full_messages = [{"role": "system", "content": self.system_prompt}] + messages
-        response = await self._chat_fn(
-            model=self.model,
-            messages=full_messages,
-            format=NarratorResponse.model_json_schema(),
-        )
-        try:
-            return NarratorResponse.model_validate_json(response["message"]["content"])
-        except ValidationError as e:
-            raise ValueError(f"model returned invalid structured output: {e}") from e
+        for last in (False, True):  # one more try: a cut-off or garbled reply is usually fine the second time
+            response = await self._chat_fn(
+                model=self.model,
+                messages=full_messages,
+                format=NarratorResponse.model_json_schema(),
+            )
+            try:
+                return NarratorResponse.model_validate_json(response["message"]["content"])
+            except ValidationError as e:
+                if last:
+                    raise ValueError(f"model returned invalid structured output: {e}") from e
 
     async def summarize(self, text: str) -> str:
         messages = [
@@ -237,7 +248,9 @@ def create_narrator_backend() -> NarratorBackend:
     backend = os.environ.get("NARRATOR_BACKEND", "ollama").strip().lower()
     if backend == "ollama":
         think_env = os.environ.get("NIGHTWIRE_THINK", "").strip().lower()
-        think = {"on": True, "off": False}.get(think_env)
+        # Off unless asked for: thinking counts against num_predict, so 2 of 5 openings were cut off mid-reply on the
+        # live server (2026-12-28), and it doubled the wait. Off: 5 of 5.
+        think = {"on": True, "auto": None}.get(think_env, False)
         return NarratorClient(model=os.environ.get("NIGHTWIRE_MODEL", "qwen3:8b"), think=think)
     if backend == "anthropic":
         from narrator.anthropic_backend import AnthropicNarratorBackend

@@ -104,17 +104,25 @@ _SEEK = re.compile(r"^\W*(?:(?:i|we)\s+)?(?:(?:then|now|just|want to|try to|deci
                    r"|finds?|looks? for|search(?:es)? for|tracks? down|meets?|visits?)\s+(?!out\b)((?:\S+\s*){1,3})")
 
 
+# "I take the case to Jun": the trip is the point (test game 2026-12-27: the player stayed at the docks).
+_DELIVER = re.compile(r"^\W*(?:(?:i|we)\s+)?(?:take|bring|carry|deliver|go|head|walk|run|drive|ride|return)s?\b(?!\s+up\b)[^.!?]{0,40}?\b(?:to|back to)\s+((?:\S+\s*){1,3})")
+
+
 def seek(action: str, session) -> str | None:
     """Where the person the player goes looking for is right now: the hour's schedule, their own place, or their home
     district. Beginner playtest 2026-12-27: "I go and find Jun" was ignored and the last scene played again."""
     from narrator import clock
     from narrator.world import _design_places, _mentions
 
-    m = _SEEK.search(_norm(action))
+    search = _SEEK.search(_norm(action))
+    m = search or _DELIVER.search(_norm(action))
     if not m or not session.location:
         return None
+    # "to Jun" goes to him; "to remember Jun" doesn't: a delivery's name comes straight after "to".
     world, words = kuroshio(), m.group(1)
-    npc = next((n for n in world.npcs if _mentions(n, words)), None)
+    first = words.split()[0].strip(".,!?")
+    npc = next((n for n in world.npcs if _mentions(n, words)
+                and (search or first in _normalize(" ".join((n.name, *n.aliases))).split())), None)
     if npc is None:
         met = next((n for n in session.people if re.search(rf"\b{re.escape(_norm(n))}\b", words)), None)
         place = session.people[met].get("place") if met and met not in session.present else None
