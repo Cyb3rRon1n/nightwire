@@ -198,7 +198,7 @@ class NarratorClient:
         response = await self._client.chat(
             model=os.environ.get("NIGHTWIRE_VISION_MODEL", "qwen3-vl:4b"), format=schema, think=False, keep_alive=0,
             messages=[{"role": "user", "content": question, "images": [image]}],
-            options={"temperature": 0, "num_predict": 300, "num_ctx": 4096},
+            options={"temperature": 0, "num_predict": 800, "num_ctx": 4096},
         )
         return json.loads(response["message"]["content"])
 

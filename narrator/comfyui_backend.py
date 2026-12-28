@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 import httpx
 
 from narrator.design_sheets import UPSCALER, _TILED
+from narrator.face import flatten
 from narrator.image_prompt import NEGATIVE
 
 # The GPU box is a laptop (RTX 2080 Max-Q): back-to-back renders held it at 87 C, throttled, with the fans at full noise
@@ -41,7 +42,8 @@ _NOOBAI_RESCALE = 0.6
 
 
 _BLANK = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
-PHOTO_STRENGTH = 0.8  # a player's photo: 0.7 stays a photo, 0.88 loses the face (two test faces, 2026-12-28)
+PHOTO_STRENGTH = 0.86  # a player's photo, flattened first (narrator/face.py); lower keeps photo shading (2026-12-28)
+HOUSE_LORA, HOUSE_STRENGTH = "nw_house.safetensors", 0.6  # trained on the owner's "same artist" picks; used if installed
 START_STRENGTH = 0.85  # how far a new image may move from its starting art (owner test 2026-11-07)
 
 
@@ -161,6 +163,8 @@ class ComfyUIBackend:
         seed = uuid.uuid4().int & 0xFFFFFFFF
         workflow = self._build_workflow(prompt, seed, width, height, filename_prefix, negative)
         name = None
+        if filename_prefix == "nightwire_portrait" and self.wants_tags:
+            await self._add_house_style(workflow)
         if start_image is not None and self.wants_tags:
             # Start from approved art instead of noise, so a new place keeps the approved look (owner 2026-11-07
             # test: 85% from the district art; text-only came out brighter and near-photoreal).
@@ -261,12 +265,25 @@ class ComfyUIBackend:
         view.raise_for_status()
         return view.content
 
+    async def _add_house_style(self, workflow: dict) -> None:
+        try:
+            r = await self._client.get("/object_info/LoraLoader")
+            names = r.json()["LoraLoader"]["input"]["required"]["lora_name"][0]
+        except Exception:  # noqa: BLE001 - the portrait still works without it
+            return
+        if HOUSE_LORA not in names:
+            return
+        src = "20" if "20" in workflow else "4"
+        workflow["21"]["inputs"]["model"], workflow["10"]["inputs"]["clip"] = ["81", 0], ["81", 1]
+        workflow["81"] = {"class_type": "LoraLoader", "inputs": {"model": [src, 0], "clip": [src, 1], "lora_name": HOUSE_LORA,
+                          "strength_model": HOUSE_STRENGTH, "strength_clip": HOUSE_STRENGTH}}
+
     async def generate_portrait(self, description: str, reference_photos: list[str] | None = None,
                                 negative: str | None = None) -> bytes:
         width, height = _NOOBAI_PORTRAIT_SIZE if self.wants_tags else _PORTRAIT_SIZE
         if reference_photos and not self.wants_tags:  # never quietly ignore a player's photo
             raise ValueError("This game can't draw from a photo. You can still make a portrait without one.")
-        photo = base64.b64decode(reference_photos[0].partition(",")[2]) if reference_photos else None
+        photo = flatten(base64.b64decode(reference_photos[0].partition(",")[2])) if reference_photos else None
         return await self._generate(description, width, height, "nightwire_portrait", negative, photo)
 
     async def generate_scene(self, prompt: str, reference_paths: list[str], negative: str | None = None,

@@ -3,6 +3,7 @@
 Live test 2026-12-28: photos were accepted and thrown away. Everything here is the vision model's short answers mapped
 by code; nothing it writes goes into the prompt unchecked."""
 
+import io
 import re
 
 CHOICES = {
@@ -46,7 +47,7 @@ def tags(answer: dict, presentation: str | None = None) -> list[str]:
         colour, style = a["hair_colour"].removesuffix(" hair"), a["hair_style"].removesuffix(" hair")
         if colour in ("red", "ginger", "copper", "auburn"):  # a person's red, not anime crimson
             colour = "copper orange"
-        out += [f"{x} hair" for x in (colour, *style.split()) if x and x not in ("and", "with", "hair")]
+        out += [f"({x} hair:1.2)" if x == "curly" else f"{x} hair" for x in (colour, *style.split()) if x and x not in ("and", "with", "hair")]
     if a["facial_hair"]:
         grey = re.search(r"\b(gr[ae]y|white|salt)", a["facial_hair"])  # "gray and black" alone came out black
         out.append(f"({'grey beard, ' if grey else ''}{a['facial_hair']}:1.1)")
@@ -63,10 +64,41 @@ def tags(answer: dict, presentation: str | None = None) -> list[str]:
     return out
 
 
+# How dark the owner's target picture is (Hachi at the pier): its light level at every 1/16 of its pixels.
+_PIER = (0, 10, 10, 11, 12, 13, 15, 18, 22, 24, 28, 31, 36, 44, 54, 73, 248)
+
+
+def flatten(photo: bytes) -> bytes:
+    """The photo with its skin and hair texture smoothed away and its light moved halfway to the target picture's, so
+    the anime model repaints it as a drawing. From the raw photo the portraits came out half photo (owner 2026-12-28)."""
+    from PIL import Image, ImageFilter, ImageOps  # only here: the picture tools must import without it
+
+    try:
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(photo))).convert("RGB")
+        im.thumbnail((832, 1216))
+        for _ in range(3):
+            im = im.filter(ImageFilter.MedianFilter(7))
+        light, a, b = im.convert("LAB").split()
+        counts, seen, table = light.histogram(), 0, []
+        for level, n in enumerate(counts):
+            seen += n
+            at = 16 * seen / sum(counts)
+            i = min(int(at), 15)
+            table.append(round((level + _PIER[i] + (at - i) * (_PIER[i + 1] - _PIER[i])) / 2))
+        out = io.BytesIO()
+        Image.merge("LAB", (light.point(table), a, b)).convert("RGB").save(out, "PNG", icc_profile=None)
+        return out.getvalue()
+    except (OSError, ValueError, Image.DecompressionBombError) as e:
+        raise PhotoError("That file couldn't be opened as a picture. Try a JPG or PNG.") from e
+
+
 async def describe(client, photo: bytes, presentation: str | None = None) -> list[str]:
     """Raises PhotoError when the photo can't be used, so it is never quietly ignored."""
     try:
-        answer = await client.look(photo, QUESTION, SCHEMA)
+        try:
+            answer = await client.look(photo, QUESTION, SCHEMA)
+        except Exception:  # once more: a new player was refused with a good photo (playthrough 2026-12-28)
+            answer = await client.look(photo, QUESTION, SCHEMA)
         ok = isinstance(answer, dict) and all(answer.get(k) in v for k, v in CHOICES.items())
     except Exception as e:
         raise PhotoError("The game couldn't read that photo just now. Try again, or make the portrait without one.") from e

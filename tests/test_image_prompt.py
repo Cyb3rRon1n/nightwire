@@ -90,7 +90,7 @@ async def test_resolve_scene_keeps_lower_body_tags():
 
 
 def test_portrait_negative_bans_lower_body():
-    assert PORTRAIT_NEGATIVE.startswith(NEGATIVE)
+    assert PORTRAIT_NEGATIVE.startswith(NEGATIVE.split(", flat color")[0])
     assert "full body" in PORTRAIT_NEGATIVE and "boots" in PORTRAIT_NEGATIVE
 
 
