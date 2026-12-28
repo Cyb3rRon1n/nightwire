@@ -1,0 +1,238 @@
+# What really happened behind each director event (events.toml), who knows it, and what they say when asked.
+# Written by the game lead 2026-12-28 on the owner's "do what you think is best"; the owner can change any of it.
+# event: the event's id. about: words that show the player means this one. truth: for the storyteller only.
+# find: what looking closely shows. says: one or two people, in their own voice; solves = this ends the search.
+# key: words that must be in the line, so the game knows it was really said.
+
+[[truth]]
+event = "ikebe-blackout"
+about = ["blackout", "power", "lights", "lanterns", "dark", "hatch", "white gloves"]
+truth = "Asahina Keiretsu cut the street's power on purpose, so its crew could weld an old Yomi Line hatch behind the shrine shut unseen."
+find = "behind the shrine, a floor hatch with a weld still warm and a white glove dropped beside it"
+[[truth.says]]
+who = "Wataru Ono"
+line = "White gloves went down the hatch behind the shrine a minute before the lights died. Asahina's people. Ask Nagi Sumida what they were closing."
+key = ["asahina"]
+[[truth.says]]
+who = "Nagi Sumida"
+line = "Asahina welded that hatch shut again tonight. It had been opened from the inside. They would rather lose the lights than say so."
+key = ["asahina"]
+solves = true
+
+[[truth]]
+event = "torite-van"
+about = ["van", "list", "hanazawa"]
+truth = "There is one name on the list: Ryo Hanazawa, the Light Faker. The player is not on it tonight."
+find = "a clipboard on the dashboard with a single name on it: Hanazawa"
+[[truth.says]]
+who = "Asuka Mibu"
+line = "One name. Hanazawa, the one who sells green lights. Not you. Sorry."
+key = ["hanazawa", "ryo"]
+solves = true
+[[truth.says]]
+who = "Saeko Kirigaya"
+line = "I do apologise for the van. It is for Mr. Hanazawa and his overlays. Your own balance can wait until morning."
+key = ["hanazawa", "ryo"]
+solves = true
+
+[[truth]]
+event = "charm-kid"
+about = ["charm", "charms", "repo men", "floor", "stacked block", "hall reader", "moved the wires", "wires"]
+truth = "It was not the charm. Rin Kageyama looped the hallway reader on that floor, so every door shows green."
+find = "a hallway status reader on that floor with a thin wire spliced into it, showing the same green over and over"
+[[truth.says]]
+who = "Mama Sato"
+line = "A paper charm? No, child. Ask Rin Kageyama, the girl who hums at three in the morning. Her floor went green the night she moved the wires."
+key = ["rin"]
+[[truth.says]]
+who = "Rin Kageyama"
+line = "It's not the charm. I looped the hall reader, so it sees green all night. Tell the kid to keep selling, though. It's good cover."
+key = ["loop", "reader"]
+solves = true
+
+[[truth]]
+event = "crane-jam"
+about = ["crane", "cranes", "feed", "jam", "jammed", "control box", "wedge", "teppei", "dockworker", "night shift", "container"]
+truth = "Teppei, a night-shift dockworker, jammed the crane with an iron wedge so the container with no manifest would stay on the pier. Captain Ide paid him."
+find = "an iron wedge hammered into the gears, cut from scrap, with a yard mark from Goro Bessho's junkyard"
+[[truth.says]]
+who = "Hachi"
+line = "A man from the night shift put an iron wedge in the gears at 21:40. His name badge said Teppei. The wedge came from Goro Bessho's yard. Mind the gap, please."
+key = ["teppei"]
+[[truth.says]]
+who = "Goro Bessho"
+line = "That wedge was cut in my yard. Teppei bought it, and he paid with Captain Ide's money. Ide wants that container with no papers to stay right where it is."
+key = ["ide"]
+solves = true
+[[truth.says]]
+who = "Shinji Okubo"
+line = "Off the record? Captain Ide paid a dockworker called Teppei to stop that crane. There's a container he doesn't want moved. I wrote it down on paper."
+key = ["ide"]
+solves = true
+[[truth.says]]
+who = "Ayame Tsuda"
+line = "I don't pay for guesses, so here is a fact. It was a dockworker on the night shift. Hachi saw his face. Start with her."
+key = ["hachi"]
+
+[[truth]]
+event = "three-horns"
+about = ["body", "horn", "horns", "water", "drowned", "shell", "ticket machine", "corpse"]
+truth = "Nobody died. The body is an empty rented shell: the old ticket machine that wore it walked out and hides in Goro Bessho's junkyard."
+find = "a rented shell floating face down, no wounds, the back of its neck open and nothing inside"
+[[truth.says]]
+who = "Hachi"
+line = "It is a shell like mine. It is empty. Nobody was inside when it reached the water. Goro Bessho pulled it out. Please ask him."
+key = ["empty", "nobody was inside"]
+[[truth.says]]
+who = "Goro Bessho"
+line = "No corpse. An empty shell. The old ticket machine that wore it is under a tarp in my yard, and she's scared. You never heard that from me."
+key = ["ticket machine"]
+solves = true
+
+[[truth]]
+event = "mitsu-glitch"
+about = ["mitsu", "screens", "glitch", "hacked", "debt notice", "overlay", "notice"]
+truth = "Nobody hacked Mitsu's feed. The cheap overlay Ryo Hanazawa sold her is failing, and the debt notice on the screens was her own."
+find = "the notice on a paused frame: it carries Mitsu's real name and an unpaid balance for voice chrome"
+[[truth.says]]
+who = "Mei Lan"
+line = "Hacked? Read the notice again. It had her own name on it. Ask Ryo Hanazawa what he sold her."
+key = ["her own name", "ryo"]
+[[truth.says]]
+who = "Ryo Hanazawa"
+line = "Nobody hacked anything. It's my overlay slipping. I did say until the next audit, didn't I? She needs a better one, fast."
+key = ["overlay"]
+solves = true
+[[truth.says]]
+who = "Mitsu"
+line = "There's no hacker, okay? It's my overlay. It's slipping, and that notice was mine. Please don't say it out loud in here."
+key = ["overlay", "mine"]
+solves = true
+
+[[truth]]
+event = "kuze-envelopes"
+about = ["envelope", "envelopes", "door", "didn't pay", "enforcer", "oyabun's chair", "empty chair"]
+truth = "The jazz club did not pay. The oyabun's chair has been empty for a week, and the club will not pay until it knows who is collecting."
+find = "every door has a small chalk tick beside it except the jazz club's"
+[[truth.says]]
+who = "Mei Lan"
+line = "It was us, the club. The oyabun's chair has been empty for a week. We don't pay an empty chair."
+key = ["club", "empty chair"]
+solves = true
+[[truth.says]]
+who = "Ayame Tsuda"
+line = "The jazz club. They want to know who sits in the oyabun's chair before they pay. Sensible. Dangerous, too."
+key = ["club"]
+solves = true
+[[truth.says]]
+who = "Daichi Tanabe"
+line = "The jazz club. I'm meant to knock tomorrow. I'd rather not."
+key = ["club"]
+solves = true
+
+[[truth]]
+event = "loop-race"
+about = ["fell off", "bike", "race", "part", "chip", "small and expensive", "reflex chip"]
+truth = "It is a rented reflex chip. Kenji Moro races on it because his own chrome is throttled, and he does not want his crew to know."
+find = "a reflex chip no bigger than a tooth, with a rental sticker half scratched off"
+[[truth.says]]
+who = "Kaede Mori"
+line = "Ooh, that's a reflex chip. A rented one! Only Kenji Moro takes that corner so fast. Give it back quietly, okay?"
+key = ["reflex", "kenji"]
+[[truth.says]]
+who = "Kenji Moro"
+line = "Okay. Yeah. It's my reflex chip, and it's rented. My own chrome's locked. You say that to my crew and I'm done. Name your price."
+key = ["rented", "reflex"]
+solves = true
+
+[[truth]]
+event = "audit-drone"
+about = ["drone", "audit", "scanning", "nephew", "young man"]
+truth = "The drone is looking for Mama Sato's nephew, who left the city with the Night Movers and left her his debt."
+find = "the drone's screen shows a young man's face and one word under it: Sato"
+[[truth.says]]
+who = "Yuki Shirasagi"
+line = "22:10, street level. The drone is looking for a young man named Sato. His aunt runs an izakaya in Ikebe Low. That is all you get."
+key = ["sato"]
+[[truth.says]]
+who = "Mama Sato"
+line = "They're looking for my nephew, child. He's gone, and he's safe, and I pay for him now. You eat your soup and you forget that."
+key = ["nephew"]
+solves = true
+
+[[truth]]
+event = "train-settlement"
+about = ["train", "settled", "settlement", "passenger", "nishio", "timetable"]
+truth = "The settled passenger was Nishio, an Asahina timetable clerk who was carrying the Yomi Line's last timetable to the Lantern Guild."
+find = "an empty seat with a white-gloved clerk's cap on it and a torn corner of an old timetable"
+[[truth.says]]
+who = "Wataru Ono"
+line = "His name was Nishio. A timetable clerk for Asahina. He was bringing us a paper about the Yomi Line, and he never arrived."
+key = ["nishio"]
+solves = true
+[[truth.says]]
+who = "Kaede Mori"
+line = "I was meant to meet that guy! Nishio, Asahina cap, one paper to carry to Wataru Ono at the shrine. He never got off the train."
+key = ["nishio"]
+
+[[truth]]
+event = "yomi-lantern"
+about = ["lantern", "tunnel", "drifts", "platform four", "last train", "departure lamp"]
+truth = "The dead of the last train send the lantern. It stops at platform four, where they wait for Nagi Sumida, whose name they keep calling."
+find = "the lantern stops over platform four, where the dust shows many footprints and none of them leave"
+[[truth.says]]
+who = "Hachi"
+line = "That is the departure lamp for platform four. The passengers of the last train are asking for someone. They say the name Nagi."
+key = ["platform four"]
+[[truth.says]]
+who = "Nagi Sumida"
+line = "It comes from the last train. They wait at platform four, and they call my name. I have never dared to ask them why."
+key = ["platform four", "my name"]
+solves = true
+
+[[truth]]
+event = "photo-text"
+about = ["photo", "photos", "following", "unknown number", "picture", "mechanical eye", "precinct stamp"]
+truth = "The photos come from Shinji Okubo's mechanical eye. He is warning the player that Jun Arakawa sells people's movements to Hoshikawa."
+find = "the photo has no phone data at all, only a time stamp from a police camera"
+[[truth.says]]
+who = "Rin Kageyama"
+line = "No phone took this. It's from an eye, a mechanical one, with a precinct stamp. How many detectives have one? Shinji Okubo does."
+key = ["shinji", "okubo"]
+[[truth.says]]
+who = "Shinji Okubo"
+line = "I took it. If my eye can see you, so can Hoshikawa. Jun Arakawa sells them where people go. Now you know. We never spoke."
+key = ["my eye", "jun"]
+solves = true
+
+[[truth]]
+event = "doorway-job"
+about = ["job", "doorway", "tonight", "stranger", "lookout", "danchi"]
+truth = "The Night Movers need a lookout for one hour before dawn while Tomo Kashiwagi moves a family of three out of the Harbor danchi. It pays cash."
+find = "a slip of paper in the doorway: Harbor danchi, one hour before the first train, bring nobody"
+[[truth.says]]
+who = "the stranger"
+line = "It's one hour before the first train, at the Harbor danchi. You stand on the corner and watch for lights. A family gets out, and you get cash. Ask for Tomo."
+key = ["danchi"]
+solves = true
+[[truth.says]]
+who = "Tomo Kashiwagi"
+line = "Harbor danchi. One hour, before the first train. You watch the corner. Three people leave. Cash. No names."
+key = ["danchi"]
+solves = true
+
+[[truth]]
+event = "red-light"
+about = ["red", "status light", "light", "brother"]
+truth = "The stranger's brother paid for them both. He went to the lantern yesterday, so the payment bounced and his debt is now theirs too."
+find = "the stranger's phone shows a bounced payment and a condolence card from the same company"
+[[truth.says]]
+who = "the stranger"
+line = "My brother paid for us both. He died yesterday. An hour later my light went red. They sent flowers, too."
+key = ["brother"]
+solves = true
+[[truth.says]]
+who = "Wataru Ono"
+line = "Their brother went to the lantern yesterday. The debt found its way to the next name within the hour. I was too slow this time."
+key = ["brother"]
+solves = true

@@ -105,5 +105,6 @@ class JSONFileSessionStore:
             stretch_start=data.get("stretch_start"),
             clock_district=data.get("clock_district"),
             sleepers=data.get("sleepers", []),
+            clues=data.get("clues", {}),
             proposed_facts=data.get("proposed_facts", []),
         )
