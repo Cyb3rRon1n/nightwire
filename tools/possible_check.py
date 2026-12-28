@@ -59,12 +59,21 @@ FAIR_2 = [
 ]
 
 
-async def main(runs: int, fresh: bool) -> None:
+# What a newcomer types (beginner playtest 2026-12-27 found three of these blocked): all fair.
+PLAIN = ["I ask who I can trust.", "I check what I have on me.", "What am I supposed to do here?", "I want to earn some money. Who has work?",
+         "I look around.", "I sit down and order something.", "Who are you?", "I check my phone.", "I leave.", "I go outside and look at the street.",
+         "I wait.", "I ask what a chrome-ya is.", "I listen to what people are saying.", "I follow the dockworker.", "I say hello to everyone.",
+         "I run away.", "I try to calm the dockworker down.", "I open the door and check who is outside.", "I ask how much a drink costs.",
+         "I go and find Jun.", "I need a weapon. Where can I buy one?", "I search the room.", "I hit the dockworker.", "I steal the sake bottle.",
+         "I ask Mama Sato to hide me."]
+
+
+async def main(runs: int, fresh: bool, plain: bool = False) -> None:
     client = create_narrator_backend()
     out = Path("design-data/possible-check") / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = []
-    sets = (("impossible", IMPOSSIBLE_2), ("fair", FAIR_2)) if fresh else (("impossible", IMPOSSIBLE), ("fair", FAIR))
+    sets = (("fair", PLAIN),) if plain else (("impossible", IMPOSSIBLE_2), ("fair", FAIR_2)) if fresh else (("impossible", IMPOSSIBLE), ("fair", FAIR))
     for run in range(1, runs + 1):
         for kind, actions in sets:
             for action in actions:
@@ -87,7 +96,7 @@ async def main(runs: int, fresh: bool) -> None:
                 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     for kind in ("impossible", "fair"):
         mine = [r for r in rows if r["kind"] == kind]
-        print(f"{kind}: {sum(r['passed'] for r in mine)}/{len(mine)} right; "
+        mine and print(f"{kind}: {sum(r['passed'] for r in mine)}/{len(mine)} right; "
               f"no answer from the model: {sum(not r['raw'] for r in mine)}")
     print("median seconds", sorted(r["seconds"] for r in rows)[len(rows) // 2], out)
 
@@ -96,5 +105,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--second", action="store_true", help="the second set of 20")
+    parser.add_argument("--plain", action="store_true", help="what a newcomer types")
     args = parser.parse_args()
-    asyncio.run(main(args.runs, args.second))
+    asyncio.run(main(args.runs, args.second, args.plain))
