@@ -8,6 +8,7 @@ from engine.session import Session
 from narrator import moments
 from narrator.client import NarratorClient
 from narrator.image_backend import ImageBackend
+from narrator.music import MUSIC_DIR
 from narrator.place_art import ART_DIR
 from narrator.tts_backend import TTSBackend
 from server.connection_manager import ConnectionManager
@@ -18,6 +19,15 @@ from server.phone_turns import deliver_due, handle_text
 from server.portrait import handle_approve_character
 from server.status import Monitor
 from server.views import build_view
+
+
+class _Open(StaticFiles):
+    """The page decodes music itself (gapless loops), and it is served from another port: say that it may."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        return response
 
 
 def _plain_error(e: Exception) -> str:
@@ -45,6 +55,7 @@ def create_app(
     character_art = ART_DIR.parent / "character_art"
     if character_art.is_dir():  # approved NPC portraits (tools/export_character_art.py) for the conversation
         app.mount("/character-art", StaticFiles(directory=character_art), name="character-art")
+    app.mount("/music", _Open(directory=MUSIC_DIR), name="music")
     manager = ConnectionManager()
     monitor = Monitor()
     sessions: dict[str, Session] = {}  # ponytail: single-process; needs a real store if ever multi-worker
