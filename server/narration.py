@@ -260,6 +260,7 @@ _STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*
 _LONG_SHADOWS = re.compile(r",?\s*casting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
+_LOOSE_FACE = re.compile(r"(?:(?<=[.!?] )|^)(?:Smirk|Neutral)(?:\.\s*|\s+(?=(?:You|I|We)\b))")  # "A risk is taken. Smirk."
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
 _SMILE_CHILD = re.compile(r"\s*(?:Smile|Smirk), child[.,!]?\s+")  # she copied it from her own last line, whatever her mood
 _QUOTED = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
@@ -302,6 +303,9 @@ def _tidy(response) -> None:
     """Markdown emphasis shows as asterisks in the feed; "child" is Mama Sato's word, and the prompt rule alone
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
     for seg in response.narration:
+        if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
+            seg.speaker = "narrator"
+        seg.text = _LOOSE_FACE.sub("", seg.text)
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
@@ -940,8 +944,9 @@ async def handle_action(
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
     if trade and not (chip and chip["skill"]):
         must_roll, no_roll = False, True  # their own counter is no gamble
-    if skill := climb.risky(session, player_id, action_text):
-        must_roll, no_roll, roll_skill = True, False, roll_skill or skill
+    decider = chip if chip is not None and chip["skill"] else None
+    if climb.risky(session, player_id, action_text):
+        must_roll, no_roll, decider = True, False, climb.roll(session, player_id, action_text, roll_skill)
     elif climb.tries(session, player_id, action_text):
         must_roll, no_roll = False, True
     scene = climb.prepare(session, player_id)
@@ -969,7 +974,7 @@ async def handle_action(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
         actor_line=f"{player_id}: {action_text}", allow_roll=True, referee_action=action_text, must_roll=must_roll,
-        no_roll=no_roll, roll_skill=roll_skill, chip_roll=chip if chip is not None and chip["skill"] else None,
+        no_roll=no_roll, roll_skill=roll_skill, chip_roll=decider if must_roll else None,
         handover=handover, told=told,
     )
     if care:
@@ -1289,6 +1294,9 @@ async def _run_turn(
             response.narration[:] = [seg for seg in response.narration if seg.speaker != told.who]
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
+    if told and told.last:  # the knives lay on the table right after he said they were pawned (night test 2026-12-29)
+        at = next((i for i, seg in enumerate(response.narration) if seg.speaker != "narrator"), len(response.narration))
+        response.narration[:] = [*response.narration[:at], NarrationSegment(speaker=told.who, text=told.line)]
     for seg in response.narration:
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]

@@ -201,3 +201,30 @@
   .nw-suggestion-tag { margin-left: 8px; white-space: nowrap; }  /* on the text's last line: the story gets the room */
   .nw-voice { margin: -12px 0 -8px; }
 }
+
+/* The character sheet: a paper one, lit by neon. */
+.nw-cs-head { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding-bottom: 14px; border-bottom: 1.5px solid var(--nw-frame); }
+.nw-cs-face { width: 96px; height: 120px; flex-shrink: 0; object-fit: cover; object-position: top; border: 1.5px solid var(--nw-gold); }
+.nw-cs-noface { display: flex; align-items: center; justify-content: center; border-style: dashed; color: var(--nw-gold); font: 700 30px var(--font-rajdhani), "Rajdhani", sans-serif; }
+.nw-cs-name { font: 700 26px/1.1 var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .06em; color: #f4f1ea; overflow-wrap: anywhere; }
+.nw-cs-who { margin: 2px 0 8px; font-size: 15px; color: #c9ced6; }
+.nw-cs-bar { height: 8px; background: #1d2128; overflow: hidden; }
+.nw-cs-bar > div { height: 100%; }
+.nw-cs-note { margin-top: 5px; font-size: 14px; line-height: 1.45; color: #a9b1bb; }
+.nw-cs-spend { margin-bottom: 8px; font-size: 15px; font-weight: 600; color: var(--nw-gold); }
+.nw-cs-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.nw-cs-stat { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; border: 1px solid var(--nw-frame-cool); background: rgba(122, 234, 238, .04); font-family: var(--font-rajdhani), "Rajdhani", sans-serif; }
+.nw-cs-stat span { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #c9ced6; }
+.nw-cs-stat b { font-size: 28px; line-height: 1.1; color: #f4f1ea; }
+.nw-cs-stat small { font-size: 13px; color: #9aa3ad; }
+.nw-cs-plus { width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--nw-gold); background: transparent; color: var(--nw-gold); font-size: 22px; line-height: 1; cursor: pointer; }
+.nw-cs-plus:disabled { opacity: .35; cursor: default; }
+.nw-cs-stat .nw-cs-plus { margin-top: 6px; }
+.nw-cs-skills { display: flex; flex-direction: column; }
+.nw-cs-skills li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #1d2128; }
+.nw-cs-skills b { font: 700 17px var(--font-rajdhani), "Rajdhani", sans-serif; color: #f4f1ea; }
+.nw-cs-skills small { display: block; font-size: 14px; line-height: 1.4; color: #a9b1bb; }
+.nw-cs-dots { margin-left: 6px; font-size: 12px; letter-spacing: 2px; color: var(--nw-gold); }
+.nw-cs-total { min-width: 34px; text-align: right; font: 700 22px var(--font-rajdhani), "Rajdhani", sans-serif; color: var(--nw-cyan); }
+.nw-cs-gear { display: flex; flex-wrap: wrap; gap: 6px; }
+.nw-cs-gear li { padding: 4px 10px; border: 1px solid var(--nw-frame); font-size: 15px; color: #e6dccb; }

@@ -242,6 +242,7 @@
 .nw-choice legend { font-size: 1.0625rem; font-weight: 600; color: var(--nw-text); margin-bottom: 8px; }
 .nw-choice button { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; text-align: left; border: 1px solid var(--nw-border); border-radius: .375rem; background: rgba(255, 255, 255, .03); cursor: pointer; }
 .nw-choice button b { font: 700 1.0625rem var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .05em; color: var(--nw-text); }
+.nw-choice button b i { float: right; font-style: normal; font-size: .9375rem; color: var(--nw-cyan); }
 .nw-choice button span { font-size: .9375rem; line-height: 1.4; color: #bdb2cf; }
 .nw-choice button[aria-pressed="true"] { border-color: var(--nw-violet); background: rgba(185, 103, 255, .16); box-shadow: 0 0 0 1px var(--nw-violet); }
 .nw-choice button:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }

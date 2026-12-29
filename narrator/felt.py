@@ -42,7 +42,7 @@ def body(session: Session, player_id: str, health_before: int, points_before: in
     elif c.health > health_before:
         say(session, f"{are} feeling better: health {c.health} of {c.max_health}.")
     if c.unspent_skill_points > points_before:
-        say(session, f"{are} learning: {c.unspent_skill_points} skill point{'s' if c.unspent_skill_points > 1 else ''} to spend, under Status.")
+        say(session, f"{are} learning: {c.unspent_skill_points} skill point{'s' if c.unspent_skill_points > 1 else ''} to spend, on your character sheet.")
 
 
 # Mei Lan's songs, written here: asked to sing, the storyteller only ever named a price. Her set list is the message.

@@ -251,12 +251,14 @@ function Choice({ legend, options, value, onPick }: {
   value: string;
   onPick: (value: string) => void;
 }) {
+  // A picked question folds to its answer: fifteen cards were four phone screens of scrolling (screen review 2026-12-29).
+  const [folded, setFolded] = useState(false);
   return (
     <fieldset className="nw-choice">
       <legend>{legend}</legend>
-      {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onPick(o.value)}>
-          <b>{o.label}</b>
+      {options.filter((o) => !folded || o.value === value).map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} aria-expanded={!folded} onClick={() => { onPick(o.value); setFolded(!folded || o.value !== value); }}>
+          <b>{o.label}{folded && <i>Change</i>}</b>
           <span>{o.description}</span>
         </button>
       ))}

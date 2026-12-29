@@ -23,7 +23,7 @@ const CHIPS_KEY = "nightwire-chips";
 const MUSIC_KEY = "nightwire-music";
 const DEV_KEY = "nightwire-dev";
 const NARROW = "(max-width: 1023.98px)";
-const TAB_LABEL = { feed: "STORY", status: "STATUS", world: "MAP", phone: "PHONE" };
+const TAB_LABEL = { feed: "STORY", status: "CHARACTER", world: "MAP", phone: "PHONE" };
 const TABS = ["feed", "status", "world", "phone"] as const;
 
 function subscribeNarrow(onChange: () => void) {
@@ -175,7 +175,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
       <Group orientation="horizontal" groupRef={groupRef} defaultLayout={defaultLayout} onLayoutChanged={onLayoutChanged} className="min-h-0 flex-1">
         <Panel id="status" panelRef={statusRef} defaultSize="20" minSize="14" collapsible collapsedSize={RAIL_PX} onResize={watchCollapsed(setStatusCollapsed)}>
           {statusCollapsed
-            ? <Rail label="Status" side="left" onOpen={() => statusRef.current?.expand()} />
+            ? <Rail label="Character" side="left" onOpen={() => statusRef.current?.expand()} />
             : <StatusPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} />}
         </Panel>
         <Separator className="nw-separator" aria-label="Resize status panel" />

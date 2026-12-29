@@ -39,7 +39,7 @@ do = "I tell Saeko it was never my debt, and I don't look away."
 act = '\b(?:tell|say|talk|ask|argue|refuse|offer|persuade|convince|demand|explain|plead|show|prove|steal|take|tear|burn|hack|grab|threaten|laugh|answer)\w*\b'
 skill = "persuasion"
 slip = "Saeko apologises, and leaves the page where it is. By morning people have heard that you asked."
-won = "Saeko reads the page twice. Then she tears it down the middle and gives you both halves."
+won = "The page is out of the ledger and torn down the middle. Saeko bows, a little deeper than she has to."
 vouched = "The door opens behind you. Mama Sato, still in her apron, puts her hand on the page. \"Not this one.\" Saeko lets go of it."
 
 [[rung]]

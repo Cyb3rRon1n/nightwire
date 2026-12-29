@@ -9,6 +9,8 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
+from ruleset.attributes import modifier
+from ruleset.skills import SKILLS
 
 _PATH = Path(__file__).parent / "worlds" / "ladder.toml"
 FRIEND = "Mama Sato"
@@ -60,7 +62,7 @@ def prepare(session: Session, player_id: str):
         return None
     at[0]["heard"], t = True, at[1]
     return Telling("", t["who"], f"Engine: {t['who']} is here and says exactly this to {session.characters[player_id].name}: \"{t['line']}\" Show the "
-                   "place and how people there look at them first. Nothing is decided yet.", t["line"], tuple(t["key"]))
+                   "place and how people there look at them first. Nothing is decided yet.", t["line"], tuple(t["key"]), last=True)
 
 
 def tries(session: Session, player_id: str, action: str) -> bool:
@@ -71,6 +73,18 @@ def tries(session: Session, player_id: str, action: str) -> bool:
 def risky(session: Session, player_id: str, action: str) -> str:
     """The skill when this is the moment that decides, else ""."""
     return _here(session, player_id)[1].get("skill", "") if tries(session, player_id, action) else ""
+
+
+_TALK = ("persuasion", "intimidation", "streetwise", "performance")
+
+
+def roll(session: Session, player_id: str, action: str, picked: str | None) -> dict:
+    """The deciding roll, held like a suggestion's own. Their way of doing it, or whatever they talk best with: a fighter with
+    no Presence met 10% twice in a row (test game 2026-12-29). A second try is easier, because they are known now."""
+    sheet, fails = session.characters[player_id], session.climbs[player_id]["fails"]
+    skill = picked if picked in SKILLS and picked not in _TALK else max(
+        _TALK, key=lambda s: sheet.skills.get(s, 0) + modifier(sheet.attributes.get(SKILLS[s].governing_attribute.value, 10)))
+    return {"skill": skill, "attribute": SKILLS[skill].governing_attribute.value, "stakes": "low" if fails else "normal", "text": action}
 
 
 def line(session: Session) -> str:

@@ -126,8 +126,13 @@ def the_one_here(session: Session, action: str) -> str | None:
     return here[0] if len(here) == 1 else None
 
 
+_NOBODY = {"you", "system", "narrator", "engine", "player", "someone", "nobody"}  # Ruth's sheet listed "Fumi, system"
+
+
 def meet(session: Session, who: str, what: str) -> str | None:
     """A walk-on the player dealt with: raise an existing person's weight, or name a new one. Returns the name."""
+    if _normalize(who) in _NOBODY:
+        return None
     now = _player_turns(session)
     name = find(session, who)
     if name:

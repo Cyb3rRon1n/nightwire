@@ -14,9 +14,9 @@ from ruleset.cyberware import CHROME
 _MARKER = re.compile(r"^\s*(\(\s*ooc\b|\[\s*ooc\b|ooc\s*[:\-]|\(\(|//|undo\b)", re.IGNORECASE)
 
 GUIDE = """Nightwire screen and rules, for answering players' out-of-character questions:
-- Left: the Status panel holds the character sheet: attributes, skills (spend skill points with +), condition (health,
+- Left: the character sheet, with attributes, skills (spend skill points with +), condition (health,
   armor), chrome and humanity (or selfhood for a tsukumogami), installments owed and the repo clock, inventory, and
-  objectives. Ctrl+K (Cmd+K on a Mac) folds it away and back. On a phone it is the Status tab.
+  objectives. Ctrl+K (Cmd+K on a Mac) folds it away and back. On a phone it is the Character tab.
 - Right: the World panel shows the scene and the party. Middle: the story and the action box.
 - Do / Say / Think set how your line is phrased. Enter sends, Shift+Enter adds a line. While the narrator writes you
   can draft your next action; Send waits.
@@ -27,7 +27,7 @@ GUIDE = """Nightwire screen and rules, for answering players' out-of-character q
 - There is no undo: what happened stays in the story. Describe what your character does next instead.
 - Chrome costs humanity and is paid in installments; miss them and Hoshikawa's torite come for it."""
 
-_FALLBACK = ("Out of character: your sheet, inventory and objectives are in the Status panel on the left (Ctrl+K). "
+_FALLBACK = ("Out of character: your skills, things and goals are on your character sheet, on the left (Ctrl+K). "
              "There is no undo; just describe what your character does next.")
 SCHEMA = {"type": "object", "properties": {"answer": {"type": "string", "maxLength": 400}},
           "required": ["answer"], "additionalProperties": False}

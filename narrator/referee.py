@@ -492,6 +492,7 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
     close = [k for n in session.present if (k := phone.phone_of(session, player_id)["contacts"].get(n))]
     if (verdict.get("human_moment", "none") != "none" and len(close) == 1
             and not any(verdict.get(f) for f in _TRUST_FIELDS)
+            and not any('"outcome": "failure"' in l for l in session.log[-14:] if l.startswith("[roll: "))  # "a good moment" with Saeko, just after she said no
             and (turn := phone.phone_of(session, player_id)["turn"]) - close[0].get("warmed", -9) >= 6):  # not on every bowl of noodles
         close[0]["warmed"] = turn
         felt.trust(session, player_id, close[0], 0.5, f"a good moment with {felt.you(session, player_id)}")
