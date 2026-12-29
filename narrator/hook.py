@@ -1,5 +1,7 @@
 """The last line of an evening: something left open, so there is a reason to come back. Read from what the player really has
 in hand and written here, never by the model, so it can't promise a scene the game knows nothing about."""
+import re
+
 from engine.session import Session
 from narrator import clocks, promises
 
@@ -12,7 +14,10 @@ def _open(session: Session) -> list[str]:
         out.append('Your phone lights up. Jun: "Hachi won\'t hold that case forever."')
     if session.promises:
         p = session.promises[-1]
-        out.append(f"{p['who']} has not forgotten what you owe: {p['what'].rstrip('.')}.")
+        what = p["what"].rstrip(".")
+        if len(session.characters) == 1:
+            what = re.sub(rf"\b{re.escape(next(iter(session.characters.values())).name)}\b(?!['’])", "you", what)
+        out.append(f"{p['who']} has not forgotten what you owe: {what}.")
     for c in clocks.view(session):  # only the dangers the player can see under Status
         if c["filled"] * 2 >= c["size"]:
             out.append(f"Sirens, far off, then closer. {c['name']}: it is worse than it was this morning.")
