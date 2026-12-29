@@ -26,7 +26,7 @@ def _png():
 
 
 class _Client:
-    num_ctx = 8192
+    num_ctx, people = 8192, 2
 
     def __init__(self):
         self.looks = 0
@@ -35,6 +35,8 @@ class _Client:
         return {"pose": "sitting"} if "pose" in schema["properties"] else {}
 
     async def look(self, image, question, schema):
+        if "people" in schema["properties"]:
+            return {"people": self.people}
         self.looks += 1
         return RUTH
 

@@ -61,6 +61,7 @@ def _met(session: Session, player_id: str, need: str) -> bool:
 def pick(session: Session, player_id: str) -> dict | None:
     """Conditions met, not used in the last 40 turns; this district before anywhere, tied to the player before
     generic, then the one used longest ago (never used first)."""
+    from narrator import mysteries  # lazy: mysteries reads the events from here
     now = _player_turns(session)
     district = _where(kuroshio(), session.location)[1]
     here = district.name if district else None
@@ -68,6 +69,7 @@ def pick(session: Session, player_id: str) -> dict | None:
           if (not e.get("where") or here in e["where"])
           and (not e.get("stretches") or clock.stretch(session) in e["stretches"])
           and all(_met(session, player_id, n) for n in e.get("needs", []))
+          and not mysteries.solved(session, e["id"])  # the crane jammed again, with its answer known (live, 2026-12-28)
           and now - session.events_used.get(e["id"], -NO_REPEAT) >= NO_REPEAT]
     if not ok:
         return None

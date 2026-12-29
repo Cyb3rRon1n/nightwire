@@ -4,7 +4,7 @@ from PIL import Image
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import together
+from narrator import moments, together
 from narrator.designs import load_designs
 from narrator.tools import execute_tool
 from server import moments as pictures
@@ -17,6 +17,17 @@ def test_who_is_in_the_picture():
     assert together.company(s, "running", "pier") is None
     assert together.company(s, "talking", "indoors, wooden counter") is None
     assert together.company(Session(session_id="t"), "talking", "pier") is None
+    assert together.company(s, "walking", "pier") is None
+    assert together.company(s, "walking", "pier", "I walk along the pier with Hachi.").name == "Hachi"
+    assert together.company(s, "sitting", "pier", "I sit down next to Hachi.") is None
+    s.present = ["Daichi Tanabe", "Hachi"]
+    assert together.company(s, "talking", "pier", "I ask Hachi about the sea.").name == "Hachi"
+
+
+async def test_standing_is_not_drawn_sitting():
+    client = _Client()  # always answers "sitting"
+    assert await moments.pose(client, "I stand beside Hachi and look out at the sea.", "") == "looking out"
+    assert await moments.pose(client, "I sit down.", "") == "sitting"
 
 
 def test_everyone_can_be_added_and_the_player_stays():
@@ -24,20 +35,20 @@ def test_everyone_can_be_added_and_the_player_stays():
     for d in load_designs().values():
         if not d.presentation:
             continue
-        sketch, mask = (Image.open(io.BytesIO(b)) for b in together.add(base, size, d))
+        sketch, mask, _ = (Image.open(io.BytesIO(b)) for b in together.add(base, size, d))
         assert sketch.size == mask.size == size
         assert mask.convert("L").getpixel((90, 150)) < 10 < mask.convert("L").getpixel((196, 150))
-        text = together.prompt(d, "pier")
+        text = together.prompt(d)
         assert "adult" in text and "breasts" not in text and "seductive" not in text
     assert together._colour(["light blue hair"], together.re.compile("hair"), "black") == together._COLOURS["light blue"]
 
 
 async def test_the_game_draws_both(tmp_path):
     class Both(_Painter):
-        async def generate_together(self, prompt, negative, art, person, design, words):
+        async def generate_together(self, prompt, negative, art, person, design):
             self.both = design.name
             assert "brown trench coat" in prompt and "from behind" in prompt
-            return _png()
+            return _png(), _png()
 
     class Talking(_Client):
         async def judge(self, messages, schema):
@@ -59,3 +70,62 @@ def test_a_secret_nobody_told_is_not_written_down():
     s.log.append("Hachi: Yes. An android, in a rented shell. Two payments behind.")
     execute_tool(s, "remember_npc", note)
     assert len(s.npc_memory["Hachi"]) == 2
+
+
+def test_a_missing_person_is_noticed():
+    """A drawing where the figure stands out against one where the place was painted over it."""
+    from narrator.designs import load_designs
+    base = _png()
+    sketch, _, outline = together.add(base, (1216, 832), load_designs()["mama-sato"])
+    assert together.presence(base, outline, base) < together.MAYBE
+    assert together.presence(base, outline, sketch) > together.SURE
+
+
+def test_the_light_changes_the_place():
+    im = Image.open(io.BytesIO(together.tint(_png(), (255, 50, 40)))).convert("RGB").getpixel((10, 10))
+    assert im[0] > 20 and im[2] < 128  # navy, turned towards red
+
+
+async def test_friends_share_the_picture(tmp_path):
+    from engine.character import CharacterSheet
+
+    class Both(_Painter):
+        async def generate_together(self, prompt, negative, art, person, design):
+            self.both = together.prompt(design)
+            together.add(_png(), (304, 208), design)
+            return _png(), _png()
+
+    class Talking(_Client):
+        async def judge(self, messages, schema):
+            return {"pose": "looking out"}
+
+    s, painter, client = _game(tmp_path), Both(), Talking()
+    s.location = "Hachi's pier"
+    s.characters["p2"] = CharacterSheet("p2", "Ken", "fixer", "streetkid")
+    assert together.friend(s, "p1") is None  # no portrait yet
+    s.characters["p2"].portrait_path = s.characters["p1"].portrait_path
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1")
+    assert "brown trench coat" in painter.both and s.moments[0]["with"] == "Ken"
+
+
+async def test_someone_missing_leaves_the_player_alone_in_picture_and_caption(tmp_path):
+    class Both(_Painter):
+        async def generate_together(self, *a):
+            return _png(), _png()
+
+    class Talking(_Client):
+        people = 1
+
+        async def judge(self, messages, schema):
+            return {"pose": "talking"}
+
+    s, client = _game(tmp_path), Talking()
+    s.location, s.present = "Hachi's pier", ["Hachi"]
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, Both(), client, "p1")
+    assert s.moments[0]["with"] == "" and any("not in the picture" in l for l in s.log)
+
+
+def test_everyone_is_dressed_for_the_street():
+    for slug in ("mitsu", "saeko-kirigaya", "hoshikawa-rei", "mei-lan", "mama-sato"):
+        text = together.prompt(load_designs()[slug])
+        assert not together._REVEALING.search(text) and together._COAT.search(text), slug

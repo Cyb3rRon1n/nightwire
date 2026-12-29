@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import moments
+from narrator import cinema, moments
 from narrator.client import NarratorClient
 from narrator.image_backend import ImageBackend
 from narrator.music import MUSIC_DIR
@@ -62,11 +62,12 @@ def create_app(
 
     locks: dict[str, asyncio.Lock] = {}
 
-    async def _picture(session: Session, player_id: str, inbox: asyncio.Queue | None = None) -> None:
+    async def _picture(session: Session, player_id: str, inbox: asyncio.Queue | None = None,
+                       scene: cinema.Scene | None = None) -> None:
         session.drawing = player_id
         await manager.broadcast(session.session_id, session)
         try:
-            await pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id)
+            await pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene)
         finally:
             session.drawing = None
             store.save(session)
@@ -177,7 +178,7 @@ def create_app(
                 # in parallel, each written without the other). Others' messages wait here.
                 async with locks.setdefault(session_id, asyncio.Lock()):
                     mark = monitor.start(session, str(message.get("type")))
-                    before = moments.mark(session)
+                    before, big = moments.mark(session), cinema.mark(session, player_id)
                     try:
                         await _handle(session, player_id, message)
                     except Exception as e:
@@ -201,12 +202,13 @@ def create_app(
                         if player_id in session.suggestions:
                             store.save(session)
                             await manager.broadcast(session_id, session)
-                        # A picture of the moment, when there is one and nobody is waiting for the story.
-                        if (message.get("type") != "join" and hasattr(image_backend, "generate_moment") and inbox.empty()
-                                and moments.due(session, player_id, before)):
+                    # A picture of the moment, when there is one and nobody is waiting for the story.
+                    if message.get("type") in ("action", "roll", "end_combat") and hasattr(image_backend, "generate_moment") and inbox.empty():
+                        scene = cinema.scene(session, player_id, big)
+                        if scene or (message.get("type") != "end_combat" and moments.due(session, player_id, before)):
                             mark = monitor.start(session, "picture")
                             try:
-                                await _picture(session, player_id, inbox)
+                                await _picture(session, player_id, inbox, scene)
                                 monitor.end(session, mark)
                             except Exception as e:  # noqa: BLE001 - nobody asked for it, so nobody is told
                                 session.log.append(f"[image error: {e}]")

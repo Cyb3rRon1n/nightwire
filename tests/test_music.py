@@ -23,3 +23,9 @@ def test_the_page_may_read_music_but_nothing_else(tmp_path):
     r = c.get("/music/menu-s11.m4a")
     assert r.status_code == 200 and r.headers["access-control-allow-origin"] == "*"
     assert "access-control-allow-origin" not in c.get("/api/live").headers
+
+
+def test_places_sound_like_themselves():
+    for place, sound in (("Hachi's pier", "sea"), ("Kuroshio Docks", "sea"), ("Yomi Line", "tunnel"), ("Ikebe Low", "rain"),
+                         ("Mama Sato's izakaya", "indoors"), (None, "rain")):
+        assert music.ambience(Session(session_id="a", location=place)) == sound, place

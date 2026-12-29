@@ -302,6 +302,8 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     if "promise_made" in grounded or promise:
         grounded["promise_made"] = promise
     told = " ".join(str(grounded.get("told_npc", "")).split())
+    if told.endswith("?"):  # asked, not told
+        told = grounded["told_npc"] = ""
     if told:
         parts = promises.split(told)
         # Whole words, one match only (review: "ama" matched Mama Sato; "Sato" with two Satos picked one).

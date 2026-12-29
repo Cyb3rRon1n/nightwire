@@ -96,6 +96,7 @@ export interface StateView {
   moments?: Moment[]
   drawing?: boolean
   music?: Track
+  ambience?: Ambience
   location: string | null
   // Approved art for the current place, served by the game server (e.g. "place-art/ikebe-low.jpg").
   location_art: string | null
@@ -236,7 +237,9 @@ export interface ReadMessage {
 // A loop served at the server's root; start and end are its seamless loop points, in seconds. rests: stops for a while now and then.
 export type Track = { src: string; start: number; end: number; rests: boolean }
 
-export type Moment = { path: string; place: string; night: number; who: string }
+export type Ambience = "rain" | "sea" | "indoors" | "tunnel"
+
+export type Moment = { path: string; place: string; night: number; who: string; with?: string; title?: string; line?: string }
 
 export interface PictureMessage {
   type: 'picture'
