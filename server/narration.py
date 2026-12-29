@@ -182,6 +182,21 @@ def _split_prose_from_speech(response) -> None:
     response.narration[:] = out
 
 
+def _not_for_the_player(response, session: Session) -> None:
+    """The storyteller played both sides: fourteen lines of Mama Sato and "You: I'll pay the price." (live, 2026-12-29).
+    The talk ends where the player's second invented line would be; _log_narration leaves the first one out."""
+    talked = False
+    for n, seg in enumerate(response.narration):
+        if seg.speaker.strip().lower() == "you" and re.match(r"You\b", seg.text) and not re.search(r"\b(?:I|me|my)\b", seg.text):
+            seg.speaker = "narrator"  # "You step onto the pier." is the story, not speech
+        if not _is_player_voice(session, seg.speaker):
+            talked = talked or n > 0 and any(_is_player_voice(session, x.speaker) for x in response.narration[:n])
+        elif talked:
+            del response.narration[n:]
+            session.log.append("[cut: words put in the player's mouth]")
+            return
+
+
 _EMPHASIS = re.compile(r"\*([^*\n]+)\*")
 _CHILD_FIRST = re.compile(r"^(?:Ah[.…,]*\s*)?Child,\s*")
 _CHILD_AFTER = re.compile(r",\s*child(?=[.?!,…])")
@@ -802,7 +817,7 @@ def _image_allowed(session: Session) -> bool:
 
 def _is_player_voice(session: Session, speaker: str) -> bool:
     s = speaker.strip().lower()
-    return any(s in (c.name.strip().lower(), c.player_id.strip().lower()) for c in session.characters.values())
+    return s == "you" or any(s in (c.name.strip().lower(), c.player_id.strip().lower()) for c in session.characters.values())
 
 
 async def _log_narration(session, response, store, tts_backend, player_id) -> str:
@@ -1004,9 +1019,11 @@ async def _run_turn(
                 cut = quote
 
     _split_prose_from_speech(response)
+    _not_for_the_player(response, session)
     _drop_tool_lines(response)
     _tidy(response)
     spoke = [seg.speaker for seg in response.narration if seg.speaker in session.present]
+    first = response.narration[0].model_copy() if response.narration else None
     if _drop_repeated_lines(response, session):
         # Soak 2026-11-22 turn 33: the roll's whole outcome was Wataru's line from turn 30. Redo once for new words,
         # keeping this turn's tool decision; a second all-repeat stands.
@@ -1015,15 +1032,17 @@ async def _run_turn(
         retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
         del session.pending_world_events[:len(shown_events)]
         _split_prose_from_speech(retry)
+        _not_for_the_player(retry, session)
         _drop_tool_lines(retry)
         _tidy(retry)
         session.log.append("[repeat redo]")
         if not _drop_repeated_lines(retry, session):
             response.narration[:] = retry.narration
         else:  # soak 2026-11-22 turn 26: both copied turns 24-25 and all three lines stood; keep one stale sentence
-            first = response.narration[0]
-            first.text = _SENTENCE.split(first.text.strip())[0]
-            response.narration[:] = [first]
+            first = response.narration[0] if response.narration else first
+            if first:
+                first.text = _SENTENCE.split(first.text.strip())[0]
+                response.narration[:] = [first]
     _drop_echo(response, referee_action)
     for seg in response.narration:
         if seg.speaker != "narrator":
@@ -1053,6 +1072,7 @@ async def _run_turn(
         retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
         del session.pending_world_events[:len(shown_events)]
         _split_prose_from_speech(retry)
+        _not_for_the_player(retry, session)
         _drop_tool_lines(retry)
         _tidy(retry)
         _drop_echo(retry, referee_action)

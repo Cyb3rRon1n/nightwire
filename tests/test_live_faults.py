@@ -260,3 +260,21 @@ def test_mama_satos_nephew_is_mama_satos():
 def test_eating_is_not_a_big_moment():
     from narrator.cinema import _ERRAND
     assert _ERRAND.match("Sit and eat with Mama Sato")
+
+
+def test_leaving_for_a_place_goes_there():
+    from narrator.movement import destination
+    assert destination("I thank Mama Sato and leave for Kuroshio Docks.") == "Kuroshio Docks"
+    assert destination("I set off for Hachi's pier.") == "Hachi's pier"
+    assert destination("I leave a note for Old Hara at the izakaya.") is None
+
+
+def test_the_storyteller_does_not_speak_for_the_player():
+    from server.narration import _is_player_voice, _not_for_the_player
+    s = _s(present=["Mama Sato"])
+    r = SimpleNamespace(narration=[_seg("you", "You’re late again. And I’ll pay."), _seg("Mama Sato", "The debt is mine."), _seg("you", "I’ll pay."), _seg("Mama Sato", "Then pay.")])
+    _not_for_the_player(r, s)
+    assert [x.text for x in r.narration if not _is_player_voice(s, x.speaker)] == ["The debt is mine."]
+    r = SimpleNamespace(narration=[_seg("you", "You step onto the pier."), _seg("Mama Sato", "Eat.")])
+    _not_for_the_player(r, s)
+    assert [x.speaker for x in r.narration] == ["narrator", "Mama Sato"]
