@@ -207,3 +207,14 @@ def test_being_beaten_is_a_big_moment():
     s.characters["p"].health = 0
     felt.beaten(s, "p")
     assert cinema.scene(s, "p", before).title == "Beaten down"
+
+
+def test_an_evening_ends_on_something_open():
+    from narrator import hook
+    s = _s(active_objectives=[promises.FIRST_JOB, "Find out who jammed the crane"])
+    assert "Hachi won't hold" in hook.tonight(s)
+    clock.sleep(s, "p")
+    assert any("Hachi won't hold" in line for line in s.log)
+    assert hook.tonight(s) == "One thing will not leave you alone: find out who jammed the crane."  # not the same line twice
+    s.active_objectives, s.promises = [], [{"who": "Old Hara", "what": "a favor", "turn": 1, "called_in": False}]
+    assert hook.tonight(s) == "Old Hara has not forgotten what you owe: a favor."

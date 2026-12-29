@@ -10,6 +10,7 @@ import { FeedPanel } from "./FeedPanel";
 import { GalleryOverlay } from "./GalleryOverlay";
 import { Music } from "./Music";
 import { HowToPlay } from "./HowToPlay";
+import { LeaveDialog } from "./LeaveDialog";
 import { PhonePanel } from "./PhonePanel";
 import { Rail } from "./Rail";
 import { StatusPanel } from "./StatusPanel";
@@ -150,7 +151,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
               </>
             )}
             <span className="nw-chip" style={{ cursor: "default" }} role="status">{readyLabel}</span>
-            <button type="button" className="nw-chip" onClick={onLeave} title="Back to the first screen. Your game is kept: come back with the same code and name.">Leave</button>
+            <LeaveDialog hook={view.hook} name={view.characters[playerId]?.name ?? ""} code={view.session_id} onLeave={onLeave} />
           </div>
         </details>
       </header>
