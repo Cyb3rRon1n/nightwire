@@ -112,3 +112,26 @@ def test_what_a_thief_or_soldier_does_is_possible(action, thing, ok):
     s.active_objectives = ["Take the page of names from the Pachinko back room for Ayame"]
     missing = sort_out(s, "p1", action, [{"quote": action, "thing": thing, "kind": "carried", "everyday": False}]).missing
     assert (not missing) == ok and not any("the what" in m for m in missing)
+
+
+def test_only_doing_it_finishes_what_a_player_came_for():
+    s = _game("soldier", present=("Captain Ide",))
+    aims.hello(s, "p1")
+    first = aims.aims()["soldier"]["goal"]
+    s.active_objectives.append("Head to Hachi's watchlight")
+    promises.finish(s, first)  # the referee
+    assert promises.goals(s)[0] == first
+    s.active_objectives.append("Stand guard at the Courier depot")  # the storyteller's own copy
+    _does(s, "Captain Ide", "I ask Captain Ide for my orders.")
+    task = aims.aims()["soldier"]["task"][0]["goal"]
+    promises.finish(s, task)
+    assert promises.goals(s) == [task, "Head to Hachi's watchlight"]
+
+
+def test_a_sightseer_is_not_sent_away_and_new_leads_come_first():
+    s = _game("explore")
+    aims.hello(s, "p1")
+    assert aims.at_ease(s, "You're not supposed to be here. The tea is good.") == "The tea is good."
+    assert "supposed" in aims.at_ease(_game("crime"), "You're not supposed to be here.")
+    s.active_objectives.append("Try the noodles in Ikebe Low")
+    assert promises.goals(s)[0] == "Try the noodles in Ikebe Low"

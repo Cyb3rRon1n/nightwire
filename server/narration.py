@@ -1278,6 +1278,7 @@ async def _run_turn(
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
     for seg in response.narration:
+        seg.text = aims.at_ease(session, seg.text)
         seg.text = _not_late(seg.text) if seg.speaker != "narrator" else _LATE_QUOTED.sub("", seg.text)
     promises.set_cold_aside(session)
     if handover:
@@ -1547,7 +1548,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
-        return
+        raw, chips = [], []  # the way on is still offered
     kept = [c["text"] for c in chips]
     step = first_job.next_move(session)
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away

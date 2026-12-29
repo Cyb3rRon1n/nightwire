@@ -32,6 +32,26 @@ def aims() -> dict[str, dict]:
     return out
 
 
+@cache
+def goals() -> frozenset[str]:
+    return frozenset(g["goal"] for a in aims().values() for g in (a, *a.get("task", [])))
+
+
+def background(goal: str) -> bool:
+    """Seeing the city never pushes ahead of what the player is doing now."""
+    return any(a.get("calm") and a["goal"] == goal for a in aims().values())
+
+
+_UNEASY = re.compile(r"\bnot supposed to be (?:up |down )?here\b|\btrespass|\b(?:is|are|['’]s|been) (?:following|watching) you\b|\byou don['’]t belong\b", re.I)
+
+
+def at_ease(session: Session, text: str) -> str:
+    """Nobody sends a sightseer away: guards and auditors did it four times in two test games (2026-12-29)."""
+    if not calm(session):
+        return text
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _UNEASY.search(s)) or text  # a stale line beats an empty turn
+
+
 def of(session: Session, player_id: str) -> dict | None:
     c = session.characters.get(player_id)
     return aims().get(c.aim) if c else None
@@ -74,8 +94,7 @@ def line(session: Session) -> str:
 def next_task(session: Session, who: str, action: str) -> dict | None:
     """The work this person hands out now, to whoever asks: the first one not done yet."""
     tasks = next((a.get("task", []) for a in aims().values() if a["sender"] == who), [])
-    done = {j["text"] for j in session.journal if j["kind"] == "done"} | set(session.tasks_done)
-    return next((t for t in tasks if t["goal"] not in done), None)
+    return next((t for t in tasks if t["goal"] not in session.tasks_done), None)
 
 
 def wants_orders(action: str) -> bool:
@@ -109,7 +128,7 @@ def asked(session: Session, who: str) -> None:
     """The first goal is done once they have asked."""
     for a in aims().values():
         if a["sender"] == who and a["goal"] in session.active_objectives and not a.get("calm"):
-            promises.finish(session, a["goal"])
+            promises.finish(session, a["goal"], engine=True)
 
 
 def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> None:
@@ -124,11 +143,10 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
         session.seen.append(district)
         goal = aims()["explore"]["goal"]
         if goal in session.active_objectives:
-            session.goal_turns.pop(goal, None)  # not going cold while they are still looking
             n, every = len(session.seen), len(kuroshio().districts)
             felt.say(session, f"New to you: {district}. {n} of {every} districts seen.")
             if n >= every:
-                promises.finish(session, goal)
+                promises.finish(session, goal, engine=True)
                 felt.trust(session, player_id, phone.add_contact(session, player_id, "Kaede Mori"), 1, "you have seen the whole city now")
     for a in aims().values():
         for t in a.get("task", []):
@@ -136,7 +154,7 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
                 continue
             if "failure" in outcomes or t.get("sneaky") and not outcomes:
                 continue
-            promises.finish(session, t["goal"])
+            promises.finish(session, t["goal"], engine=True)
             session.tasks_done.append(t["goal"])
             felt.trust(session, player_id, phone.add_contact(session, player_id, a["sender"]), 1, "the work was done well")
             felt.say(session, f"To {a['sender']}, {felt.you(session, player_id)} {'are' if felt.you(session, player_id) == 'you' else 'is'} now {t['rank']}.")
