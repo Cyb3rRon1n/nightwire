@@ -104,6 +104,8 @@ export interface StateView {
   scene_mood: string | null
   active_objectives: string[]
   promises: { who: string; what: string; ago: number }[]
+  // Players who started with nothing (narrator/climb.py).
+  climb?: { name: string; rank: string; rung: number; of: number; shaky: boolean; bed: string }[]
   // Places the players own (narrator/own.py).
   venues?: { owner: string; name: string; kind: string; district: string; regulars: string[] }[]
   // The current place's mood and newest mark (narrator/places.py).

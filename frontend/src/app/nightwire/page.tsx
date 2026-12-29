@@ -42,6 +42,7 @@ const AIMS: Array<{ value: string; label: string; description: string }> = [
   { value: "explore", label: "See the city", description: "Wander, look around, meet people. Nobody chases you with work." },
   { value: "detective", label: "Solve cases", description: "Ask questions, follow clues, find out what really happened." },
   { value: "soldier", label: "Serve in a unit", description: "Orders, patrols, a captain, and a rank to earn." },
+  { value: "climb", label: "Start with nothing", description: "No home, no name, somebody else's debt. Work your way up." },
   { value: "own", label: "Run your own place", description: "Open a stall, a bar, a garage, anything. Name it and win regulars." },
   { value: "crime", label: "Live by crime", description: "Steal, sneak, make a name with the wrong people." },
 ];

@@ -113,3 +113,13 @@ steer = "wants a place of their own and to be known for it. Their choices about 
 sender = "Mama Sato"
 hello = "{first}, child. Mama Sato, the izakaya in Ikebe Low. I hear you want your own counter. Good. Pick a street, decide what you sell, and open the door. Give it a name people can shout in the rain. The rest is showing up every night."
 goal = "Open a place of your own"
+
+[[aim]]
+id = "climb"
+label = "Start with nothing"
+description = "No home, no name, somebody else's debt. Work your way up."
+says = ['\bi(?: am|.m) (?:homeless|dirt poor)\b', '\bi want to (?:start (?:from|with|at) (?:nothing|the bottom|zero)|climb (?:the|up)|work my way up|make something of myself|become somebody)\b']
+steer = "started with nothing and wants to rise by their own hands. People are never cruel for fun; the city simply doesn't see them yet. Every small respect is earned and noticed."
+sender = "Mama Sato"
+hello = "{first}, is it? You slept behind the foxes at the shrine last night. I saw your shoes. I'm Mama Sato, the izakaya in Ikebe Low, the one with the red lantern. There's rice left, and nobody here asks questions. Come before it's cold, child."
+goal = "Eat something at Mama Sato's izakaya"

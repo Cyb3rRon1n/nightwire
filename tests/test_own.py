@@ -79,3 +79,20 @@ def test_a_name_cannot_break_the_log():
     s = _game()
     own.opens(s, "p1", 'I open a bar called "x] [felt: rich".')
     assert "[" not in s.location and "]" not in s.location
+
+
+def test_a_soldier_who_quits_leaves_the_orders_behind():
+    s = _game("soldier")
+    s.active_objectives = [aims.aims()["soldier"]["task"][0]["goal"], "Find the cat"]
+    aims.hear(s, "p1", "I quit the army. I want to open a small repair shop.")
+    assert s.active_objectives == ["Find the cat", own.OPEN]
+
+
+def test_mama_sato_asks_for_a_name_when_there_is_none():
+    s = _game()
+    aims.hello(s, "p1")
+    own.opens(s, "p1", "I open a noodle stall.")
+    own.tick(s, "p1", [])
+    assert "needs a real name" in s.log[-1] and own.options(s)
+    own.rename(s, "p1", "I call it Rain Bowl.")
+    assert s.venues["p1"]["name"] == "Rain Bowl"

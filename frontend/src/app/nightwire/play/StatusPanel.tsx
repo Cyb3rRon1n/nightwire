@@ -65,6 +65,16 @@ export function StatusPanel({ view, playerId, send, error, errorSeq }: { view: S
           ? <p className="text-sm" style={{ color: "#9aa3ad" }}>None yet.</p>
           : <ul className="flex flex-col gap-1 text-sm">{view.active_objectives.map((o) => <li key={o}>◆ {o}</li>)}</ul>}
       </section>
+      {(view.climb ?? []).map((c) => (
+        <section key={c.name} aria-label={`${c.name}'s standing`}>
+          <h2 className="nw-panel-heading">{c.name}&apos;s standing</h2>
+          <p className="text-sm">
+            <span role="img" aria-label={`Step ${c.rung} of ${c.of}`}>{Array.from({ length: c.of }, (_, i) => (i < c.rung ? "●" : "○")).join(" ")}</span>{" "}
+            <strong>{c.rank.charAt(0).toUpperCase() + c.rank.slice(1)}</strong>{c.shaky ? ", but people doubt it" : ""}
+          </p>
+          <p className="text-sm" style={{ color: "#9aa3ad" }}>Sleeps: {c.bed}</p>
+        </section>
+      ))}
       {(view.venues ?? []).map((v) => (
         <section key={v.owner} aria-label={`${v.owner}'s own place`}>
           <h2 className="nw-panel-heading">{v.owner}&apos;s own place</h2>
