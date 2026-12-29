@@ -2452,3 +2452,12 @@ async def test_someone_asked_answers_even_when_the_storyteller_forgets(tmp_path)
     await handle_action(session, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(),
                         "p1", {"type": "action", "text": 'I ask Mama Sato: "How is your nephew?"'})
     assert "Mama Sato: He's safe, child. Now eat." in session.log and "[answer redo]" not in session.log
+
+
+async def test_going_home_ends_the_last_scene(tmp_path):
+    session = _session_with_character()
+    session.location, session.present = "Hachi's pier", ["Hachi"]
+    client = _scripted_client([_say("You shut the door of your room.")])
+    await _call(session, client, "p1", {"text": "I go home and sleep."}, tmp_path, tts_backend=FakeTTSBackend())
+    from narrator.movement import HOMES
+    assert session.location == HOMES[session.characters["p1"].lifepath] and "Hachi" not in session.present

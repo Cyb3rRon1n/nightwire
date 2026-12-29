@@ -17,7 +17,7 @@ from engine.session import Session
 from narrator.client import NarrationSegment, NarratorClient, _NoTool
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
-from narrator.movement import destination, known_place, places_in, seek, visit, wanders
+from narrator.movement import destination, home, known_place, places_in, seek, visit, wanders
 from narrator.place_art import district_art, location_art
 from narrator.referee import run_referee
 from narrator.suggestions import check_chips, suggest
@@ -294,7 +294,7 @@ def _drop_repeated_lines(response, session: Session) -> bool:
     # Sato's, live 2026-12-29), any names aside.
     names = {w for c in session.characters.values() for w in _words(c.name)}
     # "But the debt's still here", then "the chat's", "the drink's" and "the light's": one mould, four people (live, 2026-12-29).
-    bare = lambda s: re.sub(r"\bthe \w+(?:'s| is| are) still\b", "the thing's still", " ".join(w for w in _words(s) if w not in names))  # noqa: E731
+    bare = lambda s: re.sub(r"\bthe \w+(?:'s| is| are) still\b.*", "the thing's still", " ".join(w for w in _words(s) if w not in names))  # noqa: E731
     before = {bare(x) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]
               if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
     # The speaker's own short sentences too: Saeko's "But the debt's still here. What do you want?" twice (live, 2026-12-29).
@@ -785,7 +785,9 @@ async def handle_action(
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
-    going = destination(action_text) or visit(action_text, session.location)
+    going = destination(action_text)
+    own_room = home(action_text, character.lifepath) if character is not None and not going else None
+    going = going or own_room or visit(action_text, session.location)
     if not going and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
@@ -812,6 +814,9 @@ async def handle_action(
     if going and going != session.location:
         if session.location:  # the playtest's narrator went on with the scene the player had just left
             arrival = f"\n\nEngine: you have left {session.location} and arrive at {going} now. Start there; the last scene is over."
+        if own_room:
+            arrival += (f"\n\nEngine: this is {character.name}'s own small room in the {going}, where they live: a bed, a few things of "
+                        "their own, the city outside. They are alone; nobody else speaks. Show one small thing that is theirs.")
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
         session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind

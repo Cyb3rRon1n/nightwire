@@ -82,6 +82,17 @@ def destination(action: str) -> str | None:
     return known_place(tail[toward.end():] if toward else tail, cased=False)
 
 
+# Where a player lives: there was no such place, and "I go home and sleep" did nothing (live, 2026-12-29).
+HOMES = {"streetkid": "Stacked block", "corpo": "Capsule tower", "nomad": "Harbor danchi", "tsukumogami": "Capsule tower"}
+_HOME = re.compile(r"\b(?:go|goes|head|walk|return|get|run|ride|drive|leave|set off)(?:\s+(?:back|straight|on|for|to))*\s+"
+                   r"(?:home\b(?!\s+of\b)|my (?:own )?(?:home|room|place|flat|apartment|pod|bed)\b)", re.I)
+
+
+def home(action: str, lifepath: str) -> str | None:
+    """The player's own place, when the action goes there."""
+    return HOMES.get(lifepath) if _HOME.search(re.sub(r'["“][^"”]*["”]', " ", action)) else None
+
+
 # "I ask Old Hara", "I talk to Mama Sato": addressing someone who runs a place, from somewhere else.
 _ADDRESS = re.compile(r"\b(?:ask|asks|tell|tells|talk(?:s)? (?:to|with)|speak(?:s)? (?:to|with)|greet|greets|visit|"
                       r"visits|show|shows|pay|pays|thank|thanks)\s+((?:\S+\s+){0,2}\S+)")

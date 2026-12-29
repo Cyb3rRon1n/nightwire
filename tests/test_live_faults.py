@@ -215,9 +215,9 @@ def test_the_same_mould_with_a_plural_is_the_same_line():
     from server.narration import _drop_repeated_lines
     s = _s(present=["Goro Bessho"])
     s.log += ["Mitsu: You’re late again, stranger. But the chat’s still here. What do you want?"]
-    r = SimpleNamespace(narration=[_seg("Goro Bessho", "Smile, stranger. You’re late. But the machines are still here. And the wedge’s still in the yard.")])
+    r = SimpleNamespace(narration=[_seg("Goro Bessho", "Smile, stranger. You’re late. But the machines are still here. And the tide’s still coming in. Bring me my wedge.")])
     _drop_repeated_lines(r, s)
-    assert r.narration[0].text == "The wedge’s still in the yard."
+    assert r.narration[0].text == "Bring me my wedge."
 
 
 async def test_somebody_who_knows_you_does_not_ask_your_name():
@@ -332,3 +332,14 @@ def test_a_long_game_still_fits_the_storyteller():
     for action in ("I wait.", "I wait. " + "Engine: say what happens now, in new words. " * 90):
         text = _build_messages(s, action, 8192)[0]["content"]
         assert len(text) / 3.5 + _RULES_TOKENS + 850 <= 8192 and "number 299 is" in text and text.endswith(action)
+
+
+def test_every_player_has_a_home():
+    from narrator.movement import HOMES, destination, home, known_place
+    from ruleset.lifepaths import LIFEPATHS
+    assert set(HOMES) == set(LIFEPATHS) and all(known_place(p) == p for p in HOMES.values())
+    for action in ("I go home and sleep.", "I head back home.", "I go back to my room.", "I thank them and go home."):
+        assert home(action, "streetkid") == "Stacked block", action
+    for action in ('I ask Hachi: "Do you go home at night?"', "I walk Rika home.", "I look for the home of the oyabun.", "I wait."):
+        assert home(action, "streetkid") is None, action
+    assert destination("I go to the jazz bar.") == "Club stage"
