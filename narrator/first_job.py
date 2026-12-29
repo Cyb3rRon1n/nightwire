@@ -20,7 +20,7 @@ _NOT = re.compile(r"\b(?:don't|do not|won't|refuse|leave|open|without|keep|sell|
 _COLLECT = re.compile(rf"\b(?:ask|take|get|grab|pick|collect|accept|receive|fetch|need|want|here|sent|come|came)\b[^.?!]*{_THING}|"
                       r"\bjun (?:sent|told|asked) me\b", re.I)
 _DELIVER = re.compile(rf"\b(?:give|hand|deliver|bring|take|pass|put|slide|offer|drop|place|set|show|return)\b[^.?!]*{_THING}", re.I)
-_HANDED = re.compile(rf"\b(?:hands?|gives?|passes|slides|pushes|presses|holds out|offers)\b(?: (?:you|over|\w+)){{0,3}}? (?:\w+ ){{0,4}}{_THING}", re.I)
+_HANDED = re.compile(rf"\b(?:hands?|gives?|passes|slides|pushes|presses|holds out|offers)\b(?: (?:you|over|\w+)){{0,3}}? (?:\w+,? ){{0,4}}{_THING}", re.I)
 
 
 def _with(session: Session, name: str, place: str, usual: set[str]) -> bool:
@@ -93,12 +93,12 @@ def busy(session: Session, turns: int) -> bool:
     return turns < 12 and (promises.SECOND_STEP in goals or promises.FIRST_JOB in goals and _HACHI in session.present)
 
 
-_PRICE = re.compile(r"\byou(?:['’]ll| will| must| have to| need to)?\s+(?:pay|owe)\b|\b(?:fee|the price is)\b", re.I)
+_PRICE = re.compile(r"\byou(?:['’]ll| will| must| have to| need to)?\s+(?:pay|owe)\b|\b(?:fees?|the price is|upfront)\b", re.I)
 
 
-def no_price(handover: str, speaker: str, text: str) -> str:
+def no_price(on: str | bool, speaker: str, text: str) -> str:
     """Hachi asked a new player for 500 thousand yen for the case they were only fetching (test 2026-12-29)."""
-    if not handover or speaker not in (_HACHI, _JUN):
+    if not on or speaker not in (_HACHI, _JUN):
         return text
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text)
                     if not _PRICE.search(s) and not (speaker == _HACHI and re.search(r"\byen\b", s, re.I)))
@@ -124,7 +124,8 @@ def next_move(session: Session) -> str | None:
         who, usual, ask = ((_HACHI, "Hachi's pier", "I ask Hachi for Jun's case.") if goal == promises.FIRST_JOB else
                            (_JUN, _JUN_PLACE, "I give Jun the sealed case."))
         at = clock.where(session, who) or usual
-        return ask if who in session.present or here == at else f"I go to {'' if at == usual else 'the '}{at} to see {who.split()[0]}."
+        there = here == at or who == _HACHI and who in session.present and here in (*_HACHI_PLACES, usual)
+        return ask if there else f"I go to {'' if at == usual else 'the '}{at} to see {who.split()[0]}."
     place = known_place(goal)
     district = _where(kuroshio(), here)[1]
     if not place or place == here or district and district.name == place:

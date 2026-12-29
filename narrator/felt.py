@@ -43,6 +43,28 @@ def body(session: Session, player_id: str, health_before: int, points_before: in
         say(session, f"{are} learning: {c.unspent_skill_points} skill point{'s' if c.unspent_skill_points > 1 else ''} to spend, under Status.")
 
 
+# Mei Lan's songs, written here: asked to sing, the storyteller only ever named a price. Her set list is the message.
+SONGS = ("There's a box on the pier that hums in its sleep, and nobody signed for the dream.",
+         "The last train went under and never came home. It is still calling somebody's name.",
+         "I taught her my voice and she sold me the silence. Now the whole city sings her to me.",
+         "Every lamp on this street has a price on its glow. Leave one burning for me when you go.")
+
+
+def sing(session: Session) -> None:
+    sung = sum(line.startswith("Mei Lan: ♪") for line in session.log)
+    session.log.append(f"Mei Lan: ♪ {SONGS[sung % len(SONGS)]} ♪")
+
+
+def fight_lost(session: Session, player_id: str, rolled: dict, health_before: int) -> None:
+    """A lost fight hurts even when the storyteller forgets it: three rounds with a guard cost nothing (live, 2026-12-29).
+    Never the last of it: nothing in the game handles dying yet."""
+    c = session.characters[player_id]
+    if rolled.get("skill") not in ("melee", "ranged_combat") or rolled.get("outcome") != "failure" or c.health < health_before:
+        return
+    before, c.health = c.health, max(min(10, c.health), c.health - 15)
+    body(session, player_id, before, c.unspent_skill_points)
+
+
 def wants_care(session: Session, player_id: str, action: str, place: str | None) -> bool:
     c = session.characters.get(player_id)
     return bool(c and c.health < c.max_health and (HEALER in session.present or "hara" in (place or "").lower())

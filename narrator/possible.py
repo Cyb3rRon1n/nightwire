@@ -209,7 +209,9 @@ def _find(session, name: str) -> str:
     return f"Try asking around {home}." if home else "You'd have to find them first."
 
 
-def answer(missing: list[str]) -> str:
+def answer(missing: list[str], action: str = "") -> str:
     """Said by the engine, not the narrator: told that something wasn't there, qwen3:8b still let Mama Sato take the
     50,000 and gave the absent Captain Ide a smirk (2 of 4 full turns, 2026-12-27)."""
+    if len(action.split()) == 1:  # "You reach for the asdfgh" (test game 2026-12-29)
+        return "I don't follow that. Say what your character does, or tap a suggestion."
     return f"{' '.join(missing)} What do you do instead?"
