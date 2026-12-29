@@ -58,6 +58,7 @@ def _eased(c: dict, done: list[str]) -> bool:
 
 def tick(session: Session, rolls: list[dict], heat_rose: bool) -> None:
     """End of a player's turn: each clock moves at most one segment, up for its ticks, down for its eases."""
+    from narrator import mysteries  # lazy: it reads the clocks
     now, here = _player_turns(session), _district(session.location)
     outcomes = {r.get("outcome") for r in rolls}
     done = [j["text"] for j in session.journal if j.get("kind") == "done" and j.get("turn") == now]
@@ -70,7 +71,7 @@ def tick(session: Session, rolls: list[dict], heat_rose: bool) -> None:
                  "night": session.night > s["night"],
                  "lead_done": _eased(c, done)}
         s["night"] = session.night
-        if now < s["rest_until"]:
+        if now < s["rest_until"] or mysteries.solved(session, c["id"]):
             continue
         step = any(fired[t] for t in c["ticks"]) - any(fired[t] for t in c.get("eases", []))
         s["filled"] = max(0, s["filled"] + step)

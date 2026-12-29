@@ -52,7 +52,7 @@ solves = true
 
 [[truth]]
 event = "crane-jam"
-about = ["crane", "cranes", "feed", "jam", "jammed", "control box", "wedge", "teppei", "dockworker", "night shift", "container"]
+about = ["crane", "cranes", "feed", "jam", "jammed", "control box", "wedge", "teppei", "dockworker", "night shift"]
 truth = "Teppei, a night-shift dockworker, jammed the crane with an iron wedge so the container with no manifest would stay on the pier. Captain Ide paid him."
 find = "an iron wedge hammered into the gears, cut from scrap, with a yard mark from Goro Bessho's junkyard"
 [[truth.says]]
@@ -235,4 +235,26 @@ solves = true
 who = "Wataru Ono"
 line = "Their brother went to the lantern yesterday. The debt found its way to the next name within the hour. I was too slow this time."
 key = ["brother"]
+solves = true
+
+# The hook on the Docks' own card: "a container arrived with no manifest, and something inside is still running". The
+# player opened it live (2026-12-29) and there was nothing to find. event: a clock's id (clocks.toml) works too.
+# find: from outside. seen: what opening it shows, said by the game itself; ends the search. gone: after it has shipped.
+[[truth]]
+event = "container"
+about = ["container", "manifest", "twelve", "guard shells", "charging bays"]
+where = "Kuroshio Docks"
+truth = "Twelve unregistered guard shells stand inside, waking up. Captain Ide billed them to Ōgane and keeps them for his own private army."
+find = "the container with no manifest, humming, its door sealed but not locked; a small light on it blinks twelve times, stops, and starts again"
+seen = "Twelve guard shells stand in charging racks, eyes closed, a small green light counting on each chest. The invoice taped inside the door is made out to Ōgane Heavy and signed: Captain Ide."
+seen_key = ["shells"]
+gone = "The berth is empty; the container has shipped. On the wet concrete lies a torn invoice: twelve guard shells, billed to Ōgane Heavy, signed Captain Ide."
+[[truth.says]]
+who = "Hachi"
+line = "The light blinks twelve times, then rests. Twelve charging bays, all in use. Shinji Okubo asked me the same question, and he writes things down."
+key = ["twelve"]
+[[truth.says]]
+who = "Shinji Okubo"
+line = "Off the record? Twelve guard shells, no papers. Ide bills Ōgane for them and keeps them. That box is his own private army."
+key = ["shells", "army"]
 solves = true

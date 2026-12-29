@@ -75,8 +75,8 @@ def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
     if c.pending_repo and c.pending_repo != before.repo:
         return Scene("They have come to collect", "Saeko Kirigaya's crew is here", "red warning light, tense, long shadows", (255, 50, 40), "Saeko Kirigaya")
     for event, who in sorted(_told(session) - before.told):
-        if mysteries.solved(session, event) and any(s["who"] == who and s.get("solves") for s in mysteries.truths()[event]["says"]):
-            return Scene("The truth comes out", _short(re.split(r"(?<=[.])\s", mysteries.truths()[event]["truth"])[0], 130), "single beam of light, dramatic shadows", (190, 215, 225), who)
+        if mysteries.solved(session, event) and (who == mysteries.SEEN or any(s["who"] == who and s.get("solves") for s in mysteries.truths()[event]["says"])):
+            return Scene("The truth comes out", _short(re.split(r"(?<=[.])\s", mysteries.truths()[event]["truth"])[0], 130), "single beam of light, dramatic shadows", (190, 215, 225), "" if who == mysteries.SEEN else who)
     new = [j for j in session.journal if (j["text"], j["kind"], j["turn"]) not in before.journal]
     for kind, title, light, colour in (("broken", "A promise broken", "cold light, heavy rain, lonely", (90, 130, 190)), ("kept", "A promise kept", "soft warm light", (255, 170, 90)),
                                ("done", "It is done", "warm light breaking through, calm after the storm", (255, 170, 90))):

@@ -1,6 +1,7 @@
 import json
 import random
 import re
+from collections import Counter
 
 import httpx
 import ollama
@@ -182,11 +183,16 @@ def _split_prose_from_speech(response) -> None:
     response.narration[:] = out
 
 
+_STORY = {"system", "narration", "story", "scene", "engine", "gm", "game master"}
+
+
 def _not_for_the_player(response, session: Session) -> None:
     """The storyteller played both sides: fourteen lines of Mama Sato and "You: I'll pay the price." (live, 2026-12-29).
     The talk ends where the player's second invented line would be; _log_narration leaves the first one out."""
     talked = False
     for n, seg in enumerate(response.narration):
+        if seg.speaker.strip().lower() in _STORY:
+            seg.speaker = "narrator"  # "System: You open the container." (live, 2026-12-29)
         if seg.speaker.strip().lower() == "you" and re.match(r"You\b", seg.text) and not re.search(r"\b(?:I|me|my)\b", seg.text):
             seg.speaker = "narrator"  # "You step onto the pier." is the story, not speech
         if not _is_player_voice(session, seg.speaker):
@@ -468,6 +474,44 @@ def _drop_repeated_senses(response, session: Session) -> None:
              else seg.text for seg in response.narration]
     if not any(t.strip() for t in texts):
         return  # everything repeated: a stale line beats an empty turn
+    for seg, text in zip(response.narration, texts):
+        seg.text = text
+    response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
+
+
+_PLAIN = set("a an the and or but of to in into on at for from with as is are was were be you your you're he she they it its his her "
+             "their i i'm me my want know step sit stand edge here there waiting moment what do have".split())
+
+
+def _drop_refrains(response, session: Session) -> None:
+    """Sentences built on a phrase the story has worn out. "The truth is waiting. The debt is still owed. The weight of
+    the city." fed on itself for six turns (live, 2026-12-29): the storyteller copies what it reads. Four words in a row
+    from two earlier lines, or a whole short sentence of the narrator's. Also a note of the game's own, read out as
+    prose. Keeps at least one sentence; names stay, so an arrival is still told."""
+    grams = lambda t, n=4: {tuple(w[i:i + n]) for w in [_words(t)] for i in range(len(w) - n + 1)}  # noqa: E731
+    players = tuple(f"{i}: " for i in session.characters)
+    lines = [l for l in session.log if not l.startswith("[") and not l.startswith(players)][-_RECENT_LINES:]
+    worn = Counter(g for l in lines for g in grams(l.split(": ", 1)[1] if _SPEECH.match(l) else l))
+    short = {" ".join(_words(x)) for l in lines if not _SPEECH.match(l) for x in _SENTENCE.split(l)}
+    notes = set().union(*(grams(f["text"] if isinstance(f, dict) else f, 7) for fs in session.npc_memory.values() for f in fs))
+    texts = []
+    for seg in response.narration:
+        story, kept = seg.speaker == "narrator", []
+        for s in _SENTENCE.split(seg.text):
+            words = _words(s)
+            stale = story and (3 <= len(words) <= 6 and " ".join(words) in short or grams(s, 7) & notes) \
+                or len(words) >= (4 if story else 5) and not re.search(r"(?<=[a-z,] )[A-ZŌ]\w{2,}", s) \
+                and any(worn[g] >= 2 and set(g) - _PLAIN for g in grams(s))
+            if not stale:
+                kept.append(s)
+                worn.update(grams(s))
+                if story:
+                    short.add(" ".join(words))
+        texts.append(" ".join(kept))
+    if not any(t.strip() for t in texts):
+        return  # a stale line beats an empty turn
+    if texts != [" ".join(_SENTENCE.split(seg.text)) for seg in response.narration]:
+        session.log.append("[worn phrases cut]")
     for seg, text in zip(response.narration, texts):
         seg.text = text
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
@@ -1044,6 +1088,7 @@ async def _run_turn(
                 first.text = _SENTENCE.split(first.text.strip())[0]
                 response.narration[:] = [first]
     _drop_echo(response, referee_action)
+    _drop_refrains(response, session)
     for seg in response.narration:
         if seg.speaker != "narrator":
             seg.text = their_own(session, seg.speaker, seg.text)
@@ -1086,7 +1131,7 @@ async def _run_turn(
 
     if not mysteries.spoken(session, told, [(s.speaker, s.text) for s in response.narration]):
         # The narrator dodged again: the asked person says it in the words written for them.
-        response.narration.append(NarrationSegment(speaker=told.who, text=told.line))
+        response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
     keep_signatures(session, response.narration)
     promises.set_cold_aside(session)

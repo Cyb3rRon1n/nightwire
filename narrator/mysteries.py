@@ -9,14 +9,17 @@ from functools import cache
 from pathlib import Path
 
 from engine.session import Session
-from narrator import clock, director, promises
+from narrator import clock, clocks, director, promises
+from narrator.cast import _player_turns
 from narrator.movement import home_district
 from narrator.risk import asks
 from narrator.world import _mentions, _normalize, kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "truths.toml"
 STRANGER = "the stranger"  # the event's own walk-on, who has no card
+SEEN = "seen"  # in session.clues: the player saw the answer with their own eyes
 _MAX = 200
+_INSIDE = re.compile(r"\b(?:open|unlock|unseal|inside|into|enter|break|cut|pry|force|climb)\w*\b", re.I)
 # "What did you see?", "Where should I look next?": no topic, but someone who knows something would say it.
 _OPEN_QUESTION = re.compile(r"\b(?:what (?:do|did) you (?:know|see|hear)|where (?:should|do) i (?:look|go|start)|what (?:happened|next|now)|"
                             r"who did (?:it|this|that)|who was (?:it|here|there)|any(?:thing)? (?:news|rumou?rs|leads?))\b", re.I)
@@ -37,7 +40,7 @@ class Telling:
 @cache
 def truths() -> dict[str, dict]:
     people = {n.name for n in kuroshio().npcs} | {STRANGER}
-    ids = {e["id"] for e in director.events()}
+    ids = {e["id"] for e in director.events()} | {c["id"] for c in clocks.defs()}
     out = {}
     for t in tomllib.loads(_PATH.read_text(encoding="utf-8"))["truth"]:
         where = f"truth {t.get('event')!r}"
@@ -48,6 +51,8 @@ def truths() -> dict[str, dict]:
         for s in t["says"]:
             if s["who"] not in people or len(s["line"]) > _MAX or not _said(s["line"], s["key"]):
                 raise ValueError(f"{where}: {s['who']} is unknown, or the line is too long or misses its key words")
+        if "seen" in t and not all(_said(t[k], t["seen_key"]) for k in ("seen", "gone")):
+            raise ValueError(f"{where}: seen and gone need the seen_key words")
         out[t["event"]] = t
     return out
 
@@ -58,7 +63,7 @@ def _said(text: str, key) -> bool:
 
 
 def _lead(event: str) -> str:
-    return next(e.get("lead", "") for e in director.events() if e["id"] == event)
+    return next(e.get("lead", "") for e in (*director.events(), *clocks.defs()) if e["id"] == event)
 
 
 def asked(session: Session, action: str, going: bool) -> str | None:
@@ -94,8 +99,8 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
     it out of them just succeeded, so it counts as asked."""
     known = truths()
     used = sorted((e for e in session.events_used if e in known), key=lambda e: -session.events_used[e])
-    if not used:
-        return None
+    # A clock's mystery is there from the start, for whoever comes near it.
+    used += [e for e in known if e in {c["id"] for c in clocks.defs()}]
     text = _normalize(action)
     about = next((e for e in used if any(re.search(rf"\b{re.escape(_normalize(w))}\b", text) for w in known[e]["about"])), None)
     who = asked(session, action, going)
@@ -113,6 +118,13 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
         return None
     t = known[about]
     if not question or who is None:
+        if "seen" in t:
+            if home_district(session.location) != t["where"] or SEEN in session.clues.get(about, []):
+                return None
+            shipped = session.clocks.get(about, {}).get("rest_until", 0) > _player_turns(session)
+            if shipped and re.search(r"\b(?:look|find|search|open|check|go to|follow)", action, re.I) or _INSIDE.search(action):
+                line = t["gone"] if shipped else t["seen"]
+                return Telling(about, "", f"Engine: this is what the player finds, and nothing else: {line} Show it plainly.", line, tuple(t["seen_key"]), True)
         if re.search(r"\b(?:look|check|examine|inspect|search|open|study|scan|read|follow|trace)\w*\b", action, re.I):
             return Telling(about, "", f"Engine: there is something to find here: {t['find']}. The player notices it now. Show it plainly, in the story's own words.")
         return None
@@ -144,7 +156,7 @@ def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str
 def solved(session: Session, event: str) -> bool:
     """Somebody who knows the whole answer has told it."""
     told = session.clues.get(event, [])
-    return any(s.get("solves") and s["who"] in told for s in truths().get(event, {"says": []})["says"])
+    return SEEN in told or any(s.get("solves") and s["who"] in told for s in truths().get(event, {"says": []})["says"])
 
 
 def close_solved(session: Session) -> None:
@@ -156,9 +168,11 @@ def close_solved(session: Session) -> None:
 
 def record(session: Session, told: Telling) -> None:
     mine = next((s for s in truths()[told.event]["says"] if s["who"] == told.who), None)
+    if not told.who:
+        mine = {"line": told.line}
     if mine is None or mine["line"] != told.line:
         return  # only a pointer to somebody else
-    session.clues.setdefault(told.event, []).append(told.who)
-    session.log.append(f"[clue: {told.event}: {told.who}]")
+    session.clues.setdefault(told.event, []).append(told.who or SEEN)
+    session.log.append(f"[clue: {told.event}: {told.who or SEEN}]")
     if told.solves and (lead := _lead(told.event)) in session.active_objectives:
         promises.finish(session, lead)
