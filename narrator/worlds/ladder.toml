@@ -1,0 +1,92 @@
+# "Start with nothing": from the pavement to a table at the top (owner's ask 2026-12-29, underdog stories). Five rungs; one named
+# test each, never a chore repeated. No money: how people treat you, where you sleep and who speaks up for you.
+# street = how the city treats them (the storyteller reads it every turn). home, bed = where "I go home" leads.
+# The test on a rung leads to the next one. without skill it needs no roll. slip = what a lost try costs. vouched = a second lost
+# try still gets there, because somebody speaks up; the new standing is shaky until the next test goes well.
+
+[[rung]]
+rank = "nobody"
+street = "has nothing: no home, no money, no name anyone uses. Strangers look past them, guards search them first, shopkeepers watch their hands. Small kindness from people who also have little."
+home = "Low-city shrine"
+bed = "a blanket behind the stone foxes, dry on one side"
+
+[rung.test]
+goal = "Eat something at Mama Sato's izakaya"
+at = "Mama Sato's izakaya"
+go = "I go to Mama Sato's izakaya."
+who = "Mama Sato"
+line = "Sit. Eat first, talk after. There. Now carry the crates in before the rain gets them, and mind the eggs. Nobody at my counter asks what you were yesterday."
+key = ["carry the crates"]
+do = "I carry the crates in, eggs last."
+act = '\b(?:carry|lift|work|help|take|bring|haul|move|clean|wash|sweep|stack|crates?|eggs?)\w*\b'
+won = "The last crate is in, and not one egg broken. Mama Sato puts a second bowl down without a word."
+
+[[rung]]
+rank = "somebody who eats at Mama Sato's"
+street = "has a bed above the izakaya and one person who would miss them. In Ikebe Low people nod. Anywhere else they are still nobody and are treated so."
+home = "Mama Sato's izakaya"
+bed = "the small room above the izakaya, warm from the kitchen"
+news = "The room upstairs has been empty since my nephew. It's yours, child. But there's a page at the Torite office with your name on it, for a debt you never made. Go and look it in the eye."
+
+[rung.test]
+goal = "Face the debt with your name on it at the Torite office"
+at = "Torite office"
+go = "I go to the Torite office."
+who = "Saeko Kirigaya"
+line = "Good evening. I am so sorry. This page was somebody else's. They left the city, and a page needs a name, so now it has yours. Nine years, at your wages. Unless you have something to say?"
+key = ["nine years"]
+do = "I tell Saeko it was never my debt, and I don't look away."
+act = '\b(?:tell|say|talk|ask|argue|refuse|offer|persuade|convince|demand|explain|plead|show|prove|steal|take|tear|burn|hack|grab|threaten|laugh|answer)\w*\b'
+skill = "persuasion"
+slip = "Saeko apologises, and leaves the page where it is. By morning people have heard that you asked."
+won = "Saeko reads the page twice. Then she tears it down the middle and gives you both halves."
+vouched = "The door opens behind you. Mama Sato, still in her apron, puts her hand on the page. \"Not this one.\" Saeko lets go of it."
+
+[[rung]]
+rank = "somebody who owes nobody"
+street = "owes nobody, which is rare here. Shopkeepers stop watching their hands and people ask their name and use it once. Guards still want to see papers."
+home = "Capsule tower"
+bed = "pod 31 in the Capsule tower, with a lock that is yours"
+news = "I heard about the page, child. So did everybody. The people at the Harbor danchi are asking who you are. Their lift has been dead four months and nobody dares to go first."
+
+[rung.test]
+goal = "Go first for the people at the Harbor danchi"
+at = "Harbor danchi"
+go = "I go to the Harbor danchi."
+who = "the woman from the third floor"
+line = "Four months without a lift. My mother has not seen the street since summer. Everybody complains and nobody goes first. You're the one who stood up to the repo office, aren't you? Then stand up here."
+key = ["goes first", "stand up here"]
+do = "I knock on every door and ask them to stand together."
+act = '\b(?:talk|knock|ask|tell|gather|persuade|convince|organi[sz]e|fix|repair|write|call|lead|sign|help|promise|speak|shout|hack|carry|climb|stand)\w*\b'
+skill = "persuasion"
+slip = "Three doors open and close again. On the stairs somebody says: who do they think they are?"
+won = "Forty people stand in the stairwell. The owners send a man with tools before the hour is out. The lift hums."
+vouched = "Nobody comes, until the old mother from the third floor walks down all the stairs herself and stands beside you. Then they all come."
+
+[[rung]]
+rank = "a name people use"
+street = "is known by name at the Docks and in Ikebe Low, and people ask what they think. Doormen hesitate, then let them in. A few old faces wait to see if they have changed."
+home = "Harbor danchi"
+bed = "a room on the third floor of the danchi, with a key and your name by the bell"
+news = "There's an envelope for you here. Thick paper. The Hoshikawa house, up in Tenjō Heights, wants somebody from below at its table tonight. They want to look at you, child. So let them look. And eat before you go."
+
+[rung.test]
+goal = "Take your seat at the table in the Hoshikawa house"
+at = "Hoshikawa house"
+go = "I go to the Hoshikawa house."
+who = "the host"
+line = "So this is the one from the stairs. How charming. Everyone at this table owns something. A bank. A harbour. A street or two. Do tell us, what do you own?"
+key = ["what do you own"]
+do = "I tell them what I own: a name nobody gave me."
+act = '\b(?:tell|say|talk|answer|speak|ask|laugh|raise|stand|show|explain|offer|refuse|toast|lie|persuade|convince|demand|smile)\w*\b'
+skill = "persuasion"
+slip = "Somebody laughs behind a fan. Your glass is not filled again."
+won = "Nobody laughs. At the end of the table an old man puts down his cup and asks you to say it again, slowly, so that they all hear."
+vouched = "The silence goes on too long. Then the maid who grew up in the danchi says, clearly: they got our lift working. The host fills your glass."
+
+[[rung]]
+rank = "somebody people ask for"
+street = "is asked for by name, high and low. Doormen open before they knock, and people stand up. Some want favours. The ones from the early days still tease them and still save them a seat."
+home = "Harbor danchi"
+bed = "the same room on the third floor. You could leave now. You don't have to"
+news = "I kept your first bowl, child. The chipped one. It's on the shelf, and nobody else gets to use it."

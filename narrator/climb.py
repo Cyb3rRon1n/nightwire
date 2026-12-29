@@ -1,0 +1,129 @@
+"""Start with nothing: a climb the city reacts to. Standing is a rung and how firmly it is held (Blades in the Dark's tier and
+hold), shown by how people treat the player and where they sleep, with no money. Data in worlds/ladder.toml; no model calls.
+See docs/superpowers/specs/2026-12-29-possibilities-desk.md."""
+
+import re
+import tomllib
+from functools import cache
+from pathlib import Path
+
+from engine import phone
+from engine.session import Session
+
+_PATH = Path(__file__).parent / "worlds" / "ladder.toml"
+FRIEND = "Mama Sato"
+
+
+@cache
+def ladder() -> tuple[dict, ...]:
+    from narrator.movement import known_place
+    rungs = tuple(tomllib.loads(_PATH.read_text(encoding="utf-8"))["rung"])
+    for i, r in enumerate(rungs):
+        t = r.get("test")
+        if known_place(r["home"]) != r["home"] or (t is None) != (i == len(rungs) - 1) or i and not r.get("news"):
+            raise ValueError(f"rung {r['rank']!r}: unknown home, or its test or news is missing")
+        if t and (known_place(t["at"]) != t["at"] or not all(k in t["line"].lower() for k in t["key"]) or "skill" in t and not (t.get("slip") and t.get("vouched"))):
+            raise ValueError(f"rung {r['rank']!r}: its test has an unknown place, misses key words or says nothing about losing")
+    return rungs
+
+
+@cache
+def goals() -> frozenset[str]:
+    return frozenset(r["test"]["goal"] for r in ladder() if r.get("test"))
+
+
+def begin(session: Session, player_id: str) -> None:
+    session.climbs[player_id] = {"rung": 0, "shaky": False, "heard": False, "fails": 0}
+
+
+def _of(session: Session, player_id: str) -> tuple[dict, dict, dict | None] | None:
+    """Their climb, the rung they stand on and its test. Set aside while they want something else from the game."""
+    c = session.climbs.get(player_id)
+    if c is None or player_id not in session.characters:
+        return None
+    rung = ladder()[c["rung"]]
+    return c, rung, rung.get("test")
+
+
+def _here(session: Session, player_id: str) -> tuple[dict, dict] | None:
+    now = _of(session, player_id)
+    if now is None or now[2] is None or session.location != now[2]["at"] or now[2]["goal"] not in session.active_objectives:
+        return None
+    return now[0], now[2]
+
+
+def prepare(session: Session, player_id: str):
+    """Whoever waits at the place of the test speaks, once."""
+    from narrator.mysteries import Telling  # lazy: it reads the director
+    at = _here(session, player_id)
+    if at is None or at[0]["heard"]:
+        return None
+    at[0]["heard"], t = True, at[1]
+    return Telling("", t["who"], f"Engine: {t['who']} is here and says exactly this to {session.characters[player_id].name}: \"{t['line']}\" Show the "
+                   "place and how people there look at them first. Nothing is decided yet.", t["line"], tuple(t["key"]))
+
+
+def tries(session: Session, player_id: str, action: str) -> bool:
+    at = _here(session, player_id)
+    return at is not None and at[0]["heard"] and bool(re.search(at[1]["act"], action, re.I))
+
+
+def risky(session: Session, player_id: str, action: str) -> str:
+    """The skill when this is the moment that decides, else ""."""
+    return _here(session, player_id)[1].get("skill", "") if tries(session, player_id, action) else ""
+
+
+def line(session: Session) -> str:
+    """For the storyteller, every turn."""
+    out = []
+    for p in session.climbs:
+        if now := _of(session, p):
+            shaky = " Lately people whisper that it won't last." if now[0]["shaky"] else ""
+            out.append(f"Standing: {session.characters[p].name} {now[1]['street']}{shaky} Show it in one small thing, never explain it.")
+    return " ".join(out)
+
+
+def suggest(session: Session, goal: str) -> str | None:
+    for p in session.climbs:
+        now = _of(session, p)
+        if now and now[2] and now[2]["goal"] == goal:
+            return now[2]["do"] if session.location == now[2]["at"] else now[2]["go"]
+    return None
+
+
+def home(session: Session, player_id: str) -> tuple[str, str] | None:
+    """Where they sleep now, and on what."""
+    now = _of(session, player_id)
+    return (now[1]["home"], now[1]["bed"]) if now else None
+
+
+def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> None:
+    """End of the player's turn. A lost try shakes their standing; a second one still gets there, with somebody's help."""
+    from narrator import felt, promises  # lazy: both read the first job, which reads aims
+    if not tries(session, player_id, action) or player_id in session.pending_rolls:
+        return
+    c, _, t = _of(session, player_id)
+    if t.get("skill") and not outcomes:
+        return
+    lost = bool(t.get("skill")) and "failure" in outcomes
+    c["fails"] += lost
+    if lost and c["fails"] < 2:
+        c["shaky"] = True
+        felt.say(session, t["slip"])
+        return
+    felt.say(session, t["vouched"] if lost else t["won"])
+    c.update(rung=c["rung"] + 1, shaky=lost, heard=False, fails=0)
+    promises.finish(session, t["goal"], engine=True)
+    rung, who = ladder()[c["rung"]], felt.you(session, player_id)
+    session.log.append(f"[risen: {rung['rank']}]")
+    felt.say(session, f"{'You are' if who == 'you' else who + ' is'} now {rung['rank']}. Tonight's bed: {rung['bed']}.")
+    phone.add_contact(session, player_id, FRIEND)
+    phone.post(session, player_id, FRIEND, FRIEND, rung["news"], phone.phone_of(session, player_id)["turn"])
+    session.log.append(f"[phone: {FRIEND}: {rung['news']}]")
+    if rung.get("test"):
+        session.active_objectives.append(rung["test"]["goal"])
+
+
+def view(session: Session) -> list[dict]:
+    return [{"name": session.characters[p].name, "rank": now[1]["rank"], "rung": now[0]["rung"] + 1, "of": len(ladder()), "shaky": now[0]["shaky"], "bed": now[1]["bed"]}
+            for p in session.climbs if (now := _of(session, p))]

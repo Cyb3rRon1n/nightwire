@@ -74,6 +74,8 @@ def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
         return None
     if f"[beaten: {player_id}]" in session.log[before.log:]:
         return Scene("Beaten down", "Somebody left you at Old Hara's door", "cold light, heavy rain", (90, 130, 190), pose="hurt")
+    if risen := next((l[len("[risen: "):-1] for l in session.log[before.log:] if l.startswith("[risen: ")), None):
+        return Scene(risen[:1].upper() + risen[1:], "One step up", "warm light breaking through, low angle", (255, 170, 90))
     if c.pending_repo and c.pending_repo != before.repo:
         return Scene("They have come to collect", "Saeko Kirigaya's crew is here", "red warning light, tense, long shadows", (255, 50, 40), "Saeko Kirigaya")
     for event, who in sorted(_told(session) - before.told):

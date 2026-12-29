@@ -147,6 +147,19 @@ def suggest(session: Session, goal: str) -> str | None:
     return "I serve the first customer." if goal == SERVE else "I serve the next customer."
 
 
+_AT_HOME = ("I ask the last customer how their night was.", "I change one small thing about the place, so it feels more like mine.",
+            "I lean on the counter and listen to the street.", "I stand in the doorway and greet whoever walks by.",
+            "I put up something on the wall that people will ask about.", "I give somebody who looks tired a seat, on the house.")
+
+
+def options(session: Session) -> list[str]:
+    """Something to do behind their own counter: the suggestions there were hidden blades and hacked cranes (test game 2026-12-29)."""
+    if not of(session):
+        return []
+    n = sum(1 for l in session.log if not l.startswith("["))
+    return [_AT_HOME[n % len(_AT_HOME)]]
+
+
 def tick(session: Session, player_id: str, outcomes: list[str]) -> None:
     """End of the player's turn: the place is open, somebody was served, somebody comes back."""
     from narrator import felt, promises  # lazy: both read the first job, which reads aims
@@ -161,7 +174,9 @@ def tick(session: Session, player_id: str, outcomes: list[str]) -> None:
         session.active_objectives.append(SERVE)
         felt.say(session, f"{v['name']} is open. It belongs to {who}.")
         if "Mama Sato" in phone.phone_of(session, player_id)["contacts"]:
-            text = f"{v['name']}, is it? Good name. Sweep the front before you open, child. People look at the floor first."
+            text = (f"A {v['kind']}. Good. But it needs a real name, child. Something people can shout in the rain. Just say what you call it."
+                    if v["name"].endswith(f"'s {v['kind']}") else
+                    f"{v['name']}, is it? Good name. Sweep the front before you open, child. People look at the floor first.")
             phone.post(session, player_id, "Mama Sato", "Mama Sato", text, phone.phone_of(session, player_id)["turn"])
             session.log.append(f"[phone: Mama Sato: {text}]")
         return

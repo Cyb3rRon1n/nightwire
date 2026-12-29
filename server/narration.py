@@ -32,7 +32,7 @@ from narrator.voices import keep_signatures, voice_block
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import felt, first_job, own
+from narrator import climb, felt, first_job, own
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -882,13 +882,15 @@ async def handle_action(
     own.rename(session, player_id, action_text)
     going = None if opened else own.going(session, player_id, action_text) or destination(action_text)
     own_room = home(action_text, character.lifepath) if character is not None and not going and not opened else None
+    if own_room and (bed := climb.home(session, player_id)):
+        own_room = bed[0]
     going = going or own_room or (None if opened else visit(action_text, session.location))
     if not going and not opened and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
     gone = not handover and first_job.speaks_of_case(session, action_text)
-    if chip is None and character is not None and not handover and not gone and not trade:  # a chip is the engine's own offer; a typed action may invent things
+    if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -911,8 +913,8 @@ async def handle_action(
         if session.location:  # the playtest's narrator went on with the scene the player had just left
             arrival = f"\n\nEngine: you have left {session.location} and arrive at {going} now. Start there; the last scene is over."
         if own_room:
-            arrival += (f"\n\nEngine: this is {character.name}'s own small room in the {going}, where they live: a bed, a few things of "
-                        "their own, the city outside. They are alone; nobody else speaks. Show one small thing that is theirs.")
+            place = bed[1] if (bed := climb.home(session, player_id)) else f"their own small room in the {going}: a bed, a few things of their own, the city outside"
+            arrival += (f"\n\nEngine: this is where {character.name} sleeps: {place}. They are alone; nobody else speaks. Show one small thing that is theirs.")
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
         session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind
@@ -938,7 +940,14 @@ async def handle_action(
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
     if trade and not (chip and chip["skill"]):
         must_roll, no_roll = False, True  # their own counter is no gamble
-    told = None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival))
+    if skill := climb.risky(session, player_id, action_text):
+        must_roll, no_roll, roll_skill = True, False, roll_skill or skill
+    elif climb.tries(session, player_id, action_text):
+        must_roll, no_roll = False, True
+    scene = climb.prepare(session, player_id)
+    if scene:
+        must_roll, no_roll = False, True
+    told = scene or (None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival)))
     if told is None and not handover and not trade and not (chip and chip["skill"]) and (
             told := mysteries.offer(session, action_text, going=bool(arrival))):
         must_roll, no_roll = False, True  # asking for work is no gamble: a thief lost the roll and got no job (test game 2026-12-29)
@@ -1556,6 +1565,8 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
         raw, chips = [], []  # the way on is still offered
+    chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None}
+               for text in own.options(session)), *chips][:3]
     kept = [c["text"] for c in chips]
     step = first_job.next_move(session)
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away

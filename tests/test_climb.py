@@ -1,0 +1,61 @@
+"""Start with nothing (narrator/climb.py)."""
+import pytest
+
+from engine.character import CharacterSheet
+from engine.persistence import JSONFileSessionStore
+from engine.session import Session
+from narrator import aims, cinema, climb, first_job
+from narrator.movement import destination
+
+
+@pytest.fixture
+def s():
+    s = Session(session_id="a", location="Ikebe Low")
+    s.characters["p1"] = CharacterSheet("p1", "Emi Dray", "solo", "streetkid", aim="climb", portrait_path="x.png")
+    aims.hello(s, "p1")
+    return s
+
+
+def _tap(s, *outcomes):
+    """The Goal suggestion, as the server runs it."""
+    action = first_job.next_move(s)
+    s.location = destination(action) or s.location
+    skill = climb.risky(s, "p1", action)
+    told = climb.prepare(s, "p1")
+    aims.tick(s, "p1", action, list(outcomes) if skill else [])
+    return told
+
+
+def test_from_the_shrine_to_the_table_by_taps_alone(s, tmp_path):
+    beds = [climb.home(s, "p1")]
+    for r in climb.ladder()[:-1]:
+        assert _tap(s).who == r["test"]["who"]
+        assert _tap(s, "success") is None
+        beds.append(climb.home(s, "p1"))
+    assert climb.view(s)[0]["rung"] == 5 and not s.active_objectives and len(set(beds)) == 5
+    store = JSONFileSessionStore(tmp_path)
+    store.save(s)
+    assert store.load("a").climbs == s.climbs
+
+
+def test_losing_shakes_it_and_somebody_speaks_up(s):
+    _tap(s), _tap(s), _tap(s)
+    _tap(s, "failure")
+    assert climb.view(s)[0]["shaky"] and climb.view(s)[0]["rung"] == 2 and "whisper" in climb.line(s)
+    _tap(s, "failure")
+    assert climb.view(s)[0]["rung"] == 3 and climb.view(s)[0]["shaky"] and any("Not this one" in l for l in s.log)
+    _tap(s), _tap(s, "success")
+    assert not climb.view(s)[0]["shaky"]
+
+
+def test_a_step_up_is_a_big_moment_and_the_city_treats_them_differently(s):
+    before, street = cinema.mark(s, "p1"), climb.line(s)
+    _tap(s), _tap(s)
+    assert cinema.scene(s, "p1", before).title == "Somebody who eats at Mama Sato's" and climb.line(s) != street
+
+
+def test_it_is_heard_in_play():
+    s = Session(session_id="b", location="Ikebe Low")
+    s.characters["p1"] = CharacterSheet("p1", "Noa", "solo", "nomad")
+    aims.hear(s, "p1", "I want to work my way up from nothing.")
+    assert s.characters["p1"].aim == "climb" and s.climbs["p1"]["rung"] == 0
