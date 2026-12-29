@@ -132,6 +132,8 @@ def sleep(session: Session, player_id: str) -> None:
     session.stretch = 0
     session.stretch_start = _rounds(session)
     session.clock_district = _district(session) or session.clock_district
+    from narrator import hook  # lazy: the promises read the cast, the cast this clock
+    session.log.append(hook.tonight(session))
     session.log.append(f"[clock: slept; night {session.night}, evening]")
 
 

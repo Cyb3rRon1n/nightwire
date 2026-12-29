@@ -127,6 +127,7 @@ export interface StateView {
   pending_chrome_offers: Record<string, string>
   suggestions?: Suggestion[]
   answered?: number
+  hook?: string  // what is left open tonight, for the Leave screen
 }
 
 export interface ErrorMessage {
