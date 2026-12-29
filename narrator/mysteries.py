@@ -110,7 +110,7 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
     t = known[about]
     if not question or who is None:
         if re.search(r"\b(?:look|check|examine|inspect|search|open|study|scan|read|follow|trace)\w*\b", action, re.I):
-            return Telling(about, "", f"Engine: looking closely shows something real: {t['find']}. Show it plainly.")
+            return Telling(about, "", f"Engine: there is something to find here: {t['find']}. The player notices it now. Show it plainly, in the story's own words.")
         return None
     told = session.clues.get(about, [])
     mine = next((s for s in t["says"] if s["who"] == who), None)

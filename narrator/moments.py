@@ -111,8 +111,12 @@ def place(location: str | None) -> tuple[str, bytes | None]:
 def prompt(person: list[str], pose_name: str, place_words: str) -> str:
     posed = POSES[pose_name]
     if pose_name == "sitting" and "counter" in place_words:  # just "sitting" put the guest behind the bar
-        posed = "sitting on stool, at counter, from side, cowboy shot, looking down, customer"
+        posed = "sitting on stool, at counter, from side, cowboy shot, looking down, customer, (foreground:1.1)"
     return ", ".join([QUALITY, *person, posed, STYLE, place_words])
+
+
+def negative(place_words: str) -> str:
+    return "(bartender, behind counter:1.4), " + MOMENT_NEGATIVE if "counter" in place_words else MOMENT_NEGATIVE
 
 
 def small(png: bytes) -> bytes:

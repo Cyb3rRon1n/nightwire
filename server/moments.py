@@ -38,7 +38,7 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
             await backend.unload()
         except _ERRORS:
             pass
-    png = await image_backend.generate_moment(prompt, moments.MOMENT_NEGATIVE, start)
+    png = await image_backend.generate_moment(prompt, moments.negative(words), start)
     path = f"images/{session.session_id}/moment-{int(time.time())}.jpg"
     out = store.directory / path
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -197,12 +197,36 @@ _MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
 _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
 
 
+_FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
+_QUOTED = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
+
+
+def _drop_echo(response, action: str | None) -> None:
+    """The question said back instead of answered: "What is good tonight? Always." (live test 2026-12-28). A line with
+    nothing else in it goes, so the answer redo sees nobody spoke."""
+    asked = {_opening_key(s) for q in _QUOTED.findall(action or "") for s in _SENTENCE.split(q) if s.strip().endswith("?")}
+    if not asked:
+        return
+    kept = []
+    for seg in response.narration:
+        parts = _SENTENCE.split(seg.text.strip())
+        left = [s for s in parts if _opening_key(s) not in asked]
+        if seg.speaker != "narrator" and len(left) < len(parts):
+            seg.text = " ".join(left)
+            if len(seg.text.split()) < 3:
+                continue
+        kept.append(seg)
+    response.narration[:] = kept or response.narration
+
+
 def _tidy(response) -> None:
     """Markdown emphasis shows as asterisks in the feed; "child" is Mama Sato's word, and the prompt rule alone
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
     for seg in response.narration:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
+        if seg.speaker != "narrator" and (face := _FACE_WORD.match(seg.text)) and seg.mood == face[1].lower():
+            seg.text = seg.text[face.end():face.end() + 1].upper() + seg.text[face.end() + 1:]
         if seg.speaker != "narrator" and "sato" not in seg.speaker.lower():
             seg.text = _CHILD_AFTER.sub("", seg.text)
             if _CHILD_FIRST.match(seg.text):
@@ -912,6 +936,7 @@ async def _run_turn(
             first = response.narration[0]
             first.text = _SENTENCE.split(first.text.strip())[0]
             response.narration[:] = [first]
+    _drop_echo(response, referee_action)
     if ANSWER in prompt_text and session.present and not _someone_speaks(response):
         # Live check 2026-12-28: "Who was at this crane tonight?" and Hachi only stood there. Redo once for the answer.
         session.pending_world_events[:0] = shown_events
@@ -921,6 +946,7 @@ async def _run_turn(
         _split_prose_from_speech(retry)
         _drop_tool_lines(retry)
         _tidy(retry)
+        _drop_echo(retry, referee_action)
         session.log.append("[answer redo]")
         if not _drop_repeated_lines(retry, session) and _someone_speaks(retry):
             response.narration[:] = retry.narration
