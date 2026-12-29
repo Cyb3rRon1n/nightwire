@@ -255,6 +255,16 @@ _COPIED_MAX = 60
 def _drop_repeated_lines(response, session: Session) -> bool:
     """Drops reply lines (prose or speech) that copy a recent story line word for word (playthrough 2026-11-07:
     Old Hara's whole speech before and after the roll, a ganger's threat across 4 turns). Keeps at least one line."""
+    # The same speaker's opening remark again ("You're late again, Ruth. But the song's waiting."), any names aside.
+    names = {w for c in session.characters.values() for w in _words(c.name)}
+    bare = lambda s: " ".join(w for w in _words(s) if w not in names)  # noqa: E731
+    before = {(l.split(": ", 1)[0], bare(x)) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]
+              if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
+    for seg in response.narration:
+        parts = _SENTENCE.split(seg.text)
+        if seg.speaker != "narrator" and len(parts) > 1 and len(bare(parts[0]).split()) >= 3 and (seg.speaker, bare(parts[0])) in before:
+            rest = _LOOSE_START.sub("", " ".join(parts[1:]))
+            seg.text = rest[:1].upper() + rest[1:]
     # Live 2026-12-28: "You're late. Again. Sit." and next turn "You're late again. Sit.": too short for every check below.
     said = {(l.split(": ", 1)[0], " ".join(_words(l.split(": ", 1)[1]))) for l in
             [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:] if _SPEECH.match(l)}
@@ -328,7 +338,10 @@ def _drop_repeated_lines(response, session: Session) -> bool:
                 continue
             kept.append(sentence)
             remember(sentence)
-        texts.append(" ".join(kept))
+        text = " ".join(kept)
+        if kept and kept[0] != sentences[0] and (rest := _LOOSE_START.sub("", text)):
+            text = rest[0].upper() + rest[1:]
+        texts.append(text)
     for text in session.voice_lines:  # soak 17: remembered (even when the whole reply was the copy), so narrator/voices.py stops showing it
         t_runs = {r for s in _SENTENCE.split(text) for r in _runs(_words(s))}
         t_keys = {" ".join(_words(s)) for s in _SENTENCE.split(text)} | {" ".join(_words(text))} \
@@ -343,6 +356,21 @@ def _drop_repeated_lines(response, session: Session) -> bool:
         seg.text = text
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     return False
+
+
+# What is left when the sentence before it was cut: "But the coffee... it's a start" (live, 2026-12-28).
+_LOOSE_START = re.compile(r"^(?:(?:But|And|So|Or|Because)\b,? |Again\. )+")
+
+
+def _already_here(response, session: Session) -> None:
+    """ "You arrive at Hachi's pier" a turn after arriving (live, 2026-12-28, three times): no move this turn, no arrival."""
+    start = max((i for i, l in enumerate(session.log) if l.startswith("[action source")), default=0)
+    if not session.location or not response.narration or any(l.startswith("[moved:") for l in session.log[start:]):
+        return
+    place = re.sub("['\u2019]", "['\u2019]", re.escape(session.location))
+    first = response.narration[0]
+    first.text = re.sub(rf"^You (?:arrive at|arrive on|return to|approach|step into|step onto|walk into|enter|reach) (?=(?:the )?{place})",
+                        "You're at ", first.text, flags=re.I)
 
 
 _RUN = 8
@@ -685,6 +713,7 @@ async def handle_action(
             arrival = f"\n\nEngine: you have left {session.location} and arrive at {going} now. Start there; the last scene is over."
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
+        session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind
     if handover:
         arrival += f"\n\n{handover}"
     elif gone:
@@ -796,6 +825,10 @@ def _in_fiction_refusal(session, response, player_id, allow_roll) -> str | None:
     return None
 
 
+# Mei Lan was asked who taught her to sing and offered neon ink (live, 2026-12-28): an offer answers someone who asks.
+_CHROME_TALK = re.compile(r"chrome|cyber|implant|augment|upgrade|install|\bbuy|\bsell|for sale|on offer|neon ink|\bparts?\b|\bware\b", re.I)
+
+
 def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None = None, scene: str = "",
                 story: str | None = None) -> None:
     """Runs the narrator's tool call; an engine refusal is logged as a tool error."""
@@ -830,6 +863,9 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
             session.log.append("[roll skipped: another roll asked during a roll result]")
         return
     try:
+        if response.tool == "offer_chrome" and scene and not _CHROME_TALK.search(scene.partition("\n")[0]):
+            session.log.append("[offer_chrome: nobody was talking about chrome, ignored]")
+            return
         result = execute_tool(session, response.tool, tool_args)
         session.log.append(f"[{response.tool}: {result}]")
     except (ValueError, TypeError) as e:
@@ -961,6 +997,8 @@ async def _run_turn(
             first.text = _SENTENCE.split(first.text.strip())[0]
             response.narration[:] = [first]
     _drop_echo(response, referee_action)
+    if referee_action and not re.search(r"\b(?:go|walk|head|return|travel|come back|run)\b", referee_action, re.I):
+        _already_here(response, session)
     if spoke and ANSWER not in prompt_text and referee_action and not _someone_speaks(response):
         # Their only line was an old one and went: they still say something, in new words.
         if line := await answer(narrator_client, session, spoke[0], referee_action):

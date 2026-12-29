@@ -62,3 +62,67 @@ def test_the_same_short_line_with_other_stops_is_dropped():
     assert _drop_repeated_lines(SimpleNamespace(narration=[seg("Mei Lan", "You're late again. Sit.")]), s) is True
     r = SimpleNamespace(narration=[seg("Jun Arakawa", "You're late again. Sit."), seg("Mei Lan", "Sit down.")])
     assert _drop_repeated_lines(r, s) is False and len(r.narration) == 2  # someone else, and two words, are fine
+
+
+def _seg(who, text):
+    return SimpleNamespace(speaker=who, mood=None, text=text)
+
+
+def test_what_is_left_of_a_cut_line_starts_clean():
+    from server.narration import _drop_repeated_lines
+    s = _s(present=["Hachi"])
+    s.log += ["Hachi: You came all the way back here for me."]
+    r = SimpleNamespace(narration=[_seg("Hachi", "You came all the way back here for me. But the coffee is a start.")])
+    _drop_repeated_lines(r, s)
+    assert r.narration[0].text == "The coffee is a start."
+    r = SimpleNamespace(narration=[_seg("Hachi", "But I never sleep out here.")])  # said on purpose: nothing was cut
+    _drop_repeated_lines(r, s)
+    assert r.narration[0].text == "But I never sleep out here."
+
+
+def test_nobody_arrives_where_they_already_are():
+    from server.narration import _already_here
+    s = _s(location="Hachi's pier", log=["[moved: Hachi's pier (action)]", "[action source: typed]"])
+    r = SimpleNamespace(narration=[_seg("narrator", "You arrive at Hachi’s pier, the rain slashing sideways.")])
+    _already_here(r, s)
+    assert r.narration[0].text == "You're at Hachi’s pier, the rain slashing sideways."
+    s.log.append("[moved: Hachi's pier (action)]")
+    r = SimpleNamespace(narration=[_seg("narrator", "You arrive at Hachi’s pier.")])
+    _already_here(r, s)
+    assert r.narration[0].text == "You arrive at Hachi’s pier."
+
+
+def test_the_stranger_with_the_job_is_still_there():
+    s = _s()
+    director.fire(s, next(e for e in director.events() if e["id"] == "doorway-job"))
+    assert "still there" in s.pending_world_events[0] and not any("still there" in l for l in s.log)
+
+
+def test_chrome_is_offered_only_to_someone_who_asks():
+    from server.narration import _apply_tool
+    s = _s()
+    r = SimpleNamespace(tool="offer_chrome", tool_args={"player_id": "p1", "item": "neon_ink"})
+    _apply_tool(s, r, "p1", True, scene='I say to Mei Lan: "Who taught you to sing?"\nHer chrome glints.')
+    assert not s.pending_chrome_offers and any("ignored" in l for l in s.log)
+    _apply_tool(s, r, "p1", True, scene='I ask Old Hara: "What chrome do you have on offer?"\nHe shrugs.')
+    assert s.pending_chrome_offers == {"p1": "neon_ink"}
+
+
+def test_the_goal_of_a_solved_mystery_closes():
+    s = _s()
+    lead = next(e["lead"] for e in director.events() if e["id"] == "crane-jam")
+    s.active_objectives = [lead, "Ask Mei Lan about the song"]
+    mysteries.close_solved(s)
+    assert lead in s.active_objectives  # nobody has told the answer yet
+    s.clues["crane-jam"] = [t["who"] for t in mysteries.truths()["crane-jam"]["says"]]
+    director.tick(s, "p1", s.characters["p1"].health)
+    assert lead not in s.active_objectives and "Ask Mei Lan about the song" in s.active_objectives
+
+
+def test_the_same_opening_remark_goes_and_the_answer_stays():
+    from server.narration import _drop_repeated_lines
+    s = _s(present=["Mei Lan"])
+    s.log += ["Mei Lan: You’re late again, Ruth. But the song’s waiting. For you."]
+    r = SimpleNamespace(narration=[_seg("Mei Lan", "You're late again. But the question's simple. My mother.")])
+    _drop_repeated_lines(r, s)
+    assert r.narration[0].text == "The question's simple. My mother."

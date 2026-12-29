@@ -14,7 +14,7 @@ from narrator.designs import Design, load_designs, slugify
 from narrator.image_prompt import QUALITY
 
 POSES = {"looking out", "looking up", "talking"}
-STRENGTHS = (0.62, 0.57, 0.5)  # the higher the finer drawn, but the likelier the person vanishes; the next when they did
+STRENGTHS = (0.62, 0.58, 0.62)  # the higher the finer drawn, but the likelier the person vanishes; the next when they did
 MODEL_STRENGTH = 0.55
 SURE, MAYBE = 0.075, 0.03  # presence(): good at once; after the last try, still better than the player alone
 _POSED = "standing, (from behind:1.3), looking at the view, cowboy shot"
@@ -24,8 +24,8 @@ _NOT_FROM_BEHIND = re.compile(r"\b(eyes|smile|smirk|grin|face|lips|breasts|waist
 _REVEALING = re.compile(r"bodysuit|latex|neckline|cleavage|fishnet|garter|backless|slit|low-cut|unzipped|bare |thighhighs|sheer|thigh boots", re.I)
 # Hachi hides that she is an android, so a picture may not tell (live, 2026-12-28: robot knees over her boots).
 _ANDROID = re.compile(r"android|robot", re.I)
-_COLOURS = {"black": (50, 54, 70), "white": (196, 200, 206), "platinum": (206, 196, 170), "grey": (112, 118, 126), "silver": (150, 156, 166),
-            "blonde": (190, 156, 96), "light blue": (84, 134, 156), "blue": (40, 66, 104), "teal": (30, 92, 98), "green": (52, 76, 62),
+_COLOURS = {"black": (62, 67, 84), "white": (196, 200, 206), "platinum": (206, 196, 170), "grey": (112, 118, 126), "silver": (150, 156, 166),
+            "blonde": (190, 156, 96), "light blue": (84, 134, 156), "blue": (48, 74, 114), "teal": (30, 92, 98), "green": (52, 76, 62),
             "pink": (176, 92, 130), "purple": (92, 66, 116), "red": (124, 36, 36), "orange": (130, 66, 34), "brown": (84, 60, 44), "yellow": (170, 140, 60)}
 _COAT = re.compile(r"\b(coat|jacket|suit|haori|gown|qipao|uniform|kimono|apron|scrubs|dress|hoodie|cardigan|vest|robe)\b")
 
@@ -67,6 +67,10 @@ def _tags(design: Design) -> list[str]:
     return [t.strip() for t in design.tags.split(",") if t.strip()]
 
 
+# "Dark" and "dim" belong to the place: with them, black clothes sank into a dark alley (Jun, Wataru; 2026-12-28).
+_LIT = moments.STYLE.replace("detailed background, ", "").replace("dim lighting, ", "").replace("(dark:1.2), ", "").replace("faint rim light", "(rim light, backlighting:1.2)")
+
+
 def _hides(design: Design) -> bool:
     return bool(_ANDROID.search(design.tags))
 
@@ -80,7 +84,7 @@ def prompt(design: Design) -> str:
     if not any(_COAT.search(t) for t in tags):
         tags.append("(long dark coat:1.2)")
     # No words for the place: with "grand piano" in them, a dark figure on the stage was painted as a piano.
-    return ", ".join([QUALITY, f"({person}:1.4)", "solo", "adult", *tags, _POSED, moments.STYLE.replace("detailed background, ", "")])
+    return ", ".join([QUALITY, f"({person}:1.4)", "solo", "adult", *tags, _POSED, _LIT])
 
 
 def negative(words: str, design: Design) -> str:
@@ -164,11 +168,11 @@ def tint(art: bytes, rgb: tuple[int, int, int]) -> bytes:
 
 def start(art: bytes, size: tuple[int, int], person: list[str]) -> bytes:
     """The place's art with the player roughed in on the left, so the right stays free."""
-    return _sketch(art, size, person, .40, 1.0)[0]
+    return _sketch(art, size, person, .30, 1.0)[0]
 
 
 def add(picture: bytes, size: tuple[int, int], design: Design) -> tuple[bytes, bytes, bytes]:
-    return _sketch(picture, size, _tags(design), .645, min(1.1, max(.92, (design.height_cm or 170) / 170)))
+    return _sketch(picture, size, _tags(design), .70, min(1.1, max(.92, (design.height_cm or 170) / 170)))
 
 
 _COUNT = {"type": "object", "properties": {"people": {"type": "integer", "minimum": 0, "maximum": 9}}, "required": ["people"],

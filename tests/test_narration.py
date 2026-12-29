@@ -2165,7 +2165,7 @@ def test_a_character_repeating_a_sentence_has_it_cut_whatever_the_apostrophe():
                                       text="You’re not supposed to be here at all. But I like that you try.")]
 
     _drop_repeated_lines(R, session)
-    assert [s.text for s in R.narration] == ["But I like that you try."]
+    assert [s.text for s in R.narration] == ["I like that you try."]
 
 
 
