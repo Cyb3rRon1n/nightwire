@@ -319,3 +319,16 @@ def test_system_is_the_storyteller():
     r = SimpleNamespace(narration=[_seg("System", "You open the door.")])
     _not_for_the_player(r, _s())
     assert r.narration[0].speaker == "narrator"
+
+
+def test_a_long_game_still_fits_the_storyteller():
+    """Ruth's prompt reached 8,222 tokens of 8,192, and Ollama dropped half of it, rules first (live, 2026-12-29)."""
+    from server.__main__ import build_system_prompt
+    from server.narration import _RULES_TOKENS, _build_messages
+    assert len(build_system_prompt()) / 4 <= _RULES_TOKENS
+    s = _s(location="Kuroshio Docks", present=["Hachi", "Goro Bessho"], narrative_summary="Ruth looks for the nephew. " * 40)
+    for n in range(300):
+        s.log += [f"p1: I ask about number {n}.", f"Hachi: The answer to number {n} is on the pier, by the old lamp, where the tide leaves it every single night."]
+    for action in ("I wait.", "I wait. " + "Engine: say what happens now, in new words. " * 90):
+        text = _build_messages(s, action, 8192)[0]["content"]
+        assert len(text) / 3.5 + _RULES_TOKENS + 850 <= 8192 and "number 299 is" in text and text.endswith(action)
