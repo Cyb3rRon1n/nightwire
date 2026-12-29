@@ -98,7 +98,7 @@ def beaten(session: Session, player_id: str) -> bool:
     session.log += [f"[moved: {CLINIC} (beaten)]", wake, f"{HEALER}: {says}"]
     c.health = c.max_health // 2
     phone.add_contact(session, player_id, HEALER)
-    promises.record(session, HEALER, f"a favor for the night {c.name} was carried in")
+    promises.record(session, HEALER, f"a favor for mending {c.name}")
     memory.remember(session, HEALER, f"{c.name} was carried in beaten, and he mended them", memory.ENGINE)
     who = you(session, player_id)
     say(session, f"{'You were' if who == 'you' else who + ' was'} beaten. Health {c.health} of {c.max_health}. {'You owe' if who == 'you' else who + ' owes'} {HEALER} a favor.")

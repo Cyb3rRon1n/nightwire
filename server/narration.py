@@ -228,6 +228,10 @@ _MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
 _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*{_MOOD}\s+—\s*(?=[a-z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
 
 
+# In 32 of 183 spoken lines, from ten different people (every saved game, 2026-12-29). Nobody has an appointment.
+_YOURE_LATE = re.compile(r"^\s*(?:[\w ]{1,20}[.,]\s+)?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]\s+(?=\S)", re.I)
+# The game never asks a player's gender: "You're just a boy with a broken nose" (live, 2026-12-29).
+_BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\s+)(?:boy|girl)\b(?=[^\w'’-])", re.I)
 # A place card read out to the player, its notes included (live, 2026-12-29).
 _STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*[.!?]?")
 # In every opening of five new games (2026-12-29).
@@ -279,6 +283,8 @@ def _tidy(response) -> None:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
+        if seg.speaker != "narrator":
+            seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
         seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)

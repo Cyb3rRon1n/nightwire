@@ -7,7 +7,7 @@ from engine.session import Session
 from narrator import cast, clock, felt, first_job, possible, promises
 from narrator.ooc import quick_answer
 from narrator.referee import apply_verdict
-from server.narration import _LONG_SHADOWS, _SING, _STAGE_NOTE, _tidy
+from server.narration import _LONG_SHADOWS, _SING, _STAGE_NOTE, _YOURE_LATE, _BOY, _tidy
 
 
 def _s(**kw):
@@ -218,3 +218,20 @@ def test_an_evening_ends_on_something_open():
     assert hook.tonight(s) == "One thing will not leave you alone: find out who jammed the crane."  # not the same line twice
     s.active_objectives, s.promises = [], [{"who": "Old Hara", "what": "a favor", "turn": 1, "called_in": False}]
     assert hook.tonight(s) == "Old Hara has not forgotten what you owe: a favor."
+
+
+def test_nobody_is_always_late_and_no_gender_is_guessed():
+    late = lambda x: _YOURE_LATE.sub("", x)  # noqa: E731
+    assert late("You’re late. The whiskey's cold.") == "The whiskey's cold." == late("Nori. You're late. The whiskey's cold.")
+    assert late("Child, you're late. The fish has gone cold.") == "The fish has gone cold."
+    assert late("You're late.") == "You're late." and late("You're late, but I like that.") == "You're late, but I like that."
+    assert _BOY.sub(r"\1kid", "You're just a boy with a broken nose.") == "You're just a kid with a broken nose."
+    assert _BOY.sub(r"\1kid", "Sit down, girl.") == "Sit down, kid." and _BOY.sub(r"\1kid", "The boy ran.") == "The boy ran."
+
+
+def test_a_debt_is_told_to_you():
+    from narrator import hook
+    s = _s()
+    s.characters["p"].health = 0
+    felt.beaten(s, "p")
+    assert hook.tonight(s) == "Old Hara has not forgotten what you owe: a favor for mending you."
