@@ -81,6 +81,7 @@ class Session:
     clues: dict[str, list[str]] = field(default_factory=dict)
     seen: list[str] = field(default_factory=list)  # districts the players have been to
     tasks_done: list[str] = field(default_factory=list)  # orders carried out (narrator/aims.py)
+    episode: dict = field(default_factory=dict)  # one whole night with an ending (narrator/episode.py)
     venues: dict[str, dict] = field(default_factory=dict)  # a place of their own, per player (narrator/own.py)
     offers: dict[str, str] = field(default_factory=dict)  # mystery -> who asked the player to look into it (narrator/mysteries.py)
     # Pictures of the players in the story (narrator/moments.py): {path, player, place, night, turn}.

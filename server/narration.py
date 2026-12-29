@@ -32,7 +32,7 @@ from narrator.voices import keep_signatures, voice_block
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import felt, first_job, own
+from narrator import episode, felt, first_job, own
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -888,7 +888,7 @@ async def handle_action(
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
     gone = not handover and first_job.speaks_of_case(session, action_text)
-    if chip is None and character is not None and not handover and not gone and not trade:  # a chip is the engine's own offer; a typed action may invent things
+    if chip is None and character is not None and not handover and not gone and not trade and not episode.risky(session, action_text):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -938,7 +938,12 @@ async def handle_action(
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
     if trade and not (chip and chip["skill"]):
         must_roll, no_roll = False, True  # their own counter is no gamble
-    told = None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival))
+    if skill := episode.risky(session, action_text):
+        must_roll, no_roll, roll_skill = True, False, roll_skill or skill
+    scene = episode.prepare(session, action_text)
+    if scene:
+        must_roll, no_roll = False, True
+    told = scene or (None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival)))
     if told is None and not handover and not trade and not (chip and chip["skill"]) and (
             told := mysteries.offer(session, action_text, going=bool(arrival))):
         must_roll, no_roll = False, True  # asking for work is no gamble: a thief lost the roll and got no job (test game 2026-12-29)
@@ -1327,6 +1332,7 @@ async def _run_turn(
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])
     if narration_text and (actor_line is not None or referee_action):
         director.tick(session, player_id, health_before)
+        episode.tick(session, player_id, referee_action or "", [r.get("outcome", "") for r in director._rolls_this_turn(session)])
         aims.tick(session, player_id, referee_action or "", [r.get("outcome", "") for r in director._rolls_this_turn(session)])
     ratings.maybe_checkin(session)
 
@@ -1471,6 +1477,9 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
                            "and the smell of grilled squid drifts past. Nobody here knows your name yet. Your phone buzzes.")
     # An opening's own errand ("Meet someone at the Loop") and move would compete with the first job (live, 2026-12-29).
     session.location, session.active_objectives = start, []
+    if tonight := episode.tonight():
+        episode.begin(session, tonight)
+        return
     if c.aim:  # they said what they came for: no courier job on top
         aims.hello(session, player_id)
         return
@@ -1561,6 +1570,9 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
         chips = [*chips[:2], {"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
                               "difficulty": None, "goal": True}]
+    if way := episode.options(session):  # this night's own moments, written; one of the storyteller's beside them when there is room
+        chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None,
+                    "goal": len(way) == 1} for text in way), *chips][:3]
     for item in raw if isinstance(raw, list) else []:
         text = str(item.get("text") or "") if isinstance(item, dict) else str(item)
         if not any(text.startswith(k) for k in kept):  # a turn offered 2 chips, not 3 (phone check 2026-11-19)

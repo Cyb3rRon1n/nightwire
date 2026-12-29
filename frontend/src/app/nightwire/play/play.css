@@ -109,6 +109,10 @@
 /* Out-of-character questions and the help desk's answers: quiet, outside the story's voice */
 .nw-ooc { border-left: 2px solid var(--nw-frame-cool); padding: 4px 10px; font-size: 14px; line-height: 1.5; color: #b8c2cc; background: rgba(11,13,17,.7); }
 .nw-felt { margin: 2px 0; padding-left: 10px; border-left: 2px solid var(--nw-gold); font: 600 15px/1.45 var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .02em; color: var(--nw-gold); }
+.nw-ending { margin: 20px 0 12px; padding: 22px 18px; border: 1.5px solid var(--nw-gold); background: rgba(7,8,11,.82); text-align: center; }
+.nw-ending small { font: 600 13px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--nw-cyan); }
+.nw-ending h2 { margin: 6px 0 12px; font: 700 28px/1.2 var(--font-rajdhani), "Rajdhani", sans-serif; color: var(--nw-gold); }
+.nw-ending p { font-size: 17px; line-height: 1.6; text-align: left; }
 .nw-ooc-label { display: block; font: 600 12px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--nw-cyan); }
 
 /* Phone: floats over the right of the scene on wide screens, inline in the PHONE tab on narrow ones */
