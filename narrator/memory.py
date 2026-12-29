@@ -75,6 +75,19 @@ def remember(session: Session, name: str, text: str, weight: int | None = None) 
     return facts
 
 
+def gives_away(session: Session, name: str, text: str) -> bool:
+    """The note mostly repeats this person's secret from their card, and the last two turns never said it."""
+    from narrator.world import kuroshio  # lazy: world loads TOML
+    card = next((n.card for n in kuroshio().npcs if n.name == canonical(session, name)), "")
+    secret = re.search(r"Secret[^:]*: (.*?)(?= Voice:|$)", card)
+    if not secret:
+        return False
+    content = lambda s: {w for w in _words(s) if len(w) >= 4 and w not in _STOP}  # noqa: E731
+    shared = content(text) & content(secret[1]) - _names(name)
+    said = content(" ".join(l for l in session.log[-24:] if not l.startswith("[")))
+    return len(shared) >= 3 and len(shared - said) * 2 >= len(shared)
+
+
 def _mentioned(name: str, text: str, others: list[str]) -> bool:
     """The full name, or a word of it no other known person shares ("Sato", never "Mama"), as whole words."""
     low = f" {' '.join(re.findall(_LETTERS, text.lower()))} "
