@@ -106,13 +106,9 @@ name = "Street vendor"
 match = ["vendor", "noodle stall", "food stall", "stall owner", "noodle vendor"]
 voice = "busy, practical, gossipy; wants a sale and a quiet night"
 lines = [
-  "Noodles, three hundred. Extra egg if you stop dripping on my counter.",
+  "Skewers! Two left. The third fell, and I am an honest seller.",
   "Torite came through an hour ago. Took a man's hand right there. Eat up.",
   "You want news, buy two bowls. One bowl gets you weather.",
-  "Skewers! Two left. The third fell, and I am an honest woman.",
-  "My mother had this corner. The rain had it before her.",
-  "Try the pickles. Nobody ever regrets the pickles.",
-  "Slow night. The trains are late and everybody eats at home.",
 ]
 
 [[type]]
