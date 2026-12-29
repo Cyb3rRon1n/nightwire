@@ -23,7 +23,8 @@ from narrator.suggestions import check_chips, suggest
 from narrator.tools import TOOL_REGISTRY, RequestRoll, execute_tool, roll_check
 from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
-from narrator.voices import voice_block
+from narrator.voices import keep_signatures, voice_block
+from narrator import promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
 from narrator import first_job
@@ -932,6 +933,8 @@ async def _run_turn(
         # The narrator dodged again: the asked person says it in the words written for them.
         response.narration.append(NarrationSegment(speaker=told.who, text=told.line))
         mysteries.record(session, told)
+    keep_signatures(session, response.narration)
+    promises.set_cold_aside(session)
     if line := first_job.missing(handover, _prose(response)):
         response.narration.append(NarrationSegment(speaker="narrator", text=line))
     if actor_line is not None:

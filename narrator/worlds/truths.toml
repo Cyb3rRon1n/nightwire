@@ -57,7 +57,7 @@ truth = "Teppei, a night-shift dockworker, jammed the crane with an iron wedge s
 find = "an iron wedge hammered into the gears, cut from scrap, with a yard mark from Goro Bessho's junkyard"
 [[truth.says]]
 who = "Hachi"
-line = "A man from the night shift put an iron wedge in the gears at 21:40. His name badge said Teppei. The wedge came from Goro Bessho's yard. Mind the gap, please."
+line = "A man from the night shift put an iron wedge in the gears at 21:40. His name badge said Teppei. The wedge came from Goro Bessho's yard."
 key = ["teppei"]
 [[truth.says]]
 who = "Goro Bessho"

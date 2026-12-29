@@ -27,6 +27,7 @@ class Line:
 class Sheet:
     name: str
     lines: tuple[Line, ...]
+    signature: tuple[str, ...] = ()  # words only they say, and not every time
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,7 @@ def load_voices(path: Path, world: World) -> Voices:
             raise ValueError(f"voice for {c.get('name')!r}, who is not a world npc")
         if len(lines) != 3 or len({l.move for l in lines}) != 3:
             raise ValueError(f"{c['name']!r} needs 3 lines with 3 different moves")
-        characters[c["name"]] = Sheet(c["name"], lines)
+        characters[c["name"]] = Sheet(c["name"], lines, tuple(c.get("signature", ())))
     types = []
     for t in raw.get("type", []):
         if not t.get("match") or len(t.get("lines", [])) != 3:
@@ -124,3 +125,24 @@ def voice_block(session: Session, action_text: str) -> str:
             shown.append(text)
     session.voice_lines = shown
     return "\n".join([HEADER, *entries]) if entries else ""
+
+
+_SENTENCES = re.compile(r"(?<=[.!?…])\s+")
+_SIGNATURE_REST = 8  # story lines before they say it again
+
+
+def keep_signatures(session: Session, segments: list) -> None:
+    """Hachi's "Mind the gap, please." opened every line she had, and then Goro said it too (live test 2026-12-28).
+    Cut from anyone else, and from her when she said it a moment ago; a line that is nothing else stays."""
+    story = [l for l in session.log if not l.startswith("[")][-_SIGNATURE_REST:]
+    for sheet in voices().characters.values():
+        for words in sheet.signature:
+            said = any(l.startswith(f"{sheet.name}: ") and words in l.lower() for l in story)
+            for seg in segments:
+                if words not in seg.text.lower() or seg.speaker == "narrator":
+                    continue
+                if seg.speaker == sheet.name and not said:
+                    said = True
+                    continue
+                left = " ".join(x for x in _SENTENCES.split(seg.text.strip()) if words not in x.lower())
+                seg.text = left or seg.text

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Group, Panel, Separator, useDefaultLayout, type GroupImperativeHandle, type PanelImperativeHandle } from "react-resizable-panels";
 import type { ClientMessage, StateView } from "@/lib/nightwire/protocol";
 import { browserStore, readFlag, writeFlag } from "@/lib/nightwire/safeStorage";
-import { sceneImages } from "@/lib/nightwire/feed";
+import { momentCaption, sceneImages } from "@/lib/nightwire/feed";
 import { totalUnread } from "@/lib/nightwire/phone";
 import { FeedPanel } from "./FeedPanel";
 import { GalleryOverlay } from "./GalleryOverlay";
@@ -49,7 +49,9 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
   // The play screen only mounts after a websocket view arrives, so this never runs during server rendering.
   const [sceneArt, setSceneArt] = useState(() => readFlag(browserStore, SCENE_ART_KEY, true));
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
-  const images = view.images ?? sceneImages(view.log);
+  const moments = view.moments ?? [];
+  const images = [...(view.images ?? sceneImages(view.log)), ...moments.map((m) => m.path)];
+  const captions = Object.fromEntries(moments.map((m) => [m.path, momentCaption(m)]));
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const unread = totalUnread(view);
@@ -184,7 +186,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           <PhonePanel view={view} send={send} onClose={() => setPhoneOpen(false)} />
         </div>
       )}
-      <GalleryOverlay images={images} openIndex={galleryIndex} onClose={() => setGalleryIndex(null)} />
+      <GalleryOverlay images={images} captions={captions} openIndex={galleryIndex} onClose={() => setGalleryIndex(null)} />
     </div>
   );
 }

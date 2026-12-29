@@ -43,6 +43,11 @@
 .nw-scene-frame { display: block; max-width: min(100%, 420px); padding: 0; border: 1.5px solid var(--nw-frame-cool); background: none; cursor: zoom-in; }
 /* A new image is a moment in the story, not a wall over it (playthrough 2026-11-07). */
 .nw-scene-frame img { max-height: 240px; object-fit: cover; }
+/* A picture of the player in the story: shown whole, like a photo kept from the night. */
+.nw-moment { margin: 6px 0; max-width: min(100%, 560px); }
+.nw-moment button { display: block; width: 100%; padding: 0; border: 1.5px solid var(--nw-frame-cool); background: none; cursor: zoom-in; }
+.nw-moment img { display: block; width: 100%; aspect-ratio: 1216 / 832; object-fit: cover; }
+.nw-moment-caption { margin-top: 6px; font: 14px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .06em; color: #9aa3ad; }
 .nw-typing { display: flex; align-items: center; gap: 6px; font: 13px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .16em; color: #9aa3ad; }
 .nw-typing span { margin-right: 4px; }
 .nw-typing i { width: 6px; height: 6px; background: var(--nw-prose); animation: nw-pulse 1.2s infinite; }

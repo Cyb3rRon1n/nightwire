@@ -44,6 +44,7 @@ _NOOBAI_RESCALE = 0.6
 _BLANK = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 PHOTO_STRENGTH = 0.86  # a player's photo, flattened first (narrator/face.py); lower keeps photo shading (2026-12-28)
 HOUSE_LORA, HOUSE_STRENGTH = "nw_house.safetensors", 0.6  # trained on the owner's "same artist" picks; used if installed
+MOMENT_STRENGTH = 0.8  # the player in a real place: 0.85 loses the place, 0.72 the footing (2026-12-28)
 START_STRENGTH = 0.85  # how far a new image may move from its starting art (owner test 2026-11-07)
 
 
@@ -163,7 +164,7 @@ class ComfyUIBackend:
         seed = uuid.uuid4().int & 0xFFFFFFFF
         workflow = self._build_workflow(prompt, seed, width, height, filename_prefix, negative)
         name = None
-        if filename_prefix == "nightwire_portrait" and self.wants_tags:
+        if filename_prefix in ("nightwire_portrait", "nightwire_moment") and self.wants_tags:
             await self._add_house_style(workflow)
         if start_image is not None and self.wants_tags:
             # Start from approved art instead of noise, so a new place keeps the approved look (owner 2026-11-07
@@ -175,8 +176,8 @@ class ComfyUIBackend:
                                                                      "width": width, "height": height, "crop": "center"}}
             workflow["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["72", 0], "vae": ["4", 2], **_TILED}}
             workflow["3"]["inputs"].update(latent_image=["71", 0],
-                                             denoise=PHOTO_STRENGTH if filename_prefix == "nightwire_portrait" else START_STRENGTH)
-        if self.wants_tags and filename_prefix == "nightwire_scene":
+                                             denoise={"nightwire_portrait": PHOTO_STRENGTH, "nightwire_moment": MOMENT_STRENGTH}.get(filename_prefix, START_STRENGTH))
+        if self.wants_tags and filename_prefix in ("nightwire_scene", "nightwire_moment"):
             # Finished, not a draft (owner 2026-11-07): 2x AnimeSharp in the same job, ~1-6 s on the RTX 2080.
             workflow["30"] = {"class_type": "UpscaleModelLoader", "inputs": {"model_name": UPSCALER}}
             workflow["31"] = {"class_type": "ImageUpscaleWithModel", "inputs": {"upscale_model": ["30", 0],
@@ -277,6 +278,22 @@ class ComfyUIBackend:
         workflow["21"]["inputs"]["model"], workflow["10"]["inputs"]["clip"] = ["81", 0], ["81", 1]
         workflow["81"] = {"class_type": "LoraLoader", "inputs": {"model": [src, 0], "clip": [src, 1], "lora_name": HOUSE_LORA,
                           "strength_model": HOUSE_STRENGTH, "strength_clip": HOUSE_STRENGTH}}
+
+    async def make_room(self) -> None:
+        """An idle picture tool gives the card back. 2026-12-28: the Studio's last models filled it, the storyteller
+        started with 3 of 37 layers on the card, and a new player's opening took minutes."""
+        try:
+            q = (await self._client.get("/queue", timeout=3)).json()
+            if not q.get("queue_running") and not q.get("queue_pending"):
+                await self._client.post("/free", json={"unload_models": True, "free_memory": True}, timeout=3)
+        except Exception:  # noqa: BLE001 - only a speed-up
+            pass
+
+    async def generate_moment(self, prompt: str, negative: str, start_image: bytes | None) -> bytes:
+        """The player in the story (narrator/moments.py)."""
+        if not self.wants_tags:
+            raise ValueError("This game can't take pictures.")
+        return await self._generate(prompt, *_NOOBAI_SCENE_SIZE, "nightwire_moment", negative, start_image)
 
     async def generate_portrait(self, description: str, reference_photos: list[str] | None = None,
                                 negative: str | None = None) -> bytes:

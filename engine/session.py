@@ -79,5 +79,10 @@ class Session:
     geared: list[str] = field(default_factory=list)
     # Mysteries (narrator/mysteries.py): director event id -> who has told the players what they know about it.
     clues: dict[str, list[str]] = field(default_factory=dict)
+    # Pictures of the players in the story (narrator/moments.py): {path, player, place, night, turn}.
+    moments: list[dict] = field(default_factory=list)
+    drawing: str | None = None  # whose picture is being drawn right now (never loaded back)
+    # The turn each open goal was first seen, so a cold one can be set aside (narrator/promises.py).
+    goal_turns: dict[str, int] = field(default_factory=dict)
     # Proposed canon (narrator/lore.py): things the table named this session, {turn, name, fact, source_line}.
     proposed_facts: list[dict] = field(default_factory=list)
