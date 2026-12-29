@@ -208,7 +208,15 @@ _QUOTED = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
 def _drop_echo(response, action: str | None) -> None:
     """The question said back instead of answered: "What is good tonight? Always." (live test 2026-12-28). A line with
     nothing else in it goes, so the answer redo sees nobody spoke."""
-    questions = {_opening_key(s) for q in _QUOTED.findall(action or "") for s in _SENTENCE.split(q) if s.strip().endswith("?")}
+    said = [s.strip() for q in _QUOTED.findall(action or "") for s in _SENTENCE.split(q)]
+    # Their own name or words in someone else's mouth: Old Hara's "Hello. I am Ruth." (live, 2026-12-29).
+    mine = {" ".join(_words(s)) for s in said if len(_words(s)) >= 3 and set(_words(s)) & {"i", "i'm", "i'll", "i've", "i'd", "my", "me"}}
+    for seg in response.narration:
+        if seg.speaker != "narrator":
+            left = [s for s in _SENTENCE.split(seg.text.strip()) if " ".join(_words(s)) not in mine]
+            seg.text = " ".join(left)
+    response.narration[:] = [seg for seg in response.narration if seg.text.strip()] or response.narration
+    questions = {_opening_key(s) for s in said if s.endswith("?")}
     if not questions:
         return
     words = set(re.findall(r"[a-z']+", " ".join(questions))) | {"i", "me", "my", "you", "your", "am", "are", "is"}
@@ -259,7 +267,7 @@ def _drop_repeated_lines(response, session: Session) -> bool:
     # Sato's, live 2026-12-29), any names aside.
     names = {w for c in session.characters.values() for w in _words(c.name)}
     # "But the debt's still here", then "the chat's", "the drink's" and "the light's": one mould, four people (live, 2026-12-29).
-    bare = lambda s: re.sub(r"\bthe \w+'s still\b", "the thing's still", " ".join(w for w in _words(s) if w not in names))  # noqa: E731
+    bare = lambda s: re.sub(r"\bthe \w+(?:'s| is| are) still\b", "the thing's still", " ".join(w for w in _words(s) if w not in names))  # noqa: E731
     before = {bare(x) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]
               if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
     # The speaker's own short sentences too: Saeko's "But the debt's still here. What do you want?" twice (live, 2026-12-29).
