@@ -7,6 +7,7 @@ screen and the rules. Neither the question nor the answer reaches the narrator (
 
 import re
 
+from engine import phone
 from narrator import promises
 from ruleset.cyberware import CHROME
 
@@ -53,12 +54,18 @@ _POCKETS = re.compile(r"^\W*(?:what (?:do i have|have i got|am i carrying)(?: on
                       r"(?:what i have(?: on me)?|my (?:own )?(?:inventory|pockets?|stuff|gear|bag|things|belongings))|inventory)\W*$", re.I)
 
 
+_CALLS = re.compile(r"\s*I\s+(?:call|phone|text|message|ring)\s+((?:Old |Mama |Captain )?\w+)\b", re.I)
+
+
 def quick_answer(session, player_id: str, text: str) -> str | None:
     text = unwrap(text)[0]
     if _POCKETS.match(text):
         c = session.characters[player_id]
         chrome = ", ".join(CHROME[i].name for i in c.chrome if i in CHROME)
         return f"On you: {', '.join(c.inventory) or 'nothing'}.{f' Chrome in your body: {chrome}.' if chrome else ''}"
+    if (call := _CALLS.match(text)) and (who := phone.find_contact(phone.phone_of(session, player_id)["contacts"], call[1])):
+        if who["name"] not in session.present:  # "I call Jun and tell him..." went unanswered (test game 2026-12-29)
+            return f"To reach {who['name']}, open Phone and write to them there. They answer by text."
     if _LOST.match(text):
         goal = f"Your goal right now: {promises.goals(session)[0]}. " if session.active_objectives else ""
         return (f"{goal}Say what your character does, says or thinks, and the story answers. Not sure? Tap one of the suggestions, "

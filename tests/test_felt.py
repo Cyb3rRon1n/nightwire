@@ -1,0 +1,123 @@
+"""Four kinds of player on the live game, 2026-12-29: a fighter, a talker, one who only taps, a rule-breaker."""
+from types import SimpleNamespace
+
+from engine import phone
+from engine.character import CharacterSheet
+from engine.session import Session
+from narrator import clock, felt, first_job, possible, promises
+from narrator.ooc import quick_answer
+from narrator.referee import apply_verdict
+from server.narration import _SING, _tidy
+
+
+def _s(**kw):
+    s = Session(session_id="f", **kw)
+    s.characters["p"] = CharacterSheet("p", "Bram", "solo", "streetkid")
+    return s
+
+
+def _felt(s):
+    return [line for line in s.log if line.startswith("[felt: ")]
+
+
+def test_a_wound_and_a_lesson_are_said():
+    s = _s()
+    s.characters["p"].health, s.characters["p"].unspent_skill_points = 65, 1
+    felt.body(s, "p", 80, 0)
+    assert _felt(s) == ["[felt: You are hurt: health 65 of 100. Old Hara can treat it, and so can a night's sleep.]",
+                        "[felt: You are learning: 1 skill point to spend, under Status.]"]
+    felt.body(s, "p", 65, 1)
+    assert len(_felt(s)) == 2
+
+
+def test_the_doctor_heals_and_only_there():
+    s = _s(location="Old Hara's clinic", present=["Old Hara"])
+    ask = 'I ask Old Hara: "Can you patch me up?"'
+    assert not felt.wants_care(s, "p", ask, s.location)  # nothing to treat
+    s.characters["p"].health = 65
+    assert felt.wants_care(s, "p", ask, s.location) and not felt.wants_care(s, "p", "I sit down.", s.location)
+    s.present = []
+    assert not felt.wants_care(s, "p", ask, "Club stage")
+    felt.heal(s, "p")
+    assert s.characters["p"].health == 100 and "feeling better" in _felt(s)[0]
+
+
+def test_sleep_mends():
+    s = _s()
+    s.characters["p"].health = 40
+    clock.sleep(s, "p")
+    assert s.characters["p"].health == 100
+
+
+def test_trust_is_shown_when_it_moves():
+    s = _s(present=["Mama Sato"])
+    contact = phone.add_contact(s, "p", "Mama Sato")
+    apply_verdict(s, "p", {"human_moment": "small"})
+    assert contact["trust"] == 2.5 and _felt(s) == ["[felt: Mama Sato trusts you more: a good moment with you.]"]
+    apply_verdict(s, "p", {"human_moment": "none", "lie_discovered_by": "Mama Sato"})
+    assert contact["trust"] == 1.5 and _felt(s)[-1] == "[felt: Mama Sato trusts you less: you lied.]"
+    contact["trust"] = 3.0
+    apply_verdict(s, "p", {"human_moment": "small"})  # small kindness never climbs past friendly, and says nothing
+    assert contact["trust"] == 3.0 and len(_felt(s)) == 2
+
+
+def test_someone_away_can_be_found():
+    s = _s(location="Low-city shrine")
+    assert "Club stage" in possible._find(s, "Mei Lan")
+    assert possible._find(s, "Ayame Tsuda") == "Try asking around Hanabira-chō."
+
+
+def test_one_tap_always_leads_to_the_goal():
+    s = _s(location="Ring Line", active_objectives=[promises.FIRST_JOB])
+    assert first_job.next_move(s) == "I go to the Courier depot to see Hachi."
+    s.location, s.present = "Courier depot", ["Hachi"]
+    ask = first_job.next_move(s)
+    assert first_job.step(s, "p", ask, s.location)  # the tap really gets the case
+    assert first_job.next_move(s) == "I go to Jun Arakawa's karaoke box to see Jun."
+    s.location, s.present = "Jun Arakawa's karaoke box", ["Jun Arakawa"]
+    assert first_job.step(s, "p", first_job.next_move(s), s.location) and first_job.next_move(s) is None
+
+
+def test_no_price_on_jun_s_case():
+    line = "The seal is standard. You'll pay 500 thousand yen for the lift."
+    assert first_job.no_price("Engine: Hachi", "Hachi", line) == "The seal is standard."
+    assert first_job.no_price("", "Hachi", line) == line
+    assert first_job.no_price("Engine: Jun", "Jun Arakawa", "Five thousand yen. Count it.") == "Five thousand yen. Count it."
+
+
+def test_no_street_event_during_the_first_handover():
+    s = _s(active_objectives=[promises.SECOND_STEP])
+    assert first_job.busy(s, 5) and not first_job.busy(s, 12)
+    s.active_objectives = [promises.FIRST_JOB]
+    assert not first_job.busy(s, 5)
+
+
+def test_stray_quotes_mood_words_and_long_shadows_go():
+    r = SimpleNamespace(narration=[
+        SimpleNamespace(speaker="Jun Arakawa", text="'Three jobs, one tonight. It's your pick.'", mood="smirk"),
+        SimpleNamespace(speaker="Mama Sato", text="neutral —but only if you bring him a favour.", mood="neutral"),
+        SimpleNamespace(speaker="narrator", text="The lights flicker, casting long shadows over the docks. A dog barks.", mood=None)])
+    _tidy(r)
+    assert [x.text for x in r.narration] == ["Three jobs, one tonight. It's your pick.", "but only if you bring him a favour.",
+                                             "The lights flicker. A dog barks."]
+
+
+def test_asking_for_a_song():
+    assert _SING.search("I ask Mei Lan to sing.") and _SING.search("Will you sing for me?")
+    assert not _SING.search("I sing at the top of my lungs.") and not _SING.search("The birds sing.")
+
+
+def test_a_call_points_to_the_phone():
+    s = _s()
+    phone.add_contact(s, "p", "Jun Arakawa", "fixer")
+    assert "open Phone" in quick_answer(s, "p", "I call Jun and tell him his case is gone.")
+    assert quick_answer(s, "p", "I call out into the dark.") is None
+    s.present = ["Jun Arakawa"]
+    assert quick_answer(s, "p", "I call Jun over.") is None
+
+
+def test_the_case_is_with_hachi():
+    s = _s(location="Kuroshio Docks", active_objectives=[promises.FIRST_JOB])
+    assert possible._with_hachi(s, "p", "case") == "Hachi still has Jun's case. At this hour, try the Courier depot."
+    assert possible._with_hachi(s, "p", "gun") == "" and possible._claimed_here("I steal Jun's case.") == []
+    assert possible._claimed_here("I hug Jun.") == ["Jun Arakawa"]

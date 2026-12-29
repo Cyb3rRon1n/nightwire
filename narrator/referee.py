@@ -10,7 +10,7 @@ from engine.character import is_tsukumogami
 from engine.chrome import change_humanity
 from engine.debt import SHELL, new_shell, pay_installment, repo_target_name, repossess, unthrottle
 from engine.session import Session
-from narrator import clock, gossip, lore, memory, people, places, promises
+from narrator import clock, felt, gossip, lore, memory, people, places, promises
 from narrator.movement import destination, known_place, places_in, wanders
 from narrator.world import _mentions, _normalize, kuroshio
 from ruleset.cyberware import CHROME
@@ -29,6 +29,8 @@ _PROMISED_AFTER = re.compile(r"\bi(?:['’]ll| will)\s+(?!not\b|never\b)([^.!?\"
 _YOUR_KIN = re.compile(r"\byour (nephew|niece|brother|sister|mother|father|son|daughter|husband|wife|friend)\b", re.I)
 _TEXT_FIELDS = ("moved_to", "new_lead", "objective_done", "promise_made", "told_npc", "new_person", "left_mark", "new_fact")
 _TRUST_FIELDS = {"kept_promise_to": 1, "helped_at_a_cost": 1, "broke_promise_to": -1, "lie_discovered_by": 0}
+_WHY = {"kept_promise_to": "{who} kept a promise", "helped_at_a_cost": "{who} helped when it cost something",
+        "broke_promise_to": "{who} broke a promise", "lie_discovered_by": "{who} lied"}
 _SPEECH = re.compile(r"^[^:\n]{1,30}: ")  # "Mama Sato: ..." lines in the narration text
 _SYSTEM = (
     "You are a strict referee for a tabletop RPG. Read the player's action and the narration, "
@@ -455,14 +457,15 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
         if not contact:
             continue
         if field != "lie_discovered_by":
-            phone.change_trust(contact, delta)
+            felt.trust(session, player_id, contact, delta, _WHY[field].format(who=felt.you(session, player_id)))
             if field == "helped_at_a_cost":
                 memory.remember(session, contact["name"], f"{name} came through for them", memory.ENGINE)
                 gossip.record(session, f"{name} helped {contact['name']} at a cost", True)
                 gossip.amends(session, contact["name"])
         elif contact["role"] not in ("rival", "enemy") and contact["trust"] >= 1:
             drop = 2 if contact["trust"] >= 4 or contact["role"] in ("family", "partner") else 1
-            contact["trust"] = max(1.0, contact["trust"] - drop)
+            felt.trust(session, player_id, contact, max(1.0, contact["trust"] - drop) - contact["trust"],
+                       _WHY[field].format(who=felt.you(session, player_id)))
             contact["cold_until"] = phone.phone_of(session, player_id)["turn"] + 3
             session.pending_world_events.append(f"{contact['name']} knows {name} lied to them.")
             memory.remember(session, contact["name"], f"{name} lied to them", memory.ENGINE)
@@ -485,6 +488,11 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
         people.meet(session, *parts)
         if (good := gossip.classify(parts[1])) is not None:
             gossip.record(session, parts[1], good)
+    # A shared meal or a kindness with one person there: small, and never past friendly (engine/phone.py).
+    close = [k for n in session.present if (k := phone.phone_of(session, player_id)["contacts"].get(n))]
+    if (verdict.get("human_moment", "none") != "none" and len(close) == 1
+            and not any(verdict.get(f) for f in _TRUST_FIELDS)):
+        felt.trust(session, player_id, close[0], 0.5, f"a good moment with {felt.you(session, player_id)}")
     places.mark(session, verdict.get("left_mark", ""))
     if verdict.get("new_fact"):
         lore.propose(session, verdict["new_fact"])
@@ -528,7 +536,7 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
         jun = phone.add_contact(session, player_id, "Jun Arakawa", "fixer")
         phone.post(session, player_id, "Jun Arakawa", "Jun Arakawa", "Money's in. Clean work.",
                    phone.phone_of(session, player_id)["turn"])
-        phone.change_trust(jun, 0.5)
+        felt.trust(session, player_id, jun, 0.5, "the work was clean")
 
 
 async def run_referee(session: Session, client, player_id: str, action_text: str, narration_text: str) -> None:

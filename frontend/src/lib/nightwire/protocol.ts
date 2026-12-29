@@ -82,6 +82,7 @@ export interface Suggestion {
   attribute: string | null
   difficulty: PendingRoll['difficulty'] | null
   chance: number | null
+  goal?: boolean
 }
 
 export interface StateView {

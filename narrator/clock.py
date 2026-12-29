@@ -126,6 +126,8 @@ def sleep(session: Session, player_id: str) -> None:
         session.log.append(f"[clock: {session.characters[player_id].name} sleeps; the night goes on until everyone does]")
         return
     session.sleepers = []
+    for c in session.characters.values():  # a night's sleep mends: nothing else in the game did (test game 2026-12-29)
+        c.health = c.max_health
     session.night += 1
     session.stretch = 0
     session.stretch_start = _rounds(session)

@@ -99,6 +99,7 @@ def _suggestions_view(session: Session, viewer_id: str) -> list[dict]:
         return []
     return [{**{k: chip.get(k) for k in ("id", "text", "skill", "attribute", "difficulty")},
              # computed here so it always matches the current sheet
+             "goal": bool(chip.get("goal")),
              "chance": roll_chance(character, chip["attribute"], chip["skill"], chip["difficulty"]) if chip.get("skill") else None}
             for chip in session.suggestions.get(viewer_id, [])]
 

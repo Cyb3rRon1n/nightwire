@@ -4,8 +4,11 @@ decides the two handovers before the narrator writes, and tells it what happens.
 
 import re
 
+from engine.phone import add_contact
 from engine.session import Session
-from narrator import clock, promises
+from narrator import clock, felt, promises
+from narrator.movement import known_place
+from narrator.world import _where, kuroshio
 
 CASE = "Jun's sealed case"
 PAY = "cash from Jun's courier job"
@@ -84,8 +87,46 @@ def speaks_of_case(session: Session, text: str) -> bool:
     return case_is_gone(session) and bool(re.search(_THING, text, re.I))
 
 
-def after(session: Session, player_id: str, narration: str) -> None:
+def busy(session: Session, turns: int) -> bool:
+    """No street event in the middle of a beginner's first handover: the crane jammed while Hachi spoke (test 2026-12-29)."""
+    goals = session.active_objectives
+    return turns < 12 and (promises.SECOND_STEP in goals or promises.FIRST_JOB in goals and _HACHI in session.present)
+
+
+_PRICE = re.compile(r"\byou(?:['’]ll| will| must| have to| need to)?\s+(?:pay|owe)\b|\b(?:fee|the price is)\b", re.I)
+
+
+def no_price(handover: str, speaker: str, text: str) -> str:
+    """Hachi asked a new player for 500 thousand yen for the case they were only fetching (test 2026-12-29)."""
+    if not handover or speaker not in (_HACHI, _JUN):
+        return text
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text)
+                    if not _PRICE.search(s) and not (speaker == _HACHI and re.search(r"\byen\b", s, re.I)))
+
+
+def after(session: Session, player_id: str, narration: str, handover: str = "") -> None:
     """The narrator had Hachi hand it over in answer to words `step` didn't recognise: it counts."""
+    if handover.startswith("Engine: Jun"):
+        felt.trust(session, player_id, add_contact(session, player_id, _JUN, "fixer"), 1, f"the case came sealed, as {felt.you(session, player_id)} agreed")
     if (player_id in session.characters and promises.FIRST_JOB in session.active_objectives
             and (_HACHI in session.present or session.location in _HACHI_PLACES) and _HANDED.search(narration)):
         _give_case(session, player_id)
+
+
+def next_move(session: Session) -> str | None:
+    """The plain step toward the goal on top, for one of the suggestions: a player who only taps hacked gates for nine turns
+    and never met Hachi (test game 2026-12-29). None when the goal names no place, or the player is already there."""
+    goal = next(iter(promises.goals(session)), None)
+    if goal is None or session.in_combat:
+        return None
+    here = session.location or ""
+    if goal in (promises.FIRST_JOB, promises.SECOND_STEP):
+        who, usual, ask = ((_HACHI, "Hachi's pier", "I ask Hachi for Jun's case.") if goal == promises.FIRST_JOB else
+                           (_JUN, _JUN_PLACE, "I give Jun the sealed case."))
+        at = clock.where(session, who) or usual
+        return ask if who in session.present or here == at else f"I go to {'' if at == usual else 'the '}{at} to see {who.split()[0]}."
+    place = known_place(goal)
+    district = _where(kuroshio(), here)[1]
+    if not place or place == here or district and district.name == place:
+        return None
+    return f"I go to {place}."

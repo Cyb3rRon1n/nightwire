@@ -89,7 +89,7 @@ def _claimed_here(action: str) -> list[str]:
     found = []
     for person in {n.name: n for n in kuroshio().npcs}.values():
         words = [person.name, *person.aliases, *(w for w in person.name.split() if len(w) >= 3 and w not in _TITLES)]
-        at = min((m.start() for w in words for m in re.finditer(rf"\b{re.escape(w)}\b", action, re.I)), default=None)
+        at = min((m.start() for w in words for m in re.finditer(rf"\b{re.escape(w)}\b(?!['’]s\b)", action, re.I)), default=None)
         if at is not None and not _ONLY_MENTIONED.search(re.split(r"[.;!?]|\bthen\b", action[:at])[-1]):
             found.append(person.name)
     return found
@@ -143,9 +143,13 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
         if kind == "person":
             here = {*session.present, *_named(story, session)}
             if not moved:
-                needs.missing += [f"{n} isn't here. You'd have to find them first." for n in _claimed_here(action) if n not in here]
+                needs.missing += [f"{n} isn't here. {_find(session, n)}" for n in _claimed_here(action) if n not in here]
             continue
-        if _BIG_MONEY.search(f"{quote} {thing}"):
+        if re.search(rf"\b(?:everybody|everyone|they|he|she|people|who)\s+{re.escape(thing)}\b", action, re.I):
+            continue  # "everybody bows": something they do, not a thing ("You reach for the bows", test game 2026-12-29)
+        if (gone := _with_hachi(session, player_id, thing)):
+            needs.missing.append(gone)
+        elif _BIG_MONEY.search(f"{quote} {thing}"):
             needs.missing.append("You don't have that kind of money on you.")
         elif _owns(session, player_id, thing) or shown(thing, story):
             continue
@@ -185,6 +189,24 @@ async def check(client, session: Session, player_id: str, action: str, moved: bo
         return sort_out(session, player_id, action, answer.get("uses", []), moved)
     except Exception:  # a failed check must never block the turn
         return Needs()
+
+
+def _with_hachi(session, player_id: str, thing: str) -> str:
+    """Jun's case before it is handed over: say who has it."""
+    from narrator import first_job, promises  # lazy, as elsewhere here
+    if (promises.FIRST_JOB not in session.active_objectives or not re.search(first_job._THING, thing, re.I)
+            or _owns(session, player_id, thing)):
+        return ""
+    return "Hachi still has Jun's case." + ("" if "Hachi" in session.present else f" {_find(session, 'Hachi')}")
+
+
+def _find(session, name: str) -> str:
+    """Where to look: "You'd have to find them first" was a dead end (test game 2026-12-29)."""
+    from narrator import clock  # lazy, as elsewhere here
+    if at := clock.where(session, name):
+        return f"At this hour, try the {at}."
+    home = next((n.home for n in kuroshio().npcs if n.name == name), None)
+    return f"Try asking around {home}." if home else "You'd have to find them first."
 
 
 def answer(missing: list[str]) -> str:
