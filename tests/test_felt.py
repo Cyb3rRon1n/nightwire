@@ -235,3 +235,24 @@ def test_a_debt_is_told_to_you():
     s.characters["p"].health = 0
     felt.beaten(s, "p")
     assert hook.tonight(s) == "Old Hara has not forgotten what you owe: a favor for mending you."
+
+
+def test_people_do_not_hand_each_other_their_lines():
+    import asyncio
+    from server.narration import _not_borrowed, _not_late, _own_words
+    s = _s(location="Club stage")
+    s.log = ["Jun Arakawa: I've got a job for you, just ask about the Tsuda girl."]
+    ayame = "You want work? Ask about the Tsuda girl. She’s the one who owes me nothing."
+    act = 'I ask Ayame Tsuda: "Do you have work for me?"'
+    assert _not_borrowed(s, "Mama Sato", "The streets are quiet. Ask about the Tsuda girl.", "How was your day?") == "The streets are quiet."
+    assert _not_borrowed(s, "Jun Arakawa", ayame, "Hello.") == ayame.replace("’", "’")  # his own words are his
+    assert "Tsuda girl" in _not_borrowed(s, "Mama Sato", "Ask about the Tsuda girl at the club.", "Who is the Tsuda girl?")
+
+    class Client:
+        async def judge(self, messages, schema):
+            return {"answer": "A courier lost a parcel in Tenjō. Find it before noon."}
+    r = SimpleNamespace(narration=[SimpleNamespace(speaker="Ayame Tsuda", text=ayame, mood=None)])
+    asyncio.run(_own_words(r, s, Client(), act))
+    assert r.narration[0].text == "A courier lost a parcel in Tenjō. Find it before noon."
+    assert _not_late("Child, you’re late. Wash those cups.") == "Wash those cups." and _not_late("You're late.") == "You're late."
+    assert first_job.no_price("Engine: Hachi", "Hachi", "Jun Arakawa's case is not for me. Mind the gap.") == "Mind the gap."
