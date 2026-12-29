@@ -516,7 +516,7 @@ def test_select_verbatim_narrative_drops_oldest_lines_past_budget():
 
     # num_ctx=10 -> budget = int(10 * 0.55 * 4) = 22 chars
     narrative = ["a" * 20, "b" * 20, "c" * 20]
-    result = _select_verbatim_narrative(narrative, num_ctx=10)
+    result = _select_verbatim_narrative(narrative, num_ctx=13)
 
     # Only the most recent line(s) that fit within 22 chars survive, in order
     assert result == ["c" * 20]

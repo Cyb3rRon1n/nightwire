@@ -52,8 +52,13 @@ from ruleset.skills import SKILLS, roll_attribute
 # (~1,400 vs ~1,550 tokens at num_ctx=8192 - chars/4 ESTIMATES, not
 # measurements; Phase 13 measured nearer 3.4-3.8 chars/token, so real
 # headroom is lower - see the Phase 14 spec).
-# A starting value, not a tuned optimum.
-_VERBATIM_BUDGET_FRACTION = 0.55
+# 0.55 until 2026-12-29: a long live game measured 8,222 tokens (rules ~2,030, the rest 6,190 at 3.6 chars each), and
+# Ollama then silently keeps only half of the prompt: the rules go, the story copies itself, replies are cut off.
+_VERBATIM_BUDGET_FRACTION = 0.42
+# The hard limit behind it, whatever else a turn adds: rules + turn + the longest reply (num_predict 800) fit num_ctx.
+_REPLY_TOKENS = 850
+_RULES_TOKENS = 2150  # server/__main__.build_system_prompt: 8,464 characters, about 2,030 tokens
+_CHARS_PER_TOKEN_MEASURED = 3.5
 # No tokenizer dependency - this is a "getting close to budget" trigger,
 # not an exact accounting requirement.
 _CHARS_PER_TOKEN_ESTIMATE = 4
@@ -687,8 +692,17 @@ def _build_messages(session: Session, action_text: str, num_ctx: int, voices: st
         parts.append(ties_text(ties))
     if inner := souls_line(session.present):
         parts.append(inner)
-    context = "\n\n".join(parts) + "\n\n" if parts else ""
-    return [{"role": "user", "content": f"{party}{context}Player action: {action_text}"}]
+    def content() -> str:
+        context = "\n\n".join(parts) + "\n\n" if parts else ""
+        return f"{party}{context}Player action: {action_text}"
+
+    room = (num_ctx - _REPLY_TOKENS - _RULES_TOKENS) * _CHARS_PER_TOKEN_MEASURED
+    if verbatim and (over := len(content()) - room) > 0:  # the oldest lines go first; the last few always stay
+        at = parts.index("Recent events:\n" + "\n".join(verbatim))
+        while over > 0 and len(verbatim) > 6:
+            over -= len(verbatim.pop(0)) + 1
+        parts[at] = "Recent events:\n" + "\n".join(verbatim)
+    return [{"role": "user", "content": content()}]
 
 
 async def _maybe_compact(session: Session, narrator_client: NarratorClient) -> None:
@@ -1131,6 +1145,8 @@ async def _run_turn(
 
     if not mysteries.spoken(session, told, [(s.speaker, s.text) for s in response.narration]):
         # The narrator dodged again: the asked person says it in the words written for them.
+        if not told.who:  # what is really there replaces the guess: "You find it in the scrap. The berth is empty."
+            response.narration.clear()
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
     keep_signatures(session, response.narration)

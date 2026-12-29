@@ -209,6 +209,7 @@ def create_app(
                         await _handle(session, player_id, message)
                     except Exception as e:
                         monitor.end(session, mark, e)
+                        print(f"turn failed: {type(e).__name__}: {str(e)[:300]}", flush=True)  # the player gets plain words, the log the cause
                         try:
                             await websocket.send_json({"type": "error", "message": _plain_error(e)})
                         except RuntimeError:  # closed mid-turn
