@@ -24,6 +24,9 @@ _PROMISE_MAX = 120
 _PROMISE = re.compile(r"(?:\bi\s+(?:\w+\s+)?|^i\b.*\band\s+)promise(?:d)?\s+(?:(?:you|him|her|them)\s+)?(?:(?:to|that|i'll|i'd|i will|i would|i'm going to)\s+)?([^.!?]*[^.!?\s][^.!?]*)", re.I)
 _NO_PROMISE = re.compile(r"\b(?:no|not|never|can't|cannot|don't|won't)\b", re.I)
 _AGREES = re.compile(r"\b(?:i'll|i will|i'd|i can|deal|okay|ok|yes|sure|agreed?|fine|done)\b", re.I)
+# "I will find him. I promise." (live, 2026-12-29): the promise comes last.
+_PROMISED_AFTER = re.compile(r"\bi(?:['’]ll| will)\s+(?!not\b|never\b)([^.!?\"“”]+)[.!,;]+\s*(?:i promise|you have my word|that['’]s a promise)\b", re.I)
+_YOUR_KIN = re.compile(r"\byour (nephew|niece|brother|sister|mother|father|son|daughter|husband|wife|friend)\b", re.I)
 _TEXT_FIELDS = ("moved_to", "new_lead", "objective_done", "promise_made", "told_npc", "new_person", "left_mark", "new_fact")
 _TRUST_FIELDS = {"kept_promise_to": 1, "helped_at_a_cost": 1, "broke_promise_to": -1, "lie_discovered_by": 0}
 _SPEECH = re.compile(r"^[^:\n]{1,30}: ")  # "Mama Sato: ..." lines in the narration text
@@ -392,6 +395,12 @@ def _stands_alone(what: str) -> bool:
 
 def _own_promise(session: Session, action: str) -> str:
     """The player's own "I promise ..." to the one named person here, as "Who: what", or ""."""
+    if m := _PROMISED_AFTER.search(action):
+        what = m.group(1).strip()
+        kin = next((k[1] for l in reversed([l for l in session.log if not l.startswith("[")][-12:]) if (k := _YOUR_KIN.search(l))), "")
+        if kin:  # "How is your nephew?" ... "I will find him."
+            what = re.sub(r"\b(?:him|her|them)\b", f"the {kin.lower()}", what, count=1, flags=re.I)
+        action = f"{action[:m.start()]}I promise to {what}"
     if not (m := _PROMISE.search(action)) or _NO_PROMISE.search(action[:m.start(1)]):
         return ""
     what = m.group(1).strip()
