@@ -502,7 +502,8 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
             or verdict.get("kept_promise_to"))
     bad = verdict.get("broke_promise_to") or verdict.get("lie_discovered_by")
     places.warm(session, (1 if good else 0) - (1 if bad else 0))
-    if verdict.get("new_lead"):
+    from narrator import mysteries  # lazy: it reads the director, which reads this
+    if verdict.get("new_lead") and not mysteries.is_offer(verdict["new_lead"]):
         promises.add_lead(session, verdict["new_lead"])
     if verdict.get("moved_to") and verdict["moved_to"] != session.location:
         session.location = verdict["moved_to"]

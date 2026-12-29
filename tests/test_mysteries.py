@@ -131,3 +131,17 @@ def test_an_open_job_survives_saving(tmp_path):
     store = JSONFileSessionStore(tmp_path)
     store.save(s)
     assert store.load("m").offers == {"crane-jam": "Ayame Tsuda"}
+
+
+def test_a_job_is_one_goal_and_its_steps_go_when_it_is_solved():
+    assert mysteries.is_offer("Start with Wataru Ono, at the shrine") and not mysteries.is_offer("Ask Ryo Hanazawa what he sold her")
+    s = _game(location="Club stage", present=("Mitsu",), event="mitsu-glitch")
+    s.active_objectives = ["Ask Ryo Hanazawa what he sold her", "Wash cups for Mama Sato"]
+    s.clues = {"mitsu-glitch": ["Mei Lan", "Mitsu"]}
+    mysteries.close_solved(s)
+    assert s.active_objectives == ["Wash cups for Mama Sato"]
+
+
+def test_the_narrator_quoting_a_late_greeting_loses_it_too():
+    from server.narration import _LATE_QUOTED
+    assert _LATE_QUOTED.sub("", "'You’re late. Your pick.' He taps the screen.") == "'Your pick.' He taps the screen."

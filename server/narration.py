@@ -231,6 +231,7 @@ _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|
 # In 32 of 183 spoken lines, from ten different people (every saved game, 2026-12-29). Nobody has an appointment.
 _YOURE_LATE = re.compile(r"^\s*(?:[\w ]{1,20}[.,]\s+)?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]\s+(?=\S)", re.I)
 _LATE_ONLY = re.compile(r"(?:[\w ]{1,20}, )?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]", re.I)
+_LATE_QUOTED = re.compile(r"(?<=['\"‘“])you['’]re late[.!]\s+(?=\w)", re.I)  # the narrator quoting it
 # The game never asks a player's gender: "You're just a boy with a broken nose" (live, 2026-12-29).
 _BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\s+)(?:boy|girl)\b(?=[^\w'’-])", re.I)
 # A place card read out to the player, its notes included (live, 2026-12-29).
@@ -1236,6 +1237,8 @@ async def _run_turn(
         # The narrator dodged again: the asked person says it in the words written for them.
         if not told.who:  # what is really there replaces the guess: "You find it in the scrap. The berth is empty."
             response.narration.clear()
+        elif told.lead or not told.event:  # Jun made up a job of his own first (test game 2026-12-29)
+            response.narration[:] = [seg for seg in response.narration if seg.speaker != told.who]
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
     for seg in response.narration:
@@ -1243,8 +1246,7 @@ async def _run_turn(
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
     for seg in response.narration:
-        if seg.speaker != "narrator":
-            seg.text = _not_late(seg.text)
+        seg.text = _not_late(seg.text) if seg.speaker != "narrator" else _LATE_QUOTED.sub("", seg.text)
     promises.set_cold_aside(session)
     if line := first_job.missing(handover, _prose(response)):
         response.narration.append(NarrationSegment(speaker="narrator", text=line))

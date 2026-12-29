@@ -113,7 +113,7 @@ def offer(session: Session, action: str, *, going: bool = False) -> Telling | No
     if not who or who == STRANGER or not _in_reach(session, who):
         return None
     if who == "Jun Arakawa" and {promises.FIRST_JOB, promises.SECOND_STEP} & set(session.active_objectives):
-        return _says("", who, "First my case. Bring it here sealed, and then we talk about the next one.", ("case",))
+        return _says("", who, "First my case. Bring it here sealed, and then we talk about the next one.", ("first my case", "the next one"))
     mine = {e: o for e, t in truths().items() for o in t.get("offers", []) if o["who"] == who}
     if open_job := next((e for e, by in session.offers.items() if by == who and e in mine and not solved(session, e)), None):
         promises.add_lead(session, _lead(open_job))  # it may have gone cold
@@ -129,6 +129,15 @@ def offer(session: Session, action: str, *, going: bool = False) -> Telling | No
 def _says(event: str, who: str, line: str, key: tuple[str, ...], lead: str = "") -> Telling:
     return Telling(event, who, f"Engine: {who} answers with exactly this, in their own voice, keeping every name in it: "
                    f"\"{line}\" Nothing else is offered and no payment is named. No riddles.", line, key, lead=lead)
+
+
+def _in_lines(goal: str, lines) -> bool:
+    return any(_normalize(goal).strip(" .") in _normalize(l["line"]) for l in lines)
+
+
+def is_offer(goal: str) -> bool:
+    """"Start with Wataru Ono, at the shrine" became a second goal beside the job itself (test game 2026-12-29)."""
+    return any(_in_lines(goal, t.get("offers", [])) for t in truths().values())
 
 
 def _thanked(session: Session, event: str) -> None:
@@ -211,6 +220,8 @@ def close_solved(session: Session) -> None:
     for event in session.clues:
         if solved(session, event):
             _thanked(session, event)
+            for step in [o for o in session.active_objectives if o != _lead(event) and _in_lines(o, truths()[event]["says"])]:
+                promises.finish(session, step)  # "Ask Ryo Hanazawa what he sold her", with the answer known
             if (lead := _lead(event)) in session.active_objectives:
                 promises.finish(session, lead)
 
