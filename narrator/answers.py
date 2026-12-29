@@ -3,7 +3,7 @@
 person's own card. Replaces redoing the scene, so it is quicker too."""
 
 from engine.session import Session
-from narrator.memory import knows, not_a_stranger
+from narrator.memory import knows, not_a_stranger, their_own
 from narrator.souls import play
 from narrator.ties import ties_line
 from narrator.world import kuroshio
@@ -31,4 +31,4 @@ async def answer(client, session: Session, who: str, action: str) -> str:
         text = " ".join(str(got.get("answer", "")).split()).strip('"“” ')
     except Exception:  # noqa: BLE001 - the redo is still there
         return ""
-    return not_a_stranger(session, who, text.removeprefix(f"{who}:").strip())
+    return not_a_stranger(session, who, their_own(session, who, text.removeprefix(f"{who}:").strip()))

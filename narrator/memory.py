@@ -133,6 +133,16 @@ def own_family(session: Session, name: str, text: str) -> str:
     return text
 
 
+def their_own(session: Session, name: str, text: str) -> str:
+    """Mama Sato: "You promised to find your nephew." The nephew is hers (live, 2026-12-29). Only family their card
+    speaks of openly, so no secret gets out."""
+    from narrator.world import kuroshio  # lazy: world loads TOML
+    card = next((n.card.lower() for n in kuroshio().npcs if n.name == canonical(session, name)), "")
+    card = re.sub(r"secret:[^.]*\.", "", card)
+    return re.sub(rf"\b(y)our {_FAMILY}\b", lambda m: f"{'M' if m[1] == 'Y' else 'm'}y {m[2]}"
+                  if re.search(rf"\b(?:her|his|their) {m[2].lower()}\b", card) else m[0], text, flags=re.I)
+
+
 def _mentioned(name: str, text: str, others: list[str]) -> bool:
     """The full name, or a word of it no other known person shares ("Sato", never "Mama"), as whole words."""
     low = f" {' '.join(re.findall(_LETTERS, text.lower()))} "

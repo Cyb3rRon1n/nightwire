@@ -238,3 +238,25 @@ async def test_somebody_who_knows_you_does_not_ask_your_name():
 
     assert await answer(_Client(), s, "Mama Sato", "I sit down.") == "Sit, and eat."
     assert "find the nephew" in asked[0] and "Never ask their name" in asked[0]
+
+
+def test_asking_about_a_promise_does_not_keep_it_or_make_one():
+    from narrator.referee import _only_asks, _own_promise
+    s = _s(present=["Mama Sato"], location="Mama Sato's izakaya")
+    ask = 'I ask Mama Sato: "Do you remember what I promised you?"'
+    assert _own_promise(s, ask) == "" and _own_promise(s, "I tell Mama Sato I will do what I promised you.") == ""
+    assert "bring her tea" in _own_promise(s, "I promise to bring her tea tomorrow.")
+    assert _only_asks(ask) and _only_asks("Did I keep my promise?")
+    assert not _only_asks('I hand Goro the wedge. "Is this the one?"') and not _only_asks("I bring her the tea.")
+
+
+def test_mama_satos_nephew_is_mama_satos():
+    from narrator.memory import their_own
+    s = _s()
+    assert their_own(s, "Mama Sato", "Child, you promised to find your nephew.") == "Child, you promised to find my nephew."
+    assert their_own(s, "Yuki Shirasagi", "How is your mother?") == "How is your mother?"  # hers is a secret
+
+
+def test_eating_is_not_a_big_moment():
+    from narrator.cinema import _ERRAND
+    assert _ERRAND.match("Sit and eat with Mama Sato")

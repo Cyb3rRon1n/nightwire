@@ -61,7 +61,7 @@ def _met(session: Session, before: Mark) -> str | None:
 
 
 # Small steps, not big moments: "Ask Wataru Ono about the brother" held the next turn up for 60 s (live, 2026-12-29).
-_ERRAND = re.compile(r"(?:[Aa]sk|[Gg]o|[Ss]ee|[Tt]alk|[Ss]peak|[Mm]eet|[Vv]isit|[Ll]ook|[Cc]heck|[Rr]eturn)\b|[Ff]ind(?: [A-Z]\w+)+$")
+_ERRAND = re.compile(r"(?:[Aa]sk|[Gg]o|[Ss]ee|[Tt]alk|[Ss]peak|[Mm]eet|[Vv]isit|[Ll]ook|[Cc]heck|[Rr]eturn|[Ss]it|[Ee]at|[Dd]rink|[Ww]ait|[Rr]est|[Oo]rder)\b|[Ff]ind(?: [A-Z]\w+)+$")
 
 
 def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
