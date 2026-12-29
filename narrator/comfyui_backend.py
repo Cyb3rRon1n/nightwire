@@ -49,6 +49,9 @@ MOMENT_STRENGTH = 0.8  # the player in a real place: 0.85 loses the place, 0.72 
 START_STRENGTH = 0.85  # how far a new image may move from its starting art (owner test 2026-11-07)
 
 
+POSE_GUIDE = "noob_openpose_pre.safetensors"  # already used by the character sheets
+
+
 class ComfyUIBackend:
     """Talks to a real ComfyUI instance's HTTP API - workflow-graph shape
     (CheckpointLoaderSimple -> two CLIPTextEncode -> EmptyLatentImage ->
@@ -161,7 +164,8 @@ class ComfyUIBackend:
         }
 
     async def _generate(self, prompt: str, width: int, height: int, filename_prefix: str,
-                        negative: str | None = None, start_image: bytes | None = None, keep: bool = False) -> bytes:
+                        negative: str | None = None, start_image: bytes | None = None, keep: bool = False,
+                        pose: bytes | None = None) -> bytes:
         seed = uuid.uuid4().int & 0xFFFFFFFF
         workflow = self._build_workflow(prompt, seed, width, height, filename_prefix, negative)
         name = None
@@ -178,6 +182,7 @@ class ComfyUIBackend:
             workflow["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["72", 0], "vae": ["4", 2], **_TILED}}
             workflow["3"]["inputs"].update(latent_image=["71", 0],
                                              denoise={"nightwire_portrait": PHOTO_STRENGTH, "nightwire_moment": MOMENT_STRENGTH}.get(filename_prefix, START_STRENGTH))
+        await self._add_pose(workflow, pose)
         if self.wants_tags and filename_prefix in ("nightwire_scene", "nightwire_moment"):
             # Finished, not a draft (owner 2026-11-07): 2x AnimeSharp in the same job, ~1-6 s on the RTX 2080.
             workflow["30"] = {"class_type": "UpscaleModelLoader", "inputs": {"model_name": UPSCALER}}
@@ -288,7 +293,23 @@ class ComfyUIBackend:
         except Exception:  # noqa: BLE001 - only a speed-up
             pass
 
-    async def add_person(self, sketch: bytes, mask: bytes, prompt: str, negative: str, model: str, strength: float) -> bytes:
+    async def _add_pose(self, wf: dict, pose: bytes | None) -> None:
+        """A stick figure says where a person stands. Skipped when the picture server has no pose guide."""
+        if pose is None:
+            return
+        info = (await self._client.get("/object_info/ControlNetLoader")).json()
+        if POSE_GUIDE not in info["ControlNetLoader"]["input"]["required"]["control_net_name"][0]:
+            return
+        ks = wf["3"]["inputs"]
+        wf["60"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": POSE_GUIDE}}
+        wf["61"] = {"class_type": "LoadImage", "inputs": {"image": await self.upload_image("nightwire_pose.png", pose)}}
+        wf["62"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {
+            "positive": ks["positive"], "negative": ks["negative"], "control_net": ["60", 0], "image": ["61", 0],
+            "strength": 0.9, "start_percent": 0.0, "end_percent": 0.8, "vae": ["4", 2]}}
+        ks.update(positive=["62", 0], negative=["62", 1])
+
+    async def add_person(self, sketch: bytes, mask: bytes, prompt: str, negative: str, model: str, strength: float,
+                         pose: bytes | None = None) -> bytes:
         """Redraws only the masked part of a picture, with that character's own model (narrator/together.py)."""
         seed, prefix = uuid.uuid4().int & 0xFFFFFFFF, "nightwire_moment"
         wf = self._build_workflow(prompt, seed, *_NOOBAI_SCENE_SIZE, prefix, negative)
@@ -304,6 +325,7 @@ class ComfyUIBackend:
         wf["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["70", 0], "vae": ["4", 2], **_TILED}}
         wf["74"] = {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["71", 0], "mask": ["73", 0]}}
         wf["3"]["inputs"].update(latent_image=["74", 0], denoise=strength)
+        await self._add_pose(wf, pose)
         wf["30"] = {"class_type": "UpscaleModelLoader", "inputs": {"model_name": UPSCALER}}
         wf["31"] = {"class_type": "ImageUpscaleWithModel", "inputs": {"upscale_model": ["30", 0], "image": ["8", 0]}}
         wf["9"]["inputs"]["images"] = ["31", 0]
@@ -315,12 +337,15 @@ class ComfyUIBackend:
         if not self.wants_tags:
             raise ValueError("This game can't take pictures.")
         size = _NOOBAI_SCENE_SIZE
-        alone = await self._generate(player_prompt, *size, "nightwire_moment", negative, together.start(art, size, person), keep=True)
+        alone = await self._generate(player_prompt, *size, "nightwire_moment", "(2girls, 2boys, multiple people, clone:1.4), " + negative,
+                                     together.start(art, size, person), keep=True,
+                                     pose=together.player_skeleton(size, person))
         try:
             sketch, mask, outline = together.add(alone, size, design)
             best = together.MAYBE, alone
             for strength in together.STRENGTHS:
-                both = await self.add_person(sketch, mask, together.prompt(design), together.negative(negative, design), f"nw_{design.slug}.safetensors", strength)
+                both = await self.add_person(sketch, mask, together.prompt(design), together.negative(negative, design), f"nw_{design.slug}.safetensors", strength,
+                                             together.skeleton(size, design))
                 score = together.presence(alone, outline, both)
                 print(f"{design.name} at {strength}: {score:.3f}", flush=True)
                 best = max(best, (score, both), key=lambda b: b[0])

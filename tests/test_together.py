@@ -135,3 +135,12 @@ def test_a_picture_never_shows_that_hachi_is_an_android():
     hachi, jun = load_designs()["hachi"], load_designs()["jun-arakawa"]
     assert not together._ANDROID.search(together.prompt(hachi)) and "ankle-length skirt" in together.prompt(hachi)
     assert "robot joints" in together.negative("", hachi) and "robot joints" not in together.negative("", jun)
+
+
+def test_the_pose_guide_stands_two_people_apart():
+    from PIL import Image
+    hachi, size = load_designs()["hachi"], (1216, 832)
+    boxes = [Image.open(io.BytesIO(b)).getbbox() for b in (together.player_skeleton(size, ["1girl", "red hair"]), together.skeleton(size, hachi))]
+    assert boxes[0][2] < boxes[1][0]  # no overlap: they merged into one body (live, 2026-12-28)
+    broad = Image.open(io.BytesIO(together.skeleton(size, load_designs()["captain-ide"]))).getbbox()
+    assert broad[2] - broad[0] > boxes[1][2] - boxes[1][0]
