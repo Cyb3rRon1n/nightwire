@@ -36,6 +36,14 @@ const ROLES: Array<{ value: string; label: string; description: string; primaryA
   { value: "fixer", label: "Fixer", description: "The talker. Makes deals, knows people, gets out of trouble with words.", primaryAttribute: "presence" },
 ];
 
+// Mirrors narrator/worlds/aims.toml.
+const AIMS: Array<{ value: string; label: string; description: string }> = [
+  { value: "", label: "Surprise me", description: "Start with a small courier job and see where the night goes." },
+  { value: "explore", label: "See the city", description: "Wander, look around, meet people. Nobody chases you with work." },
+  { value: "detective", label: "Solve cases", description: "Ask questions, follow clues, find out what really happened." },
+  { value: "soldier", label: "Serve in a unit", description: "Orders, patrols, a captain, and a rank to earn." },
+  { value: "crime", label: "Live by crime", description: "Steal, sneak, make a name with the wrong people." },
+];
 const LIFEPATHS: Array<{ value: string; label: string; description: string }> = [
   { value: "streetkid", label: "Streetkid", description: "Grew up on these streets. You know the gangs and how things really work." },
   { value: "corpo", label: "Corpo", description: "Came from a big company. You know its people, its secrets and its manners." },
@@ -51,6 +59,7 @@ export default function NightwirePage() {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [lifepath, setLifepath] = useState("");
+  const [aim, setAim] = useState("");
   const [presentation, setPresentation] = useState<"" | "feminine" | "masculine" | "androgynous">("");
   const [skills, setSkills] = useState<Record<string, number>>({});
   const [attributes, setAttributes] = useState<Record<string, number>>({});
@@ -111,7 +120,7 @@ export default function NightwirePage() {
     setJustJoined(true);
     send({
       type: "join",
-      character: { player_id: playerId, name, role, lifepath, skills, attributes, ...(startingChrome ? { starting_chrome: startingChrome } : {}), ...(presentation ? { presentation } : {}) },
+      character: { player_id: playerId, name, role, lifepath, aim, skills, attributes, ...(startingChrome ? { starting_chrome: startingChrome } : {}), ...(presentation ? { presentation } : {}) },
     });
   }
 
@@ -162,6 +171,7 @@ export default function NightwirePage() {
               </label>
               <Choice legend="Who are you?" options={ROLES} value={role} onPick={pickRole} />
               <Choice legend="Where do you come from?" options={LIFEPATHS} value={lifepath} onPick={setLifepath} />
+              <Choice legend="What do you feel like doing? You can change your mind later." options={AIMS} value={aim} onPick={setAim} />
               {role && (
                 <details className="nw-fine">
                   <summary>Fine-tune (optional)</summary>

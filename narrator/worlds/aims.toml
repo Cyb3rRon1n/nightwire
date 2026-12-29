@@ -1,0 +1,102 @@
+# What a player wants from the game (owner's ask 2026-12-29). Picked when the character is made, or said in the story.
+# says: words that choose it in play. steer: one line for the storyteller. sender + hello: the first text instead of Jun's
+# courier job. goal: the first goal. calm: no street events, nobody pushes work or threatens.
+# task: work the giver hands out one at a time, in order. at: where. act: what counts as doing it. sneaky: needs a roll that
+# isn't lost. rank: what they are called afterwards.
+
+[[aim]]
+id = "explore"
+label = "See the city"
+description = "Wander, look around, meet people. Nobody chases you with work."
+says = ['\b(?:just|only) want to (?:wander|explore|walk|look|see)\b', '\b(?:i am|i.m) (?:just )?(?:exploring|sightseeing|wandering|a tourist)\b', '\bi want to (?:explore|wander|see the (?:city|world|sights))\b']
+steer = "is here to see the city, not to work. Show one small true thing about this place that most people walk past: a habit, a smell, a view, somebody's little routine. People are at ease and talk about themselves. Nobody offers work, warns, threatens, stops or follows them."
+calm = true
+sender = "Kaede Mori"
+hello = "Hi {first}! Kaede. I run parcels all over, so I hear who's new. No work, promise! Seven districts, and every one smells different. See them all and tell me which one you'd keep."
+goal = "See all seven districts of Kuroshio"
+
+[[aim]]
+id = "detective"
+label = "Solve cases"
+description = "Ask questions, follow clues, find out what really happened."
+says = ['\bi(?: am|.m) an? (?:private )?(?:detective|investigator|private eye|sleuth)\b', '\bi want to (?:be an? (?:private )?(?:detective|investigator)|solve (?:a |some )?(?:cases?|crimes?|myster\w+))\b', '\blook for a (?:case|mystery) to solve\b']
+steer = "plays a detective. Give them something they can notice: a detail that doesn't fit, a time, a name, somebody who looks away. People answer questions with facts or refuse plainly."
+sender = "Shinji Okubo"
+hello = "{first}. Okubo, precinct at the docks. I hear you ask good questions. I have more cases than hours, and some my captain would rather I lost. Come by Kuroshio Docks and ask me for one. Off the record."
+goal = "Ask Shinji Okubo for a case at Kuroshio Docks"
+ask = "I ask Shinji Okubo: \"Do you have a case for me?\""
+
+[[aim]]
+id = "soldier"
+label = "Serve in a unit"
+description = "Orders, patrols, a captain, and a rank to earn."
+says = ['\bi(?: am|.m) a (?:soldier|guard|mercenary|merc)\b', '\bi want to (?:be a (?:soldier|guard|mercenary|merc)|enlist|join (?:the |an? )?(?:army|unit|security|guard)|serve)\b', '\blook for a unit\b']
+steer = "plays a soldier. Orders are short and clear, there is a watch to keep and a chain of command, and what they guard or stop has a face."
+sender = "Captain Ide"
+hello = "{first}. Captain Ide, Ōgane Heavy, Kuroshio Docks. We have a vacancy, and you were recommended. Report to me at the docks and ask for your orders. Punctuality is billed, as is its absence."
+goal = "Report to Captain Ide at Kuroshio Docks and ask for orders"
+ask = "I report to Captain Ide and ask for my orders."
+
+[[aim.task]]
+line = "Your first watch, then. Stand guard at the Courier depot. Look at every face, and stop anyone who has no business there."
+key = ["courier depot"]
+goal = "Stand guard at the Courier depot for Captain Ide"
+do = "I stand guard and look at every face."
+at = "Courier depot"
+act = '\b(?:guard|patrol|watch|stand|post|check|inspect|stop|question|challenge)\w*\b'
+rank = "Private"
+[[aim.task]]
+line = "The garage at the off-ramp forgets that Ōgane exists. Go to the Off-ramp garage, be seen, and remind them. Politely, the first time."
+key = ["off-ramp garage"]
+goal = "Remind the Off-ramp garage that Ōgane exists"
+do = "I tell everyone here that Ōgane is watching."
+at = "Off-ramp garage"
+act = '\b(?:remind|tell|warn|say|talk|speak|show|threaten|order|patrol|inspect|stare|guard)\w*\b'
+rank = "Corporal"
+[[aim.task]]
+line = "There is a container at Kuroshio Docks with no manifest. It stays where it is tonight. Guard it. Nobody opens it, and that includes you."
+key = ["container"]
+goal = "Guard the no-manifest container at Kuroshio Docks"
+do = "I stand guard at the container."
+at = "Kuroshio Docks"
+act = '\b(?:guard|patrol|watch|stand|check|inspect|stop|question|challenge|open)\w*\b'
+rank = "Sergeant"
+
+[[aim]]
+id = "crime"
+label = "Live by crime"
+description = "Steal, sneak, make a name with the wrong people."
+says = ['\bi(?: am|.m) a (?:thief|burglar|criminal|crook|smuggler|gangster)\b', '\bi want to (?:be a (?:thief|criminal|gangster|smuggler)|steal|rob|join (?:the |a )?(?:gang|yakuza|kuze-gumi))\b', '\blook for something worth stealing\b']
+steer = "plays a criminal. Show the lock, the guard's habit, the way out and what it would cost to be caught. The city has victims, rivals and fences, and word gets around."
+sender = "Ayame Tsuda"
+hello = "{first}. Tsuda. I hear you have quiet hands. Quiet hands should not work for loud people. My booth is at the jazz bar in Hanabira-chō. Come and ask me for something worth taking."
+goal = "Ask Ayame Tsuda for work at the jazz bar in Hanabira-chō"
+ask = "I ask Ayame Tsuda: \"Do you have work for quiet hands?\""
+
+[[aim.task]]
+line = "Start small. The Pachinko back room keeps a page of names it shouldn't have. Bring me that page, and nobody knows you were there."
+key = ["pachinko back room"]
+goal = "Take the page of names from the Pachinko back room for Ayame"
+do = "I sneak in and take the page of names."
+at = "Pachinko back room"
+act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|break)\w*\b'
+sneaky = true
+rank = "a pair of quiet hands"
+[[aim.task]]
+line = "The Torite office has a list of the doors it will knock on tomorrow. I want to read it tonight. Go to the Torite office and get it."
+key = ["torite office"]
+goal = "Get tomorrow's list from the Torite office for Ayame"
+do = "I slip inside and photograph the list."
+at = "Torite office"
+act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|break|photograph)\w*\b'
+sneaky = true
+rank = "a name people lower their voice for"
+[[aim.task]]
+line = "Security command, in Tenjō Heights. One key card. If they catch you, we have never met. If they don't, sit down when you come back."
+key = ["security command"]
+goal = "Steal a key card from Security command for Ayame"
+do = "I pick a pocket for a key card."
+at = "Security command"
+act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|break|clone)\w*\b'
+sneaky = true
+rank = "the best thief in Kuroshio"

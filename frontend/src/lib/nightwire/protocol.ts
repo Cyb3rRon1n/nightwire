@@ -148,6 +148,7 @@ export interface JoinMessage {
     name: string
     role: string
     lifepath: string
+    aim?: string
     attributes?: Record<string, number>
     health?: number
     max_health?: number
