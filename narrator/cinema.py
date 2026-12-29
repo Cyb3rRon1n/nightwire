@@ -73,7 +73,7 @@ def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
     if since < GAP:
         return None
     if f"[beaten: {player_id}]" in session.log[before.log:]:
-        return Scene("Beaten down", "Somebody left you at Old Hara's door", "cold light, heavy rain", (90, 130, 190), pose="hiding")
+        return Scene("Beaten down", "Somebody left you at Old Hara's door", "cold light, heavy rain", (90, 130, 190), pose="hurt")
     if c.pending_repo and c.pending_repo != before.repo:
         return Scene("They have come to collect", "Saeko Kirigaya's crew is here", "red warning light, tense, long shadows", (255, 50, 40), "Saeko Kirigaya")
     for event, who in sorted(_told(session) - before.told):
@@ -85,7 +85,7 @@ def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
         if j := next((j for j in new if j["kind"] == kind and not (kind == "done" and _ERRAND.match(j["text"]))), None):
             return Scene(title, _short(j["text"]), light, colour, j["text"].partition(":")[0] if kind != "done" else "")
     if before.fighting:
-        return Scene("Beaten down", "", "cold light, heavy rain", (90, 130, 190), pose="hiding") if c.health <= 0 else \
+        return Scene("Beaten down", "", "cold light, heavy rain", (90, 130, 190), pose="hurt") if c.health <= 0 else \
             Scene("Still standing", "", "smoke, embers, orange light", (255, 110, 40))
     if since >= MEETING_GAP and (name := _met(session, before)):
         return Scene(name, "First meeting", "single light behind them, mist", (190, 215, 225), name)

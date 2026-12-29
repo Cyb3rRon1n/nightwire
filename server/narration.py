@@ -900,7 +900,8 @@ async def handle_action(
     else:
         risky, roll_skill = await assess(narrator_client, action_text) if character is not None else (None, None)
         must_roll, no_roll = risky is True, risky is False
-    told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival))
+    told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival)) \
+        or mysteries.offer(session, action_text, going=bool(arrival))
     if told:
         arrival += f"\n\n{told.note}"
     song = bool(_SING.search(action_text)) and ("Mei Lan" in session.present or bool(re.search(r"\bmei\b", action_text, re.I)))

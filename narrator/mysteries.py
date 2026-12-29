@@ -35,6 +35,7 @@ class Telling:
     line: str = ""
     key: tuple[str, ...] = ()
     solves: bool = False
+    lead: str = ""  # a job: the goal it gives
 
 
 @cache
@@ -51,6 +52,9 @@ def truths() -> dict[str, dict]:
         for s in t["says"]:
             if s["who"] not in people or len(s["line"]) > _MAX or not _said(s["line"], s["key"]):
                 raise ValueError(f"{where}: {s['who']} is unknown, or the line is too long or misses its key words")
+        for o in t.get("offers", []):
+            if o["who"] not in people or not _lead(t["event"]) or len(o["line"]) > _MAX or not all(_said(o["line"], [k]) for k in o["key"]):
+                raise ValueError(f"{where}: the offer from {o['who']} is unknown, too long or misses its key words")
         if "seen" in t and not all(_said(t[k], t["seen_key"]) for k in ("seen", "gone")):
             raise ValueError(f"{where}: seen and gone need the seen_key words")
         out[t["event"]] = t
@@ -92,6 +96,48 @@ def _in_reach(session: Session, who: str) -> bool:
         return True
     here = home_district(session.location)
     return here is not None and home_district(_place(session, who)) == here
+
+
+# "What other jobs do you have?" and "Do you have work for me?" got a mood each (test game 2026-12-29).
+_WANTS_WORK = re.compile(r"\b(?:have|got|any|some|other|more|need|looking for|find|is there|a)\b[^.?!]{0,20}\b(?:work|jobs?|gigs?)\b(?! here)|"
+                         r"\b(?:heard|hear) (?:of )?anything\b|\bany(?:thing)? (?:interesting|news|rumou?rs?|leads?|going on|i can do)\b|"
+                         r"\bneed (?:any |some |a )?(?:help|hand)\b|\bcan i help\b", re.I)
+
+
+def offer(session: Session, action: str, *, going: bool = False) -> Telling | None:
+    """Asked for work or news, somebody the player is with hands out a mystery nobody has touched yet: a real job, with an
+    answer waiting at the end. One open job for each person."""
+    if not asks(action) or not _WANTS_WORK.search(action):
+        return None
+    who = asked(session, action, going)
+    if not who or who == STRANGER or not _in_reach(session, who):
+        return None
+    if who == "Jun Arakawa" and {promises.FIRST_JOB, promises.SECOND_STEP} & set(session.active_objectives):
+        return _says("", who, "First my case. Bring it here sealed, and then we talk about the next one.", ("case",))
+    mine = {e: o for e, t in truths().items() for o in t.get("offers", []) if o["who"] == who}
+    if open_job := next((e for e, by in session.offers.items() if by == who and e in mine and not solved(session, e)), None):
+        promises.add_lead(session, _lead(open_job))  # it may have gone cold
+        return _says(open_job, who, mine[open_job]["line"], tuple(mine[open_job]["key"]))
+    fresh = [e for e in mine if e not in session.events_used and not session.clues.get(e)]
+    if fresh:
+        return _says(fresh[0], who, mine[fresh[0]]["line"], tuple(mine[fresh[0]]["key"]), _lead(fresh[0]))
+    if who != "Jun Arakawa" and not mine:
+        return _says("", who, "Nothing for you tonight. Try Jun Arakawa. He always has something.", ("jun",))
+    return None
+
+
+def _says(event: str, who: str, line: str, key: tuple[str, ...], lead: str = "") -> Telling:
+    return Telling(event, who, f"Engine: {who} answers with exactly this, in their own voice, keeping every name in it: "
+                   f"\"{line}\" Nothing else is offered and no payment is named. No riddles.", line, key, lead=lead)
+
+
+def _thanked(session: Session, event: str) -> None:
+    """Whoever asked for the answer hears of it."""
+    from narrator import felt  # lazy: felt reads the first job, which reads this
+    from engine.phone import add_contact
+    if who := session.offers.pop(event, None):
+        for pid in session.characters:
+            felt.trust(session, pid, add_contact(session, pid, who), 1, "word got back that you found the answer")
 
 
 def telling(session: Session, action: str, *, going: bool = False, won: bool = False) -> Telling | None:
@@ -147,7 +193,8 @@ def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str
     """Records the clue when it was really said; False when the engine has to say the line itself."""
     if told is None or not told.line:
         return True
-    if not any(_said(text, told.key) for _, text in segments):
+    heard = " ".join(text for _, text in segments)
+    if not (all(_said(heard, [k]) for k in told.key) if told.lead else _said(heard, told.key)):
         return False
     record(session, told)
     return True
@@ -162,11 +209,21 @@ def solved(session: Session, event: str) -> bool:
 def close_solved(session: Session) -> None:
     """The crane jammed again after its answer was known, and its goal stayed open for good (live, 2026-12-28)."""
     for event in session.clues:
-        if solved(session, event) and (lead := _lead(event)) in session.active_objectives:
-            promises.finish(session, lead)
+        if solved(session, event):
+            _thanked(session, event)
+            if (lead := _lead(event)) in session.active_objectives:
+                promises.finish(session, lead)
 
 
 def record(session: Session, told: Telling) -> None:
+    if told.lead:
+        session.events_used[told.event] = _player_turns(session)  # so the street doesn't bring it up as new
+        session.offers[told.event] = told.who
+        session.log.append(f"[job offered: {told.event}: {told.who}]")
+        promises.add_lead(session, told.lead)
+        return
+    if told.event not in truths():
+        return
     mine = next((s for s in truths()[told.event]["says"] if s["who"] == told.who), None)
     if not told.who:
         mine = {"line": told.line}

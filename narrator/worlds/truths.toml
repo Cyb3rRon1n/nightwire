@@ -18,6 +18,10 @@ who = "Nagi Sumida"
 line = "Asahina welded that hatch shut again tonight. It had been opened from the inside. They would rather lose the lights than say so."
 key = ["asahina"]
 solves = true
+[[truth.offers]]
+who = "Mama Sato"
+line = "Somebody cut the lights on this whole street, child. I had soup on. Find out who. Start with Wataru Ono, at the shrine."
+key = ["lights", "wataru"]
 
 [[truth]]
 event = "torite-van"
@@ -49,6 +53,10 @@ who = "Rin Kageyama"
 line = "It's not the charm. I looped the hall reader, so it sees green all night. Tell the kid to keep selling, though. It's good cover."
 key = ["loop", "reader"]
 solves = true
+[[truth.offers]]
+who = "Old Hara"
+line = "The repo men skipped a whole floor of the Stacked block. A paper charm, people say. I don't believe in paper. Find out what it was. Start with Mama Sato."
+key = ["floor", "sato"]
 
 [[truth]]
 event = "crane-jam"
@@ -73,6 +81,10 @@ solves = true
 who = "Ayame Tsuda"
 line = "I don't pay for guesses, so here is a fact. It was a dockworker on the night shift. Hachi saw his face. Start with her."
 key = ["hachi"]
+[[truth.offers]]
+who = "Ayame Tsuda"
+line = "Somebody jammed the crane at Kuroshio Docks. I want the name before Ōgane has it. Start with Hachi. I remember who helps me."
+key = ["crane", "hachi"]
 
 [[truth]]
 event = "three-horns"
@@ -88,6 +100,14 @@ who = "Goro Bessho"
 line = "No corpse. An empty shell. The old ticket machine that wore it is under a tarp in my yard, and she's scared. You never heard that from me."
 key = ["ticket machine"]
 solves = true
+[[truth.offers]]
+who = "Mei Lan"
+line = "Three horns from the docks. The old signal for a body in the water. Nobody will tell me whose. Start with Hachi."
+key = ["body", "hachi"]
+[[truth.offers]]
+who = "Shinji Okubo"
+line = "Off the record? Three horns tonight, a body in the water, and no report on my desk. Find out whose it is. Start with Hachi."
+key = ["body", "hachi"]
 
 [[truth]]
 event = "mitsu-glitch"
@@ -108,6 +128,10 @@ who = "Mitsu"
 line = "There's no hacker, okay? It's my overlay. It's slipping, and that notice was mine. Please don't say it out loud in here."
 key = ["overlay", "mine"]
 solves = true
+[[truth.offers]]
+who = "Jun Arakawa"
+line = "Mitsu's feed threw a debt notice onto every screen on this block. Find out who hacked it. Start with Mei Lan, at the club."
+key = ["mitsu", "mei"]
 
 [[truth]]
 event = "kuze-envelopes"
@@ -129,6 +153,10 @@ who = "Daichi Tanabe"
 line = "The jazz club. I'm meant to knock tomorrow. I'd rather not."
 key = ["club"]
 solves = true
+[[truth.offers]]
+who = "Jun Arakawa"
+line = "One door on this block didn't pay the Kuze-gumi. I want to know which one, quietly. Start with Mei Lan."
+key = ["door", "mei"]
 
 [[truth]]
 event = "loop-race"
@@ -144,6 +172,10 @@ who = "Kenji Moro"
 line = "Okay. Yeah. It's my reflex chip, and it's rented. My own chrome's locked. You say that to my crew and I'm done. Name your price."
 key = ["rented", "reflex"]
 solves = true
+[[truth.offers]]
+who = "Jun Arakawa"
+line = "Something small and expensive fell off a Kaminari Run bike on the Loop. Find out whose it is. Start with Kaede Mori."
+key = ["bike", "kaede"]
 
 [[truth]]
 event = "audit-drone"
@@ -159,6 +191,10 @@ who = "Mama Sato"
 line = "They're looking for my nephew, child. He's gone, and he's safe, and I pay for him now. You eat your soup and you forget that."
 key = ["nephew"]
 solves = true
+[[truth.offers]]
+who = "Ayame Tsuda"
+line = "A Hoshikawa audit drone is looking for one face in Tenjō Heights. I'd like to know whose. Start with Yuki Shirasagi."
+key = ["drone", "yuki"]
 
 [[truth]]
 event = "train-settlement"
@@ -174,6 +210,10 @@ solves = true
 who = "Kaede Mori"
 line = "I was meant to meet that guy! Nishio, Asahina cap, one paper to carry to Wataru Ono at the shrine. He never got off the train."
 key = ["nishio"]
+[[truth.offers]]
+who = "Jun Arakawa"
+line = "Somebody was settled on the Ring Line, between two stations. I want the name. Start with Kaede Mori."
+key = ["ring line", "kaede"]
 
 [[truth]]
 event = "yomi-lantern"
@@ -189,6 +229,10 @@ who = "Nagi Sumida"
 line = "It comes from the last train. They wait at platform four, and they call my name. I have never dared to ask them why."
 key = ["platform four", "my name"]
 solves = true
+[[truth.offers]]
+who = "Wataru Ono"
+line = "A paper lantern drifts down the Yomi Line tunnel, and no one carries it. I would like to know where it stops. Start with Hachi."
+key = ["lantern", "hachi"]
 
 [[truth]]
 event = "photo-text"
