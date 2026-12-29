@@ -143,6 +143,23 @@ def their_own(session: Session, name: str, text: str) -> str:
                   if re.search(rf"\b(?:her|his|their) {m[2].lower()}\b", card) else m[0], text, flags=re.I)
 
 
+def not_the_players(session: Session, text: str) -> str:
+    """"A faded photo of your nephew" on Ruth's desk: the nephew is Mama Sato's (live, 2026-12-29). For the story and the
+    suggested moves. A relative the player spoke of as theirs stays theirs."""
+    from narrator.world import kuroshio  # lazy: world loads TOML
+    players = tuple(f"{i}: " for i in session.characters)
+
+    def whose(m: re.Match) -> str:
+        kin = m[1].lower()
+        if any(l.startswith(players) and re.search(rf"\bmy {kin}\b", l, re.I) for l in session.log):
+            return m[0]
+        owners = [n.name for n in kuroshio().npcs if n.name in session.npc_memory
+                  and re.search(rf"\b(?:her|his|their) {kin}\b", re.sub(r"secret:[^.]*\.", "", n.card.lower()))]
+        return f"{owners[0]}'s {m[1]}" if len(owners) == 1 else m[0]
+
+    return re.sub(rf"\b(?:your|my) {_FAMILY}\b", whose, text, flags=re.I)
+
+
 def _mentioned(name: str, text: str, others: list[str]) -> bool:
     """The full name, or a word of it no other known person shares ("Sato", never "Mama"), as whole words."""
     low = f" {' '.join(re.findall(_LETTERS, text.lower()))} "

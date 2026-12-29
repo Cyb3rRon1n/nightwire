@@ -25,7 +25,7 @@ from narrator.tools import TOOL_REGISTRY, RequestRoll, execute_tool, roll_check
 from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
 from narrator.answers import answer
-from narrator.memory import not_a_stranger, their_own
+from narrator.memory import not_a_stranger, not_the_players, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
 from narrator import promises
@@ -497,13 +497,13 @@ def _drop_refrains(response, session: Session) -> None:
     players = tuple(f"{i}: " for i in session.characters)
     lines = [l for l in session.log if not l.startswith("[") and not l.startswith(players)][-_RECENT_LINES:]
     worn = Counter(g for l in lines for g in grams(l.split(": ", 1)[1] if _SPEECH.match(l) else l))
-    short = {" ".join(_words(x)) for l in lines if not _SPEECH.match(l) for x in _SENTENCE.split(l)}
+    short = {" ".join(_words(_LOOSE_START.sub("", x))) for l in lines if not _SPEECH.match(l) for x in _SENTENCE.split(l)}
     notes = set().union(*(grams(f["text"] if isinstance(f, dict) else f, 7) for fs in session.npc_memory.values() for f in fs))
     texts = []
     for seg in response.narration:
         story, kept = seg.speaker == "narrator", []
         for s in _SENTENCE.split(seg.text):
-            words = _words(s)
+            words = _words(_LOOSE_START.sub("", s))  # "And the truth is waiting." is the same sentence
             stale = story and (3 <= len(words) <= 6 and " ".join(words) in short or grams(s, 7) & notes) \
                 or len(words) >= (4 if story else 5) and not re.search(r"(?<=[a-z,] )[A-ZŌ]\w{2,}", s) \
                 and any(worn[g] >= 2 and set(g) - _PLAIN for g in grams(s))
@@ -1109,8 +1109,7 @@ async def _run_turn(
     _drop_echo(response, referee_action)
     _drop_refrains(response, session)
     for seg in response.narration:
-        if seg.speaker != "narrator":
-            seg.text = their_own(session, seg.speaker, seg.text)
+        seg.text = their_own(session, seg.speaker, seg.text) if seg.speaker != "narrator" else not_the_players(session, seg.text)
     for seg in response.narration if referee_action else []:  # a line lost here is asked for again below
         if seg.speaker != "narrator":
             seg.text = not_a_stranger(session, seg.speaker, seg.text)
@@ -1405,6 +1404,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         raw = [c for c in raw or [] if not (isinstance(c, dict) and did.count(" ") >= 3 and
                                             " ".join(re.findall(r"\w+", str(c.get("text")).lower())).startswith(did))]
         raw = [c for c in raw if not first_job.speaks_of_case(session, str(c.get("text") if isinstance(c, dict) else c))]
+        raw = [{**c, "text": not_the_players(session, str(c.get("text") or ""))} if isinstance(c, dict) else c for c in raw]
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")

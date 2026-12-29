@@ -343,3 +343,26 @@ def test_every_player_has_a_home():
     for action in ('I ask Hachi: "Do you go home at night?"', "I walk Rika home.", "I look for the home of the oyabun.", "I wait."):
         assert home(action, "streetkid") is None, action
     assert destination("I go to the jazz bar.") == "Club stage"
+
+
+def test_the_nephew_is_never_the_players():
+    from narrator.memory import not_the_players
+    from narrator.referee import _own_promise
+    s = _s(present=["Mama Sato"], location="Mama Sato's izakaya")
+    assert not_the_players(s, "A photo of your nephew.") == "A photo of your nephew."  # nobody with a nephew met yet
+    s.npc_memory["Mama Sato"] = [{"text": "x", "turn": 1, "last_used": 1, "weight": 1}]
+    assert not_the_players(s, "A faded photo of your nephew sits there.") == "A faded photo of Mama Sato's nephew sits there."
+    assert not_the_players(s, "I look at the photo of my nephew.") == "I look at the photo of Mama Sato's nephew."
+    assert not_the_players(s, "You think of your mother.") == "You think of your mother."
+    s.log.append("p1: I miss my nephew.")
+    assert not_the_players(s, "A photo of your nephew.") == "A photo of your nephew."
+    assert _own_promise(s, 'I say: "I promise to find your nephew."').endswith("find the nephew")
+
+
+def test_a_worn_line_behind_an_and_is_the_same_line():
+    from server.narration import _drop_refrains
+    s = _s()
+    s.log = ["The city watches. And the truth is waiting."]
+    r = SimpleNamespace(narration=[_seg("narrator", "Rain on the glass. The truth is waiting.")])
+    _drop_refrains(r, s)
+    assert r.narration[0].text == "Rain on the glass."

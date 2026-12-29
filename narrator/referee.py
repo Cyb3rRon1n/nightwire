@@ -417,7 +417,7 @@ def _own_promise(session: Session, action: str) -> str:
     if not (m := _PROMISE.search(action)) or _NO_PROMISE.search(action[:m.start(1)]) \
             or action[m.end():].startswith("?") or _squash(m.group(1)) in {"you", "him", "her", "them", "it", "that"}:
         return ""  # "what I promised you?" is no new promise
-    what = m.group(1).strip()
+    what = _YOUR_KIN.sub(r"the \1", m.group(1).strip())  # said to them; kept as "your nephew" it became the player's own
     named = [p for p in session.present if p not in session.people and people.has_a_name(session, p)]
     lead = [p for p in named if what.lower().startswith(p.lower() + " ")]  # "I promise Mama Sato I'll find Kenta"
     if lead:
