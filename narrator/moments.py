@@ -90,7 +90,13 @@ async def look(client, character: CharacterSheet, portrait: bytes) -> list[str]:
     return character.look["tags"]
 
 
+_SAYS = re.compile(r"\b(?:say|ask|tell|promise|answer|reply|thank)\b", re.I)
+
+
 async def pose(client, action: str, story: str) -> str:
+    # Asking Hachi a question was drawn as hiding, and so without Hachi (live, 2026-12-29).
+    if _SAYS.search(action) and not re.search(r"\b(?:sit|hid(?:e|ing)|crouch|sneak)", action, re.I):
+        return "talking"
     try:
         answer = await client.judge([
             {"role": "system", "content": "Choose how an artist should draw the player at this moment."},
@@ -121,6 +127,8 @@ def prompt(person: list[str], pose_name: str, place_words: str) -> str:
 
 
 def negative(place_words: str) -> str:
+    if "sea" in place_words or "water" in place_words:  # the player stood in the sea off Hachi's pier, twice
+        return "(standing in water, wading, in water, submerged legs:1.4), " + MOMENT_NEGATIVE
     return "(bartender, behind counter:1.4), " + MOMENT_NEGATIVE if "counter" in place_words else MOMENT_NEGATIVE
 
 
