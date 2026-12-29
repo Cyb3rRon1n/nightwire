@@ -50,3 +50,15 @@ def test_a_company_is_not_money():
                                    SimpleNamespace(speaker="narrator", mood=None, text="Two Ōgane patrols pass.")])
     _tidy(r)
     assert [s.text for s in r.narration] == ["It's two thousand yen for the trip.", "Two Ōgane patrols pass."]
+
+
+def test_the_same_short_line_with_other_stops_is_dropped():
+    from server.narration import _drop_repeated_lines
+    s = _s(present=["Mei Lan"])
+    s.log += ["ruth: > I go to the club stage.", "Mei Lan: You’re late. Again. Sit."]
+    seg = lambda who, text: SimpleNamespace(speaker=who, mood=None, text=text)  # noqa: E731
+    r = SimpleNamespace(narration=[seg("narrator", "The curtain parts."), seg("Mei Lan", "You're late again. Sit.")])
+    assert _drop_repeated_lines(r, s) is False and [x.text for x in r.narration] == ["The curtain parts."]
+    assert _drop_repeated_lines(SimpleNamespace(narration=[seg("Mei Lan", "You're late again. Sit.")]), s) is True
+    r = SimpleNamespace(narration=[seg("Jun Arakawa", "You're late again. Sit."), seg("Mei Lan", "Sit down.")])
+    assert _drop_repeated_lines(r, s) is False and len(r.narration) == 2  # someone else, and two words, are fine

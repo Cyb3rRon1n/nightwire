@@ -320,7 +320,7 @@ class ComfyUIBackend:
             sketch, mask, outline = together.add(alone, size, design)
             best = together.MAYBE, alone
             for strength in together.STRENGTHS:
-                both = await self.add_person(sketch, mask, together.prompt(design), together.negative(negative), f"nw_{design.slug}.safetensors", strength)
+                both = await self.add_person(sketch, mask, together.prompt(design), together.negative(negative, design), f"nw_{design.slug}.safetensors", strength)
                 score = together.presence(alone, outline, both)
                 print(f"{design.name} at {strength}: {score:.3f}", flush=True)
                 best = max(best, (score, both), key=lambda b: b[0])

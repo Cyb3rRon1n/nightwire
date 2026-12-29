@@ -9,8 +9,8 @@ from narrator.world import kuroshio
 
 _SCHEMA = {"type": "object", "properties": {"answer": {"type": "string", "maxLength": 300}}, "required": ["answer"],
            "additionalProperties": False}
-_RULES = ("You are {name}, a person in a cyberpunk city. {card}\n{ties}\nWhat goes on inside you, which you never say out loud: {soul}\nYou are at {place}. Someone in front of you asks you something. "
-          "Answer it out loud, in one or two short sentences, in your own voice. Really answer: say a plain fact, name a price, or "
+_RULES = ("You are {name}, a person in a cyberpunk city. {card}\n{ties}\nWhat goes on inside you, which you never say out loud: {soul}\nYou are at {place}. Someone in front of you speaks to you or does something. "
+          "Answer out loud, in one or two short sentences, in your own voice. Really answer: say a plain fact, name a price, or "
           "say plainly that you don't know or won't tell. Never give away your secret outright. No riddles, no actions, no "
           "stage directions, and don't repeat the question.")
 

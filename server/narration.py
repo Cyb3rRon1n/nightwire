@@ -255,6 +255,14 @@ _COPIED_MAX = 60
 def _drop_repeated_lines(response, session: Session) -> bool:
     """Drops reply lines (prose or speech) that copy a recent story line word for word (playthrough 2026-11-07:
     Old Hara's whole speech before and after the roll, a ganger's threat across 4 turns). Keeps at least one line."""
+    # Live 2026-12-28: "You're late. Again. Sit." and next turn "You're late again. Sit.": too short for every check below.
+    said = {(l.split(": ", 1)[0], " ".join(_words(l.split(": ", 1)[1]))) for l in
+            [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:] if _SPEECH.match(l)}
+    fresh = [seg for seg in response.narration if seg.speaker == "narrator" or len(_words(seg.text)) < 3
+             or (seg.speaker, " ".join(_words(seg.text))) not in said]
+    if not fresh:
+        return True
+    response.narration[:] = fresh
     recent = {_opening_key(line.split(": ", 1)[1] if _SPEECH.match(line) else line)
               for line in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]}
     kept = [seg for seg in response.narration if _opening_key(seg.text) not in recent]
@@ -934,6 +942,7 @@ async def _run_turn(
     _split_prose_from_speech(response)
     _drop_tool_lines(response)
     _tidy(response)
+    spoke = [seg.speaker for seg in response.narration if seg.speaker in session.present]
     if _drop_repeated_lines(response, session):
         # Soak 2026-11-22 turn 33: the roll's whole outcome was Wataru's line from turn 30. Redo once for new words,
         # keeping this turn's tool decision; a second all-repeat stands.
@@ -952,6 +961,12 @@ async def _run_turn(
             first.text = _SENTENCE.split(first.text.strip())[0]
             response.narration[:] = [first]
     _drop_echo(response, referee_action)
+    if spoke and ANSWER not in prompt_text and referee_action and not _someone_speaks(response):
+        # Their only line was an old one and went: they still say something, in new words.
+        if line := await answer(narrator_client, session, spoke[0], referee_action):
+            response.narration.append(NarrationSegment(speaker=spoke[0], text=line))
+            _tidy(response)
+            session.log.append(f"[answered: {spoke[0]}]")
     if ANSWER in prompt_text and not _someone_speaks(response):
         who = asked(session, referee_action or "", going=False)
         if who in session.present and (line := await answer(narrator_client, session, who, referee_action or "")):
