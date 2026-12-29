@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from engine.debt import active_chrome
 from engine.session import Session
-from narrator import memory, promises
+from narrator import memory, own, promises
 from narrator.movement import known_place
 from ruleset.attributes import modifier
 from ruleset.cyberware import CHROME, SOCIAL_SKILLS, chrome_roll_bonus, overclock_tier_bonus, slot_capacity, social_penalty
@@ -156,7 +156,7 @@ def _execute_apply_character_update(session: Session, tool: ApplyCharacterUpdate
 def _execute_update_world(session: Session, tool: UpdateWorld) -> dict:
     # Only a known place, by its own name (soak run 7: "Ikebe Low - Mama Sato's izakaya" after the player walked away).
     place = known_place(tool.location) if tool.location is not None else None
-    if place:
+    if place and not own.stays(session, place):
         session.location = place
     if tool.scene_mood is not None:
         session.scene_mood = tool.scene_mood

@@ -103,3 +103,13 @@ act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|b
 loot = '\b(?:card|key|pocket|badge|it)\b'
 sneaky = true
 rank = "the best thief in Kuroshio"
+
+[[aim]]
+id = "own"
+label = "Run your own place"
+description = "Open a stall, a bar, a garage, anything. Name it and win regulars."
+says = ['\bi (?:want|would like|.d like) to (?:open|start|own|run|have) (?:a|an|my|my own)\b[^.!?]{0,30}\b(?:stall|shop|store|bar|caf[eé]|restaurant|diner|clinic|garage|workshop|studio|club|business|place)\b', '\bi want to be my own boss\b']
+steer = "wants a place of their own and to be known for it. Their choices about it stand: what it sells, how it looks, who is welcome. People notice the place, its smell, its light, and talk about small everyday things."
+sender = "Mama Sato"
+hello = "{first}, child. Mama Sato, the izakaya in Ikebe Low. I hear you want your own counter. Good. Pick a street, decide what you sell, and open the door. Give it a name people can shout in the rain. The rest is showing up every night."
+goal = "Open a place of your own"

@@ -104,6 +104,8 @@ export interface StateView {
   scene_mood: string | null
   active_objectives: string[]
   promises: { who: string; what: string; ago: number }[]
+  // Places the players own (narrator/own.py).
+  venues?: { owner: string; name: string; kind: string; district: string; regulars: string[] }[]
   // The current place's mood and newest mark (narrator/places.py).
   here: { place: string; mood: string; mark: string | null } | null
   // Pressure clocks the player can see (narrator/clocks.py): filled of size segments.
