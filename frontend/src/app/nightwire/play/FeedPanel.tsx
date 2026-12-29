@@ -133,6 +133,8 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   const [composerText, setComposerText] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState("");  // shown at once, until the story answers (playtest: the phone looked dead while waiting)
+  const askedAt = useRef<number | undefined>(undefined);  // view.answered and errorSeq when the message went out
+  const errorAt = useRef(errorSeq);
   const [rolling, setRolling] = useState(false);
   const [combatActionPending, setCombatActionPending] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -159,11 +161,18 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- syncing to an
      * external system (websocket broadcasts), not derivable during render. */
-    setSending(false);
+    if (view.answered === undefined || view.answered !== askedAt.current || errorSeq !== errorAt.current) setSending(false);
     setRolling(false);
     setCombatActionPending(false);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [view, errorSeq]);
+
+  // A message lost to a dropped connection must not lock the box for good.
+  useEffect(() => {
+    if (!sending) return;
+    const t = setTimeout(() => setSending(false), 120_000);
+    return () => clearTimeout(t);
+  }, [sending]);
 
   // Stick to the newest line unless the player has scrolled up to read.
   useEffect(() => {
@@ -223,6 +232,8 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     event.preventDefault();
     if (!composerText.trim() || sending) return;
     send({ type: "action", text: formatComposerInput(composerMode, composerText) });
+    askedAt.current = view.answered;
+    errorAt.current = errorSeq;
     setSent(composerText.trim());
     setComposerText("");
     setSending(true);
@@ -234,6 +245,8 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   function sendChip(s: Suggestion) {
     if (sending) return;
     send({ type: "action", text: s.text, chip: s.id });
+    askedAt.current = view.answered;
+    errorAt.current = errorSeq;
     setSent(s.text);
     setSending(true);
     setPinned(true);
