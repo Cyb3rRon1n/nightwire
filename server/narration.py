@@ -230,6 +230,7 @@ _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|
 
 # In 32 of 183 spoken lines, from ten different people (every saved game, 2026-12-29). Nobody has an appointment.
 _YOURE_LATE = re.compile(r"^\s*(?:[\w ]{1,20}[.,]\s+)?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]\s+(?=\S)", re.I)
+_LATE_ONLY = re.compile(r"(?:[\w ]{1,20}, )?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]", re.I)
 # The game never asks a player's gender: "You're just a boy with a broken nose" (live, 2026-12-29).
 _BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\s+)(?:boy|girl)\b(?=[^\w'’-])", re.I)
 # A place card read out to the player, its notes included (live, 2026-12-29).
@@ -536,6 +537,52 @@ def _drop_refrains(response, session: Session) -> None:
     for seg, text in zip(response.narration, texts):
         seg.text = text
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
+
+
+_BACK_TO = re.compile(r"^(?:And |But )?(?:she|he|they|it|that|this)(?:['’]s|['’]re|['’]ll)?\b|^And if you\b", re.I)
+
+
+_COMMON = _PLAIN | set("if looking tell i'll i’ll you'll you’ll you’re i’m it’s what’s i've i’ve got one who not don't don’t need find how when where".split())
+
+
+def _not_borrowed(session: Session, who: str, text: str, action: str) -> str:
+    """The text without sentences somebody else just said. Jun, Mama Sato and Ayame Tsuda herself all told Wren to "ask
+    about the Tsuda girl" (live, 2026-12-29): the storyteller hands one person's hint to the next. What the player asks
+    about may be answered in anyone's words."""
+    grams = lambda t: {g for w in [_words(t)] for i in range(len(w) - 3) if len(set(g := tuple(w[i:i + 4])) - _COMMON) >= 2}  # noqa: E731
+    asked, others = set(_words(action)) - _COMMON - set(_words(who)), set()  # naming her is not asking about her
+    for line in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]:
+        if _SPEECH.match(line) and not _is_player_voice(session, line.split(": ", 1)[0]) and not line.startswith(f"{who}: ") \
+                and line.split(": ", 1)[0] not in session.characters:
+            others |= grams(line.split(": ", 1)[1])
+    kept, gone = [], False
+    for s in _SENTENCE.split(text):
+        # what hangs on a cut sentence goes with it: "She's the one who owes me nothing."
+        gone = any(not set(g) & asked for g in grams(s) & others) or gone and bool(_BACK_TO.match(s))
+        if not gone:
+            kept.append(s)
+    return " ".join(kept)
+
+
+async def _own_words(response, session: Session, client, action: str, told: str = "") -> None:
+    """`told`: who is giving a mystery's answer this turn; those words are written for them and stay."""
+    for seg in response.narration:
+        if seg.speaker in ("narrator", told) or _is_player_voice(session, seg.speaker):
+            continue
+        left = _not_borrowed(session, seg.speaker, seg.text, action)
+        if left.strip() == " ".join(_SENTENCE.split(seg.text)).strip():
+            continue
+        if len(_words(left)) < 4 or left.rstrip().endswith("?"):  # nothing of an answer left: ask that person alone
+            new = _not_borrowed(session, seg.speaker, await answer(client, session, seg.speaker, action), action)
+            left = new or left or seg.text
+        session.log.append(f"[borrowed words cut: {seg.speaker}]")
+        seg.text = left
+
+
+def _not_late(text: str) -> str:
+    """Last of all: a sentence in front of it may have been cut since _tidy."""
+    kept = [s for s in _SENTENCE.split(text) if not _LATE_ONLY.fullmatch(s.strip())]
+    return " ".join(kept) if kept else text
 
 
 def _prose(response) -> str:
@@ -1182,6 +1229,8 @@ async def _run_turn(
     if not any(seg.text.strip() for seg in response.narration):
         session.log.append(f"[empty reply: tool {response.tool}]")  # soak 2026-11-19 turn 2: cause not yet seen
 
+    if referee_action:
+        await _own_words(response, session, narrator_client, referee_action, told.who if told else "")
     if not mysteries.spoken(session, told, [(s.speaker, s.text) for s in response.narration]):
         # The narrator dodged again: the asked person says it in the words written for them.
         if not told.who:  # what is really there replaces the guess: "You find it in the scrap. The berth is empty."
@@ -1192,6 +1241,9 @@ async def _run_turn(
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
+    for seg in response.narration:
+        if seg.speaker != "narrator":
+            seg.text = _not_late(seg.text)
     promises.set_cold_aside(session)
     if line := first_job.missing(handover, _prose(response)):
         response.narration.append(NarrationSegment(speaker="narrator", text=line))

@@ -96,12 +96,16 @@ def busy(session: Session, turns: int) -> bool:
 _PRICE = re.compile(r"\byou(?:['’]ll| will| must| have to| need to)?\s+(?:pay|owe)\b|\b(?:fees?|the price is|upfront)\b", re.I)
 
 
+# She said "Jun Arakawa's case is not for me" while handing it over; Jun said the same on taking it (live, 2026-12-29).
+_NOT_MINE = re.compile(r"\bcase\b[^.!?]*\b(?:is(?:n['’]t| not)) for me\b", re.I)
+
+
 def no_price(on: str | bool, speaker: str, text: str) -> str:
     """Hachi asked a new player for 500 thousand yen for the case they were only fetching (test 2026-12-29)."""
     if not on or speaker not in (_HACHI, _JUN):
         return text
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text)
-                    if not _PRICE.search(s) and not (speaker == _HACHI and re.search(r"\byen\b", s, re.I)))
+                    if not _PRICE.search(s) and not _NOT_MINE.search(s) and not (speaker == _HACHI and re.search(r"\byen\b", s, re.I)))
 
 
 def after(session: Session, player_id: str, narration: str, handover: str = "") -> None:
