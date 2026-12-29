@@ -13,10 +13,10 @@ DESIGNS_DIR = Path(__file__).parent / "worlds" / "designs"
 KINDS = ("character", "location")
 STATUSES = ("draft", "candidates", "approved")
 PRESENTATIONS = ("feminine", "masculine", "androgynous")
-_ORDER = ("name", "kind", "source", "presentation", "height_cm", "bio", "canon", "soul", "tags", "required", "held", "negative", "alt_tags", "props",
+_ORDER = ("name", "kind", "source", "presentation", "height_cm", "bio", "canon", "soul", "soul_play", "soul_secret", "tags", "required", "held", "negative", "alt_tags", "props",
           "status", "seed", "palette", "notes", "main_reference", "look_logic", "habits", "routine", "expressions", "expression_tell", "expression_never", "identity", "appearance", "wardrobe")
 MOODS = ("neutral", "smile", "angry", "surprised", "sad", "smirk")  # the game's six moods
-_ART = ("soul", "main_reference", "look_logic", "habits", "routine", "expressions", "expression_tell", "expression_never")  # characters only; owner-approved, for consistent art
+_ART = ("soul", "soul_play", "soul_secret", "main_reference", "look_logic", "habits", "routine", "expressions", "expression_tell", "expression_never")  # characters only; owner-approved, for consistent art
 _STATE_NAME = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
 
 
@@ -53,6 +53,8 @@ class Design:
     bio: str = ""  # for characters without a world card
     canon: list[str] = field(default_factory=list)  # story facts (habits, history, voice); never sent to image prompts
     soul: list[str] = field(default_factory=list)  # who they are inside: what they were made or raised for, what they hide, what they want, how it shows
+    soul_play: str = ""  # the soul in 1-2 plain sentences the storyteller can act on (hides, wants, how it slips out)
+    soul_secret: list[str] = field(default_factory=list)  # facts the storyteller never says outright; players find them in play
     main_reference: str = ""  # the one picture the owner picked as the truth for this character's look
     look_logic: list[str] = field(default_factory=list)  # why they look this way (what they show, hide, never wear)
     habits: list[str] = field(default_factory=list)  # posture, hands, mannerisms: what a pose should show
