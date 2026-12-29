@@ -32,6 +32,7 @@ from narrator import clock, clocks, director, gossip, memory, mysteries, places,
 from narrator import first_job
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
+from narrator.souls import souls_line
 from narrator.ties import pick_ties, ties_text
 from narrator.world import kuroshio, locals_line, select_cards
 from server import status
@@ -210,10 +211,13 @@ def _drop_echo(response, action: str | None) -> None:
     questions = {_opening_key(s) for q in _QUOTED.findall(action or "") for s in _SENTENCE.split(q) if s.strip().endswith("?")}
     if not questions:
         return
+    words = set(re.findall(r"[a-z']+", " ".join(questions))) | {"i", "me", "my", "you", "your", "am", "are", "is"}
     kept = []
     for seg in response.narration:
         parts = _SENTENCE.split(seg.text.strip())
-        left = [s for s in parts if _opening_key(s) not in questions]
+        # "Your nephew?" to "How is your nephew?" is the question too.
+        left = [s for s in parts if _opening_key(s) not in questions
+                and not (s.endswith("?") and set(re.findall(r"[a-z']+", s.lower())) <= words)]
         if seg.speaker != "narrator" and len(left) < len(parts):
             seg.text = " ".join(left)
             if len(seg.text.split()) < 3:
@@ -553,6 +557,8 @@ def _build_messages(session: Session, action_text: str, num_ctx: int, voices: st
     ties = status.told[session.session_id] = pick_ties(session, scan_text)  # the ledger (narrator/ties.py)
     if ties:
         parts.append(ties_text(ties))
+    if inner := souls_line(session.present):
+        parts.append(inner)
     context = "\n\n".join(parts) + "\n\n" if parts else ""
     return [{"role": "user", "content": f"{party}{context}Player action: {action_text}"}]
 

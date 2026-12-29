@@ -2429,6 +2429,9 @@ def test_a_question_said_back_is_not_an_answer():
     r = SimpleNamespace(narration=[say("What are you cooking? Oden, and it is nearly done.")])
     _drop_echo(r, 'I ask: "What are you cooking?"')
     assert r.narration[0].text == "Oden, and it is nearly done."
+    r = SimpleNamespace(narration=[say("Rain.", "narrator", None), say("My nephew?")])
+    _drop_echo(r, 'I ask: "How is your nephew?"')
+    assert len(r.narration) == 1
     r = SimpleNamespace(narration=[say("Smile, or they will think you owe them.", mood="neutral")])
     _tidy(r)
     assert r.narration[0].text.startswith("Smile, or")

@@ -81,7 +81,7 @@ truth = "Nobody died. The body is an empty rented shell: the old ticket machine 
 find = "a rented shell floating face down, no wounds, the back of its neck open and nothing inside"
 [[truth.says]]
 who = "Hachi"
-line = "It is a shell like mine. It is empty. Nobody was inside when it reached the water. Goro Bessho pulled it out. Please ask him."
+line = "It is a rented shell. It is empty. Nobody was inside when it reached the water. Goro Bessho pulled it out. Please ask him."
 key = ["empty", "nobody was inside"]
 [[truth.says]]
 who = "Goro Bessho"
