@@ -119,7 +119,7 @@ def offer(session: Session, action: str, *, going: bool = False) -> Telling | No
         return _says("", who, "The first one's still waiting. A sealed case, with Hachi, at the Kuroshio Docks. Bring it to me and don't open it.", ("hachi", "case"), promises.FIRST_JOB)
     aim = next((a for a in aims.aims().values() if a["sender"] == who and a.get("task")), None)
     if aim and (who == "Captain Ide" or any(c.aim == aim["id"] for c in session.characters.values())):
-        if task := aims.next_task(session, who, action):
+        if task := aims.next_task(session, who):
             return _says("", who, task["line"], tuple(task["key"]), task["goal"])
         if who == "Captain Ide":
             return _says("", who, "Nothing tonight. You have earned a quiet one. Come back tomorrow.", ("quiet one",))
@@ -127,12 +127,21 @@ def offer(session: Session, action: str, *, going: bool = False) -> Telling | No
     if open_job := next((e for e, by in session.offers.items() if by == who and e in mine and not solved(session, e)), None):
         promises.add_lead(session, _lead(open_job))  # it may have gone cold
         return _says(open_job, who, mine[open_job]["line"], tuple(mine[open_job]["key"]))
-    fresh = [e for e in mine if e not in session.events_used and not session.clues.get(e)]
+    fresh = _fresh(session, who)
     if fresh:
         return _says(fresh[0], who, mine[fresh[0]]["line"], tuple(mine[fresh[0]]["key"]), _lead(fresh[0]))
     if who != "Jun Arakawa" and not mine:
         return _says("", who, "Nothing for you tonight. Try Jun Arakawa. He always has something.", ("jun",))
     return None
+
+
+def _fresh(session: Session, who: str) -> list[str]:
+    return [e for e, t in truths().items() if any(o["who"] == who for o in t.get("offers", []))
+            and e not in session.events_used and not session.clues.get(e)]
+
+
+def has_offer(session: Session, who: str) -> bool:
+    return bool(_fresh(session, who))
 
 
 def _says(event: str, who: str, line: str, key: tuple[str, ...], lead: str = "") -> Telling:
@@ -151,11 +160,12 @@ def is_offer(goal: str) -> bool:
 
 def _thanked(session: Session, event: str) -> None:
     """Whoever asked for the answer hears of it."""
-    from narrator import felt  # lazy: felt reads the first job, which reads this
+    from narrator import aims, felt  # lazy: felt reads the first job, which reads this
     from engine.phone import add_contact
     if who := session.offers.pop(event, None):
         for pid in session.characters:
             felt.trust(session, pid, add_contact(session, pid, who), 1, "word got back that you found the answer")
+        aims.again(session, who)
 
 
 def telling(session: Session, action: str, *, going: bool = False, won: bool = False) -> Telling | None:

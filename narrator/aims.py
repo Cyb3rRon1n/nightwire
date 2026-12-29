@@ -91,7 +91,7 @@ def line(session: Session) -> str:
     return " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
 
 
-def next_task(session: Session, who: str, action: str) -> dict | None:
+def next_task(session: Session, who: str) -> dict | None:
     """The work this person hands out now, to whoever asks: the first one not done yet."""
     tasks = next((a.get("task", []) for a in aims().values() if a["sender"] == who), [])
     return next((t for t in tasks if t["goal"] not in session.tasks_done), None)
@@ -103,7 +103,7 @@ def wants_orders(action: str) -> bool:
 
 def risky(session: Session, action: str) -> bool:
     """A theft somebody ordered is never free."""
-    return any(t.get("sneaky") and t["goal"] in session.active_objectives and session.location == t["at"] and re.search(t["act"], action, re.I)
+    return any(t.get("sneaky") and t["goal"] in session.active_objectives and session.location == t["at"] and _does(t, action)
                for a in aims().values() for t in a.get("task", []))
 
 
@@ -122,6 +122,21 @@ def suggest(session: Session, goal: str) -> str | None:
             if goal == t["goal"]:
                 return t["do"] if session.location == t["at"] else f"I go to {'' if t['at'] in _NO_THE else 'the '}{t['at']}."
     return None
+
+
+def _does(task: dict, action: str) -> bool:
+    """A theft names what is taken: slipping some other note into a jacket counted as the page (test game 2026-12-29)."""
+    return bool(re.search(task["act"], action, re.I)) and (not task.get("sneaky") or bool(re.search(task["loot"], action, re.I)))
+
+
+def again(session: Session, who: str) -> None:
+    """Work done: back to whoever gave it, while they have more. A soldier with no next step went off to fight a crane."""
+    from narrator import mysteries  # lazy: it reads this
+    for a in aims().values():
+        if a["sender"] != who or a.get("calm") or a["goal"] in session.active_objectives or not any(c.aim == a["id"] for c in session.characters.values()):
+            continue
+        if next_task(session, who) if a.get("task") else mysteries.has_offer(session, who):
+            session.active_objectives.append(a["goal"])
 
 
 def asked(session: Session, who: str) -> None:
@@ -150,7 +165,7 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
                 felt.trust(session, player_id, phone.add_contact(session, player_id, "Kaede Mori"), 1, "you have seen the whole city now")
     for a in aims().values():
         for t in a.get("task", []):
-            if t["goal"] not in session.active_objectives or session.location != t["at"] or not re.search(t["act"], action, re.I):
+            if t["goal"] not in session.active_objectives or session.location != t["at"] or not _does(t, action):
                 continue
             if "failure" in outcomes or t.get("sneaky") and not outcomes:
                 continue
@@ -158,3 +173,4 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
             session.tasks_done.append(t["goal"])
             felt.trust(session, player_id, phone.add_contact(session, player_id, a["sender"]), 1, "the work was done well")
             felt.say(session, f"To {a['sender']}, {felt.you(session, player_id)} {'are' if felt.you(session, player_id) == 'you' else 'is'} now {t['rank']}.")
+            again(session, a["sender"])

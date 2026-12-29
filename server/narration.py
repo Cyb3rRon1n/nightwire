@@ -1279,7 +1279,7 @@ async def _run_turn(
     keep_signatures(session, response.narration)
     for seg in response.narration:
         seg.text = aims.at_ease(session, seg.text)
-        seg.text = _not_late(seg.text) if seg.speaker != "narrator" else _LATE_QUOTED.sub("", seg.text)
+        seg.text = _not_late(seg.text if seg.speaker != "narrator" else _LATE_QUOTED.sub("", seg.text))
     promises.set_cold_aside(session)
     if handover:
         response.narration[:] = [NarrationSegment(speaker=who, text=text)

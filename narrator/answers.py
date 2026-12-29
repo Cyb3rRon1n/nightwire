@@ -31,4 +31,8 @@ async def answer(client, session: Session, who: str, action: str) -> str:
         text = " ".join(str(got.get("answer", "")).split()).strip('"“” ')
     except Exception:  # noqa: BLE001 - the redo is still there
         return ""
+    # "There is no train. You'll have to pay extra for the delay." five turns running: the last line was right there to copy
+    # (test game 2026-12-29).
+    if text and any(text.lower() in l.lower() for l in [l for l in session.log if not l.startswith("[")][-12:]):
+        return ""
     return not_a_stranger(session, who, their_own(session, who, text.removeprefix(f"{who}:").strip()))
