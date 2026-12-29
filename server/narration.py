@@ -23,6 +23,8 @@ from narrator.suggestions import check_chips, suggest
 from narrator.tools import TOOL_REGISTRY, RequestRoll, execute_tool, roll_check
 from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
+from narrator.answers import answer
+from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
 from narrator import promises
 from narrator.promises import business_line, call_in
@@ -198,19 +200,20 @@ _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|
 
 
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
+_SMILE_CHILD = re.compile(r"\s*(?:Smile|Smirk), child[.,!]?\s+")  # she copied it from her own last line, whatever her mood
 _QUOTED = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
 
 
 def _drop_echo(response, action: str | None) -> None:
     """The question said back instead of answered: "What is good tonight? Always." (live test 2026-12-28). A line with
     nothing else in it goes, so the answer redo sees nobody spoke."""
-    asked = {_opening_key(s) for q in _QUOTED.findall(action or "") for s in _SENTENCE.split(q) if s.strip().endswith("?")}
-    if not asked:
+    questions = {_opening_key(s) for q in _QUOTED.findall(action or "") for s in _SENTENCE.split(q) if s.strip().endswith("?")}
+    if not questions:
         return
     kept = []
     for seg in response.narration:
         parts = _SENTENCE.split(seg.text.strip())
-        left = [s for s in parts if _opening_key(s) not in asked]
+        left = [s for s in parts if _opening_key(s) not in questions]
         if seg.speaker != "narrator" and len(left) < len(parts):
             seg.text = " ".join(left)
             if len(seg.text.split()) < 3:
@@ -225,7 +228,8 @@ def _tidy(response) -> None:
     for seg in response.narration:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
-        if seg.speaker != "narrator" and (face := _FACE_WORD.match(seg.text)) and seg.mood == face[1].lower():
+        if seg.speaker != "narrator" and (face := _SMILE_CHILD.match(seg.text) or _FACE_WORD.match(seg.text)) and (
+                face.re is _SMILE_CHILD or seg.mood == face[1].lower()):
             seg.text = seg.text[face.end():face.end() + 1].upper() + seg.text[face.end() + 1:]
         if seg.speaker != "narrator" and "sato" not in seg.speaker.lower():
             seg.text = _CHILD_AFTER.sub("", seg.text)
@@ -937,6 +941,12 @@ async def _run_turn(
             first.text = _SENTENCE.split(first.text.strip())[0]
             response.narration[:] = [first]
     _drop_echo(response, referee_action)
+    if ANSWER in prompt_text and not _someone_speaks(response):
+        who = asked(session, referee_action or "", going=False)
+        if who in session.present and (line := await answer(narrator_client, session, who, referee_action or "")):
+            response.narration.append(NarrationSegment(speaker=who, text=line))
+            _tidy(response)
+            session.log.append(f"[answered: {who}]")
     if ANSWER in prompt_text and session.present and not _someone_speaks(response):
         # Live check 2026-12-28: "Who was at this crane tonight?" and Hachi only stood there. Redo once for the answer.
         session.pending_world_events[:0] = shown_events

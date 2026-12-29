@@ -61,7 +61,7 @@ def _lead(event: str) -> str:
     return next(e.get("lead", "") for e in director.events() if e["id"] == event)
 
 
-def _asked(session: Session, action: str, going: bool) -> str | None:
+def asked(session: Session, action: str, going: bool) -> str | None:
     """Who the question is for: the name after "ask", else a name in the action, else the only person here."""
     npcs = kuroshio().npcs
     m = _WHO_IS_ASKED.search(action)
@@ -99,7 +99,7 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
     text = _normalize(action)
     about = next((e for e in used if any(re.search(rf"\b{re.escape(_normalize(w))}\b", text) for w in known[e]["about"])), None)
     question = asks(action) or won
-    who = _asked(session, action, going)
+    who = asked(session, action, going)
     if who and not _in_reach(session, who):
         return None
     if question and about is None and who and _OPEN_QUESTION.search(action):
