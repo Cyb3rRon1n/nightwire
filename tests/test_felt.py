@@ -4,10 +4,10 @@ from types import SimpleNamespace
 from engine import phone
 from engine.character import CharacterSheet
 from engine.session import Session
-from narrator import clock, felt, first_job, possible, promises
+from narrator import cast, clock, felt, first_job, possible, promises
 from narrator.ooc import quick_answer
 from narrator.referee import apply_verdict
-from server.narration import _SING, _tidy
+from server.narration import _LONG_SHADOWS, _SING, _STAGE_NOTE, _tidy
 
 
 def _s(**kw):
@@ -121,3 +121,45 @@ def test_the_case_is_with_hachi():
     assert possible._with_hachi(s, "p", "case") == "Hachi still has Jun's case. At this hour, try the Courier depot."
     assert possible._with_hachi(s, "p", "gun") == "" and possible._claimed_here("I steal Jun's case.") == []
     assert possible._claimed_here("I hug Jun.") == ["Jun Arakawa"]
+
+
+def test_naming_juns_case_does_not_bring_jun():
+    s = _s(location="Courier depot", cast_location="Kuroshio Docks", active_objectives=[promises.FIRST_JOB])
+    cast.refresh(s, "I ask Hachi for Jun's case.")
+    assert s.present == ["Hachi"]
+    first_job.step(s, "p", "I ask Hachi for Jun's case.", s.location)
+    s.present.append("Jun Arakawa")  # even if the story brings Jun along
+    assert first_job.next_move(s) == "I go to Jun Arakawa's karaoke box to see Jun."
+    assert first_job._HANDED.search("Hachi hands you a small, sealed case.")
+
+
+def test_a_lost_fight_hurts_once_and_never_kills():
+    s = _s()
+    c, lost = s.characters["p"], {"skill": "melee", "outcome": "failure"}
+    felt.fight_lost(s, "p", lost, 100)
+    assert c.health == 85 and "You are hurt" in _felt(s)[0]
+    felt.fight_lost(s, "p", lost, 100)  # the story already took its share this turn
+    felt.fight_lost(s, "p", {**lost, "outcome": "complication"}, 85)
+    felt.fight_lost(s, "p", {**lost, "skill": "hacking"}, 85)
+    assert c.health == 85
+    c.health = 12
+    felt.fight_lost(s, "p", lost, 12)
+    assert c.health == 10
+
+
+def test_songs_and_stage_notes():
+    s = _s()
+    felt.sing(s), felt.sing(s)
+    assert len(set(s.log)) == 2 and all(line.startswith("Mei Lan: ♪") for line in s.log)
+    assert _STAGE_NOTE.sub("", "Hachi rents a bay here. Hazard: a parcel belongs to them. Hook: nobody registered it.") == "Hachi rents a bay here."
+    assert _LONG_SHADOWS.sub("", "Lanterns sway, casting long, flickering shadows on the wet pavement.") == "Lanterns sway."
+
+
+def test_kindness_counts_once_in_a_while_and_threats_are_no_goals():
+    s = _s(present=["Mama Sato"])
+    phone.add_contact(s, "p", "Mama Sato")
+    for _ in range(2):
+        apply_verdict(s, "p", {"human_moment": "small"})
+    assert len(_felt(s)) == 1
+    promises.add_lead(s, "Pay up, or walk away")
+    assert s.active_objectives == [] and "don't follow" in possible.answer(["You reach for the asdfgh."], "asdfgh")

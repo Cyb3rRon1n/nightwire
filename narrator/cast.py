@@ -53,7 +53,8 @@ def refresh(session: Session, action_text: str) -> None:
     """Resets the cast when the player is somewhere new. A keeper away from their place goes back to it unless the
     action names them (soak 2026-11-21: Mama Sato walked out with Rin and stayed by her side for 20 turns)."""
     from narrator import clock  # clock counts turns with this module's _player_turns
-    named = _named(action_text, session)
+    # "Jun's case" is a thing: it brought Jun to the courier depot, and the job ended there (live, 2026-12-29).
+    named = _named(re.sub(r"\b\w+['’]s\b", " ", action_text), session)
     if session.location != session.cast_location:
         # The night clock: a keeper asleep or scheduled elsewhere isn't there when you arrive; anyone scheduled here
         # now is (spec 2026-11-23-whereabouts); someone the action names still is.

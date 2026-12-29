@@ -228,8 +228,10 @@ _MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
 _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*{_MOOD}\s+—\s*(?=[a-z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
 
 
+# A place card read out to the player, its notes included (live, 2026-12-29).
+_STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*[.!?]?")
 # In every opening of five new games (2026-12-29).
-_LONG_SHADOWS = re.compile(r",?\s*casting long shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
+_LONG_SHADOWS = re.compile(r",?\s*casting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
@@ -276,7 +278,7 @@ def _tidy(response) -> None:
     for seg in response.narration:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
-        seg.text = _LONG_SHADOWS.sub("", seg.text)
+        seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
         seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)
@@ -810,7 +812,7 @@ async def handle_action(
         if needs.missing:  # answered like a rules question: no turn spent, and nothing for the narrator to play along with
             session.log.append(f"[not possible: {' '.join(needs.missing)}]")
             session.log.append(f"[ooc question: {character.name}: {typed.strip()}]")
-            session.log.append(f"[ooc: {possible.answer(needs.missing)}]")
+            session.log.append(f"[ooc: {possible.answer(needs.missing, typed)}]")
             return
         possible.keep_everyday(session, player_id, needs.everyday)
     session.suggestions.pop(player_id, None)
@@ -848,15 +850,18 @@ async def handle_action(
     told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival))
     if told:
         arrival += f"\n\n{told.note}"
-    elif not must_roll and not handover and asks(action_text):
+    song = bool(_SING.search(action_text)) and ("Mei Lan" in session.present or bool(re.search(r"\bmei\b", action_text, re.I)))
+    if song:
+        must_roll, no_roll = False, True
+    elif not told and not must_roll and not handover and asks(action_text):
         arrival += f"\n\n{ANSWER}"
     care = felt.wants_care(session, player_id, action_text, session.location)
     if care:
         must_roll, no_roll = False, True
         arrival += f"\n\n{felt.care_note(character.name)}"
-    if _SING.search(action_text) and ("Mei Lan" in session.present or re.search(r"\bmei\b", action_text, re.I)):
-        arrival += ("\n\nEngine: Mei Lan sings now, no price asked. Give two short lines of her song in quotes, in words of your own, "
-                    "and show what they do to the room.")
+    if song:
+        arrival += ("\n\nEngine: Mei Lan sings now, no price asked. Describe her voice and the room while she sings. She says nothing "
+                    "this turn: the words of the song are added after yours.")
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
@@ -866,6 +871,8 @@ async def handle_action(
     )
     if care:
         felt.heal(session, player_id)
+    if song:
+        felt.sing(session)
 
 
 # Role words that mark an unnamed extra (playthrough 2026-11-07: "scarred ganger" became a phone contact).
@@ -1175,7 +1182,7 @@ async def _run_turn(
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
     for seg in response.narration:
-        seg.text = first_job.no_price(handover, seg.speaker, seg.text)
+        seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
     promises.set_cold_aside(session)
@@ -1345,10 +1352,11 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
         return
     c = session.characters[player_id]
     session.location = session.location or _START.get(c.lifepath, "Ikebe Low")
+    start = session.location
     prompt = (f"Engine: opening scene. {c.name}, a {c.lifepath} {c.role}, is in {session.location} at night. In about "
               "150 words, start them in the middle of something small and sensory - no recap, no backstory. They are "
               "in a public spot among strangers: they enter no building and meet nobody with a name yet. Nobody asks them for "
-              "anything, and nothing is hidden, sealed or strange: their first job arrives by phone right after this. End "
+              "anything or offers work, no phone rings and no voice calls them, and nothing is hidden, sealed or strange. End "
               "on a moment where they can act. No roll.")
     try:
         await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
@@ -1357,6 +1365,8 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
         session.log.append(f"[opening error: {e}]")
         session.log.append(f"Rain on {session.location}. Neon shakes in the puddles, somebody laughs behind a shutter, "
                            "and the smell of grilled squid drifts past. Nobody here knows your name yet. Your phone buzzes.")
+    # An opening's own errand ("Meet someone at the Loop") and move would compete with the first job (live, 2026-12-29).
+    session.location, session.active_objectives = start, []
     add_contact(session, player_id, "Jun Arakawa", "fixer")
     post(session, player_id, "Jun Arakawa", "Jun Arakawa", _FIRST_JOB.format(first=c.name.split()[0]),
          phone_of(session, player_id)["turn"])
@@ -1379,19 +1389,22 @@ async def narrate_roll(
     action = _last_action(session, player_id)
     tried = f" They tried: {action}." if action else ""
     # "I persuade Hachi to tell me who was at the crane": winning the roll wins the answer.
+    health_before = session.characters[player_id].health
+    lost = rolled["outcome"] == "failure" and rolled.get("skill") in ("melee", "ranged_combat")
     told = mysteries.telling(session, action or "", won=True) if rolled["outcome"] != "failure" else None
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=(
             f"Roll result for {rolled['name']}: {_OUTCOME_TEXT[rolled['outcome']]} on "
             f"{rolled['reason']}.{tried} Narrate what happens now, true to that result: start with the "
-            f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]} No new roll this turn."
+            f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]}{' They get hit: show the blow land.' if lost else ''} No new roll this turn."
             + (f"\n\n{told.note}" if told else "")
         ),
         actor_line=None, allow_roll=False, told=told,
         # The prompt is the engine's instruction; the referee judges what the player chose to do.
         referee_action=action or rolled["reason"],
     )
+    felt.fight_lost(session, player_id, rolled, health_before)
 
 
 def _last_action(session: Session, player_id: str) -> str | None:
