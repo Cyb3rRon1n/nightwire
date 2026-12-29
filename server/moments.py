@@ -6,7 +6,7 @@ import httpx
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import moments
+from narrator import moments, together
 from narrator.cast import _player_turns
 
 _ERRORS = (ValueError, TypeError, OSError, httpx.HTTPError, RuntimeError)
@@ -32,13 +32,17 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
     pose = await moments.pose(narrator_client, action, story)
     person = await moments.look(narrator_client, character, (store.directory / character.portrait_path).read_bytes())
     words, start = moments.place(session.location)
-    prompt = moments.prompt(person, pose, words)
+    other = together.company(session, pose, words) if start and hasattr(image_backend, "generate_together") else None
+    prompt = together.player_prompt(person, words) if other else moments.prompt(person, pose, words)
     for backend in (narrator_client, tts_backend):  # room on the card, as for every picture
         try:
             await backend.unload()
         except _ERRORS:
             pass
-    png = await image_backend.generate_moment(prompt, moments.negative(words), start)
+    if other:
+        png = await image_backend.generate_together(prompt, moments.negative(words), start, person, other, words)
+    else:
+        png = await image_backend.generate_moment(prompt, moments.negative(words), start)
     path = f"images/{session.session_id}/moment-{int(time.time())}.jpg"
     out = store.directory / path
     out.parent.mkdir(parents=True, exist_ok=True)

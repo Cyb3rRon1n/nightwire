@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 
 import httpx
 
+from narrator import together
 from narrator.design_sheets import UPSCALER, _TILED
 from narrator.face import flatten
 from narrator.image_prompt import NEGATIVE
@@ -160,7 +161,7 @@ class ComfyUIBackend:
         }
 
     async def _generate(self, prompt: str, width: int, height: int, filename_prefix: str,
-                        negative: str | None = None, start_image: bytes | None = None) -> bytes:
+                        negative: str | None = None, start_image: bytes | None = None, keep: bool = False) -> bytes:
         seed = uuid.uuid4().int & 0xFFFFFFFF
         workflow = self._build_workflow(prompt, seed, width, height, filename_prefix, negative)
         name = None
@@ -194,10 +195,8 @@ class ComfyUIBackend:
                     print(f"could not clear player photo {name}: {e}", flush=True)
             # In play the narrator needs the card next: without this, qwen3:8b reloaded with 0.6 of 6 GB in VRAM
             # (playthrough 2026-11-07). Batch tools call run_workflow directly and keep their models loaded.
-            try:
-                await self._client.post("/free", json={"unload_models": True, "free_memory": True})
-            except Exception:  # noqa: BLE001 - best effort; a failed free must not lose the image
-                pass
+            if not keep:
+                await self._free()
 
     async def _cool_down(self) -> None:
         """Hot (>= GPU_HOT_C): wait until GPU_COOL_C, at most GPU_COOL_MAX_S. Unreadable temperature: go on."""
@@ -287,6 +286,49 @@ class ComfyUIBackend:
             if not q.get("queue_running") and not q.get("queue_pending"):
                 await self._client.post("/free", json={"unload_models": True, "free_memory": True}, timeout=3)
         except Exception:  # noqa: BLE001 - only a speed-up
+            pass
+
+    async def add_person(self, sketch: bytes, mask: bytes, prompt: str, negative: str, model: str) -> bytes:
+        """Redraws only the masked part of a picture, with that character's own model (narrator/together.py)."""
+        seed, prefix = uuid.uuid4().int & 0xFFFFFFFF, "nightwire_moment"
+        wf = self._build_workflow(prompt, seed, *_NOOBAI_SCENE_SIZE, prefix, negative)
+        await self._add_house_style(wf)
+        del wf["5"]
+        names = (await self._client.get("/object_info/LoraLoader")).json()["LoraLoader"]["input"]["required"]["lora_name"][0]
+        if model in names:
+            wf["23"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": wf["3"]["inputs"]["model"], "lora_name": model,
+                                                                        "strength_model": together.MODEL_STRENGTH}}
+            wf["3"]["inputs"]["model"] = ["23", 0]
+        wf["70"] = {"class_type": "LoadImage", "inputs": {"image": await self.upload_image("nightwire_start_two.png", sketch)}}
+        wf["73"] = {"class_type": "LoadImageMask", "inputs": {"image": await self.upload_image("nightwire_mask_two.png", mask), "channel": "red"}}
+        wf["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["70", 0], "vae": ["4", 2], **_TILED}}
+        wf["74"] = {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["71", 0], "mask": ["73", 0]}}
+        wf["3"]["inputs"].update(latent_image=["74", 0], denoise=together.STRENGTH)
+        wf["30"] = {"class_type": "UpscaleModelLoader", "inputs": {"model_name": UPSCALER}}
+        wf["31"] = {"class_type": "ImageUpscaleWithModel", "inputs": {"upscale_model": ["30", 0], "image": ["8", 0]}}
+        wf["9"]["inputs"]["images"] = ["31", 0]
+        try:
+            return await self.run_workflow(wf)
+        finally:
+            await self._free()
+
+    async def generate_together(self, player_prompt: str, negative: str, art: bytes, person: list[str], design, place_words: str) -> bytes:
+        """The player, then the person they are with. If the second step fails, the player alone is still a picture."""
+        if not self.wants_tags:
+            raise ValueError("This game can't take pictures.")
+        size = _NOOBAI_SCENE_SIZE
+        alone = await self._generate(player_prompt, *size, "nightwire_moment", negative, together.start(art, size, person), keep=True)
+        try:
+            return await self.add_person(*together.add(alone, size, design), together.prompt(design, place_words), negative, f"nw_{design.slug}.safetensors")
+        except (httpx.HTTPError, RuntimeError, KeyError, OSError) as e:
+            print(f"second person not drawn: {e}", flush=True)
+            await self._free()
+            return alone
+
+    async def _free(self) -> None:
+        try:
+            await self._client.post("/free", json={"unload_models": True, "free_memory": True})
+        except Exception:  # noqa: BLE001 - best effort; a failed free must not lose the image
             pass
 
     async def generate_moment(self, prompt: str, negative: str, start_image: bytes | None) -> bytes:
