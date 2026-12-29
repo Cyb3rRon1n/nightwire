@@ -873,6 +873,7 @@ async def handle_action(
         felt.heal(session, player_id)
     if song:
         felt.sing(session)
+    felt.beaten(session, player_id)
 
 
 # Role words that mark an unnamed extra (playthrough 2026-11-07: "scarred ganger" became a phone contact).
@@ -1405,6 +1406,7 @@ async def narrate_roll(
         referee_action=action or rolled["reason"],
     )
     felt.fight_lost(session, player_id, rolled, health_before)
+    felt.beaten(session, player_id)
 
 
 def _last_action(session: Session, player_id: str) -> str | None:

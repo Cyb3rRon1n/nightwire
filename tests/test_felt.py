@@ -133,18 +133,33 @@ def test_naming_juns_case_does_not_bring_jun():
     assert first_job._HANDED.search("Hachi hands you a small, sealed case.")
 
 
-def test_a_lost_fight_hurts_once_and_never_kills():
+def test_a_lost_fight_hurts_once():
     s = _s()
     c, lost = s.characters["p"], {"skill": "melee", "outcome": "failure"}
     felt.fight_lost(s, "p", lost, 100)
-    assert c.health == 85 and "You are hurt" in _felt(s)[0]
+    assert c.health == 80 and "You are hurt" in _felt(s)[0]
     felt.fight_lost(s, "p", lost, 100)  # the story already took its share this turn
-    felt.fight_lost(s, "p", {**lost, "outcome": "complication"}, 85)
-    felt.fight_lost(s, "p", {**lost, "skill": "hacking"}, 85)
-    assert c.health == 85
-    c.health = 12
-    felt.fight_lost(s, "p", lost, 12)
-    assert c.health == 10
+    felt.fight_lost(s, "p", {**lost, "outcome": "complication"}, 80)
+    felt.fight_lost(s, "p", {**lost, "skill": "hacking"}, 80)
+    assert c.health == 80
+    c.health = 45
+    felt.fight_lost(s, "p", lost, 45)
+    assert c.health == 25 and "One more like that" in _felt(s)[-1]
+
+
+def test_beaten_wakes_at_old_haras_owing_him():
+    s = _s(location="Kuroshio Docks", present=["Hachi"], in_combat=True, active_objectives=[promises.FIRST_JOB])
+    s.characters["p"].health = 11
+    assert not felt.beaten(s, "p") and s.location == "Kuroshio Docks"
+    s.characters["p"].health = 0
+    s.pending_rolls["p"] = {"skill": "melee"}
+    assert felt.beaten(s, "p") and not felt.beaten(s, "p")
+    assert (s.location, s.present, s.in_combat, s.characters["p"].health) == ("Old Hara's clinic", ["Old Hara"], False, 50)
+    assert s.promises[0]["who"] == "Old Hara" and not s.pending_rolls and s.active_objectives == [promises.FIRST_JOB]
+    first = [line for line in s.log if line.startswith("Old Hara: ")]
+    s.characters["p"].health = 5
+    felt.beaten(s, "p")
+    assert len(s.promises) == 1 and [line for line in s.log if line.startswith("Old Hara: ")][-1] not in first
 
 
 def test_songs_and_stage_notes():
@@ -182,3 +197,13 @@ def test_the_page_can_tell_its_answer_from_other_news():
     assert build_view(s, "p")["answered"] == before
     s.log.append("p: I wait.")
     assert build_view(s, "p")["answered"] == before + 1
+
+
+def test_being_beaten_is_a_big_moment():
+    from narrator import cinema
+    s = _s(location="Kuroshio Docks")
+    s.characters["p"].portrait_path = "p.png"
+    before = cinema.mark(s, "p")
+    s.characters["p"].health = 0
+    felt.beaten(s, "p")
+    assert cinema.scene(s, "p", before).title == "Beaten down"
