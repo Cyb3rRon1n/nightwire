@@ -52,6 +52,25 @@ def fact(item: str | dict) -> dict:
     return item if isinstance(item, dict) else {"text": item, "turn": 0, "last_used": 0, "weight": PLAIN}
 
 
+def knows(session: Session, name: str) -> list[str]:
+    """What this person remembers about the players, heaviest and newest last; [] for somebody they have not met."""
+    players = {w for c in session.characters.values() for w in _names(c.name)}
+    facts = [fact(f) for f in session.npc_memory.get(canonical(session, name), [])]
+    return [f["text"] for f in sorted(facts, key=lambda f: (f["weight"], f["turn"])) if _words(f["text"]) & players]
+
+
+# Mama Sato, whom Ruth had promised to find the nephew: "What's your name?", "What brings you to Ikebe?" (live, 2026-12-29).
+_STRANGER = re.compile(r"\b(?:what(?:'s| is) your name|who are you|(?:do|have) (?:i know you|we met)|what brings you to (?:ikebe|kuroshio|the city|town))\b[^.!?]*\?", re.I)
+
+
+def not_a_stranger(session: Session, name: str, text: str) -> str:
+    """The line without questions only a stranger would get."""
+    if not _STRANGER.search(text.replace("\u2019", "'")) or not knows(session, name):
+        return text
+    parts = [s for s in re.split(r"(?<=[.!?…])\s+", text) if not _STRANGER.search(s.replace("\u2019", "'"))]
+    return " ".join(parts)
+
+
 def _score(f: dict, now: int, action_words: set[str]) -> float:
     relevant = any(len(w) >= 4 and w not in _STOP for w in _words(f["text"]) & action_words)
     return DECAY ** max(0, now - f["last_used"]) + f["weight"] / ENGINE + relevant

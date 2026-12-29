@@ -218,3 +218,23 @@ def test_the_same_mould_with_a_plural_is_the_same_line():
     r = SimpleNamespace(narration=[_seg("Goro Bessho", "Smile, stranger. You’re late. But the machines are still here. And the wedge’s still in the yard.")])
     _drop_repeated_lines(r, s)
     assert r.narration[0].text == "The wedge’s still in the yard."
+
+
+async def test_somebody_who_knows_you_does_not_ask_your_name():
+    from narrator.answers import answer
+    from narrator.memory import not_a_stranger
+    s = _s(present=["Mama Sato"], location="Mama Sato's izakaya")
+    line = "The grilled eel is still warm. But first—what’s your name?"
+    assert not_a_stranger(s, "Mama Sato", line) == line  # they have not met
+    s.npc_memory["Mama Sato"] = [{"text": "Ruth promised: find the nephew", "turn": 3, "last_used": 3, "weight": 3}]
+    assert not_a_stranger(s, "Mama Sato", line) == "The grilled eel is still warm."
+    assert not_a_stranger(s, "Mama Sato", "What brings you here so late?") == "What brings you here so late?"
+    asked = []
+
+    class _Client:
+        async def judge(self, messages, schema):
+            asked.append(messages[0]["content"])
+            return {"answer": "Sit, and eat. What brings you to Ikebe?"}
+
+    assert await answer(_Client(), s, "Mama Sato", "I sit down.") == "Sit, and eat."
+    assert "find the nephew" in asked[0] and "Never ask their name" in asked[0]
