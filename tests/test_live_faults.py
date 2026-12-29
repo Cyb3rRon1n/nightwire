@@ -199,3 +199,22 @@ def test_one_persons_lines_do_not_pass_to_the_next():
     r = SimpleNamespace(narration=[_seg("Wataru Ono", "Smile, stranger. The light's still here. What do you want? The office opens at six.")])
     _drop_repeated_lines(r, s)
     assert r.narration[0].text == "The office opens at six."
+
+
+def test_nobody_says_the_players_introduction_back():
+    from server.narration import _drop_echo
+    r = SimpleNamespace(narration=[_seg("Old Hara", "Hello. I am Ruth. You’re here for the fix, aren’t you?")])
+    _drop_echo(r, 'I say: "Hello. I am Ruth."')
+    assert r.narration[0].text == "Hello. You’re here for the fix, aren’t you?"
+    r = SimpleNamespace(narration=[_seg("narrator", "Rain."), _seg("Old Hara", "I am Ruth.")])
+    _drop_echo(r, 'I say: "I am Ruth."')
+    assert [x.speaker for x in r.narration] == ["narrator"]
+
+
+def test_the_same_mould_with_a_plural_is_the_same_line():
+    from server.narration import _drop_repeated_lines
+    s = _s(present=["Goro Bessho"])
+    s.log += ["Mitsu: You’re late again, stranger. But the chat’s still here. What do you want?"]
+    r = SimpleNamespace(narration=[_seg("Goro Bessho", "Smile, stranger. You’re late. But the machines are still here. And the wedge’s still in the yard.")])
+    _drop_repeated_lines(r, s)
+    assert r.narration[0].text == "The wedge’s still in the yard."
