@@ -32,7 +32,7 @@ from narrator.voices import keep_signatures, voice_block
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import felt, first_job
+from narrator import felt, first_job, own
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -878,14 +878,17 @@ async def handle_action(
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
-    going = destination(action_text)
-    own_room = home(action_text, character.lifepath) if character is not None and not going else None
-    going = going or own_room or visit(action_text, session.location)
-    if not going and not unwrap(action_text)[1]:
+    opened = own.opens(session, player_id, action_text) if not unwrap(action_text)[1] else ""
+    own.rename(session, player_id, action_text)
+    going = None if opened else own.going(session, player_id, action_text) or destination(action_text)
+    own_room = home(action_text, character.lifepath) if character is not None and not going and not opened else None
+    going = going or own_room or (None if opened else visit(action_text, session.location))
+    if not going and not opened and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
+    trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
     gone = not handover and first_job.speaks_of_case(session, action_text)
-    if chip is None and character is not None and not handover and not gone:  # a chip is the engine's own offer; a typed action may invent things
+    if chip is None and character is not None and not handover and not gone and not trade:  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -913,6 +916,8 @@ async def handle_action(
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
         session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind
+    if trade:
+        arrival += f"\n\n{trade}"
     if broke := first_job.tamper(session, player_id, unwrap(action_text)[0]):
         arrival += f"\n\n{broke}"
     if handover:
@@ -931,8 +936,10 @@ async def handle_action(
         must_roll, no_roll = risky is True, risky is False
     if not handover and (chip is None or not chip["skill"]) and aims.risky(session, action_text):
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
-    told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival))
-    if told is None and not handover and not (chip and chip["skill"]) and (
+    if trade and not (chip and chip["skill"]):
+        must_roll, no_roll = False, True  # their own counter is no gamble
+    told = None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival))
+    if told is None and not handover and not trade and not (chip and chip["skill"]) and (
             told := mysteries.offer(session, action_text, going=bool(arrival))):
         must_roll, no_roll = False, True  # asking for work is no gamble: a thief lost the roll and got no job (test game 2026-12-29)
     if told:
@@ -940,7 +947,7 @@ async def handle_action(
     song = bool(_SING.search(action_text)) and ("Mei Lan" in session.present or bool(re.search(r"\bmei\b", action_text, re.I)))
     if song:
         must_roll, no_roll = False, True
-    elif not told and not must_roll and not handover and asks(action_text):
+    elif not told and not must_roll and not handover and not trade and asks(action_text):
         arrival += f"\n\n{ANSWER}"
     care = felt.wants_care(session, player_id, action_text, session.location)
     if care:

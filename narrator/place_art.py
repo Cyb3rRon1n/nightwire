@@ -74,7 +74,7 @@ def _keys(slugs: tuple[str, ...]) -> list[tuple[str, str]]:
 def location_art(location: str | None) -> str | None:
     if not location:
         return None
-    loc = _normalize(location)
+    loc = _normalize(location.split(" · ")[-1])
     for key, slug in _keys(tuple(_slugs())):
         if re.search(rf"\b{re.escape(key)}\b", loc):
             return f"place-art/{slug}.jpg"

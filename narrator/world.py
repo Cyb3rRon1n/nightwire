@@ -148,7 +148,7 @@ def _mentions(entry: WorldEntry, normalized_text: str) -> bool:
 def _where(world: World, location: str | None) -> tuple[WorldEntry | None, WorldEntry | None]:
     """The world place and district for a location. A place named after its owner ("Mama Sato's izakaya", an
     approved design rather than a world place) is in the owner's home district."""
-    loc = _normalize(location or "")
+    loc = _normalize((location or "").split(" · ")[-1])  # a player's own place is in its district (narrator/own.py)
     if not loc:
         return None, None
     place = next((p for p in world.places if _mentions(p, loc)), None)

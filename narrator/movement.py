@@ -53,7 +53,7 @@ def _named(key: str, t: str, raw: str, cased: bool) -> bool:
 def known_place(text: str | None, cased: bool = True) -> str | None:
     """The known place named in the text, longest name first ("Ikebe Low - Old Hara's clinic" -> the clinic).
     cased=False for a player's typed move, where "the loop" means the place."""
-    raw = text or ""
+    raw = (text or "").split(" · ")[-1]  # a player's own place: its district
     t = _norm(raw)
     return next((name for key, name in _keys() if _named(key, t, raw, cased)), None)
 

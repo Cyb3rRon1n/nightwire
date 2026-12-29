@@ -65,6 +65,13 @@ export function StatusPanel({ view, playerId, send, error, errorSeq }: { view: S
           ? <p className="text-sm" style={{ color: "#9aa3ad" }}>None yet.</p>
           : <ul className="flex flex-col gap-1 text-sm">{view.active_objectives.map((o) => <li key={o}>◆ {o}</li>)}</ul>}
       </section>
+      {(view.venues ?? []).map((v) => (
+        <section key={v.owner} aria-label={`${v.owner}'s own place`}>
+          <h2 className="nw-panel-heading">{v.owner}&apos;s own place</h2>
+          <p className="text-sm"><strong>{v.name}</strong>, {v.district}</p>
+          <p className="text-sm" style={{ color: "#9aa3ad" }}>{v.regulars.length ? `Regulars: ${v.regulars.join(", ")}` : "No regulars yet."}</p>
+        </section>
+      ))}
       <section aria-label="Promises">
         <h2 className="nw-panel-heading">Promises</h2>
         {(view.promises ?? []).length === 0

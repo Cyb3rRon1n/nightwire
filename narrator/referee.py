@@ -10,7 +10,7 @@ from engine.character import is_tsukumogami
 from engine.chrome import change_humanity
 from engine.debt import SHELL, new_shell, pay_installment, repo_target_name, repossess, unthrottle
 from engine.session import Session
-from narrator import clock, felt, gossip, lore, memory, people, places, promises
+from narrator import clock, felt, gossip, lore, memory, own, people, places, promises
 from narrator.movement import destination, known_place, places_in, wanders
 from narrator.world import _mentions, _normalize, kuroshio
 from ruleset.cyberware import CHROME
@@ -505,7 +505,7 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
     from narrator import mysteries  # lazy: it reads the director, which reads this
     if verdict.get("new_lead") and not mysteries.is_offer(verdict["new_lead"]):
         promises.add_lead(session, verdict["new_lead"])
-    if verdict.get("moved_to") and verdict["moved_to"] != session.location:
+    if verdict.get("moved_to") and verdict["moved_to"] != session.location and not own.stays(session, verdict["moved_to"]):
         session.location = verdict["moved_to"]
         session.log.append(f"[moved: {session.location} (referee)]")
     delta = _AMOUNT[verdict.get("human_moment", "none")] - _AMOUNT[verdict.get("acted_as_machine", "none")]

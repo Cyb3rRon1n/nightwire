@@ -9,7 +9,7 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
-from narrator import promises
+from narrator import own, promises
 from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
@@ -34,7 +34,7 @@ def aims() -> dict[str, dict]:
 
 @cache
 def goals() -> frozenset[str]:
-    return frozenset(g["goal"] for a in aims().values() for g in (a, *a.get("task", [])))
+    return frozenset((*own.GOALS, *(g["goal"] for a in aims().values() for g in (a, *a.get("task", [])))))
 
 
 def background(goal: str) -> bool:
@@ -88,7 +88,8 @@ def hear(session: Session, player_id: str, action: str) -> None:
 
 def line(session: Session) -> str:
     """For the storyteller."""
-    return " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
+    wants = " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
+    return " ".join(x for x in (wants, own.line(session)) if x)
 
 
 def next_task(session: Session, who: str) -> dict | None:
@@ -110,6 +111,8 @@ def risky(session: Session, action: str) -> bool:
 def suggest(session: Session, goal: str) -> str | None:
     """The plain next step toward one of these goals, for the Goal suggestion."""
     from narrator.movement import home_district
+    if goal in own.GOALS:
+        return own.suggest(session, goal)
     here = home_district(session.location)
     for a in aims().values():
         if goal == a["goal"]:
@@ -133,7 +136,7 @@ def again(session: Session, who: str) -> None:
     """Work done: back to whoever gave it, while they have more. A soldier with no next step went off to fight a crane."""
     from narrator import mysteries  # lazy: it reads this
     for a in aims().values():
-        if a["sender"] != who or a.get("calm") or a["goal"] in session.active_objectives or not any(c.aim == a["id"] for c in session.characters.values()):
+        if a["sender"] != who or a.get("calm") or a["goal"] in own.GOALS or a["goal"] in session.active_objectives or not any(c.aim == a["id"] for c in session.characters.values()):
             continue
         if next_task(session, who) if a.get("task") else mysteries.has_offer(session, who):
             session.active_objectives.append(a["goal"])
@@ -142,7 +145,7 @@ def again(session: Session, who: str) -> None:
 def asked(session: Session, who: str) -> None:
     """The first goal is done once they have asked."""
     for a in aims().values():
-        if a["sender"] == who and a["goal"] in session.active_objectives and not a.get("calm"):
+        if a["sender"] == who and a["goal"] in session.active_objectives and not a.get("calm") and a["goal"] not in own.GOALS:
             promises.finish(session, a["goal"], engine=True)
 
 
@@ -153,6 +156,7 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     c = session.characters.get(player_id)
     if c is None or player_id in session.pending_rolls:
         return
+    own.tick(session, player_id, outcomes)
     district = home_district(session.location)
     if district and district not in session.seen:
         session.seen.append(district)

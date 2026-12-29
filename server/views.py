@@ -75,6 +75,8 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "checkin": session.checkin_open,
         "people": [{"name": n, "who": p["who"], "what": p["what"], "place": p.get("place") or p.get("district"),
                     "ago": _turns_ago(session, p["turn"])} for n, p in reversed(session.people.items())],
+        "venues": [{"owner": session.characters[p].name, "name": v["name"], "kind": v["kind"], "district": v["district"], "regulars": v["guests"]}
+                   for p, v in session.venues.items() if p in session.characters],
         "here": places.view(session),
         "pressure": clocks.view(session),
         "map": citymap.view(session),
