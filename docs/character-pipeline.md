@@ -12,6 +12,11 @@ The template for bringing any character (cast or player-made) into the one house
   that the detail can be anything, and every still then invents its own. Lock a few signature details, make them
   agree on every view, keep the rest simple.
 - Nothing in use changes without the owner's Keep. Old files are backed up, never deleted.
+- **Soul first** (owner 2026-12-28). The pier picture works because you can feel who Hachi is: an android built to look
+  perfect, hiding what she is with a hint of shame, free on paper but still knowing what she was made for. Every
+  character gets that depth before any drawing: what they were made or raised for, what they hide, what they want and
+  will not say, and how it shows in stance, eyes, clothes and habits. The mood is the dark reality of a cyberpunk city,
+  never cheerful. Their look, habits and faces follow from it.
 
 ## Steps
 
@@ -23,6 +28,8 @@ Each step ends in a review card (`tools/review`, see CLAUDE.md) unless marked *m
    `DRAFT=1 REF=pier CHAR_W=0.3 python tools/photo_first/gentle.py tools/photo_first/v13_pier_test.py ref-<slug> 1`,
    and card those; the owner can re-choose later.
 2. **Design from the reference (mine, then card with the sheet).** In `narrator/worlds/designs/<slug>.toml`:
+   - `soul`: four or five lines by the Character writer from the story and the main reference (made for, hides, wants,
+     how it shows); the Acting reviewer judges every face and pose against it;
    - `main_reference = "<path>"`;
    - tags, appearance and wardrobe rewritten to what the reference shows, nothing it does not show;
    - `look_logic`: why they dress and look this way, and the **locked details**, named (Hachi: "the only loud colour

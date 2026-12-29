@@ -31,6 +31,7 @@ def clashes(designs: dict, only: list[str] | None = None) -> list[tuple[str, str
 
 # An expression sheet keeps one head angle, so the faces compare (Ide 2026-12-26: "chin raised high" took four gate
 # rounds: small tilts read as level, big ones broke the style). The face carries the acting; head moves belong in scenes.
+# A small turn toward a glance is fine (Hachi 2026-12-28: her irises fill the eye, so four rounds of eyes-only glances never read).
 POSE = ("tipped back", "tips back", "chin raised", "chin high", "chin up", "head turned", "turns away", "bow", "bows",
         "down his nose", "down her nose", "head thrown", "looks away", "looking away", "head down", "chin down")
 

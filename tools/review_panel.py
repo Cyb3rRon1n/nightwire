@@ -196,6 +196,9 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
         # Model held Hachi's tqb for a pouch the far hip hides (2026-12-28): "nothing lost" needs to know what may hide
         out += ["", "Parts the body can hide at some angles (worked out by code, trust it; their absence there is no fault):"]
         out += [f"- {_label(v)}: {x}" for v, x in hid]
+    if "expressions" in sees and d.soul:
+        # owner 2026-12-28: you should feel who Hachi is from the pier picture; acting judges against the inner life too
+        out += ["", "Who they are inside (a panel should feel like this person, not a stock face):"] + [f"- {x}" for x in d.soul]
     if "expressions" in sees:
         out += ["", f"The character's tell: {d.expression_tell or 'none recorded'}", "Their expression set:"]
         out += [f"- {label}: {words}" for _, label, words in map(parse_expression, d.expressions)] or ["- shared set"]

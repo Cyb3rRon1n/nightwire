@@ -21,8 +21,9 @@ STAFF = [
     ("keeper", "Model-sheet keeper", "Claude, from your answers", "Keeps each character's list of details: every strand, "
      "pocket and earring, which side it is on, its colour, and what must never appear. Every detail you catch becomes a "
      "row, so nobody misses it twice.", ["Design"], "#e879f9"),
-    ("writer", "Character writer", "Claude, from the bible", "Writes each character's own faces, tell and habits from "
-     "their story, so no two characters smile, sulk or startle the same way. Proposes; the lead approves.",
+    ("writer", "Character writer", "Claude, from the bible", "Writes who each character is inside first: what they "
+     "were made or raised for, what they hide, what they want and will not say. Their faces, tell and habits follow from it, "
+     "so no two characters smile, sulk or startle the same way. Proposes; the lead approves.",
      ["Story", "Design"], "#f9a8d4"),
     ("cast", "Cast checker", "Program, no AI", "Compares every character's written expressions with the whole cast and "
      "holds any face another character could wear word for word.", ["Story", "Design"], "#94a3b8"),
@@ -45,8 +46,8 @@ STAFF = [
      "accessory row: each earring, cuff and stud on its own ear, no extras.", ["Design"], "#fbbf24"),
     ("retouch", "Retouch inspector", "AI, works blind", "Sees each spot fixed by hand, cut with its surroundings, and says "
      "whether it looks drawn by the same hand: no seam, blur, box edge, or line, colour or light that differs.", ["Design"], "#a78bfa"),
-    ("acting", "Acting reviewer", "AI, works blind", "Each expression reads as its name and as the character's own tell; "
-     "never a face the design rules out.", ["Design"], "#f472b6"),
+    ("acting", "Acting reviewer", "AI, works blind", "Each expression reads as its name and as the character's own tell, "
+     "and feels like who they are inside; never a stock face, never one the design rules out.", ["Design"], "#f472b6"),
     ("layout", "Layout reviewer", "AI, works blind", "Full body, same size and framing across views; nothing cut off.",
      ["Design", "Stage"], "#60a5fa"),
     ("style", "Style reviewer", "AI, works blind", "Same line weight, shading and light as the pier artist (Hachi at the "

@@ -29,6 +29,12 @@ def test_acting_brief_carries_the_characters_own_set():
     assert "a smile that stops at the mouth" in brief("acting", "hachi", "signature", {"Neutral": Path("/x/n.png")}, {})
 
 
+def test_acting_brief_carries_who_they_are_inside_and_others_do_not():
+    views = {"Neutral": Path("/x/n.png")}
+    assert "Who they are inside" in brief("acting", "hachi", "signature", views, {})
+    assert "Who they are inside" not in brief("colour", "hachi", "signature", views, {})
+
+
 def test_parse_answer_rejects_bad_json_and_unknown_views():
     with pytest.raises(ValueError, match="JSON"):
         parse_answer("looks fine to me", ["front"])
