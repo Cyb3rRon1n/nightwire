@@ -2422,7 +2422,7 @@ def test_a_question_said_back_is_not_an_answer():
         return SimpleNamespace(speaker=speaker, text=text, mood=mood)
     r = SimpleNamespace(narration=[say("Rain falls.", "narrator", None), say("Smile, child. What is good tonight? Always.")])
     _tidy(r)
-    assert r.narration[1].text == "Child. What is good tonight? Always."
+    assert r.narration[1].text == "What is good tonight? Always."
     r.narration[1].text = "What is good tonight? Always."
     _drop_echo(r, 'I ask Mama Sato: "What is good tonight?"')
     assert [s.speaker for s in r.narration] == ["narrator"]
@@ -2432,3 +2432,20 @@ def test_a_question_said_back_is_not_an_answer():
     r = SimpleNamespace(narration=[say("Smile, or they will think you owe them.", mood="neutral")])
     _tidy(r)
     assert r.narration[0].text.startswith("Smile, or")
+
+
+async def test_someone_asked_answers_even_when_the_storyteller_forgets(tmp_path):
+    session = _session_with_character()
+    session.location, session.present = "Mama Sato's izakaya", ["Mama Sato"]
+    client = _segments_client([[{"speaker": "narrator", "text": "The rain taps on the roof."}]] * 2, [])
+    real = client.judge
+
+    async def judge(messages, schema):
+        if "answer" in schema["properties"]:
+            return {"answer": "He's safe, child. Now eat."}
+        return await real(messages, schema)
+
+    client.judge = judge
+    await handle_action(session, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(),
+                        "p1", {"type": "action", "text": 'I ask Mama Sato: "How is your nephew?"'})
+    assert "Mama Sato: He's safe, child. Now eat." in session.log and "[answer redo]" not in session.log
