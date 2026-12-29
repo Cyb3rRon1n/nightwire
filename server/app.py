@@ -62,13 +62,27 @@ def create_app(
 
     locks: dict[str, asyncio.Lock] = {}
 
+    waiting: dict[str, int] = {}  # actions sent and not yet begun, per game
+
     async def _picture(session: Session, player_id: str, inbox: asyncio.Queue | None = None,
                        scene: cinema.Scene | None = None) -> None:
         session.drawing = player_id
         await manager.broadcast(session.session_id, session)
+        drawing = asyncio.create_task(pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene))
         try:
-            await pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene)
+            # An everyday picture gives way to the story: the next turn waited 60-87 s for one (live, 2026-12-29). A big
+            # moment's shot, and a photo somebody asked for, are finished.
+            while not drawing.done():
+                await asyncio.wait({drawing}, timeout=0.2)
+                if inbox is not None and scene is None and waiting.get(session.session_id) and not drawing.done():
+                    drawing.cancel()
+                    await asyncio.wait({drawing})
+            if drawing.cancelled():
+                session.log.append("[picture note: stopped, the story goes on]")
+            else:
+                drawing.result()
         finally:
+            drawing.cancel()  # does nothing when it is done; the player's connection may have been closed
             session.drawing = None
             store.save(session)
             if inbox is None or inbox.empty():  # a waiting action shows its own result; this would wipe it off the page
@@ -139,7 +153,10 @@ def create_app(
         async def read() -> None:
             while True:
                 try:
-                    inbox.put_nowait(await websocket.receive_json())
+                    sent = await websocket.receive_json()
+                    if isinstance(sent, dict) and sent.get("type") in ("action", "roll"):
+                        waiting[session_id] = waiting.get(session_id, 0) + 1
+                    inbox.put_nowait(sent)
                 except Exception as e:  # gone, or a frame that can't be read
                     inbox.put_nowait(e)
                     if isinstance(e, (WebSocketDisconnect, RuntimeError)):
@@ -177,6 +194,8 @@ def create_app(
                 # One turn at a time per session (dry run 2026-11-06: two players acting at once ran two narrations
                 # in parallel, each written without the other). Others' messages wait here.
                 async with locks.setdefault(session_id, asyncio.Lock()):
+                    if message.get("type") in ("action", "roll"):
+                        waiting[session_id] -= 1
                     mark = monitor.start(session, str(message.get("type")))
                     before, big = moments.mark(session), cinema.mark(session, player_id)
                     try:
@@ -217,6 +236,8 @@ def create_app(
             pass
         finally:
             reader.cancel()
+            left = sum(isinstance(m, dict) and m.get("type") in ("action", "roll") for m in (inbox.get_nowait() for _ in range(inbox.qsize())))
+            waiting[session_id] = waiting.get(session_id, 0) - left
             manager.disconnect(session_id, player_id, websocket)
 
     return app

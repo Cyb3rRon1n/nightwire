@@ -1,4 +1,5 @@
 import base64
+import asyncio
 import os
 import subprocess
 import time
@@ -235,19 +236,24 @@ class ComfyUIBackend:
 
         deadline = time.monotonic() + self.timeout
         history: dict = {}
-        while time.monotonic() < deadline:
-            response = await self._client.get(f"/history/{prompt_id}")
-            response.raise_for_status()
-            history = response.json()
-            if history.get(prompt_id, {}).get("outputs"):
-                break
-            status = history.get(prompt_id, {}).get("status", {})
-            if status.get("status_str") == "error":  # a failed job never gets outputs: say why now, don't wait out the timeout
-                err = next((m[1] for m in status.get("messages", []) if m and m[0] == "execution_error"), {})
-                raise RuntimeError(f"ComfyUI job failed in {err.get('node_type', '?')}: {err.get('exception_message', '').strip()}")
-            await self._sleep(self.poll_interval)
-        else:
-            raise TimeoutError(f"ComfyUI didn't finish generating within {self.timeout}s")
+        try:
+            while time.monotonic() < deadline:
+                response = await self._client.get(f"/history/{prompt_id}")
+                response.raise_for_status()
+                history = response.json()
+                if history.get(prompt_id, {}).get("outputs"):
+                    break
+                status = history.get(prompt_id, {}).get("status", {})
+                if status.get("status_str") == "error":  # a failed job never gets outputs: say why now, don't wait out the timeout
+                    err = next((m[1] for m in status.get("messages", []) if m and m[0] == "execution_error"), {})
+                    raise RuntimeError(f"ComfyUI job failed in {err.get('node_type', '?')}: {err.get('exception_message', '').strip()}")
+                await self._sleep(self.poll_interval)
+            else:
+                raise TimeoutError(f"ComfyUI didn't finish generating within {self.timeout}s")
+        except asyncio.CancelledError:  # only this job: the Studio may have its own in the queue
+            await self._client.post("/queue", json={"delete": [prompt_id]})
+            await self._client.post("/interrupt", json={"prompt_id": prompt_id})
+            raise
 
         outputs = history[prompt_id]["outputs"]
         if node is not None:

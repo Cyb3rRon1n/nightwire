@@ -189,3 +189,32 @@ def test_a_goal_just_finished_is_not_handed_out_again():
     promises.note(s, "Ask Mama Sato", "done")
     promises.add_lead(s, "Ask Mama Sato")
     assert s.active_objectives == []
+
+
+async def test_talking_to_someone_is_drawn_as_talking():
+    class Hiding:
+        async def judge(self, messages, schema):
+            return {"pose": "hiding"}
+
+    assert await moments.pose(Hiding(), 'I ask Hachi: "Have you seen him?"', "") == "talking"
+    assert await moments.pose(Hiding(), "I hide and tell no one.", "") == "hiding"
+
+
+async def test_a_stopped_picture_takes_only_its_own_job_out_of_the_queue():
+    import asyncio
+
+    import httpx
+
+    from narrator.comfyui_backend import ComfyUIBackend
+    seen = []
+
+    def answer(request):
+        seen.append((request.url.path, request.content.decode()))
+        return httpx.Response(200, json={"prompt_id": "ours"} if request.url.path == "/prompt" else {})
+
+    b = ComfyUIBackend("http://x", client=httpx.AsyncClient(base_url="http://x", transport=httpx.MockTransport(answer)))
+    task = asyncio.create_task(b.run_workflow({}))
+    await asyncio.sleep(0.05)
+    task.cancel()
+    await asyncio.wait({task})
+    assert task.cancelled() and [p for p, _ in seen[-2:]] == ["/queue", "/interrupt"] and all("ours" in c for _, c in seen[-2:])
