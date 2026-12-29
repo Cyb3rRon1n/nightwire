@@ -261,7 +261,20 @@ def _drop_repeated_lines(response, session: Session) -> bool:
     bare = lambda s: " ".join(w for w in _words(s) if w not in names)  # noqa: E731
     before = {bare(x) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]
               if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
+    # The speaker's own short sentences too: Saeko's "But the debt's still here. What do you want?" twice (live, 2026-12-29).
+    own = {(l.split(": ", 1)[0], bare(_LOOSE_START.sub("", x))) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES // 2:]
+           if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
     for seg in response.narration:
+        if seg.speaker != "narrator":
+            parts = _SENTENCE.split(seg.text)
+            old = [len(_words(x)) >= 3 and (seg.speaker, bare(_LOOSE_START.sub("", x))) in own for x in parts]
+            for order in (range(1, len(parts)), range(len(parts) - 2, -1, -1)):  # "Sit. Eat." goes with "Then we'll talk."
+                for n in order:
+                    old[n] = old[n] or (len(_words(parts[n])) < 3 and old[n - order.step])
+            new = [x for x, gone in zip(parts, old) if not gone]
+            if len(new) < len(parts):
+                rest = _LOOSE_START.sub("", " ".join(new))
+                seg.text = rest[:1].upper() + rest[1:] if len(_words(rest)) >= 3 else ""
         parts = _SENTENCE.split(seg.text)
         if seg.speaker != "narrator" and len(parts) > 1 and len(bare(parts[0]).split()) >= 3 and bare(parts[0]) in before:
             rest = _LOOSE_START.sub("", " ".join(parts[1:]))
