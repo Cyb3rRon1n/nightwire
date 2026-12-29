@@ -20,7 +20,7 @@ def _game(location="Kuroshio Docks", present=("Hachi",), event="crane-jam"):
 
 def test_every_mystery_has_an_answer_somebody_can_give():
     state_tied = {"asking-after", "billing-ping", "comeback", "lockdown"}
-    assert set(mysteries.truths()) == {e["id"] for e in director.events()} - state_tied
+    assert set(mysteries.truths()) == {e["id"] for e in director.events()} - state_tied | {"container"}  # a clock's mystery
     names = {n.name for n in kuroshio().npcs}
     for t in mysteries.truths().values():
         others = {s["who"] for s in t["says"]} - {mysteries.STRANGER}

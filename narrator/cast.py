@@ -77,7 +77,9 @@ def keep_away_keepers(session: Session, lines: list[tuple]) -> list[tuple]:
     if not any(is_away(speaker) for speaker, _ in lines):
         return lines
     turn = _player_turns(session)
-    if turn - (session.drop_in_turn or 0) >= _DROP_IN_EVERY:  # the first one waits too
+    # Not the one the player just walked away from: Mama Sato stood on the docks a moment later (live, 2026-12-29).
+    just = {n for l in [l for l in session.log if not l.startswith("[")][-12:] if ": " in l[:32] for n in _named(l.split(": ", 1)[0])}
+    if turn - (session.drop_in_turn or 0) >= _DROP_IN_EVERY and not any(just.intersection(_named(s)) for s, _ in lines if is_away(s)):  # the first one waits too
         session.drop_in_turn = turn
         return lines
     kept = [line for line in lines if not is_away(line[0])]

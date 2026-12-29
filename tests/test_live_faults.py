@@ -278,3 +278,44 @@ def test_the_storyteller_does_not_speak_for_the_player():
     r = SimpleNamespace(narration=[_seg("you", "You step onto the pier."), _seg("Mama Sato", "Eat.")])
     _not_for_the_player(r, s)
     assert [x.speaker for x in r.narration] == ["narrator", "Mama Sato"]
+
+
+def test_the_container_has_an_answer():
+    from narrator import clocks, mysteries
+    s = _s(location="Kuroshio Docks")
+    s.active_objectives = ["Find out where the no-manifest container went"]
+    assert "twelve times" in mysteries.telling(s, "I look for the container that is still running.").note
+    told = mysteries.telling(s, "I open the container.")
+    assert told.who == "" and "Twelve guard shells" in told.line and not mysteries.spoken(s, told, [("narrator", "It is dark.")])
+    mysteries.record(s, told)
+    assert mysteries.solved(s, "container") and not s.active_objectives
+    assert mysteries.telling(s, "I open the container.") is None  # shown once
+    s.night += 1
+    clocks.tick(s, [], False)
+    assert s.clocks["container"]["filled"] == 0  # a solved mystery does not run on
+    gone = _s(location="Kuroshio Docks")
+    gone.clocks["container"] = {"filled": 0, "night": 1, "rest_until": 40}
+    assert "empty" in mysteries.telling(gone, "I look for the container.").line
+    assert mysteries.telling(_s(location="Mama Sato's izakaya"), "I open the container.") is None
+    assert mysteries.telling(_s(location="Kuroshio Docks", present=["Shinji Okubo"]), 'I ask Shinji: "What is in the container?"').solves
+
+
+def test_worn_phrases_are_cut():
+    from server.narration import _drop_refrains
+    s = _s()
+    s.log = ["You feel the weight of the city pressing in.", "The truth is waiting.", "Rain, and the weight of the city pressing in."]
+    s.npc_memory["Goro Bessho"] = [{"text": "Ruth found an iron wedge from his junkyard in the crane's control box", "turn": 1, "last_used": 1, "weight": 2}]
+    r = SimpleNamespace(narration=[_seg("narrator", "A gull lands on the crane. The weight of the city pressing in on you. The truth is waiting. "
+                                        "You are; Ruth found an iron wedge from his junkyard in the crane's control box.")])
+    _drop_refrains(r, s)
+    assert r.narration[0].text == "A gull lands on the crane."
+    r = SimpleNamespace(narration=[_seg("narrator", "The truth is waiting.")])
+    _drop_refrains(r, s)
+    assert r.narration[0].text == "The truth is waiting."
+
+
+def test_system_is_the_storyteller():
+    from server.narration import _not_for_the_player
+    r = SimpleNamespace(narration=[_seg("System", "You open the door.")])
+    _not_for_the_player(r, _s())
+    assert r.narration[0].speaker == "narrator"
