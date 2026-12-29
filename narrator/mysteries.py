@@ -242,6 +242,8 @@ def record(session: Session, told: Telling) -> None:
         if told.event:
             session.events_used[told.event] = _player_turns(session)  # so the street doesn't bring it up as new
             session.offers[told.event] = told.who
+        # "Stand guard at the Courier depot" was written down by the storyteller first and kept the real one out.
+        session.active_objectives = [o for o in session.active_objectives if promises.held(o) or not promises.same(o, told.lead)]
         session.log.append(f"[job offered: {told.event}: {told.who}]")
         promises.add_lead(session, told.lead)
         return

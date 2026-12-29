@@ -929,10 +929,12 @@ async def handle_action(
     else:
         risky, roll_skill = await assess(narrator_client, action_text) if character is not None else (None, None)
         must_roll, no_roll = risky is True, risky is False
-    if not handover and chip is None and aims.risky(session, action_text):
+    if not handover and (chip is None or not chip["skill"]) and aims.risky(session, action_text):
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
-    told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival)) \
-        or mysteries.offer(session, action_text, going=bool(arrival))
+    told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival))
+    if told is None and not handover and not (chip and chip["skill"]) and (
+            told := mysteries.offer(session, action_text, going=bool(arrival))):
+        must_roll, no_roll = False, True  # asking for work is no gamble: a thief lost the roll and got no job (test game 2026-12-29)
     if told:
         arrival += f"\n\n{told.note}"
     song = bool(_SING.search(action_text)) and ("Mei Lan" in session.present or bool(re.search(r"\bmei\b", action_text, re.I)))
@@ -1276,6 +1278,7 @@ async def _run_turn(
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
     for seg in response.narration:
+        seg.text = aims.at_ease(session, seg.text)
         seg.text = _not_late(seg.text) if seg.speaker != "narrator" else _LATE_QUOTED.sub("", seg.text)
     promises.set_cold_aside(session)
     if handover:
@@ -1545,7 +1548,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
-        return
+        raw, chips = [], []  # the way on is still offered
     kept = [c["text"] for c in chips]
     step = first_job.next_move(session)
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away

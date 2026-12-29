@@ -45,6 +45,11 @@ def _goal_words(text: str) -> set[str]:
     return {w for w in _key(re.sub(r"['’]s\b", "", text)).split() if len(w) >= 3 or w.isdigit()} - _GOAL_WORDS
 
 
+def same(goal: str, lead: str) -> bool:
+    words = _goal_words(goal)
+    return bool(words) and len(words & _goal_words(lead)) >= 0.75 * len(words)
+
+
 def already(session: Session, lead: str) -> bool:
     """The list filled with copies of one goal ("Look for Hachi at...", "Go to... to meet Hachi", test game 2026-12-28)."""
     head = _goal_words(re.split(r"\s(?:at|in|on)\s", lead)[0])
@@ -54,6 +59,13 @@ def already(session: Session, lead: str) -> bool:
 _THREAT = re.compile(r"^(?:pay up|walk away|leave now|get out|back off)\b", re.I)  # "Pay up, or walk away" was a goal (live, 2026-12-29)
 
 
+def held(goal: str) -> bool:
+    """Goals the engine keeps itself: Jun's first job and what a player came for (narrator/aims.py). The referee marked
+    "Stand guard at the Courier depot" done before the soldier got there (test game 2026-12-29)."""
+    from narrator import aims  # lazy: it reads this
+    return goal in (*_NEXT, *_NEXT.values()) or goal in aims.goals()
+
+
 def add_lead(session: Session, lead: str) -> None:
     """A new objective; the oldest past 5 are journaled as set aside (referee leads and director events)."""
     if any(j["text"] == lead and j["kind"] == "done" and _player_turns(session) - j["turn"] < 10 for j in session.journal):
@@ -61,7 +73,7 @@ def add_lead(session: Session, lead: str) -> None:
     if lead in session.active_objectives or already(session, lead) or re.search(r"[.!?]\s", lead) or ":" in lead or _THREAT.search(lead):  # "Old Hara: patching chrome" is a note, not something to do
         return
     # The job in hand is never set aside for a new lead (test game 2026-12-27: the sixth goal pushed Jun's out).
-    job = [o for o in session.active_objectives if o in (*_NEXT, *_NEXT.values())]
+    job = [o for o in session.active_objectives if held(o)]
     grown = [*(o for o in session.active_objectives if o not in job), lead]
     room = MAX_OBJECTIVES - len(job)
     for dropped in grown[:-room]:
@@ -77,7 +89,7 @@ def set_cold_aside(session: Session) -> None:
     riddle, topped the list all night (playthrough 2026-12-28)."""
     now = _player_turns(session)
     session.goal_turns = {o: session.goal_turns.get(o, now) for o in session.active_objectives}
-    for o in [o for o in session.active_objectives if now - session.goal_turns[o] >= COLD_AFTER and o not in (*_NEXT, *_NEXT.values())]:
+    for o in [o for o in session.active_objectives if now - session.goal_turns[o] >= COLD_AFTER and not held(o)]:
         session.active_objectives.remove(o)
         del session.goal_turns[o]
         note(session, o, "set aside")
@@ -92,12 +104,13 @@ _NEXT = {FIRST_JOB: SECOND_STEP}
 def goals(session: Session) -> list[str]:
     """For the screen: Jun's first job on top while it runs, then the newest. After the job the top line still said
     "Find Hachi's map location" while the player was on Ayame's (playthrough 2026-12-28)."""
-    job = [o for o in session.active_objectives if o in (*_NEXT, *_NEXT.values())]
+    from narrator import aims  # lazy: it reads this
+    job = [o for o in session.active_objectives if held(o) and not aims.background(o)]
     return job + [o for o in reversed(session.active_objectives) if o not in job]
 
 
 def finish(session: Session, objective: str, engine: bool = False) -> None:
-    if objective in (FIRST_JOB, SECOND_STEP) and not engine:  # only the case changing hands does (narrator/first_job.py)
+    if held(objective) and not engine:  # only the case changing hands does (narrator/first_job.py)
         return
     after = _NEXT.get(objective)
     left = [o for o in session.active_objectives if o != objective]

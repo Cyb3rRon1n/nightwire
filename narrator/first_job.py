@@ -190,6 +190,15 @@ def after(session: Session, player_id: str, narration: str, handover: str = "") 
 
 
 def next_move(session: Session) -> str | None:
+    """The step toward the goal on top, or else on through the city for somebody seeing it."""
+    from narrator import aims  # lazy: it reads felt
+    if step := _toward(session):
+        return step
+    seeing = next((g for g in session.active_objectives if aims.background(g)), None)
+    return aims.suggest(session, seeing) if seeing and not session.in_combat else None
+
+
+def _toward(session: Session) -> str | None:
     """The plain step toward the goal on top, for one of the suggestions: a player who only taps hacked gates for nine turns
     and never met Hachi (test game 2026-12-29). None when the goal names no place, or the player is already there."""
     goal = next(iter(promises.goals(session)), None)
