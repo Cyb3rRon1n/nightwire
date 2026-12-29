@@ -4,6 +4,7 @@ decides the two handovers before the narrator writes, and tells it what happens.
 
 import re
 
+from engine import phone
 from engine.phone import add_contact
 from engine.session import Session
 from narrator import clock, felt, promises
@@ -35,12 +36,48 @@ def _give_case(session: Session, player_id: str) -> None:
     session.log.append(f"[job: {CASE} received]")
 
 
+_OPEN_IT = re.compile(rf"\b(?:open|unlock|unseal|crack|pry|force|break|peek|look inside|cut)\b[^.?!]*(?:{_THING}|\bseal\b)", re.I)
+_OPENED = "[job: the seal is broken]"
+_NO_THANKS = re.compile(r"\bnot interested\b|\bno,? thanks?\b|\b(?:don['’]?t|do not) want (?:a |the |this |that |any |his |jun['’]s )?(?:job|work|case)\b|"
+                        r"\bturn(?:ing)? (?:it|him|jun|the job|this|that) down\b|\b(?:refuse|decline|ignore|skip)\b[^.?!]*\b(?:jun|job|case)\b", re.I)
+
+
+def opened(session: Session) -> bool:
+    return _OPENED in session.log
+
+
+def tamper(session: Session, player_id: str, action: str) -> str:
+    """Dex opened the case and Jun thanked them for the seal (test game 2026-12-29)."""
+    c = session.characters.get(player_id)
+    if c is None or CASE not in c.inventory or opened(session) or re.search(r"\b(?:don['’]?t|do not|won['’]?t|never|without)\b", action, re.I) or not _OPEN_IT.search(action):
+        return ""
+    session.log.append(_OPENED)
+    return f"Engine: {c.name} breaks the seal on Jun's case. It can't be undone and Jun will see it. Show the seal break, and only a glimpse of what is inside."
+
+
+def declined(session: Session) -> bool:
+    mine = [j["kind"] for j in session.journal if j["text"] == promises.FIRST_JOB]
+    return bool(mine) and mine[-1] == "turned down"
+
+
+def decline(session: Session, player_id: str, action: str) -> bool:
+    """Not everybody wants to be a courier. Jun shrugs, and the goal goes; asking Hachi or him brings it back."""
+    if promises.FIRST_JOB not in session.active_objectives or not _NO_THANKS.search(action):
+        return False
+    session.active_objectives = [o for o in session.active_objectives if o != promises.FIRST_JOB]
+    promises.note(session, promises.FIRST_JOB, "turned down")
+    line = "Your call, friend. No hard feelings. The night's yours. If you change your mind, you know where I sing."
+    phone.post(session, player_id, _JUN, _JUN, line, phone.phone_of(session, player_id)["turn"])
+    session.log.append(f"[phone: {_JUN}: {line}]")
+    return True
+
+
 def step(session: Session, player_id: str, action: str, place: str) -> str:
     """The line for the narrator when this action is a handover, else "". `place` is where the action ends up."""
     character = session.characters.get(player_id)
     if character is None or _NOT.search(action):
         return ""
-    if promises.FIRST_JOB in session.active_objectives:
+    if promises.FIRST_JOB in session.active_objectives or declined(session):
         if _COLLECT.search(action) and _with(session, _HACHI, place, _HACHI_PLACES):
             _give_case(session, player_id)
             return (f"Engine: Hachi is here and hands {character.name} Jun's small sealed case now, no conditions. Show it. "
@@ -86,7 +123,8 @@ def told_right(session: Session, handover: str, segments: list[tuple[str, str]])
             out.append((speaker, text))
     if line := missing(handover, " ".join(t for _, t in out)):
         out.append(("narrator", line))
-    lines = _LINES[who]
+    lines = _LINES[who] if who == _HACHI or not opened(session) else (
+        "The seal's broken. I said one thing, friend. One. Here's your cash, because I keep my word. I'm writing down that you didn't.",)
     return [*out, (who, lines[sum(map(ord, session.session_id)) % len(lines)])]
 
 
@@ -145,7 +183,7 @@ def no_price(on: str | bool, speaker: str, text: str) -> str:
 def after(session: Session, player_id: str, narration: str, handover: str = "") -> None:
     """The narrator had Hachi hand it over in answer to words `step` didn't recognise: it counts."""
     if handover.startswith("Engine: Jun"):
-        felt.trust(session, player_id, add_contact(session, player_id, _JUN, "fixer"), 1, f"the case came sealed, as {felt.you(session, player_id)} agreed")
+        felt.trust(session, player_id, add_contact(session, player_id, _JUN, "fixer"), *((-1, "the seal on his case was broken") if opened(session) else (1, f"the case came sealed, as {felt.you(session, player_id)} agreed")))
     if (player_id in session.characters and promises.FIRST_JOB in session.active_objectives
             and (_HACHI in session.present or session.location in _HACHI_PLACES) and _HANDED.search(narration)):
         _give_case(session, player_id)
@@ -158,6 +196,9 @@ def next_move(session: Session) -> str | None:
     if goal is None or session.in_combat:
         return None
     here = session.location or ""
+    from narrator import aims  # lazy: it reads felt
+    if step := aims.suggest(session, goal):
+        return step
     if goal in (promises.FIRST_JOB, promises.SECOND_STEP):
         who, usual, ask = ((_HACHI, "Hachi's pier", "I ask Hachi for Jun's case.") if goal == promises.FIRST_JOB else
                            (_JUN, _JUN_PLACE, "I give Jun the sealed case."))

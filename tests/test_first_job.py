@@ -105,3 +105,34 @@ def test_story_between_two_spoken_parts_goes_to_the_narrator():
     assert split("'You’re late, but it is safe.' He taps the screen.") == [(True, "You’re late, but it is safe."), (False, "He taps the screen.")]
     for plain in ('They call it "the lantern" here.', "I'm not here for that. Don't ask.", '"Sit down."', "It's Goro's yard."):
         assert not split(plain) or split(plain) == [(True, "Sit down.")]
+
+
+def _dex():
+    s = Session(session_id="x", location="Courier depot")
+    s.characters["p1"] = CharacterSheet("p1", "Dex", "techie", "corpo")
+    s.active_objectives = [promises.FIRST_JOB]
+    return s
+
+
+@pytest.mark.parametrize("words", ["I ignore Jun's message and look for somewhere to eat.", "I text Jun: no thanks, not interested.",
+                                   "I don't want a job tonight. I just want to wander."])
+def test_jun_can_be_turned_down_and_the_job_can_come_back(words):
+    s = _dex()
+    assert job.decline(s, "p1", words) and not s.active_objectives and any("Your call" in l for l in s.log)
+    assert job.step(s, "p1", "I ask Hachi for Jun's case.", "Courier depot").startswith("Engine: Hachi")
+    assert s.active_objectives == [promises.SECOND_STEP] and not job.declined(s)
+
+
+@pytest.mark.parametrize("words", ["I ask Hachi for Jun's case.", "I look around.", "I refuse to pay the vendor."])
+def test_other_words_do_not_turn_the_job_down(words):
+    assert not job.decline(_dex(), "p1", words)
+
+
+def test_breaking_the_seal_costs_trust():
+    s = _dex()
+    job.step(s, "p1", "I ask Hachi for Jun's case.", "Courier depot")
+    assert not job.tamper(s, "p1", "I don't open the case.") and job.tamper(s, "p1", "I open the sealed case.")
+    h = job.step(s, "p1", "I give Jun the case.", "Jun Arakawa's karaoke box")
+    assert "seal's broken" in job.told_right(s, h, [("narrator", "He counts out the cash.")])[-1][1]
+    job.after(s, "p1", "", h)
+    assert any("trusts you less: the seal" in l for l in s.log)

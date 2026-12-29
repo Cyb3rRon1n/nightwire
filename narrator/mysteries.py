@@ -99,7 +99,7 @@ def _in_reach(session: Session, who: str) -> bool:
 
 
 # "What other jobs do you have?" and "Do you have work for me?" got a mood each (test game 2026-12-29).
-_WANTS_WORK = re.compile(r"\b(?:have|got|any|some|other|more|need|looking for|find|is there|a)\b[^.?!]{0,20}\b(?:work|jobs?|gigs?)\b(?! here)|"
+_WANTS_WORK = re.compile(r"\b(?:have|got|any|some|other|more|need|looking for|find|is there|a)\b[^.?!]{0,20}\b(?:work|jobs?|gigs?|cases?)\b(?! here)|"
                          r"\b(?:heard|hear) (?:of )?anything\b|\bany(?:thing)? (?:interesting|news|rumou?rs?|leads?|going on|i can do)\b|"
                          r"\bneed (?:any |some |a )?(?:help|hand)\b|\bcan i help\b", re.I)
 
@@ -107,13 +107,22 @@ _WANTS_WORK = re.compile(r"\b(?:have|got|any|some|other|more|need|looking for|fi
 def offer(session: Session, action: str, *, going: bool = False) -> Telling | None:
     """Asked for work or news, somebody the player is with hands out a mystery nobody has touched yet: a real job, with an
     answer waiting at the end. One open job for each person."""
-    if not asks(action) or not _WANTS_WORK.search(action):
+    from narrator import aims, first_job  # lazy: they read felt, which reads this
+    if not aims.wants_orders(action) and not (asks(action) and _WANTS_WORK.search(action)):
         return None
     who = asked(session, action, going)
     if not who or who == STRANGER or not _in_reach(session, who):
         return None
     if who == "Jun Arakawa" and {promises.FIRST_JOB, promises.SECOND_STEP} & set(session.active_objectives):
         return _says("", who, "First my case. Bring it here sealed, and then we talk about the next one.", ("first my case", "the next one"))
+    if who == "Jun Arakawa" and first_job.declined(session):
+        return _says("", who, "The first one's still waiting. A sealed case, with Hachi, at the Kuroshio Docks. Bring it to me and don't open it.", ("hachi", "case"), promises.FIRST_JOB)
+    aim = next((a for a in aims.aims().values() if a["sender"] == who and a.get("task")), None)
+    if aim and (who == "Captain Ide" or any(c.aim == aim["id"] for c in session.characters.values())):
+        if task := aims.next_task(session, who, action):
+            return _says("", who, task["line"], tuple(task["key"]), task["goal"])
+        if who == "Captain Ide":
+            return _says("", who, "Nothing tonight. You have earned a quiet one. Come back tomorrow.", ("quiet one",))
     mine = {e: o for e, t in truths().items() for o in t.get("offers", []) if o["who"] == who}
     if open_job := next((e for e, by in session.offers.items() if by == who and e in mine and not solved(session, e)), None):
         promises.add_lead(session, _lead(open_job))  # it may have gone cold
@@ -228,8 +237,11 @@ def close_solved(session: Session) -> None:
 
 def record(session: Session, told: Telling) -> None:
     if told.lead:
-        session.events_used[told.event] = _player_turns(session)  # so the street doesn't bring it up as new
-        session.offers[told.event] = told.who
+        from narrator import aims
+        aims.asked(session, told.who)
+        if told.event:
+            session.events_used[told.event] = _player_turns(session)  # so the street doesn't bring it up as new
+            session.offers[told.event] = told.who
         session.log.append(f"[job offered: {told.event}: {told.who}]")
         promises.add_lead(session, told.lead)
         return

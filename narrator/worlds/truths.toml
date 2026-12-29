@@ -132,6 +132,10 @@ solves = true
 who = "Jun Arakawa"
 line = "Mitsu's feed threw a debt notice onto every screen on this block. Find out who hacked it. Start with Mei Lan, at the club."
 key = ["mitsu", "mei"]
+[[truth.offers]]
+who = "Shinji Okubo"
+line = "Somebody put a debt notice on every screen in Hanabira-chō, with Mitsu's face on it. Find out who. Start with Mei Lan."
+key = ["mitsu", "mei"]
 
 [[truth]]
 event = "kuze-envelopes"
@@ -213,6 +217,10 @@ key = ["nishio"]
 [[truth.offers]]
 who = "Jun Arakawa"
 line = "Somebody was settled on the Ring Line, between two stations. I want the name. Start with Kaede Mori."
+key = ["ring line", "kaede"]
+[[truth.offers]]
+who = "Shinji Okubo"
+line = "A man was settled on the Ring Line between two stations, and the file says nothing happened. Find out who he was. Start with Kaede Mori."
 key = ["ring line", "kaede"]
 
 [[truth]]

@@ -85,6 +85,7 @@ lines = [
 
 [[character]]
 name = "Mitsu"
+signature = ["smile, smile"]
 lines = [
   { move = "on stream", text = "Hi hi, lovelies! Tonight's song is for everyone still paying off their dreams!" },
   { move = "off stream", text = "Turn that off. Turn it off! Who sent you, the torite or my agency?" },

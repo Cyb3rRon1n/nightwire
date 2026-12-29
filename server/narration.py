@@ -29,7 +29,7 @@ from narrator.answers import answer
 from narrator.memory import not_a_stranger, not_the_players, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
-from narrator import promises
+from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
 from narrator import felt, first_job
@@ -742,6 +742,8 @@ def _build_messages(session: Session, action_text: str, num_ctx: int, voices: st
     avoid = ratings.avoid_line()
     if avoid:
         parts.append(avoid)
+    if wants := aims.line(session):  # what each player came for (narrator/aims.py)
+        parts.append(wants)
     pacing = director.pacing_line(session)
     if pacing:
         parts.append(pacing)
@@ -859,6 +861,10 @@ async def handle_action(
     if len(action_text) > 1000:
         raise ValueError("action text too long")
     character = session.characters.get(player_id)
+    if character is not None and first_job.decline(session, player_id, action_text) and re.match(r"\W*(?:I )?(?:text|message|call|phone)\b", action_text, re.I):
+        return  # said by phone, and Jun has answered
+    if character is not None and chip is None and not is_ooc(action_text):
+        aims.hear(session, player_id, unwrap(action_text)[0])
     quick = quick_answer(session, player_id, action_text) if character is not None and chip is None else None
     if quick is not None:
         session.log.append(f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]")
@@ -907,6 +913,8 @@ async def handle_action(
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
         session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind
+    if broke := first_job.tamper(session, player_id, unwrap(action_text)[0]):
+        arrival += f"\n\n{broke}"
     if handover:
         arrival += f"\n\n{handover}"
     elif gone:
@@ -921,6 +929,8 @@ async def handle_action(
     else:
         risky, roll_skill = await assess(narrator_client, action_text) if character is not None else (None, None)
         must_roll, no_roll = risky is True, risky is False
+    if not handover and chip is None and aims.risky(session, action_text):
+        must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
     told = None if must_roll or handover else mysteries.telling(session, action_text, going=bool(arrival)) \
         or mysteries.offer(session, action_text, going=bool(arrival))
     if told:
@@ -1307,6 +1317,7 @@ async def _run_turn(
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])
     if narration_text and (actor_line is not None or referee_action):
         director.tick(session, player_id, health_before)
+        aims.tick(session, player_id, referee_action or "", [r.get("outcome", "") for r in director._rolls_this_turn(session)])
     ratings.maybe_checkin(session)
 
     generated_image = False
@@ -1450,6 +1461,9 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
                            "and the smell of grilled squid drifts past. Nobody here knows your name yet. Your phone buzzes.")
     # An opening's own errand ("Meet someone at the Loop") and move would compete with the first job (live, 2026-12-29).
     session.location, session.active_objectives = start, []
+    if c.aim:  # they said what they came for: no courier job on top
+        aims.hello(session, player_id)
+        return
     add_contact(session, player_id, "Jun Arakawa", "fixer")
     post(session, player_id, "Jun Arakawa", "Jun Arakawa", _FIRST_JOB.format(first=c.name.split()[0]),
          phone_of(session, player_id)["turn"])

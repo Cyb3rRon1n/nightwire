@@ -106,6 +106,8 @@ class JSONFileSessionStore:
             clock_district=data.get("clock_district"),
             sleepers=data.get("sleepers", []),
             clues=data.get("clues", {}),
+            seen=data.get("seen", []),
+            tasks_done=data.get("tasks_done", []),
             offers=data.get("offers", {}),
             moments=data.get("moments", []),
             goal_turns=data.get("goal_turns", {}),

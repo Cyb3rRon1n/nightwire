@@ -1,0 +1,142 @@
+"""What each player wants from the game: to see the city, solve cases, serve in a unit or live by crime. Test games
+2026-12-29: a player who said "I just want to wander" got a voice in the earpiece, Jun's job on top of the list and two guards.
+Data in worlds/aims.toml; no model calls. Nothing chosen = the game as it always was."""
+
+import re
+import tomllib
+from functools import cache
+from pathlib import Path
+
+from engine import phone
+from engine.session import Session
+from narrator import promises
+from narrator.world import kuroshio
+
+_PATH = Path(__file__).parent / "worlds" / "aims.toml"
+_NO_THE = {"Kuroshio Docks", "Security command"}
+_ORDERS = re.compile(r"\b(?:orders?|report(?:ing)? (?:for duty|in|back)|assignments?|next (?:job|mission|task)|something worth)\b", re.I)
+
+
+@cache
+def aims() -> dict[str, dict]:
+    world = kuroshio()
+    people, places = {n.name for n in world.npcs}, {p.name for p in (*world.places, *world.districts)}
+    out = {}
+    for a in tomllib.loads(_PATH.read_text(encoding="utf-8"))["aim"]:
+        if a["sender"] not in people:
+            raise ValueError(f"aim {a['id']!r}: unknown sender")
+        for t in a.get("task", []):
+            if t["at"] not in places or not all(k in t["line"].lower() for k in t["key"]):
+                raise ValueError(f"aim {a['id']!r}: task {t['goal']!r} has an unknown place or misses its key words")
+        out[a["id"]] = {**a, "says": [re.compile(s, re.I) for s in a["says"]]}
+    return out
+
+
+def of(session: Session, player_id: str) -> dict | None:
+    c = session.characters.get(player_id)
+    return aims().get(c.aim) if c else None
+
+
+def calm(session: Session) -> bool:
+    """Everybody at the table is here to look around."""
+    return bool(session.characters) and all((of(session, p) or {}).get("calm") for p in session.characters)
+
+
+def hello(session: Session, player_id: str) -> None:
+    """The first text and goal of this kind of evening."""
+    a, c = of(session, player_id), session.characters[player_id]
+    text = a["hello"].format(first=c.name.split()[0])
+    phone.add_contact(session, player_id, a["sender"])
+    phone.post(session, player_id, a["sender"], a["sender"], text, phone.phone_of(session, player_id)["turn"])
+    session.log.append(f"[phone: {a['sender']}: {text}]")
+    if a["goal"] not in session.active_objectives:
+        session.active_objectives = [*session.active_objectives, a["goal"]][-promises.MAX_OBJECTIVES:]
+
+
+def hear(session: Session, player_id: str, action: str) -> None:
+    """Said in the story: "I am a detective." It changes what comes their way from now on."""
+    c = session.characters.get(player_id)
+    new = next((k for k, a in aims().items() if any(p.search(action) for p in a["says"])), None)
+    if c is None or new is None or new == c.aim:
+        return
+    c.aim = new
+    if promises.FIRST_JOB in session.active_objectives and len(session.characters) == 1:
+        session.active_objectives = [o for o in session.active_objectives if o != promises.FIRST_JOB]
+        promises.note(session, promises.FIRST_JOB, "turned down")
+    hello(session, player_id)
+
+
+def line(session: Session) -> str:
+    """For the storyteller."""
+    return " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
+
+
+def next_task(session: Session, who: str, action: str) -> dict | None:
+    """The work this person hands out now, to whoever asks: the first one not done yet."""
+    tasks = next((a.get("task", []) for a in aims().values() if a["sender"] == who), [])
+    done = {j["text"] for j in session.journal if j["kind"] == "done"} | set(session.tasks_done)
+    return next((t for t in tasks if t["goal"] not in done), None)
+
+
+def wants_orders(action: str) -> bool:
+    return bool(_ORDERS.search(action))
+
+
+def risky(session: Session, action: str) -> bool:
+    """A theft somebody ordered is never free."""
+    return any(t.get("sneaky") and t["goal"] in session.active_objectives and session.location == t["at"] and re.search(t["act"], action, re.I)
+               for a in aims().values() for t in a.get("task", []))
+
+
+def suggest(session: Session, goal: str) -> str | None:
+    """The plain next step toward one of these goals, for the Goal suggestion."""
+    from narrator.movement import home_district
+    here = home_district(session.location)
+    for a in aims().values():
+        if goal == a["goal"]:
+            if a.get("calm"):
+                left = [d.name for d in kuroshio().districts if d.name not in session.seen and d.name != here]
+                return f"I go to {left[0]} and look around." if left else None
+            home = next(n.home for n in kuroshio().npcs if n.name == a["sender"])
+            return a["ask"] if here == home else f"I go to {'the jazz bar' if a['id'] == 'crime' else home}."
+        for t in a.get("task", []):
+            if goal == t["goal"]:
+                return t["do"] if session.location == t["at"] else f"I go to {'' if t['at'] in _NO_THE else 'the '}{t['at']}."
+    return None
+
+
+def asked(session: Session, who: str) -> None:
+    """The first goal is done once they have asked."""
+    for a in aims().values():
+        if a["sender"] == who and a["goal"] in session.active_objectives and not a.get("calm"):
+            promises.finish(session, a["goal"])
+
+
+def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> None:
+    """End of the player's turn: orders carried out, districts seen."""
+    from narrator import felt  # lazy: felt reads the first job, which reads this
+    from narrator.movement import home_district
+    c = session.characters.get(player_id)
+    if c is None or player_id in session.pending_rolls:
+        return
+    district = home_district(session.location)
+    if district and district not in session.seen:
+        session.seen.append(district)
+        goal = aims()["explore"]["goal"]
+        if goal in session.active_objectives:
+            session.goal_turns.pop(goal, None)  # not going cold while they are still looking
+            n, every = len(session.seen), len(kuroshio().districts)
+            felt.say(session, f"New to you: {district}. {n} of {every} districts seen.")
+            if n >= every:
+                promises.finish(session, goal)
+                felt.trust(session, player_id, phone.add_contact(session, player_id, "Kaede Mori"), 1, "you have seen the whole city now")
+    for a in aims().values():
+        for t in a.get("task", []):
+            if t["goal"] not in session.active_objectives or session.location != t["at"] or not re.search(t["act"], action, re.I):
+                continue
+            if "failure" in outcomes or t.get("sneaky") and not outcomes:
+                continue
+            promises.finish(session, t["goal"])
+            session.tasks_done.append(t["goal"])
+            felt.trust(session, player_id, phone.add_contact(session, player_id, a["sender"]), 1, "the work was done well")
+            felt.say(session, f"To {a['sender']}, {felt.you(session, player_id)} {'are' if felt.you(session, player_id) == 'you' else 'is'} now {t['rank']}.")
