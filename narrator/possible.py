@@ -149,6 +149,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
             needs.missing.append("You don't have that kind of money on you.")
         elif _owns(session, player_id, thing) or shown(thing, story):
             continue
+        elif re.search(rf"{_VERB_BEFORE}{re.escape(thing)}\b", action, re.I):
+            continue  # "to find", "will help": something to do, not something to have
         elif kind == "in_place" and not _NEVER_EVERYDAY.search(f"{quote} {thing}"):
             continue  # a bar has a bar: furniture the story hasn't mentioned is fair, a machine gun is not
         elif not use.get("everyday") or _NEVER_EVERYDAY.search(f"{quote} {thing}"):
@@ -165,7 +167,18 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
     return needs
 
 
+# Words said out loud claim nothing: 'I say to Mama Sato: "I will find him. I promise."' was refused for want of a
+# "find" (live, 2026-12-29).
+_QUOTED = re.compile(r'["“][^"“”]*["”]')
+_ONLY_TALK = re.compile(r"^\W*(?:i\s+)?(?:say|ask|tell|whisper|shout|promise|answer|reply|call|warn|thank|greet)\b[^.!?]{0,60}$", re.I)
+_VERB_BEFORE = r"\b(?:will|won't|'ll|’ll|to|can|can't|could|would|should|must|let me|going to)\s+(?:\w+ly\s+)?"
+
+
 async def check(client, session: Session, player_id: str, action: str, moved: bool = False) -> Needs:
+    if _QUOTED.search(action):
+        action = _QUOTED.sub("", action).strip(" >:,.")
+        if not action or _ONLY_TALK.match(action):
+            return Needs()
     try:
         answer = await client.judge([{"role": "system", "content": _SYSTEM}, {"role": "user", "content":
                                      f"Action: {action}\n\n{_QUESTION}"}], SCHEMA)

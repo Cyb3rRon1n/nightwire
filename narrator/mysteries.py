@@ -98,8 +98,12 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
         return None
     text = _normalize(action)
     about = next((e for e in used if any(re.search(rf"\b{re.escape(_normalize(w))}\b", text) for w in known[e]["about"])), None)
-    question = asks(action) or won
     who = asked(session, action, going)
+    # Walking up to the stranger in trouble is asking them (live, 2026-12-29: they answered in riddles about a price).
+    walked_up = who == STRANGER and bool(re.search(r"\b(?:talk|speak|approach|help|go to|walk (?:to|up|toward)|meet|greet|say|stop)", action, re.I))
+    question = asks(action) or won or walked_up
+    if walked_up and about is None:
+        about = next((e for e in used if _lead(e) in session.active_objectives and any(s["who"] == STRANGER for s in known[e]["says"])), None)
     if who and not _in_reach(session, who):
         return None
     if question and about is None and who and _OPEN_QUESTION.search(action):

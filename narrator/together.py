@@ -14,7 +14,8 @@ from narrator.designs import Design, load_designs, slugify
 from narrator.image_prompt import QUALITY
 
 POSES = {"looking out", "looking up", "talking"}
-STRENGTHS = (0.62, 0.58, 0.62)  # the higher the finer drawn, but the likelier the person vanishes; the next when they did
+PLAYER_X, _X = .30, .70  # where the two stand, across the picture
+STRENGTHS = (0.72, 0.64)  # a third try made the next turn wait 87 s (live, 2026-12-29)  # the higher the finer drawn, but the likelier the person vanishes; the next when they did
 MODEL_STRENGTH = 0.55
 SURE, MAYBE = 0.075, 0.03  # presence(): good at once; after the last try, still better than the player alone
 _POSED = "standing, (from behind:1.3), looking at the view, cowboy shot"
@@ -68,7 +69,7 @@ def _tags(design: Design) -> list[str]:
 
 
 # "Dark" and "dim" belong to the place: with them, black clothes sank into a dark alley (Jun, Wataru; 2026-12-28).
-_LIT = moments.STYLE.replace("detailed background, ", "").replace("dim lighting, ", "").replace("(dark:1.2), ", "").replace("faint rim light", "(rim light, backlighting:1.2)")
+_LIT = moments.STYLE.replace("detailed background, ", "")
 
 
 def _hides(design: Design) -> bool:
@@ -84,12 +85,13 @@ def prompt(design: Design) -> str:
     if not any(_COAT.search(t) for t in tags):
         tags.append("(long dark coat:1.2)")
     # No words for the place: with "grand piano" in them, a dark figure on the stage was painted as a piano.
-    return ", ".join([QUALITY, f"({person}:1.4)", "solo", "adult", *tags, _POSED, _LIT])
+    return ", ".join([QUALITY, f"({person}:1.4)", "solo", "adult", *(["(mature woman, feminine, slim shoulders:1.2)"] if person == "1girl" else []), *tags, _POSED, _LIT])
 
 
 def negative(words: str, design: Design) -> str:
     return ("(no humans, scenery, empty:1.4), (front view, facing viewer:1.4), (cleavage, leotard, bodysuit, fishnets, bare legs, "
-            "bare back, miniskirt:1.3), " + ("(robot joints, mechanical legs:1.4), (ponytail, hood, midriff, green trim:1.2), " if _hides(design) else "") + words)
+            "bare back, miniskirt:1.3), " + {"feminine": "(1boy, male, broad shoulders:1.3), ", "masculine": "(1girl, female:1.2), "}.get(design.presentation, "")
+            + ("(robot joints, mechanical legs:1.4), (ponytail, hood, midriff, green trim:1.2), " if _hides(design) else "") + words)
 
 
 def player_prompt(person: list[str], place_words: str) -> str:
@@ -135,6 +137,35 @@ def _sketch(png: bytes, size: tuple[int, int], tags: list[str], x: float, height
     return tuple(o.getvalue() for o in out)
 
 
+# OpenPose's own colours; a person seen from behind has ears but no nose or eyes, and their left is on our left.
+_POINTS = {"neck": (0, 2.75, (255, 85, 0)), "rsho": (1.55, 2.95, (255, 170, 0)), "relb": (1.95, 5.6, (255, 255, 0)), "rwri": (1.85, 8.1, (170, 255, 0)),
+           "lsho": (-1.55, 2.95, (85, 255, 0)), "lelb": (-1.95, 5.6, (0, 255, 0)), "lwri": (-1.85, 8.1, (0, 255, 85)),
+           "rhip": (.85, 8.3, (0, 255, 170)), "lhip": (-.85, 8.3, (0, 85, 255)), "rkne": (.85, 13, (0, 255, 255)), "lkne": (-.85, 13, (0, 0, 255)),
+           "rear": (.85, 1.35, (255, 0, 170)), "lear": (-.85, 1.35, (255, 0, 85))}
+_BONES = (("neck", "rsho", (255, 0, 0)), ("neck", "lsho", (255, 85, 0)), ("rsho", "relb", (255, 170, 0)), ("relb", "rwri", (255, 255, 0)),
+          ("lsho", "lelb", (170, 255, 0)), ("lelb", "lwri", (85, 255, 0)), ("neck", "rhip", (0, 255, 0)), ("rhip", "rkne", (0, 255, 85)),
+          ("neck", "lhip", (0, 255, 255)), ("lhip", "lkne", (0, 170, 255)))
+
+
+def skeleton(size: tuple[int, int], design: Design, x: float = _X) -> bytes:
+    """Where the person stands, for the pose guide: sketches alone became boxes and pianos (Mei Lan, 2026-12-29)."""
+    from PIL import Image, ImageDraw
+
+    w, h = size
+    r = h * 0.058 * _tall(design)
+    narrow = .78 if design.presentation == "feminine" else 1  # with broad shoulders Mei Lan was drawn as a man
+    at = {k: (w * x + dx * r * (1 if "ear" in k else narrow), h - r * 11.1 + y * r) for k, (dx, y, _) in _POINTS.items()}
+    im = Image.new("RGB", size)
+    d = ImageDraw.Draw(im)
+    for a, b, colour in _BONES:
+        d.line([at[a], at[b]], fill=tuple(c * 6 // 10 for c in colour), width=8)
+    for k, (_, _, colour) in _POINTS.items():
+        d.ellipse([at[k][0] - 5, at[k][1] - 5, at[k][0] + 5, at[k][1] + 5], fill=colour)
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
+
+
 def presence(alone: bytes, outline: bytes, result: bytes) -> float:
     """How clearly somebody stands there: new outlines where the figure's edge was sketched. Low means the place was
     painted over them. On 54 labelled drawings, 11 of 13 missing people score below SURE and 37 of 41 others above it."""
@@ -168,11 +199,22 @@ def tint(art: bytes, rgb: tuple[int, int, int]) -> bytes:
 
 def start(art: bytes, size: tuple[int, int], person: list[str]) -> bytes:
     """The place's art with the player roughed in on the left, so the right stays free."""
-    return _sketch(art, size, person, .30, 1.0)[0]
+    return _sketch(art, size, person, PLAYER_X, 1.0)[0]
+
+
+def player_skeleton(size: tuple[int, int], person: list[str]) -> bytes:
+    """The player too: without it they came out tiny in one alley and huge on one stage."""
+    return skeleton(size, player_as_design(SimpleNamespace(name=""), person), PLAYER_X)
+
+
+
+
+def _tall(design: Design) -> float:
+    return min(1.1, max(.92, (design.height_cm or 170) / 170))
 
 
 def add(picture: bytes, size: tuple[int, int], design: Design) -> tuple[bytes, bytes, bytes]:
-    return _sketch(picture, size, _tags(design), .70, min(1.1, max(.92, (design.height_cm or 170) / 170)))
+    return _sketch(picture, size, _tags(design), _X, _tall(design))
 
 
 _COUNT = {"type": "object", "properties": {"people": {"type": "integer", "minimum": 0, "maximum": 9}}, "required": ["people"],

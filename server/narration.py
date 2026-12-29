@@ -255,16 +255,20 @@ _COPIED_MAX = 60
 def _drop_repeated_lines(response, session: Session) -> bool:
     """Drops reply lines (prose or speech) that copy a recent story line word for word (playthrough 2026-11-07:
     Old Hara's whole speech before and after the roll, a ganger's threat across 4 turns). Keeps at least one line."""
-    # The same speaker's opening remark again ("You're late again, Ruth. But the song's waiting."), any names aside.
+    # An opening remark heard a moment ago, from anyone ("You're late again": Mei Lan's, then the stranger's and Mama
+    # Sato's, live 2026-12-29), any names aside.
     names = {w for c in session.characters.values() for w in _words(c.name)}
     bare = lambda s: " ".join(w for w in _words(s) if w not in names)  # noqa: E731
-    before = {(l.split(": ", 1)[0], bare(x)) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]
+    before = {bare(x) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]
               if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
     for seg in response.narration:
         parts = _SENTENCE.split(seg.text)
-        if seg.speaker != "narrator" and len(parts) > 1 and len(bare(parts[0]).split()) >= 3 and (seg.speaker, bare(parts[0])) in before:
+        if seg.speaker != "narrator" and len(parts) > 1 and len(bare(parts[0]).split()) >= 3 and bare(parts[0]) in before:
             rest = _LOOSE_START.sub("", " ".join(parts[1:]))
-            seg.text = rest[:1].upper() + rest[1:]
+            seg.text = rest[:1].upper() + rest[1:] if len(_words(rest)) >= 3 else ""  # "Always." alone says nothing
+    response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
+    if not response.narration:
+        return True
     # Live 2026-12-28: "You're late. Again. Sit." and next turn "You're late again. Sit.": too short for every check below.
     said = {(l.split(": ", 1)[0], " ".join(_words(l.split(": ", 1)[1]))) for l in
             [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:] if _SPEECH.match(l)}
@@ -289,10 +293,10 @@ def _drop_repeated_lines(response, session: Session) -> bool:
     wholes: set[str] = set()  # whole lines of 5+ words: "Records go missing. Old paper, damp walls." has no long sentence
 
     def remember(sentence: str) -> None:
-        words = _words(sentence)
+        words = _words(_LOOSE_START.sub("", sentence))
         if len(words) >= 5:
             keys.add(" ".join(words))
-        runs.update(_runs(words))
+        runs.update(_runs(_words(sentence)))
 
     # Soak 2026-11-22: Wataru's turn-11 line came back word for word on turns 23, 24 and 26, past the recent window.
     # 8-word runs are cheap, so they look much further back than whole-line openings do.
@@ -329,8 +333,8 @@ def _drop_repeated_lines(response, session: Session) -> bool:
         tagged = {k: key for (i, j), key in tags.items() if key in keys for k in range(i, j + 1)}  # sentence -> its row
         keys.update(tags.values())
         for n, sentence in enumerate(sentences):
-            words = _words(sentence)
-            if n in tagged or " ".join(words) in keys or _runs(words) & runs:
+            words = _words(_LOOSE_START.sub("", sentence))  # "And the price is always the same" is the same line
+            if n in tagged or " ".join(words) in keys or _runs(_words(sentence)) & runs:
                 if " ".join(words) in sample_keys or _runs(words) & sample_runs:
                     cut_samples.append(sentence)
                 elif tagged.get(n) in sample_tags and tagged[n] not in cut_samples:

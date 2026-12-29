@@ -126,3 +126,38 @@ def test_the_same_opening_remark_goes_and_the_answer_stays():
     r = SimpleNamespace(narration=[_seg("Mei Lan", "You're late again. But the question's simple. My mother.")])
     _drop_repeated_lines(r, s)
     assert r.narration[0].text == "The question's simple. My mother."
+
+
+async def test_a_promise_said_out_loud_is_not_a_missing_object():
+    from narrator import possible
+    s = _s(location="Mama Sato's izakaya")
+
+    class Judge:
+        async def judge(self, messages, schema):
+            return {"uses": [{"quote": "find", "thing": "find", "kind": "carried", "everyday": False},
+                             {"quote": "rocket launcher", "thing": "rocket launcher", "kind": "carried", "everyday": False}]}
+
+    assert not (await possible.check(Judge(), s, "p1", 'I say to Mama Sato: "I will find him. I promise."')).missing
+    assert not (await possible.check(Judge(), s, "p1", '> I promise Goro Bessho: "I will find it."')).missing
+    got = (await possible.check(Judge(), s, "p1", 'I fire my rocket launcher at the door: "Come out!"')).missing
+    assert len(got) == 1 and "rocket launcher" in got[0]
+
+
+def test_walking_up_to_the_stranger_gets_the_truth():
+    s = _s(location="Junkyard workshop")
+    director.fire(s, next(e for e in director.events() if e["id"] == "red-light"))
+    for action in ("I talk to the stranger whose light went red.", "I walk toward the stranger, meeting their gaze."):
+        told = mysteries.telling(s, action)
+        assert told and told.who == mysteries.STRANGER and "brother" in told.line
+
+
+def test_a_catchphrase_does_not_spread():
+    from server.narration import _drop_repeated_lines
+    s = _s(present=["Mama Sato"])
+    s.log += ["Mei Lan: You’re late again, Ruth. But the song’s waiting.", "stranger: Look at me. But the price is always the same."]
+    r = SimpleNamespace(narration=[_seg("narrator", "Steam rises."), _seg("Mama Sato", "You're late again. Always.")])
+    _drop_repeated_lines(r, s)
+    assert [x.text for x in r.narration] == ["Steam rises."]
+    r = SimpleNamespace(narration=[_seg("Goro Bessho", "The gate is ajar. And the price is always the same.")])
+    _drop_repeated_lines(r, s)
+    assert r.narration[0].text == "The gate is ajar."
