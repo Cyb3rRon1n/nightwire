@@ -80,6 +80,7 @@ goal = "Take the page of names from the Pachinko back room for Ayame"
 do = "I sneak in and take the page of names."
 at = "Pachinko back room"
 act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|break)\w*\b'
+loot = '\b(?:page|names|list|it)\b'
 sneaky = true
 rank = "a pair of quiet hands"
 [[aim.task]]
@@ -89,6 +90,7 @@ goal = "Get tomorrow's list from the Torite office for Ayame"
 do = "I slip inside and photograph the list."
 at = "Torite office"
 act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|break|photograph)\w*\b'
+loot = '\b(?:list|page|names|it)\b'
 sneaky = true
 rank = "a name people lower their voice for"
 [[aim.task]]
@@ -98,5 +100,6 @@ goal = "Steal a key card from Security command for Ayame"
 do = "I pick a pocket for a key card."
 at = "Security command"
 act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|break|clone)\w*\b'
+loot = '\b(?:card|key|pocket|badge|it)\b'
 sneaky = true
 rank = "the best thief in Kuroshio"

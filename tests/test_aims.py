@@ -58,6 +58,7 @@ def test_a_soldier_gets_orders_carries_them_out_and_rises():
         assert task["goal"] in s.active_objectives
         aims.tick(s, "p1", task["do"], [])
         assert task["goal"] not in s.active_objectives and any(task["rank"] in l for l in s.log)
+        assert (aims.aims()["soldier"]["goal"] in s.active_objectives) == (n < 2)  # back for the next one
     s.location, s.present = "Kuroshio Docks", ["Captain Ide"]
     assert "quiet one" in mysteries.offer(s, "I ask Captain Ide for my orders.").line
 
@@ -135,3 +136,20 @@ def test_a_sightseer_is_not_sent_away_and_new_leads_come_first():
     assert "supposed" in aims.at_ease(_game("crime"), "You're not supposed to be here.")
     s.active_objectives.append("Try the noodles in Ikebe Low")
     assert promises.goals(s)[0] == "Try the noodles in Ikebe Low"
+
+
+def test_other_loot_is_not_the_loot_and_nobody_repeats_an_answer():
+    import asyncio
+    from narrator.answers import answer
+    s = _game("crime", location="Pachinko back room")
+    s.active_objectives = [aims.aims()["crime"]["task"][0]["goal"]]
+    aims.tick(s, "p1", "I slip the note into my jacket.", ["success"])
+    assert s.active_objectives
+    s.log = ["Hachi: There is no train."]
+
+    class Client:
+        async def judge(self, messages, schema):
+            return {"answer": "There is no train."}
+    assert asyncio.run(answer(Client(), s, "Hachi", "I wait.")) == ""
+    promises.add_lead(s, "She leans back in her chair")
+    assert len(s.active_objectives) == 1
