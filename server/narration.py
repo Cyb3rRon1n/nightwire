@@ -1,6 +1,7 @@
 import json
 import random
 import re
+import uuid
 from collections import Counter
 
 import httpx
@@ -31,7 +32,7 @@ from narrator.voices import keep_signatures, voice_block
 from narrator import promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import first_job
+from narrator import felt, first_job
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -224,9 +225,13 @@ def _drop_tool_lines(response) -> None:
 
 # The model writes the face it picked into the words: "smirk You're not the first to ask" (playtest 2026-12-27).
 _MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
-_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
+_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*{_MOOD}\s+—\s*(?=[a-z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
 
 
+# In every opening of five new games (2026-12-29).
+_LONG_SHADOWS = re.compile(r",?\s*casting long shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
+# 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
+_WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
 _SMILE_CHILD = re.compile(r"\s*(?:Smile|Smirk), child[.,!]?\s+")  # she copied it from her own last line, whatever her mood
 _QUOTED = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
@@ -271,6 +276,9 @@ def _tidy(response) -> None:
     for seg in response.narration:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
+        seg.text = _LONG_SHADOWS.sub("", seg.text)
+        if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
+            seg.text = whole[1]
         seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)
         if seg.speaker != "narrator" and (face := _SMILE_CHILD.match(seg.text) or _FACE_WORD.match(seg.text)) and (
                 face.re is _SMILE_CHILD or seg.mood == face[1].lower()):
@@ -751,6 +759,9 @@ def _hold_roll(session: Session, player_id: str, tool_args: dict, capped: bool =
     return None
 
 
+_SING = re.compile(r"\b(?:to|you|her|please|she)\s+(?:\w+\s+)?sings?\b|\bsing\s+(?:for|me|us|something)\b|\bfor a song\b", re.I)
+
+
 async def handle_action(
     session: Session,
     narrator_client: NarratorClient,
@@ -839,6 +850,13 @@ async def handle_action(
         arrival += f"\n\n{told.note}"
     elif not must_roll and not handover and asks(action_text):
         arrival += f"\n\n{ANSWER}"
+    care = felt.wants_care(session, player_id, action_text, session.location)
+    if care:
+        must_roll, no_roll = False, True
+        arrival += f"\n\n{felt.care_note(character.name)}"
+    if _SING.search(action_text) and ("Mei Lan" in session.present or re.search(r"\bmei\b", action_text, re.I)):
+        arrival += ("\n\nEngine: Mei Lan sings now, no price asked. Give two short lines of her song in quotes, in words of your own, "
+                    "and show what they do to the room.")
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
@@ -846,6 +864,8 @@ async def handle_action(
         no_roll=no_roll, roll_skill=roll_skill, chip_roll=chip if chip is not None and chip["skill"] else None,
         handover=handover, told=told,
     )
+    if care:
+        felt.heal(session, player_id)
 
 
 # Role words that mark an unnamed extra (playthrough 2026-11-07: "scarred ganger" became a phone contact).
@@ -1005,6 +1025,7 @@ async def _run_turn(
     # (review 2026-11-24: the recap filed "I wait until evening" under the next night).
     wait_lines, session.log[mark:] = session.log[mark:], []
     health_before = c.health if (c := session.characters.get(player_id)) else 0
+    points_before = c.unspent_skill_points if c else 0
     shown_events = list(session.pending_world_events)
     refresh_cast(session, referee_action or prompt_text)  # the action may already have moved the player
     voices = voice_block(session, prompt_text)
@@ -1153,6 +1174,9 @@ async def _run_turn(
             response.narration.clear()
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
+    for seg in response.narration:
+        seg.text = first_job.no_price(handover, seg.speaker, seg.text)
+    response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
     promises.set_cold_aside(session)
     if line := first_job.missing(handover, _prose(response)):
@@ -1186,8 +1210,9 @@ async def _run_turn(
     # Referee (Phase 18): not on the setup turn that opened a roll - the outcome
     # isn't known yet - nor when every segment was voice-filtered.
     if player_id not in session.pending_rolls and narration_text:
-        first_job.after(session, player_id, narration_text)
+        first_job.after(session, player_id, narration_text, handover)
         await run_referee(session, narrator_client, player_id, referee_action or prompt_text, narration_text)
+    felt.body(session, player_id, health_before, points_before)
     refresh_cast(session, referee_action or prompt_text)  # update_world or the referee may have moved them
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])
     if narration_text and (actor_line is not None or referee_action):
@@ -1249,7 +1274,7 @@ async def _run_turn(
 # Playthrough 2026-11-07: a natural-10 punch read as "he's not down, just shaken".
 _OUTCOME_GUIDE = {
     "clean_success": "It works, fully and visibly: show what the character gets.",
-    "complication": "It works, but at a cost: show both.",
+    "complication": "It works: first show what the character gets, plainly, then what it costs.",
     "failure": "It fails, and something changes for the worse.",
 }
 _OUTCOME_TEXT = {
@@ -1322,7 +1347,8 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
     session.location = session.location or _START.get(c.lifepath, "Ikebe Low")
     prompt = (f"Engine: opening scene. {c.name}, a {c.lifepath} {c.role}, is in {session.location} at night. In about "
               "150 words, start them in the middle of something small and sensory - no recap, no backstory. They are "
-              "in a public spot among strangers: they enter no building and meet nobody with a name yet. End "
+              "in a public spot among strangers: they enter no building and meet nobody with a name yet. Nobody asks them for "
+              "anything, and nothing is hidden, sealed or strange: their first job arrives by phone right after this. End "
               "on a moment where they can act. No roll.")
     try:
         await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
@@ -1410,6 +1436,10 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         session.log.append(f"[chips error: {e}]")
         return
     kept = [c["text"] for c in chips]
+    step = first_job.next_move(session)
+    if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
+        chips = [*chips[:2], {"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
+                              "difficulty": None, "goal": True}]
     for item in raw if isinstance(raw, list) else []:
         text = str(item.get("text") or "") if isinstance(item, dict) else str(item)
         if not any(text.startswith(k) for k in kept):  # a turn offered 2 chips, not 3 (phone check 2026-11-19)

@@ -18,6 +18,9 @@
 "shutters down" = "Club stage"
 [where."Kenji Moro"]
 "small hours" = "Off-ramp garage"      # the Loop races run on empty roads
+[where."Mei Lan"]
+"evening" = "Club stage"               # her sets; between them she sells what she hears
+"last train" = "Club stage"
 [where."Hachi"]
 "evening" = "Courier depot"            # courier jobs; the pier at the other hours
 "last train" = "Courier depot"

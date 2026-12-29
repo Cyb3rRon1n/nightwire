@@ -144,7 +144,8 @@ def tick(session: Session, player_id: str, health_before: int) -> None:
     session.quiet_turns = session.quiet_turns + 1 if rise < 0 else 0
     gossip.tick(session)
     last = max(session.events_used.values(), default=-MIN_GAP)
-    if (session.quiet_turns >= QUIET_TURNS and not session.breather and not session.pending_world_events
+    from narrator import first_job  # lazy: the first job reads the clock
+    if (session.quiet_turns >= QUIET_TURNS and not first_job.busy(session, _player_turns(session)) and not session.breather and not session.pending_world_events
             and _player_turns(session) - last >= MIN_GAP and (event := pick(session, player_id))):
         fire(session, event)
         session.quiet_turns = 0

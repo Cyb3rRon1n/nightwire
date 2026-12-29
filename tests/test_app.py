@@ -446,7 +446,8 @@ def test_each_player_sees_only_their_own_chips(tmp_path):
     for pid in ("p1", "p2"):
         session.characters[pid] = CharacterSheet(player_id=pid, name=pid, role="solo", lifepath="streetkid")
     assert build_view(session, "p1")["suggestions"] == [
-        {"id": "a", "text": "I wait.", "skill": None, "attribute": None, "difficulty": None, "chance": None}]
+        {"id": "a", "text": "I wait.", "skill": None, "attribute": None, "difficulty": None, "chance": None,
+         "goal": False}]
     assert build_view(session, "p2")["suggestions"] == []
 
 

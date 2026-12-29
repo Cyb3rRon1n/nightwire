@@ -107,7 +107,9 @@ function SceneBackdrop({ src }: { src: string }) {
 const FADE = 36;
 function newestTarget(el: HTMLDivElement): number {
   const bottom = el.scrollHeight - el.clientHeight;
-  const own = el.querySelectorAll<HTMLElement>(".nw-line-own, [data-own]");
+  // A roll or an offer waits for a tap: its button sat under the edge of a phone (test game 2026-12-29).
+  if (el.querySelector(".nw-btn-primary")) return bottom;
+  const own = el.querySelectorAll<HTMLElement>(".nw-line-own, [data-own], .nw-roll-card");
   const last = own[own.length - 1];
   if (!last) return bottom;
   return Math.min(bottom, Math.max(0, last.offsetTop - FADE));
@@ -252,6 +254,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               return (
                 <button key={s.id} type="button" className="nw-suggestion" title={chipTitle(s)} onClick={() => sendChip(s)}>
                   <span>{s.text}</span>
+                  {s.goal && <span className="nw-suggestion-tag" data-difficulty="moderate">Goal</span>}
                   {tag && <span className="nw-suggestion-tag" data-difficulty={s.difficulty}>{tag}</span>}
                 </button>
               );
@@ -359,6 +362,9 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
                 {rest.join(": ")}
               </p>
             );
+          }
+          if (entry.kind === "meta" && entry.text.startsWith("[felt: ")) {
+            return <p key={i} className="nw-felt">{entry.text.slice("[felt: ".length, -1)}</p>;
           }
           const notice = entry.kind === "meta" && ["[torite: ", "[selfhood: ", "[utsusemi: "].find((p) => entry.text.startsWith(p));
           if (notice) {
