@@ -24,7 +24,7 @@ from narrator.tools import TOOL_REGISTRY, RequestRoll, execute_tool, roll_check
 from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
 from narrator.answers import answer
-from narrator.memory import not_a_stranger
+from narrator.memory import not_a_stranger, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
 from narrator import promises
@@ -1025,6 +1025,9 @@ async def _run_turn(
             first.text = _SENTENCE.split(first.text.strip())[0]
             response.narration[:] = [first]
     _drop_echo(response, referee_action)
+    for seg in response.narration:
+        if seg.speaker != "narrator":
+            seg.text = their_own(session, seg.speaker, seg.text)
     for seg in response.narration if referee_action else []:  # a line lost here is asked for again below
         if seg.speaker != "narrator":
             seg.text = not_a_stranger(session, seg.speaker, seg.text)

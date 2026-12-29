@@ -304,6 +304,10 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
         promise = _own_promise(session, action)
     if "promise_made" in grounded or promise:
         grounded["promise_made"] = promise
+    # "Do you remember what I promised you?" closed the promise as kept (live, 2026-12-29): a question keeps nothing.
+    if grounded.get("kept_promise_to") and _only_asks(action):
+        session.log.append(f'[referee: kept_promise_to "{grounded["kept_promise_to"]}" from a question, ignored]')
+        grounded["kept_promise_to"] = ""
     told = " ".join(str(grounded.get("told_npc", "")).split())
     if told.endswith("?"):  # asked, not told
         told = grounded["told_npc"] = ""
@@ -393,6 +397,15 @@ def _stands_alone(what: str) -> bool:
         and not _BACK_REFERENCE.search(what)
 
 
+def _only_asks(action: str) -> bool:
+    """Nothing is done, only asked: 'I ask her: "...?"' But 'I hand it over. "Is this the one?"' does something."""
+    from narrator.possible import _ONLY_TALK, _QUOTED  # lazy: it imports this file
+    if not action.rstrip(' "”\'').endswith("?"):
+        return False
+    rest = _QUOTED.sub("", action).strip(" >:,.")
+    return not rest or bool(_ONLY_TALK.match(rest)) or rest.endswith("?")
+
+
 def _own_promise(session: Session, action: str) -> str:
     """The player's own "I promise ..." to the one named person here, as "Who: what", or ""."""
     if m := _PROMISED_AFTER.search(action):
@@ -401,8 +414,9 @@ def _own_promise(session: Session, action: str) -> str:
         if kin:  # "How is your nephew?" ... "I will find him."
             what = re.sub(r"\b(?:him|her|them)\b", f"the {kin.lower()}", what, count=1, flags=re.I)
         action = f"{action[:m.start()]}I promise to {what}"
-    if not (m := _PROMISE.search(action)) or _NO_PROMISE.search(action[:m.start(1)]):
-        return ""
+    if not (m := _PROMISE.search(action)) or _NO_PROMISE.search(action[:m.start(1)]) \
+            or action[m.end():].startswith("?") or _squash(m.group(1)) in {"you", "him", "her", "them", "it", "that"}:
+        return ""  # "what I promised you?" is no new promise
     what = m.group(1).strip()
     named = [p for p in session.present if p not in session.people and people.has_a_name(session, p)]
     lead = [p for p in named if what.lower().startswith(p.lower() + " ")]  # "I promise Mama Sato I'll find Kenta"
