@@ -35,7 +35,9 @@ def body(session: Session, player_id: str, health_before: int, points_before: in
         return
     who = you(session, player_id)
     are = "You are" if who == "you" else f"{who} is"
-    if c.health < health_before:
+    if DOWN < c.health < health_before and c.health <= 30:
+        say(session, f"{are} badly hurt: health {c.health} of {c.max_health}. One more like that and {'you go' if who == 'you' else who + ' goes'} down.")
+    elif DOWN < c.health < health_before:
         say(session, f"{are} hurt: health {c.health} of {c.max_health}." + (f" {HEALER} can treat it, and so can a night's sleep." if c.health <= 70 else ""))
     elif c.health > health_before:
         say(session, f"{are} feeling better: health {c.health} of {c.max_health}.")
@@ -57,12 +59,50 @@ def sing(session: Session) -> None:
 
 def fight_lost(session: Session, player_id: str, rolled: dict, health_before: int) -> None:
     """A lost fight hurts even when the storyteller forgets it: three rounds with a guard cost nothing (live, 2026-12-29).
-    Never the last of it: nothing in the game handles dying yet."""
+    Too many and they go down (beaten)."""
     c = session.characters[player_id]
     if rolled.get("skill") not in ("melee", "ranged_combat") or rolled.get("outcome") != "failure" or c.health < health_before:
         return
-    before, c.health = c.health, max(min(10, c.health), c.health - 15)
+    before, c.health = c.health, max(0, c.health - 20)
     body(session, player_id, before, c.unspent_skill_points)
+
+
+DOWN = 10  # at or under this, the player is out
+CLINIC = "Old Hara's clinic"
+_WAKING = (
+    ("The last thing you feel is the wet ground. Then hands, a cart with a bad wheel, rain on your face, and nothing.",
+     "You wake on a narrow bed that smells of antiseptic. An old enka record is turning. Everything aches, but it is all still there.",
+     "Lie still. Somebody left you at my door and ran. No bill tonight. You owe me one favor, and I will ask for it."),
+    ("The street tips sideways and goes dark. Someone says your name, or something close to it.",
+     "The same narrow bed. The same crackling record. Old Hara is washing his hands and does not turn around.",
+     "Again. I can mend a body. I cannot mend whatever keeps sending it here. We add it to what you owe me."),
+)
+
+
+def beaten(session: Session, player_id: str) -> bool:
+    """Out of the fight: they wake at Old Hara's, mended halfway and owing him. Losing goes on with the story, never ends it.
+    Written here, so it always happens the same way whatever the storyteller made of the last blow."""
+    c = session.characters.get(player_id)
+    if c is None or c.health > DOWN:
+        return False
+    from engine.turns import end_combat
+    from narrator import memory, promises  # lazy: promises reads the cast, the cast the clock
+    if session.in_combat:
+        end_combat(session)
+    session.pending_rolls.pop(player_id, None)
+    times = sum(line == f"[beaten: {player_id}]" for line in session.log)
+    fall, wake, says = _WAKING[min(times, len(_WAKING) - 1)]
+    session.log += [f"[beaten: {player_id}]", fall]
+    session.location = session.cast_location = CLINIC
+    session.present = [HEALER]
+    session.log += [f"[moved: {CLINIC} (beaten)]", wake, f"{HEALER}: {says}"]
+    c.health = c.max_health // 2
+    phone.add_contact(session, player_id, HEALER)
+    promises.record(session, HEALER, f"a favor for the night {c.name} was carried in")
+    memory.remember(session, HEALER, f"{c.name} was carried in beaten, and he mended them", memory.ENGINE)
+    who = you(session, player_id)
+    say(session, f"{'You were' if who == 'you' else who + ' was'} beaten. Health {c.health} of {c.max_health}. {'You owe' if who == 'you' else who + ' owes'} {HEALER} a favor.")
+    return True
 
 
 def wants_care(session: Session, player_id: str, action: str, place: str | None) -> bool:

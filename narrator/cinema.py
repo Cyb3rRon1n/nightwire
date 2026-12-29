@@ -72,6 +72,8 @@ def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
     since = _player_turns(session) - session.moments[-1]["turn"] if session.moments else 99
     if since < GAP:
         return None
+    if f"[beaten: {player_id}]" in session.log[before.log:]:
+        return Scene("Beaten down", "Somebody left you at Old Hara's door", "cold light, heavy rain", (90, 130, 190), pose="hiding")
     if c.pending_repo and c.pending_repo != before.repo:
         return Scene("They have come to collect", "Saeko Kirigaya's crew is here", "red warning light, tense, long shadows", (255, 50, 40), "Saeko Kirigaya")
     for event, who in sorted(_told(session) - before.told):
