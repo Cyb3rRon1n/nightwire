@@ -22,6 +22,8 @@ _NOT_FROM_BEHIND = re.compile(r"\b(eyes|smile|smirk|grin|face|lips|breasts|waist
                               r"stern|goatee|mustache|stubble|tooth|scowl|cigarette)", re.I)
 # Beside the player everyone is dressed for the street, whatever they wear on stage (Mitsu turned round in fishnets, 2026-12-28).
 _REVEALING = re.compile(r"bodysuit|latex|neckline|cleavage|fishnet|garter|backless|slit|low-cut|unzipped|bare |thighhighs|sheer|thigh boots", re.I)
+# Hachi hides that she is an android, so a picture may not tell (live, 2026-12-28: robot knees over her boots).
+_ANDROID = re.compile(r"android|robot", re.I)
 _COLOURS = {"black": (50, 54, 70), "white": (196, 200, 206), "platinum": (206, 196, 170), "grey": (112, 118, 126), "silver": (150, 156, 166),
             "blonde": (190, 156, 96), "light blue": (84, 134, 156), "blue": (40, 66, 104), "teal": (30, 92, 98), "green": (52, 76, 62),
             "pink": (176, 92, 130), "purple": (92, 66, 116), "red": (124, 36, 36), "orange": (130, 66, 34), "brown": (84, 60, 44), "yellow": (170, 140, 60)}
@@ -65,19 +67,25 @@ def _tags(design: Design) -> list[str]:
     return [t.strip() for t in design.tags.split(",") if t.strip()]
 
 
+def _hides(design: Design) -> bool:
+    return bool(_ANDROID.search(design.tags))
+
+
 def prompt(design: Design) -> str:
     person = {"feminine": "1girl", "masculine": "1boy"}.get(design.presentation, "1other")
-    tags = [t for t in _tags(design) if not _NOT_FROM_BEHIND.search(t) and not _REVEALING.search(t) and t not in ("1girl", "1boy", "1other")]
+    tags = [t for t in _tags(design) if not _NOT_FROM_BEHIND.search(t) and not _REVEALING.search(t) and not _ANDROID.search(t) and t not in ("1girl", "1boy", "1other")]
     tags = [t.replace("pencil skirt", "(long pencil skirt:1.2)") for t in tags]
+    if _hides(design):
+        tags = [t for t in tags if "skirt" not in t] + ["(black long skirt, ankle-length skirt:1.3)", "(bob cut, short hair:1.2)", "black boots"]
     if not any(_COAT.search(t) for t in tags):
         tags.append("(long dark coat:1.2)")
     # No words for the place: with "grand piano" in them, a dark figure on the stage was painted as a piano.
     return ", ".join([QUALITY, f"({person}:1.4)", "solo", "adult", *tags, _POSED, moments.STYLE.replace("detailed background, ", "")])
 
 
-def negative(words: str) -> str:
+def negative(words: str, design: Design) -> str:
     return ("(no humans, scenery, empty:1.4), (front view, facing viewer:1.4), (cleavage, leotard, bodysuit, fishnets, bare legs, "
-            "bare back, miniskirt:1.3), " + words)
+            "bare back, miniskirt:1.3), " + ("(robot joints, mechanical legs:1.4), (ponytail, hood, midriff, green trim:1.2), " if _hides(design) else "") + words)
 
 
 def player_prompt(person: list[str], place_words: str) -> str:

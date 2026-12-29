@@ -129,3 +129,9 @@ def test_everyone_is_dressed_for_the_street():
     for slug in ("mitsu", "saeko-kirigaya", "hoshikawa-rei", "mei-lan", "mama-sato"):
         text = together.prompt(load_designs()[slug])
         assert not together._REVEALING.search(text) and together._COAT.search(text), slug
+
+
+def test_a_picture_never_shows_that_hachi_is_an_android():
+    hachi, jun = load_designs()["hachi"], load_designs()["jun-arakawa"]
+    assert not together._ANDROID.search(together.prompt(hachi)) and "ankle-length skirt" in together.prompt(hachi)
+    assert "robot joints" in together.negative("", hachi) and "robot joints" not in together.negative("", jun)
