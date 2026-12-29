@@ -100,6 +100,19 @@ def test_height_and_bio_round_trip_and_stay_optional(tmp_path):
     assert "height_cm" not in path.read_text() and "bio" not in path.read_text()
 
 
+def test_soul_round_trips_and_is_for_characters_only(tmp_path):
+    path = tmp_path / "x.toml"
+    soul = dict(soul=["hides what she is"], soul_play="Hides it; her eyes drop.", soul_secret=["She is an android."])
+    save_design(_char(**soul), path)
+    d = load_design(path)
+    assert (d.soul, d.soul_play, d.soul_secret) == tuple(soul.values())
+    save_design(_char(), path)
+    assert "soul" not in path.read_text()
+    for k, v in soul.items():
+        with pytest.raises(ValueError, match="characters only"):
+            validate(_loc(**{k: v}))
+
+
 def test_canon_round_trips_and_is_for_characters_only(tmp_path):
     path = tmp_path / "x.toml"
     save_design(_char(canon=["left-handed", "hums old station jingles"]), path)
