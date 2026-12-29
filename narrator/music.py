@@ -5,6 +5,7 @@ from functools import cache
 from pathlib import Path
 
 from engine.session import Session
+from narrator import moments
 from narrator.movement import home_district
 
 MUSIC_DIR = Path(__file__).parent / "worlds" / "music"
@@ -25,3 +26,13 @@ def track(session: Session) -> dict:
         district = home_district(session.location) if session.location else None
         name = _BRIGHT.get(district) or _QUIET.get(district, "calm-district-s11")
     return {"src": f"music/{name}.m4a", **loops()[name], "rests": not name.startswith("tense")}
+
+
+def ambience(session: Session) -> str:
+    """What the place sounds like, from the words its approved picture is described with. The page makes the sound."""
+    words = moments.place(session.location)[0]
+    if any(w in words for w in ("sea", "harbor")):
+        return "sea"
+    if "subway" in words:
+        return "tunnel"
+    return "indoors" if words.startswith("indoors") else "rain"

@@ -59,6 +59,7 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "moments": [{"path": m["path"], "place": m["place"], "night": m["night"],
                      "who": session.characters[m["player"]].name if m["player"] in session.characters else ""} for m in session.moments],
         "music": music.track(session),
+        "ambience": music.ambience(session),
         "drawing": session.drawing is not None,
         "location": session.location,
         # Approved art for the current place, shown behind the conversation until a scene image arrives.

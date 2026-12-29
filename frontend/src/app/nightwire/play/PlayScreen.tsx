@@ -139,7 +139,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           <summary className="nw-chip">Menu</summary>
           <div className="nw-menu-list">
             <button type="button" className="nw-chip" aria-pressed={sceneArt} onClick={toggleSceneArt}>Scene art {sceneArt ? "on" : "off"}</button>
-            <button type="button" className="nw-chip" aria-pressed={music} onClick={toggleMusic}>Music {music ? "on" : "off"}</button>
+            <button type="button" className="nw-chip" aria-pressed={music} onClick={toggleMusic}>Sound {music ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={chips} onClick={toggleChips}>Suggestions {chips ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={dev} onClick={toggleDev} title="Developer mode: rate every turn">Dev {dev ? "on" : "off"}</button>
             <button type="button" className="nw-chip" disabled={images.length === 0} onClick={() => setGalleryIndex(images.length - 1)}>Gallery · {images.length}</button>
@@ -194,7 +194,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           <PhonePanel view={view} send={send} onClose={() => setPhoneOpen(false)} />
         </div>
       )}
-      <Music track={view.music} on={music} />
+      <Music track={view.music} ambience={view.ambience} on={music} />
       <GalleryOverlay images={images} captions={captions} openIndex={galleryIndex} onClose={() => setGalleryIndex(null)} />
     </div>
   );
