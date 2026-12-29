@@ -18,7 +18,7 @@ def check(session: Session, image_backend, player_id: str) -> None:
     if character is None:
         raise ValueError("Join the game first.")
     if not character.portrait_path:
-        raise ValueError("Make your portrait first (Status, Make your portrait), so the picture shows you.")
+        raise ValueError("Make your portrait first (on your character sheet), so the picture shows you.")
     if not hasattr(image_backend, "generate_moment"):
         raise ValueError("This game can't take pictures.")
 

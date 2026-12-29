@@ -59,3 +59,13 @@ def test_it_is_heard_in_play():
     s.characters["p1"] = CharacterSheet("p1", "Noa", "solo", "nomad")
     aims.hear(s, "p1", "I want to work my way up from nothing.")
     assert s.characters["p1"].aim == "climb" and s.climbs["p1"]["rung"] == 0
+
+
+def test_the_deciding_roll_fits_the_player_and_gets_easier(s):
+    c = s.characters["p1"]
+    c.attributes = {**c.attributes, "cool": 14, "presence": 10}
+    c.skills = {"intimidation": 2}
+    assert climb.roll(s, "p1", "I say no.", "persuasion")["skill"] == "intimidation"
+    assert climb.roll(s, "p1", "I grab the page.", "athletics")["skill"] == "athletics"
+    s.climbs["p1"]["fails"] = 1
+    assert climb.roll(s, "p1", "I say no.", None)["stakes"] == "low"

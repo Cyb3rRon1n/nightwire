@@ -25,7 +25,7 @@ def test_a_wound_and_a_lesson_are_said():
     s.characters["p"].health, s.characters["p"].unspent_skill_points = 65, 1
     felt.body(s, "p", 80, 0)
     assert _felt(s) == ["[felt: You are hurt: health 65 of 100. Old Hara can treat it, and so can a night's sleep.]",
-                        "[felt: You are learning: 1 skill point to spend, under Status.]"]
+                        "[felt: You are learning: 1 skill point to spend, on your character sheet.]"]
     felt.body(s, "p", 65, 1)
     assert len(_felt(s)) == 2
 
