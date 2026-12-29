@@ -161,3 +161,11 @@ def test_a_catchphrase_does_not_spread():
     r = SimpleNamespace(narration=[_seg("Goro Bessho", "The gate is ajar. And the price is always the same.")])
     _drop_repeated_lines(r, s)
     assert r.narration[0].text == "The gate is ajar."
+
+
+def test_a_promise_that_comes_last_is_kept_in_mind():
+    from narrator.referee import _own_promise
+    s = _s(present=["Mama Sato"], log=['ruth: > I ask Mama Sato: "How is your nephew?"', "Mama Sato: Child, he's safe."])
+    assert _own_promise(s, 'I say to Mama Sato: "I will find him. I promise."') == "Mama Sato: find the nephew"
+    assert _own_promise(s, 'I say: "I\'ll bring you tea tomorrow, I promise!"') == "Mama Sato: bring you tea tomorrow"
+    assert _own_promise(s, 'I say: "I will never tell. I promise."') == "" and _own_promise(s, "I will find him.") == ""
