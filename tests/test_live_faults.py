@@ -190,3 +190,12 @@ def test_a_speakers_short_sentences_are_not_said_twice():
     r = SimpleNamespace(narration=[_seg("Saeko Kirigaya", "What do you want? Your name is on page nine.")])
     _drop_repeated_lines(r, s)
     assert r.narration[0].text == "Your name is on page nine."
+
+
+def test_one_persons_lines_do_not_pass_to_the_next():
+    from server.narration import _drop_repeated_lines
+    s = _s(present=["Wataru Ono", "Mitsu"])
+    s.log += ["Mitsu: You’re late again, stranger. But the chat’s still here. What do you want?"]
+    r = SimpleNamespace(narration=[_seg("Wataru Ono", "Smile, stranger. The light's still here. What do you want? The office opens at six.")])
+    _drop_repeated_lines(r, s)
+    assert r.narration[0].text == "The office opens at six."

@@ -1,4 +1,5 @@
 import asyncio
+import copy
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
@@ -63,22 +64,28 @@ def create_app(
     locks: dict[str, asyncio.Lock] = {}
 
     waiting: dict[str, int] = {}  # actions sent and not yet begun, per game
+    late: dict[str, tuple[cinema.Scene, Session, str]] = {}  # a big moment still to be drawn: what, the game as it was, whose
 
     async def _picture(session: Session, player_id: str, inbox: asyncio.Queue | None = None,
-                       scene: cinema.Scene | None = None) -> None:
+                       scene: cinema.Scene | None = None, then: Session | None = None) -> None:
+        if scene:
+            then = then or copy.deepcopy(session)
+            late.pop(session.session_id, None)
         session.drawing = player_id
         await manager.broadcast(session.session_id, session)
-        drawing = asyncio.create_task(pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene))
+        drawing = asyncio.create_task(pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene, then))
         try:
-            # An everyday picture gives way to the story: the next turn waited 60-87 s for one (live, 2026-12-29). A big
-            # moment's shot, and a photo somebody asked for, are finished.
+            # A picture the game takes by itself gives way to the story: the next turn waited 60-87 s for one (live,
+            # 2026-12-29). A big moment's is drawn later, when nobody is waiting. A photo somebody asked for is finished.
             while not drawing.done():
                 await asyncio.wait({drawing}, timeout=0.2)
-                if inbox is not None and scene is None and waiting.get(session.session_id) and not drawing.done():
+                if inbox is not None and waiting.get(session.session_id) and not drawing.done():
                     drawing.cancel()
                     await asyncio.wait({drawing})
             if drawing.cancelled():
                 session.log.append("[picture note: stopped, the story goes on]")
+                if scene:
+                    late[session.session_id] = scene, then, player_id
             else:
                 drawing.result()
         finally:
@@ -224,10 +231,13 @@ def create_app(
                     # A picture of the moment, when there is one and nobody is waiting for the story.
                     if message.get("type") in ("action", "roll", "end_combat") and hasattr(image_backend, "generate_moment") and inbox.empty():
                         scene = cinema.scene(session, player_id, big)
+                        whose, then = player_id, None
+                        if scene is None and session_id in late:
+                            scene, then, whose = late[session_id]
                         if scene or (message.get("type") != "end_combat" and moments.due(session, player_id, before)):
                             mark = monitor.start(session, "picture")
                             try:
-                                await _picture(session, player_id, inbox, scene)
+                                await _picture(session, whose, inbox, scene, then)
                                 monitor.end(session, mark)
                             except Exception as e:  # noqa: BLE001 - nobody asked for it, so nobody is told
                                 session.log.append(f"[image error: {e}]")

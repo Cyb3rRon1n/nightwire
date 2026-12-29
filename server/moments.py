@@ -24,8 +24,10 @@ def check(session: Session, image_backend, player_id: str) -> None:
 
 
 async def take(session: Session, store: JSONFileSessionStore, narrator_client, image_backend, tts_backend, player_id: str,
-               scene: cinema.Scene | None = None) -> None:
-    character = session.characters[player_id]
+               scene: cinema.Scene | None = None, then: Session | None = None) -> None:
+    """then: the game as it was at that moment, for a big moment drawn later because the story went first."""
+    character = session.characters[player_id]  # today's, so the portrait is read once
+    live, session = session, then or session
     pid = f"{player_id}: "
     at = next((i for i in range(len(session.log) - 1, -1, -1) if session.log[i].startswith(pid)), 0)
     action = session.log[at][len(pid):] if session.log[at:at + 1] and session.log[at].startswith(pid) else ""
@@ -56,7 +58,7 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
     if other:
         png, alone = await image_backend.generate_together(prompt, moments.negative(words), start, person, other)
         if png is alone or not await together.both_there(narrator_client, png):
-            session.log.append(f"[picture note: {other.name} was not in the picture, the player alone kept]")
+            live.log.append(f"[picture note: {other.name} was not in the picture, the player alone kept]")
             png, other = alone, None
     else:
         png = await image_backend.generate_moment(prompt, moments.negative(words), start)
@@ -64,8 +66,8 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
     out = store.directory / path
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(moments.small(png))
-    session.moments.append({"path": path, "player": player_id, "place": session.location or "Kuroshio", "night": session.night,
+    live.moments.append({"path": path, "player": player_id, "place": session.location or "Kuroshio", "night": session.night,
                             "turn": _player_turns(session), "with": other.name if other else "",
                             **({"title": scene.title, "line": scene.line} if scene else {})})
-    session.log.append(f"[moment prompt: {pose}: {prompt}]")
-    session.log.append(f"[moment: {path}]")
+    live.log.append(f"[moment prompt: {pose}: {prompt}]")
+    live.log.append(f"[moment: {path}]")

@@ -258,16 +258,18 @@ def _drop_repeated_lines(response, session: Session) -> bool:
     # An opening remark heard a moment ago, from anyone ("You're late again": Mei Lan's, then the stranger's and Mama
     # Sato's, live 2026-12-29), any names aside.
     names = {w for c in session.characters.values() for w in _words(c.name)}
-    bare = lambda s: " ".join(w for w in _words(s) if w not in names)  # noqa: E731
+    # "But the debt's still here", then "the chat's", "the drink's" and "the light's": one mould, four people (live, 2026-12-29).
+    bare = lambda s: re.sub(r"\bthe \w+'s still\b", "the thing's still", " ".join(w for w in _words(s) if w not in names))  # noqa: E731
     before = {bare(x) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES:]
               if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
     # The speaker's own short sentences too: Saeko's "But the debt's still here. What do you want?" twice (live, 2026-12-29).
-    own = {(l.split(": ", 1)[0], bare(_LOOSE_START.sub("", x))) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES // 2:]
+    # From anyone: the storyteller hands one person's lines to the next ("What is still owed?", "Smile, stranger").
+    own = {(bare(_LOOSE_START.sub("", x))) for l in [l for l in session.log if not l.startswith("[")][-_RECENT_LINES // 2:]
            if _SPEECH.match(l) for x in _SENTENCE.split(l.split(": ", 1)[1])}
     for seg in response.narration:
         if seg.speaker != "narrator":
             parts = _SENTENCE.split(seg.text)
-            old = [len(_words(x)) >= 3 and (seg.speaker, bare(_LOOSE_START.sub("", x))) in own for x in parts]
+            old = [len(_words(x)) >= 3 and bare(_LOOSE_START.sub("", x)) in own for x in parts]
             for order in (range(1, len(parts)), range(len(parts) - 2, -1, -1)):  # "Sit. Eat." goes with "Then we'll talk."
                 for n in order:
                     old[n] = old[n] or (len(_words(parts[n])) < 3 and old[n - order.step])
