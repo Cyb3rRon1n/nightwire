@@ -3,13 +3,14 @@
 person's own card. Replaces redoing the scene, so it is quicker too."""
 
 from engine.session import Session
+from narrator.memory import knows, not_a_stranger
 from narrator.souls import play
 from narrator.ties import ties_line
 from narrator.world import kuroshio
 
 _SCHEMA = {"type": "object", "properties": {"answer": {"type": "string", "maxLength": 300}}, "required": ["answer"],
            "additionalProperties": False}
-_RULES = ("You are {name}, a person in a cyberpunk city. {card}\n{ties}\nWhat goes on inside you, which you never say out loud: {soul}\nYou are at {place}. Someone in front of you speaks to you or does something. "
+_RULES = ("You are {name}, a person in a cyberpunk city. {card}\n{ties}\nWhat goes on inside you, which you never say out loud: {soul}\n{known}You are at {place}. Someone in front of you speaks to you or does something. "
           "Answer out loud, in one or two short sentences, in your own voice. Really answer: say a plain fact, name a price, or "
           "say plainly that you don't know or won't tell. Never give away your secret outright. No riddles, no actions, no "
           "stage directions, and don't repeat the question.")
@@ -20,12 +21,14 @@ async def answer(client, session: Session, who: str, action: str) -> str:
     npc = next((n for n in kuroshio().npcs if n.name == who), None)
     if npc is None:
         return ""
+    known = "; ".join(knows(session, who)[-4:])[:500]
+    known = f"You know the one in front of you well enough. You remember: {known}. Never ask their name or treat them as new.\n" if known else ""
     recent = "\n".join(l for l in session.log if not l.startswith("["))[-600:]
     try:
         got = await client.judge([
-            {"role": "system", "content": _RULES.format(name=who, card=npc.card, soul=play(who) or "nothing you would tell", ties=ties_line(session, action) or "", place=session.location or "home")},
+            {"role": "system", "content": _RULES.format(name=who, known=known, card=npc.card, soul=play(who) or "nothing you would tell", ties=ties_line(session, action) or "", place=session.location or "home")},
             {"role": "user", "content": f"Just before:\n{recent}\n\nNow: {action}"}], _SCHEMA)
         text = " ".join(str(got.get("answer", "")).split()).strip('"“” ')
     except Exception:  # noqa: BLE001 - the redo is still there
         return ""
-    return text.removeprefix(f"{who}:").strip()
+    return not_a_stranger(session, who, text.removeprefix(f"{who}:").strip())
