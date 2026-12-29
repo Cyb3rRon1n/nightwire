@@ -64,6 +64,20 @@ def add_lead(session: Session, lead: str) -> None:
     session.active_objectives = [*job, *grown[-room:]]
 
 
+COLD_AFTER = 25
+
+
+def set_cold_aside(session: Session) -> None:
+    """A goal nobody touched for 25 turns goes to the journal: "Find the place where the signal ends", from an old
+    riddle, topped the list all night (playthrough 2026-12-28)."""
+    now = _player_turns(session)
+    session.goal_turns = {o: session.goal_turns.get(o, now) for o in session.active_objectives}
+    for o in [o for o in session.active_objectives if now - session.goal_turns[o] >= COLD_AFTER and o not in (*_NEXT, *_NEXT.values())]:
+        session.active_objectives.remove(o)
+        del session.goal_turns[o]
+        note(session, o, "set aside")
+
+
 # A finished step hands over to the next, so the goal on screen never runs out mid-job.
 FIRST_JOB = "Pick up Jun's case from Hachi at Kuroshio Docks"
 SECOND_STEP = "Bring the sealed case to Jun's karaoke box in Hanabira-chō"

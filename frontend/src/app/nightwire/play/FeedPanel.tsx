@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CharacterSheet, ClientMessage, RedactedCharacter, RollResult, StateView, Suggestion } from "@/lib/nightwire/protocol";
 import { portraitFor } from "@/lib/nightwire/portrait";
 import { mediaUrl, serverUrl } from "@/lib/nightwire/media";
-import { AUDIO_LINE, IMAGE_LINE, ROLL_LINE, ROLL_PENDING_LINE, classifyLine, groupStarts, isPlayerFacing, pickBackdrop, sceneImages, speakerKey, stageSpeaker } from "@/lib/nightwire/feed";
+import { AUDIO_LINE, IMAGE_LINE, MOMENT_LINE, ROLL_LINE, ROLL_PENDING_LINE, classifyLine, groupStarts, isPlayerFacing, momentCaption, pickBackdrop, sceneImages, speakerKey, stageSpeaker } from "@/lib/nightwire/feed";
 import { chipTag, chipTitle } from "@/lib/nightwire/chips";
 import { npcColour, npcPortrait } from "@/lib/nightwire/npcColour";
 import { PendingRollCard, RollResultCard } from "../RollCard";
@@ -171,6 +171,14 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     else setUnseen(true); // eslint-disable-line react-hooks/set-state-in-effect -- reacting to new socket lines
   }, [view.log.length, sending]); // eslint-disable-line react-hooks/exhaustive-deps -- only new lines matter
 
+  // A picture lands under a story the player is still reading: say it is there.
+  const momentCount = view.moments?.length ?? 0;
+  const seenMoments = useRef(momentCount);
+  useEffect(() => {
+    if (momentCount > seenMoments.current) setUnseen(true);
+    seenMoments.current = momentCount;
+  }, [momentCount]);
+
   // Images load after the jump to the bottom and push the newest lines out of
   // view, so a loading image re-pins the feed if the player was at the bottom.
   function stickToBottom() {
@@ -195,7 +203,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   // Images and rolls end a speaker's run; lines that render nothing (or only an audio player) don't.
   const starts = groupStarts(entries.map((entry, i) => {
     const line = view.log[i];
-    if (IMAGE_LINE.test(line) || ROLL_LINE.test(line)) return null;
+    if (IMAGE_LINE.test(line) || MOMENT_LINE.test(line) || ROLL_LINE.test(line)) return null;
     if (AUDIO_LINE.test(line) || ROLL_PENDING_LINE.test(line) || (entry.kind === "meta" && !isPlayerFacing(entry.text))) return undefined;
     return speakerKey(entry);
   }));
@@ -287,6 +295,20 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={mediaUrl(imageMatch[1])} alt="" className="block w-full" onLoad={stickToBottom} />
               </button>
+            );
+          }
+          const momentMatch = line.match(MOMENT_LINE);
+          if (momentMatch) {
+            const at = (view.moments ?? []).findIndex((m) => m.path === momentMatch[1]);
+            const caption = at >= 0 ? momentCaption(view.moments![at]) : "A moment";
+            return (
+              <figure key={i} className="nw-moment">
+                <button type="button" onClick={() => onOpenGallery((view.images?.length ?? images.length) + Math.max(at, 0))} aria-label={`Open the picture: ${caption}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={mediaUrl(momentMatch[1])} alt="" onLoad={stickToBottom} />
+                </button>
+                <figcaption className="nw-moment-caption">{caption}</figcaption>
+              </figure>
             );
           }
           const audioMatch = line.match(AUDIO_LINE);
@@ -384,6 +406,9 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             <span>{sending ? "THE STORY CONTINUES" : "YOUR STORY IS BEING WRITTEN"}</span><i /><i /><i />
           </div>
         )}
+        {view.drawing && !sending && (
+          <div className="nw-typing" role="status" aria-live="polite"><span>A PICTURE IS DEVELOPING</span><i /><i /><i /></div>
+        )}
         {compact && suggestions}
       </div>
 
@@ -396,7 +421,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             if (el) el.scrollTop = el.scrollHeight;
           }}
         >
-          NEW LINES ↓
+          {MOMENT_LINE.test(view.log.at(-1) ?? "") ? "NEW PICTURE" : "NEW LINES"} ↓
         </button>
       )}
 
@@ -409,6 +434,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               {m.label}
             </button>
           ))}
+          <button type="button" className="nw-chip" disabled={view.drawing} title="A picture of you, here and now" onClick={() => send({ type: "picture" })}>Photo</button>
           <span className="flex-1" />
           {view.in_combat ? (
             <>
@@ -419,7 +445,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               <button type="button" onClick={() => combat({ type: "end_combat" })} disabled={combatActionPending} className="nw-chip" style={{ borderColor: "var(--nw-red)", color: "#ff8a80" }}>End combat</button>
             </>
           ) : (
-            <button type="button" onClick={() => combat({ type: "roll_initiative" })} disabled={combatActionPending} className="nw-chip" title="Take turns: everyone rolls to see who goes first">Start a fight</button>
+            <button type="button" onClick={() => combat({ type: "roll_initiative" })} disabled={combatActionPending} className="nw-chip" title="Take turns: everyone rolls to see who goes first" aria-label="Start a fight">{compact ? "Fight" : "Start a fight"}</button>
           )}
         </div>
         <div className="flex items-end gap-2">

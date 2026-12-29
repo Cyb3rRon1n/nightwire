@@ -93,6 +93,7 @@ lines = [
 
 [[character]]
 name = "Hachi"
+signature = ["mind the gap"]
 lines = [
   { move = "announce", text = "Next stop: Kuroshio Docks. Please mind the gap. There is no train." },
   { move = "misread", text = "You are crying. Is the sea too loud? I can request it be quieter." },

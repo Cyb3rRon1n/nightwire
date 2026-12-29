@@ -1,0 +1,49 @@
+"""Takes a picture of the player in the story (narrator/moments.py) and puts it in the log and the gallery."""
+
+import time
+
+import httpx
+
+from engine.persistence import JSONFileSessionStore
+from engine.session import Session
+from narrator import moments
+from narrator.cast import _player_turns
+
+_ERRORS = (ValueError, TypeError, OSError, httpx.HTTPError, RuntimeError)
+
+
+def check(session: Session, image_backend, player_id: str) -> None:
+    """Refusals written for the player."""
+    character = session.characters.get(player_id)
+    if character is None:
+        raise ValueError("Join the game first.")
+    if not character.portrait_path:
+        raise ValueError("Make your portrait first (Status, Make your portrait), so the picture shows you.")
+    if not hasattr(image_backend, "generate_moment"):
+        raise ValueError("This game can't take pictures.")
+
+
+async def take(session: Session, store: JSONFileSessionStore, narrator_client, image_backend, tts_backend, player_id: str) -> None:
+    character = session.characters[player_id]
+    pid = f"{player_id}: "
+    at = next((i for i in range(len(session.log) - 1, -1, -1) if session.log[i].startswith(pid)), 0)
+    action = session.log[at][len(pid):] if session.log[at:at + 1] and session.log[at].startswith(pid) else ""
+    story = "\n".join(l for l in session.log[at + 1:] if not l.startswith("["))
+    pose = await moments.pose(narrator_client, action, story)
+    person = await moments.look(narrator_client, character, (store.directory / character.portrait_path).read_bytes())
+    words, start = moments.place(session.location)
+    prompt = moments.prompt(person, pose, words)
+    for backend in (narrator_client, tts_backend):  # room on the card, as for every picture
+        try:
+            await backend.unload()
+        except _ERRORS:
+            pass
+    png = await image_backend.generate_moment(prompt, moments.MOMENT_NEGATIVE, start)
+    path = f"images/{session.session_id}/moment-{int(time.time())}.jpg"
+    out = store.directory / path
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(moments.small(png))
+    session.moments.append({"path": path, "player": player_id, "place": session.location or "Kuroshio", "night": session.night,
+                            "turn": _player_turns(session)})
+    session.log.append(f"[moment prompt: {pose}: {prompt}]")
+    session.log.append(f"[moment: {path}]")

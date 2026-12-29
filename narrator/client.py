@@ -200,7 +200,9 @@ class NarratorClient:
             messages=[{"role": "user", "content": question, "images": [image]}],
             options={"temperature": 0, "num_predict": 800, "num_ctx": 4096},
         )
-        return json.loads(response["message"]["content"])
+        # Some versions put the whole answer under "thinking" even with thinking off, and leave content empty (2026-12-28).
+        message = response["message"]
+        return json.loads(message["content"] or message.get("thinking") or "")
 
     async def _default_summarize(self, *, model: str, messages: list[dict]) -> dict:
         return await self._client.chat(

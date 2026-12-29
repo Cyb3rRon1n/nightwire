@@ -408,6 +408,13 @@ async def test_a_thing_to_find_quoted_from_the_scene_becomes_an_objective():
     assert s.active_objectives == ["Find the collector's ledger"]
 
 
+async def test_a_riddle_is_not_an_objective():
+    s = _session()  # playthrough 2026-12-28: it led nowhere and topped the list all night
+    await run_referee(s, _Client({"moved_to": "", "new_lead": "Find the place where the signal ends", "human_moment_quote": "",
+                                  "human_moment": "none"}), "p1", "I ask Hachi.", "Hachi: Find the place where the signal ends.")
+    assert s.active_objectives == []
+
+
 async def test_a_lead_naming_someone_the_scene_names_becomes_an_objective():
     # Soak 2026-11-22: "Look for Kuroda in the ledger" was dropped though the narration named Kuroda.
     s = _session()

@@ -92,6 +92,9 @@ export interface StateView {
   is_your_turn: boolean
   log: string[]
   images?: string[]
+  // Pictures of the players in the story, oldest first; drawing: one is being made right now.
+  moments?: Moment[]
+  drawing?: boolean
   location: string | null
   // Approved art for the current place, served by the game server (e.g. "place-art/ikebe-low.jpg").
   location_art: string | null
@@ -229,7 +232,14 @@ export interface ReadMessage {
   contact: string
 }
 
+export type Moment = { path: string; place: string; night: number; who: string }
+
+export interface PictureMessage {
+  type: 'picture'
+}
+
 export type ClientMessage =
+  | PictureMessage
   | JoinMessage
   | ActionMessage
   | RollInitiativeMessage

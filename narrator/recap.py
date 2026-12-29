@@ -39,8 +39,8 @@ def turns(session: Session) -> list[dict]:
                         "place": place or session.location or "", "lines": [], "notes": [], "image": None, "night": night})
         elif out:
             t = out[-1]
-            if line.startswith("[image: ") and line.endswith("]"):
-                t["image"] = t["image"] or line[len("[image: "):-1]
+            if line.startswith(("[image: ", "[moment: ")) and line.endswith("]"):
+                t["image"] = t["image"] or line.partition(": ")[2][:-1]
             (t["notes"] if line.startswith("[") else t["lines"]).append(line)
     return out
 

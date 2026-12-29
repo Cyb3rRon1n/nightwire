@@ -1,4 +1,4 @@
-import type { CharacterSheet, RedactedCharacter, StateView } from "./protocol";
+import type { CharacterSheet, Moment, RedactedCharacter, StateView } from "./protocol";
 
 // Every spoken/acted log line is server-authored as "{who}: {text}" - either
 // a real player_id for the player's own typed action (server/narration.py's
@@ -16,6 +16,8 @@ export const SPEAKER_LINE = /^([A-Za-z][A-Za-z0-9' -]{0,29}): ([\s\S]+)$/;
 // Reuses the same [tag: value] bracket convention tool results already use
 // in session.log - no new StateView field for image lines.
 export const IMAGE_LINE = /^\[image: (.+)\]$/;
+// A picture of a player in the story (server/moments.py); its caption comes from StateView.moments.
+export const MOMENT_LINE = /^\[moment: (.+)\]$/;
 export const ROLL_LINE = /^\[roll: (.+)\]$/;
 export const ROLL_PENDING_LINE = /^\[roll pending: .+\]$/;
 // Same bracket-tag convention as IMAGE_LINE above, for synthesized narration audio.
@@ -118,4 +120,8 @@ export function pickBackdrop(images: string[], locationArt: string | null, image
   if (latest && images.length > imagesAtArrival) return { kind: "scene", path: latest };
   if (locationArt) return { kind: "place", path: locationArt };
   return latest ? { kind: "scene", path: latest } : null;
+}
+
+export function momentCaption(m: Moment): string {
+  return `${m.who} · ${m.place} · Night ${m.night}`;
 }

@@ -34,6 +34,8 @@ class CharacterSheet:
     awake_reached: bool = False
     # Phase 19a: optional, drives the portrait subject tag (1girl / 1boy / 1other).
     presentation: str | None = None
+    # What the finished portrait shows, for pictures of them (narrator/moments.py): {path, tags}.
+    look: dict = field(default_factory=dict)
 
 
 def is_tsukumogami(character: CharacterSheet) -> bool:

@@ -260,6 +260,9 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     if lead and not _names_something_in(lead, f"{action}\n{narration}", session):
         session.log.append(f'[referee: new_lead "{lead}" names nothing in the scene, ignored]')
         lead = ""
+    if re.search(r"\b(?:the|a) (?:place|one|person|thing|truth|answer|way|hand)\b(?! of [A-ZŌ])", lead):  # "Find the place where the signal ends": a riddle, not a step
+        session.log.append(f'[referee: new_lead "{lead}" names nobody and nowhere, ignored]')
+        lead = ""
     if "yomi line data" in _squash(lead) and "yomi" not in _squash(f"{action}\n{narration}"):
         lead = ""  # the question's own example, copied (test game 2026-12-27)
     if "new_lead" in grounded or lead:

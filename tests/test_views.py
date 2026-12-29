@@ -52,6 +52,7 @@ def test_viewer_sees_their_own_full_sheet():
         "bodiless": False,
         "awake_reached": False,
         "presentation": None,
+        "look": {},
     }
 
 

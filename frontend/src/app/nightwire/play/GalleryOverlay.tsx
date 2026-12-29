@@ -7,7 +7,7 @@ import { mediaUrl } from "@/lib/nightwire/media";
 // The session's scene images, newest first. Radix gives Escape-to-close and
 // the focus trap; it only returns focus to its own Trigger, and this opens from
 // the header button or a feed image, so the opener is remembered here.
-export function GalleryOverlay({ images, openIndex, onClose }: { images: string[]; openIndex: number | null; onClose: () => void }) {
+export function GalleryOverlay({ images, captions = {}, openIndex, onClose }: { images: string[]; captions?: Record<string, string>; openIndex: number | null; onClose: () => void }) {
   const opener = useRef<HTMLElement | null>(null);
   const newestFirst = images.map((src, i) => ({ src, i })).reverse();
   return (
@@ -24,15 +24,17 @@ export function GalleryOverlay({ images, openIndex, onClose }: { images: string[
           </div>
           <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 360px), 1fr))" }}>
             {newestFirst.map(({ src, i }) => (
-              // eslint-disable-next-line @next/next/no-img-element
+              <figure key={i}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                key={i}
                 src={mediaUrl(src)}
-                alt={`Scene image ${i + 1}`}
+                alt={captions[src] ?? `Scene image ${i + 1}`}
                 className="w-full"
                 style={{ border: `1.5px solid ${i === openIndex ? "var(--nw-cyan)" : "var(--nw-frame-cool)"}` }}
                 ref={i === openIndex ? (el) => el?.scrollIntoView({ block: "center" }) : undefined}
               />
+              {captions[src] && <figcaption className="nw-moment-caption">{captions[src]}</figcaption>}
+              </figure>
             ))}
           </div>
         </Dialog.Content>
