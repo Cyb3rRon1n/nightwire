@@ -169,3 +169,24 @@ def test_a_promise_that_comes_last_is_kept_in_mind():
     assert _own_promise(s, 'I say to Mama Sato: "I will find him. I promise."') == "Mama Sato: find the nephew"
     assert _own_promise(s, 'I say: "I\'ll bring you tea tomorrow, I promise!"') == "Mama Sato: bring you tea tomorrow"
     assert _own_promise(s, 'I say: "I will never tell. I promise."') == "" and _own_promise(s, "I will find him.") == ""
+
+
+def test_a_small_errand_is_not_a_big_moment():
+    from narrator.cinema import _ERRAND
+    for text in ("Ask Wataru Ono about the brother who went to the lantern", "Find Captain Ide", "Go to container yard", "See what Rika wants"):
+        assert _ERRAND.match(text), text
+    for text in ("Find out who jammed the crane at Kuroshio Docks before Ōgane does", "Get the throttle off your chrome", "Find Goro Bessho's wedge and shell",
+                 "Follow the lantern down the Yomi Line tunnel"):
+        assert not _ERRAND.match(text), text
+
+
+def test_a_speakers_short_sentences_are_not_said_twice():
+    from server.narration import _drop_repeated_lines
+    s = _s(present=["Saeko Kirigaya"])
+    s.log += ["Saeko Kirigaya: Smile, stranger. You’re late. But the debt’s still here. What do you want?"]
+    r = SimpleNamespace(narration=[_seg("narrator", "Lights hum."), _seg("Saeko Kirigaya", "Stranger. You're late. But the debt's still here. What do you want?")])
+    _drop_repeated_lines(r, s)
+    assert "debt" not in " ".join(x.text for x in r.narration) and "want" not in " ".join(x.text for x in r.narration)
+    r = SimpleNamespace(narration=[_seg("Saeko Kirigaya", "What do you want? Your name is on page nine.")])
+    _drop_repeated_lines(r, s)
+    assert r.narration[0].text == "Your name is on page nine."

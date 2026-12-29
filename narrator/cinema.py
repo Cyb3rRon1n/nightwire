@@ -60,6 +60,10 @@ def _met(session: Session, before: Mark) -> str | None:
     return None
 
 
+# Small steps, not big moments: "Ask Wataru Ono about the brother" held the next turn up for 60 s (live, 2026-12-29).
+_ERRAND = re.compile(r"(?:[Aa]sk|[Gg]o|[Ss]ee|[Tt]alk|[Ss]peak|[Mm]eet|[Vv]isit|[Ll]ook|[Cc]heck|[Rr]eturn)\b|[Ff]ind(?: [A-Z]\w+)+$")
+
+
 def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
     """The biggest thing that happened this turn, or None."""
     c = session.characters.get(player_id)
@@ -76,7 +80,7 @@ def scene(session: Session, player_id: str, before: Mark) -> Scene | None:
     new = [j for j in session.journal if (j["text"], j["kind"], j["turn"]) not in before.journal]
     for kind, title, light, colour in (("broken", "A promise broken", "cold light, heavy rain, lonely", (90, 130, 190)), ("kept", "A promise kept", "soft warm light", (255, 170, 90)),
                                ("done", "It is done", "warm light breaking through, calm after the storm", (255, 170, 90))):
-        if j := next((j for j in new if j["kind"] == kind), None):
+        if j := next((j for j in new if j["kind"] == kind and not (kind == "done" and _ERRAND.match(j["text"]))), None):
             return Scene(title, _short(j["text"]), light, colour, j["text"].partition(":")[0] if kind != "done" else "")
     if before.fighting:
         return Scene("Beaten down", "", "cold light, heavy rain", (90, 130, 190), pose="hiding") if c.health <= 0 else \

@@ -21,7 +21,7 @@ STYLE = ("anime screenshot, anime coloring, soft cel shading, (thin lineart:1.2)
          "cyberpunk, night, cinematic composition, detailed background, faint rim light, (natural skin tone:1.1)")
 MOMENT_NEGATIVE = ("(blue skin, cyan skin, teal skin:1.4), " + NEGATIVE.replace("flat color, simple background, ", "").replace(", limited palette", "")
                    + ", (thick outlines:1.3), glossy, overexposed, (photorealistic, realistic, 3d, photo:1.3), daylight, "
-                     "looking at viewer, tattoo, multiple people, 2girls, 2boys, crowd, child, underwear, revealing clothes")
+                     "letterboxed, black bars, border, looking at viewer, tattoo, multiple people, 2girls, 2boys, crowd, child, underwear, revealing clothes")
 # What the player is doing -> how it is framed. Never straight at the camera (owner's angle rule 2026-11-06).
 POSES = {
     "looking out": "leaning forward, arms resting, from side, three-quarter view, cowboy shot, looking away",
