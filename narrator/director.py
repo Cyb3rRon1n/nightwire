@@ -91,7 +91,9 @@ def fire(session: Session, event: dict) -> None:
     elif session.promises:
         oldest = session.promises[0]
         text = text.replace("{who}", oldest["who"]).replace("{what}", oldest["what"])
-    session.pending_world_events.append(text)
+    # The next reply had the stranger "already vanished", with the goal to talk to them just given (live, 2026-12-28).
+    stays = " The stranger is still there, close enough to talk to." if "the stranger" in lead.lower() else ""
+    session.pending_world_events.append(text + stays)
     session.events_used[event["id"]] = _player_turns(session)
     session.log.append(f"[director: {event['id']}]")
     if lead:
@@ -102,8 +104,10 @@ def fire(session: Session, event: dict) -> None:
 
 def tick(session: Session, player_id: str, health_before: int) -> None:
     """End of a player's turn, after the referee. Not on the set-up turn that opened a roll."""
+    from narrator import mysteries  # lazy: mysteries reads the events from here
     if player_id not in session.characters or player_id in session.pending_rolls:
         return
+    mysteries.close_solved(session)
     rolls = _rolls_this_turn(session)
     outcomes = [r.get("outcome", "") for r in rolls]
     hurt = session.characters[player_id].health < health_before

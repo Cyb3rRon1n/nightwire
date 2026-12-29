@@ -143,6 +143,13 @@ def solved(session: Session, event: str) -> bool:
     return any(s.get("solves") and s["who"] in told for s in truths().get(event, {"says": []})["says"])
 
 
+def close_solved(session: Session) -> None:
+    """The crane jammed again after its answer was known, and its goal stayed open for good (live, 2026-12-28)."""
+    for event in session.clues:
+        if solved(session, event) and (lead := _lead(event)) in session.active_objectives:
+            promises.finish(session, lead)
+
+
 def record(session: Session, told: Telling) -> None:
     mine = next((s for s in truths()[told.event]["says"] if s["who"] == told.who), None)
     if mine is None or mine["line"] != told.line:
