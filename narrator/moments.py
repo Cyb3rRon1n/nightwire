@@ -32,6 +32,8 @@ POSES = {
     "on the phone": "standing, from side, upper body, holding smartphone, looking at phone, screen light on face",
     "running": "running, from side, dynamic angle, motion blur",
     "hiding": "leaning against wall, from side, cowboy shot, in shadow, looking back",
+    "hurt": "sitting on floor, leaning back against wall, (head down:1.2), eyes closed, slumped, exhausted, (bandage on cheek:1.2), "
+            "bandaged hand, from side, wide shot",
     "looking up": "standing, (from behind:1.3), looking up, wide shot",
     "fighting": "fighting stance, clenched hands, from side, dynamic angle",
 }

@@ -37,14 +37,14 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
     words, start = moments.place(session.location)
     words = cinema.lit(words, scene)
     other = together.company(session, pose, words, action, scene.who if scene else "") if start and hasattr(image_backend, "generate_together") else None
-    if other is None and start and hasattr(image_backend, "generate_together") and "counter" not in words and (scene or pose in together.POSES):
+    if other is None and start and hasattr(image_backend, "generate_together") and "counter" not in words and pose != "hurt" and (scene or pose in together.POSES):
         if friend := together.friend(session, player_id):
             try:
                 tags = await moments.look(narrator_client, friend, (store.directory / friend.portrait_path).read_bytes())
                 other = together.player_as_design(friend, tags)
             except _ERRORS:
                 pass  # their portrait couldn't be read: the player alone is still a picture
-    standing = scene and start and pose != "hiding" and "counter" not in words
+    standing = scene and start and pose not in ("hiding", "hurt") and "counter" not in words
     if scene and start:
         start = together.tint(start, scene.colour)
     if standing and not other:
