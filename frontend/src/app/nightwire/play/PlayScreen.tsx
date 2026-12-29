@@ -8,6 +8,7 @@ import { momentCaption, sceneImages } from "@/lib/nightwire/feed";
 import { totalUnread } from "@/lib/nightwire/phone";
 import { FeedPanel } from "./FeedPanel";
 import { GalleryOverlay } from "./GalleryOverlay";
+import { Music } from "./Music";
 import { HowToPlay } from "./HowToPlay";
 import { PhonePanel } from "./PhonePanel";
 import { Rail } from "./Rail";
@@ -18,6 +19,7 @@ import "./play.css";
 const RAIL_PX = 28;
 const SCENE_ART_KEY = "nightwire-scene-art";
 const CHIPS_KEY = "nightwire-chips";
+const MUSIC_KEY = "nightwire-music";
 const DEV_KEY = "nightwire-dev";
 const NARROW = "(max-width: 1023.98px)";
 const TAB_LABEL = { feed: "STORY", status: "STATUS", world: "MAP", phone: "PHONE" };
@@ -72,6 +74,11 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
   function toggleDev() {
     writeFlag(browserStore, DEV_KEY, !dev);
     setDev(!dev);
+  }
+  const [music, setMusic] = useState(() => readFlag(browserStore, MUSIC_KEY, true));
+  function toggleMusic() {
+    writeFlag(browserStore, MUSIC_KEY, !music);
+    setMusic(!music);
   }
   function toggleChips() {
     writeFlag(browserStore, CHIPS_KEY, !chips);
@@ -132,6 +139,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           <summary className="nw-chip">Menu</summary>
           <div className="nw-menu-list">
             <button type="button" className="nw-chip" aria-pressed={sceneArt} onClick={toggleSceneArt}>Scene art {sceneArt ? "on" : "off"}</button>
+            <button type="button" className="nw-chip" aria-pressed={music} onClick={toggleMusic}>Music {music ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={chips} onClick={toggleChips}>Suggestions {chips ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={dev} onClick={toggleDev} title="Developer mode: rate every turn">Dev {dev ? "on" : "off"}</button>
             <button type="button" className="nw-chip" disabled={images.length === 0} onClick={() => setGalleryIndex(images.length - 1)}>Gallery · {images.length}</button>
@@ -186,6 +194,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           <PhonePanel view={view} send={send} onClose={() => setPhoneOpen(false)} />
         </div>
       )}
+      <Music track={view.music} on={music} />
       <GalleryOverlay images={images} captions={captions} openIndex={galleryIndex} onClose={() => setGalleryIndex(null)} />
     </div>
   );

@@ -48,7 +48,7 @@ from = "Jun Arakawa"
 to = "Kuze-gumi"
 kind = "debt"
 strength = "strong"
-secret = false
+secret = true
 what = "eleven years unpaid, page one of his own ledger"
 
 [[tie]]
@@ -184,7 +184,7 @@ from = "Shinji Okubo"
 to = "Hoshikawa Keiretsu"
 kind = "debt"
 strength = "strong"
-secret = false
+secret = true
 what = "they paid for his mechanical eye and it records for them"
 
 [[tie]]
@@ -240,7 +240,7 @@ from = "Hachi"
 to = "Hoshikawa Keiretsu"
 kind = "debt"
 strength = "strong"
-secret = false
+secret = true
 what = "two installments behind on her rented shell"
 
 [[tie]]

@@ -1,0 +1,29 @@
+# The owner's kept tracks (Studio review verdict: keep), cut as seamless loops by tools/music/master.py. Loop points in seconds.
+
+[calm-district-s11]
+start = 12.2589
+end = 35.6747
+
+[calm-district-s12]
+start = 20.0780
+end = 43.1980
+
+[menu-s11]
+start = 3.7991
+end = 44.2193
+
+[menu-s13]
+start = 8.4054
+end = 48.8284
+
+[tense-s11]
+start = 17.8494
+end = 50.3927
+
+[tense-s12]
+start = 20.8909
+end = 45.2977
+
+[tense-s13]
+start = 22.6881
+end = 47.2951
