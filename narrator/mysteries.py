@@ -137,6 +137,12 @@ def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str
     return True
 
 
+def solved(session: Session, event: str) -> bool:
+    """Somebody who knows the whole answer has told it."""
+    told = session.clues.get(event, [])
+    return any(s.get("solves") and s["who"] in told for s in truths().get(event, {"says": []})["says"])
+
+
 def record(session: Session, told: Telling) -> None:
     mine = next((s for s in truths()[told.event]["says"] if s["who"] == told.who), None)
     if mine is None or mine["line"] != told.line:

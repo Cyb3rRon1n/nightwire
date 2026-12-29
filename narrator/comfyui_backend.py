@@ -288,7 +288,7 @@ class ComfyUIBackend:
         except Exception:  # noqa: BLE001 - only a speed-up
             pass
 
-    async def add_person(self, sketch: bytes, mask: bytes, prompt: str, negative: str, model: str) -> bytes:
+    async def add_person(self, sketch: bytes, mask: bytes, prompt: str, negative: str, model: str, strength: float) -> bytes:
         """Redraws only the masked part of a picture, with that character's own model (narrator/together.py)."""
         seed, prefix = uuid.uuid4().int & 0xFFFFFFFF, "nightwire_moment"
         wf = self._build_workflow(prompt, seed, *_NOOBAI_SCENE_SIZE, prefix, negative)
@@ -303,27 +303,34 @@ class ComfyUIBackend:
         wf["73"] = {"class_type": "LoadImageMask", "inputs": {"image": await self.upload_image("nightwire_mask_two.png", mask), "channel": "red"}}
         wf["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["70", 0], "vae": ["4", 2], **_TILED}}
         wf["74"] = {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["71", 0], "mask": ["73", 0]}}
-        wf["3"]["inputs"].update(latent_image=["74", 0], denoise=together.STRENGTH)
+        wf["3"]["inputs"].update(latent_image=["74", 0], denoise=strength)
         wf["30"] = {"class_type": "UpscaleModelLoader", "inputs": {"model_name": UPSCALER}}
         wf["31"] = {"class_type": "ImageUpscaleWithModel", "inputs": {"upscale_model": ["30", 0], "image": ["8", 0]}}
         wf["9"]["inputs"]["images"] = ["31", 0]
-        try:
-            return await self.run_workflow(wf)
-        finally:
-            await self._free()
+        return await self.run_workflow(wf)
 
-    async def generate_together(self, player_prompt: str, negative: str, art: bytes, person: list[str], design, place_words: str) -> bytes:
+    async def generate_together(self, player_prompt: str, negative: str, art: bytes, person: list[str], design) -> bytes:
         """The player, then the person they are with. If the second step fails, the player alone is still a picture."""
         if not self.wants_tags:
             raise ValueError("This game can't take pictures.")
         size = _NOOBAI_SCENE_SIZE
         alone = await self._generate(player_prompt, *size, "nightwire_moment", negative, together.start(art, size, person), keep=True)
         try:
-            return await self.add_person(*together.add(alone, size, design), together.prompt(design, place_words), negative, f"nw_{design.slug}.safetensors")
+            sketch, mask, outline = together.add(alone, size, design)
+            best = together.MAYBE, alone
+            for strength in together.STRENGTHS:
+                both = await self.add_person(sketch, mask, together.prompt(design), together.negative(negative), f"nw_{design.slug}.safetensors", strength)
+                score = together.presence(alone, outline, both)
+                print(f"{design.name} at {strength}: {score:.3f}", flush=True)
+                best = max(best, (score, both), key=lambda b: b[0])
+                if score >= together.SURE:
+                    break
+            return best[1]
         except (httpx.HTTPError, RuntimeError, KeyError, OSError) as e:
             print(f"second person not drawn: {e}", flush=True)
+        finally:
             await self._free()
-            return alone
+        return alone
 
     async def _free(self) -> None:
         try:

@@ -226,12 +226,17 @@ def _drop_echo(response, action: str | None) -> None:
     response.narration[:] = kept or response.narration
 
 
+# "It's two ōgane for the trip": Ōgane is a company (live, 2026-12-28).
+_HOUSE_AS_MONEY = re.compile(r"\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty) [ōo]gane\b(?! (?:guards?|patrols?|officers?|men|cops?|trucks?|vans?|drones?))", re.I)
+
+
 def _tidy(response) -> None:
     """Markdown emphasis shows as asterisks in the feed; "child" is Mama Sato's word, and the prompt rule alone
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
     for seg in response.narration:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
+        seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)
         if seg.speaker != "narrator" and (face := _SMILE_CHILD.match(seg.text) or _FACE_WORD.match(seg.text)) and (
                 face.re is _SMILE_CHILD or seg.mood == face[1].lower()):
             seg.text = seg.text[face.end():face.end() + 1].upper() + seg.text[face.end() + 1:]

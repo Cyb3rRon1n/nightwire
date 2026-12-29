@@ -177,7 +177,7 @@ def _execute_update_world(session: Session, tool: UpdateWorld) -> dict:
 def _execute_remember_npc(session: Session, tool: RememberNPC) -> dict:
     if memory.gives_away(session, tool.name, tool.fact):  # 2026-12-28: "is an android in a rented shell", said by nobody
         return {"name": tool.name, "facts": [], "ignored": "a secret nobody told"}
-    facts = memory.remember(session, tool.name, tool.fact)
+    facts = memory.remember(session, tool.name, memory.own_family(session, tool.name, tool.fact))
     return {"name": tool.name, "facts": [f["text"] for f in facts]}
 
 

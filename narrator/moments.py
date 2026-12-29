@@ -4,6 +4,7 @@ The picture starts from the place's approved art (so it is that place, in the ho
 their finished portrait shows. Tests that day: 0.8 keeps both; lower stood the player in the sea."""
 
 import io
+import re
 import tomllib
 from functools import cache
 from pathlib import Path
@@ -25,7 +26,7 @@ MOMENT_NEGATIVE = ("(blue skin, cyan skin, teal skin:1.4), " + NEGATIVE.replace(
 POSES = {
     "looking out": "leaning forward, arms resting, from side, three-quarter view, cowboy shot, looking away",
     "walking": "walking, from side, cowboy shot, looking ahead",
-    "sitting": "sitting, from side, three-quarter view, upper body, looking down",
+    "sitting": "sitting, straight back, from side, three-quarter view, cowboy shot, looking ahead",
     "examining something": "crouching, from side, looking down, reaching out",
     "talking": "standing, from side, three-quarter view, cowboy shot, looking to the side, open mouth",
     "on the phone": "standing, from side, upper body, holding smartphone, looking at phone, screen light on face",
@@ -94,7 +95,9 @@ async def pose(client, action: str, story: str) -> str:
         answer = await client.judge([
             {"role": "system", "content": "Choose how an artist should draw the player at this moment."},
             {"role": "user", "content": f"Player: {action}\nStory: {story[-900:]}"}], _POSE_SCHEMA)
-        return answer["pose"] if answer.get("pose") in POSES else "looking up"
+        chosen = answer["pose"] if answer.get("pose") in POSES else "looking up"
+        # "I stand beside Hachi" was drawn sitting (live, 2026-12-28).
+        return "looking out" if chosen == "sitting" and re.search(r"\bst(?:and|ood)", action, re.I) else chosen
     except Exception:  # noqa: BLE001 - any picture beats none
         return "looking up"
 
@@ -109,6 +112,8 @@ def place(location: str | None) -> tuple[str, bytes | None]:
 
 
 def prompt(person: list[str], pose_name: str, place_words: str) -> str:
+    if pose_name == "sitting" and "sea" in place_words:  # nothing to sit on: the player sat in the water
+        pose_name = "looking out"
     posed = POSES[pose_name]
     if pose_name == "sitting" and "counter" in place_words:  # just "sitting" put the guest behind the bar
         posed = "sitting on stool, at counter, from side, cowboy shot, looking down, customer, (foreground:1.1)"

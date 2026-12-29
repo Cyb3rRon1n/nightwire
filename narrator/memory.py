@@ -66,6 +66,12 @@ def remember(session: Session, name: str, text: str, weight: int | None = None) 
     facts = [fact(f) for f in session.npc_memory.pop(name, [])]
     # The new fact replaces one it says in full ("offered a job" / "offered the party a job").
     facts = [f for f in facts if not _words(f["text"]) <= _words(text)]
+    # The same thing in slightly other words: once is enough ("offered to help find ..." four times, live 2026-12-28).
+    if weight != ENGINE:
+        same = next((f for f in facts if f["weight"] != ENGINE and _alike(f["text"], text)), None)
+        if same:
+            facts.remove(same)
+            text = max(same["text"], text, key=len)
     facts.append({"text": text, "turn": now, "last_used": now, "weight": weight})
     while len(facts) > MAX_FACTS:
         facts.remove(min(facts, key=lambda f: (_score(f, now, set()), f["turn"])))
@@ -86,6 +92,26 @@ def gives_away(session: Session, name: str, text: str) -> bool:
     shared = content(text) & content(secret[1]) - _names(name)
     said = content(" ".join(l for l in session.log[-24:] if not l.startswith("[")))
     return len(shared) >= 3 and len(shared - said) * 2 >= len(shared)
+
+
+def _alike(a: str, b: str) -> bool:
+    """Four fifths of the shorter note's words are in the longer; numbers must agree."""
+    x, y = sorted((_words(a), _words(b)), key=len)
+    digits = lambda s: {w for w in s if w.isdigit()}  # noqa: E731
+    return len(x) >= 5 and len(x & y) >= 0.8 * len(x) and digits(x) == digits(y) and ("not" in x) == ("not" in y)
+
+
+_FAMILY = r"(nephew|niece|brother|sister|mother|father|son|daughter|husband|wife)"
+
+
+def own_family(session: Session, name: str, text: str) -> str:
+    """"Ruth's nephew" in Mama Sato's notes was Mama Sato's (live, 2026-12-28): her card has the nephew, the player none."""
+    from narrator.world import kuroshio  # lazy: world loads TOML
+    card = next((n.card.lower() for n in kuroshio().npcs if n.name == canonical(session, name)), "")
+    for c in session.characters.values():
+        text = re.sub(rf"\b{re.escape(c.name)}['’]s {_FAMILY}\b",
+                      lambda m: f"their own {m[1]}" if m[1].lower() in card else m[0], text, flags=re.I)
+    return text
 
 
 def _mentioned(name: str, text: str, others: list[str]) -> bool:

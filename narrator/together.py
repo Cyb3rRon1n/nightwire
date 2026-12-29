@@ -4,15 +4,17 @@ character's own model. Seen from behind: both stay recognisable by hair and coat
 
 import io
 import re
+from statistics import correlation
 
 from engine.session import Session
 from narrator import moments
-from narrator.designs import WardrobeState, load_designs, slugify
+from narrator.designs import Design, load_designs, slugify
 from narrator.image_prompt import QUALITY
 
 POSES = {"looking out", "looking up", "talking"}
-STRENGTH = 0.62  # at 0.8 the sketched person vanished
+STRENGTHS = (0.64, 0.6, 0.54)  # the higher the finer drawn, but the likelier the person vanishes; the next when they did
 MODEL_STRENGTH = 0.55
+SURE, MAYBE = 0.075, 0.03  # presence(): good at once; after the last try, still better than the player alone
 _POSED = "standing, (from behind:1.3), looking at the view, cowboy shot"
 _NOT_FROM_BEHIND = re.compile(r"\b(eyes|smile|smirk|grin|face|lips|breasts|waist|legs|abs|idol|seductive|midriff|fang|toned|tsurime|expression|"
                               r"stern|goatee|mustache|stubble|tooth|scowl|cigarette)", re.I)
@@ -22,12 +24,16 @@ _COLOURS = {"black": (50, 54, 70), "white": (196, 200, 206), "platinum": (206, 1
 _COAT = re.compile(r"\b(coat|jacket|suit|haori|uniform|kimono|apron|scrubs|dress|hoodie|cardigan|vest|robe)\b")
 
 
-def company(session: Session, pose: str, place_words: str) -> WardrobeState | None:
+def company(session: Session, pose: str, place_words: str, action: str = "", who: str = "") -> Design | None:
     """Who stands beside the player, or None when the picture should be of the player alone."""
-    if pose not in POSES or "counter" in place_words:
+    if "counter" in place_words:
+        return None
+    # Doing something with the person counts, whatever the pose, unless it is one the picture would contradict.
+    named = [n for n in session.present if any(len(w) > 3 and re.search(rf"\b{re.escape(w)}\b", action, re.I) for w in n.split())]
+    if pose not in POSES and not (named and pose in ("sitting", "walking") and not re.search(r"\bsit", action, re.I)):
         return None
     designs = load_designs()
-    found = (designs.get(slugify(name)) for name in session.present)
+    found = (designs.get(slugify(name)) for name in ([who] if who else named or session.present))
     return next((d for d in found if d and d.presentation and d.status == "approved"), None)
 
 
@@ -40,28 +46,33 @@ def _colour(tags: list[str], what: re.Pattern, default: str) -> tuple:
     return _COLOURS[default]
 
 
-def _tags(design: WardrobeState) -> list[str]:
+def _tags(design: Design) -> list[str]:
     return [t.strip() for t in design.tags.split(",") if t.strip()]
 
 
-def prompt(design: WardrobeState, place_words: str) -> str:
+def prompt(design: Design) -> str:
     person = {"feminine": "1girl", "masculine": "1boy"}.get(design.presentation, "1other")
     tags = [t for t in _tags(design) if not _NOT_FROM_BEHIND.search(t) and t not in ("1girl", "1boy", "1other")]
     tags = [t.replace("pencil skirt", "(long pencil skirt:1.2)") for t in tags]
-    return ", ".join([QUALITY, person, "solo", "adult", *tags, _POSED, moments.STYLE, place_words])
+    # No words for the place: with "grand piano" in them, a dark figure on the stage was painted as a piano.
+    return ", ".join([QUALITY, f"({person}:1.4)", "solo", "adult", *tags, _POSED, moments.STYLE.replace("detailed background, ", "")])
+
+
+def negative(words: str) -> str:
+    return "(no humans, scenery, empty:1.4), " + words
 
 
 def player_prompt(person: list[str], place_words: str) -> str:
     return ", ".join([QUALITY, *person, _POSED, moments.STYLE, place_words])
 
 
-def _sketch(png: bytes, size: tuple[int, int], tags: list[str], x: float, height: float) -> tuple[bytes, bytes]:
-    """(the picture with a rough figure at x, a mask of where it stands)."""
-    from PIL import Image, ImageDraw, ImageFilter, ImageOps  # only here: the picture tools must import without it
+def _sketch(png: bytes, size: tuple[int, int], tags: list[str], x: float, height: float) -> tuple[bytes, bytes, bytes]:
+    """(the picture with a rough figure at x, a mask around it, its exact shape)."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps  # only here: the picture tools must import without it
 
     w, h = size
     im = ImageOps.fit(Image.open(io.BytesIO(png)).convert("RGB"), size)
-    d = ImageDraw.Draw(im)
+    clean, d = im.copy(), ImageDraw.Draw(im)
     hair, coat = _colour(tags, re.compile(r"hair\b"), "black"), _colour(tags, _COAT, "black")
     r, cx = h * 0.058 * height, w * x
     top = h - r * 11.1
@@ -76,13 +87,53 @@ def _sketch(png: bytes, size: tuple[int, int], tags: list[str], x: float, height
     # A lit edge: dark clothes in a dark alley were painted over (Daichi in Ikebe Low, 2026-12-28).
     d.line([(cx - r * .6, top + r * 2.75), (cx - r * 1.75, top + r * 3), (cx - r * 2.15, top + r * 8.2)], fill=(150, 190, 200), width=max(2, h // 200))
     d.arc([cx - r * 1.1, top, cx + r * 1.1, top + r * 2.4], 150, 280, fill=(150, 190, 200), width=max(2, h // 200))
-    im = im.filter(ImageFilter.GaussianBlur(.8))
+    # Shade and grain on the figure: from flat colour, Nagi and Yuki came out as paper cut-outs (all 24 drawn, 2026-12-28).
+    shade = Image.linear_gradient("L").rotate(90).resize(size)  # dark on the right
+    shade = Image.blend(shade.point(lambda v: 255 - v), Image.effect_noise(size, 70), .5).point(lambda v: 70 + v * 2 // 3)
+    shaded = ImageChops.multiply(im, Image.merge("RGB", [shade] * 3))
+    figure = ImageChops.difference(im, clean).convert("L").point(lambda v: 255 if v > 4 else 0)
+    # A light behind them, as on a film set: a near-black alley swallowed everyone in dark clothes.
+    halo = figure.filter(ImageFilter.GaussianBlur(h // 26)).point(lambda v: v * 5 // 10)
+    lit = Image.composite(Image.new("RGB", size, (150, 175, 185)), clean, halo)
+    im = Image.composite(shaded, lit, figure).filter(ImageFilter.GaussianBlur(.8))
     mask = Image.new("RGB", size)
     ImageDraw.Draw(mask).rounded_rectangle([cx - r * 2.6, top - r, cx + r * 2.6, h], r, fill=(255, 255, 255))
-    out = io.BytesIO(), io.BytesIO()
+    out = io.BytesIO(), io.BytesIO(), io.BytesIO()
+    figure.filter(ImageFilter.MedianFilter(5)).save(out[2], "PNG")
     im.save(out[0], "PNG")
     mask.filter(ImageFilter.GaussianBlur(8)).save(out[1], "PNG")
-    return out[0].getvalue(), out[1].getvalue()
+    return tuple(o.getvalue() for o in out)
+
+
+def presence(alone: bytes, outline: bytes, result: bytes) -> float:
+    """How clearly somebody stands there: new outlines where the figure's edge was sketched. Low means the place was
+    painted over them. On 54 labelled drawings, 11 of 13 missing people score below SURE and 37 of 41 others above it."""
+    from PIL import Image, ImageChops, ImageFilter
+
+    before, after = (Image.open(io.BytesIO(b)).convert("RGB").resize((608, 416)).filter(ImageFilter.BoxBlur(1)) for b in (alone, result))
+    figure = Image.open(io.BytesIO(outline)).convert("L").resize((608, 416)).point(lambda v: 255 if v > 127 else 0)
+    box = figure.getbbox()
+    box = (max(0, box[0] - 25), box[1], min(608, box[2] + 25), box[3])
+    ring = ImageChops.difference(figure.filter(ImageFilter.MaxFilter(7)), figure.filter(ImageFilter.MinFilter(7))).crop(box)
+
+    def edges(im):
+        g = im.convert("L")
+        return ImageChops.add(ImageChops.difference(g, ImageChops.offset(g, 1, 0)), ImageChops.difference(g, ImageChops.offset(g, 0, 1))).crop(box)
+
+    new = [a - b for a, b in zip(edges(after).tobytes(), edges(before).tobytes())]
+    on = [1 if v else 0 for v in ring.tobytes()]
+    return correlation(new, on) if any(on) and len(set(new)) > 1 else 0.0
+
+
+def tint(art: bytes, rgb: tuple[int, int, int]) -> bytes:
+    """The scene's light, on the place before anything is drawn: words alone barely changed it."""
+    from PIL import Image, ImageChops
+
+    im = Image.open(io.BytesIO(art)).convert("RGB")
+    glow = Image.new("RGB", im.size, rgb)
+    out = io.BytesIO()
+    Image.blend(im, ImageChops.screen(ImageChops.multiply(im, glow), Image.new("RGB", im.size, tuple(c // 5 for c in rgb))), .65).save(out, "PNG")
+    return out.getvalue()
 
 
 def start(art: bytes, size: tuple[int, int], person: list[str]) -> bytes:
@@ -90,5 +141,5 @@ def start(art: bytes, size: tuple[int, int], person: list[str]) -> bytes:
     return _sketch(art, size, person, .40, 1.0)[0]
 
 
-def add(picture: bytes, size: tuple[int, int], design: WardrobeState) -> tuple[bytes, bytes]:
+def add(picture: bytes, size: tuple[int, int], design: Design) -> tuple[bytes, bytes, bytes]:
     return _sketch(picture, size, _tags(design), .645, min(1.1, max(.92, (design.height_cm or 170) / 170)))

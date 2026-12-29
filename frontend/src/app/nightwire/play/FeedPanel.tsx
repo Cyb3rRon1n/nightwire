@@ -301,13 +301,15 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
           if (momentMatch) {
             const at = (view.moments ?? []).findIndex((m) => m.path === momentMatch[1]);
             const caption = at >= 0 ? momentCaption(view.moments![at]) : "A moment";
+            const big = view.moments?.[at];
             return (
-              <figure key={i} className="nw-moment">
+              <figure key={i} className={big?.title ? "nw-moment nw-cinema" : "nw-moment"}>
                 <button type="button" onClick={() => onOpenGallery((view.images?.length ?? images.length) + Math.max(at, 0))} aria-label={`Open the picture: ${caption}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={mediaUrl(momentMatch[1])} alt="" onLoad={stickToBottom} />
+                  {big?.title && <span className="nw-cinema-title"><b>{big.title}</b>{big.line && <i>{big.line}</i>}</span>}
                 </button>
-                <figcaption className="nw-moment-caption">{caption}</figcaption>
+                <figcaption className="nw-moment-caption">{big?.title ? momentCaption({ ...big, title: "" }) : caption}</figcaption>
               </figure>
             );
           }

@@ -123,5 +123,6 @@ export function pickBackdrop(images: string[], locationArt: string | null, image
 }
 
 export function momentCaption(m: Moment): string {
-  return `${m.who} · ${m.place} · Night ${m.night}`;
+  const people = m.with ? `${m.who} and ${m.with}` : m.who;
+  return [m.title, people, m.place, `Night ${m.night}`].filter(Boolean).join(" · ");
 }
