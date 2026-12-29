@@ -309,8 +309,9 @@ class ComfyUIBackend:
         wf["9"]["inputs"]["images"] = ["31", 0]
         return await self.run_workflow(wf)
 
-    async def generate_together(self, player_prompt: str, negative: str, art: bytes, person: list[str], design) -> bytes:
-        """The player, then the person they are with. If the second step fails, the player alone is still a picture."""
+    async def generate_together(self, player_prompt: str, negative: str, art: bytes, person: list[str], design) -> tuple[bytes, bytes]:
+        """The player, then the person they are with. (both, the player alone): the same
+        picture twice when the second step fails."""
         if not self.wants_tags:
             raise ValueError("This game can't take pictures.")
         size = _NOOBAI_SCENE_SIZE
@@ -325,12 +326,12 @@ class ComfyUIBackend:
                 best = max(best, (score, both), key=lambda b: b[0])
                 if score >= together.SURE:
                     break
-            return best[1]
+            return best[1], alone
         except (httpx.HTTPError, RuntimeError, KeyError, OSError) as e:
             print(f"second person not drawn: {e}", flush=True)
         finally:
             await self._free()
-        return alone
+        return alone, alone
 
     async def _free(self) -> None:
         try:

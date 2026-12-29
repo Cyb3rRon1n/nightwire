@@ -48,7 +48,7 @@ async def test_the_game_draws_both(tmp_path):
         async def generate_together(self, prompt, negative, art, person, design):
             self.both = design.name
             assert "brown trench coat" in prompt and "from behind" in prompt
-            return _png()
+            return _png(), _png()
 
     class Talking(_Client):
         async def judge(self, messages, schema):
@@ -84,3 +84,48 @@ def test_a_missing_person_is_noticed():
 def test_the_light_changes_the_place():
     im = Image.open(io.BytesIO(together.tint(_png(), (255, 50, 40)))).convert("RGB").getpixel((10, 10))
     assert im[0] > 20 and im[2] < 128  # navy, turned towards red
+
+
+async def test_friends_share_the_picture(tmp_path):
+    from engine.character import CharacterSheet
+
+    class Both(_Painter):
+        async def generate_together(self, prompt, negative, art, person, design):
+            self.both = together.prompt(design)
+            together.add(_png(), (304, 208), design)
+            return _png(), _png()
+
+    class Talking(_Client):
+        async def judge(self, messages, schema):
+            return {"pose": "looking out"}
+
+    s, painter, client = _game(tmp_path), Both(), Talking()
+    s.location = "Hachi's pier"
+    s.characters["p2"] = CharacterSheet("p2", "Ken", "fixer", "streetkid")
+    assert together.friend(s, "p1") is None  # no portrait yet
+    s.characters["p2"].portrait_path = s.characters["p1"].portrait_path
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1")
+    assert "brown trench coat" in painter.both and s.moments[0]["with"] == "Ken"
+
+
+async def test_someone_missing_leaves_the_player_alone_in_picture_and_caption(tmp_path):
+    class Both(_Painter):
+        async def generate_together(self, *a):
+            return _png(), _png()
+
+    class Talking(_Client):
+        people = 1
+
+        async def judge(self, messages, schema):
+            return {"pose": "talking"}
+
+    s, client = _game(tmp_path), Talking()
+    s.location, s.present = "Hachi's pier", ["Hachi"]
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, Both(), client, "p1")
+    assert s.moments[0]["with"] == "" and any("not in the picture" in l for l in s.log)
+
+
+def test_everyone_is_dressed_for_the_street():
+    for slug in ("mitsu", "saeko-kirigaya", "hoshikawa-rei", "mei-lan", "mama-sato"):
+        text = together.prompt(load_designs()[slug])
+        assert not together._REVEALING.search(text) and together._COAT.search(text), slug

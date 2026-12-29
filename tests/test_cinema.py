@@ -59,7 +59,7 @@ async def test_the_shot_has_its_title_light_and_people(tmp_path):
     class Both(_Painter):
         async def generate_together(self, prompt, negative, art, person, design):
             assert "red warning light" in prompt
-            return _png()
+            return _png(), _png()
 
     s, client, store = _game(tmp_path), _Client(), JSONFileSessionStore(tmp_path)
     s.location, before = "Ikebe Low", cinema.mark(s, "p1")
