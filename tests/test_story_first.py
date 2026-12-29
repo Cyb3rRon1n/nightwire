@@ -7,6 +7,7 @@ import uvicorn
 import websockets
 
 from engine.persistence import JSONFileSessionStore
+from narrator.cinema import Scene
 from narrator.client import NarratorClient
 from narrator.tts_backend import VoiceOption
 from server import app as server_app
@@ -14,12 +15,13 @@ from tests.test_moments import _game
 
 
 async def test_acting_while_a_picture_is_drawn(tmp_path, monkeypatch):
-    done = []
+    done, drawn = [], []
 
     async def quick_chat(**kw):
         return {"message": {"content": json.dumps({"narration": [{"speaker": "narrator", "text": f"Rain {time.monotonic()}."}], "tool_call": {"tool": None}})}}
 
     async def slow_picture(session, *a, **k):
+        drawn.append((a[5] and a[5].title, a[6] and a[6].log[-1]))
         await asyncio.sleep(2 if done == ["asked"] else 40)
         done.append("finished")
 
@@ -42,7 +44,8 @@ async def test_acting_while_a_picture_is_drawn(tmp_path, monkeypatch):
     monkeypatch.setattr(server_app.pictures, "take", slow_picture)
     monkeypatch.setattr(server_app.pictures, "check", lambda *a: None)
     monkeypatch.setattr(server_app.moments, "due", lambda *a: True)
-    monkeypatch.setattr(server_app.cinema, "scene", lambda *a: None)
+    big = [Scene("A promise kept", "tea", "soft light", (1, 2, 3))]  # the first turn is a big moment
+    monkeypatch.setattr(server_app.cinema, "scene", lambda *a: big.pop() if big else None)
     store = JSONFileSessionStore(tmp_path)
     store.save(_game(tmp_path))
     app = server_app.create_app(store, NarratorClient(chat_fn=quick_chat, generate_fn=nothing), _Images(), _NoVoice())
@@ -69,6 +72,8 @@ async def test_acting_while_a_picture_is_drawn(tmp_path, monkeypatch):
             await until(lambda v: any("I leave." in l for l in v.get("log", [])))
             assert time.monotonic() - t < 15 and not done  # the 40 s picture was stopped
             await until(drawing_after("I leave."))
+            # The big moment that was stopped is drawn now, as it was then.
+            assert [t for t, _ in drawn] == ["A promise kept", "A promise kept"] and drawn[0][1] == drawn[1][1]
             done.append("asked")
             await ws.send(json.dumps({"type": "picture"}))  # waits for its turn behind the 40 s picture's end
             await ws.send(json.dumps({"type": "action", "text": "I sleep."}))

@@ -253,6 +253,12 @@ class ComfyUIBackend:
         except asyncio.CancelledError:  # only this job: the Studio may have its own in the queue
             await self._client.post("/queue", json={"delete": [prompt_id]})
             await self._client.post("/interrupt", json={"prompt_id": prompt_id})
+            for _ in range(20):  # it stops at the next step; only then can the card be given to the storyteller
+                running = (await self._client.get("/queue")).json().get("queue_running", [])
+                if not any(prompt_id in job for job in running):
+                    break
+                await self._sleep(0.25)
+            await self.make_room()
             raise
 
         outputs = history[prompt_id]["outputs"]

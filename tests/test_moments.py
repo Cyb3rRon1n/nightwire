@@ -217,4 +217,19 @@ async def test_a_stopped_picture_takes_only_its_own_job_out_of_the_queue():
     await asyncio.sleep(0.05)
     task.cancel()
     await asyncio.wait({task})
-    assert task.cancelled() and [p for p, _ in seen[-2:]] == ["/queue", "/interrupt"] and all("ours" in c for _, c in seen[-2:])
+    stop = [(p, c) for p, c in seen if p in ("/queue", "/interrupt") and c]
+    assert task.cancelled() and [p for p, _ in stop] == ["/queue", "/interrupt"] and all("ours" in c for _, c in stop)
+    assert seen[-1][0] == "/free"  # the card goes back to the storyteller at once
+
+
+async def test_a_late_big_moment_shows_where_it_happened(tmp_path):
+    import copy
+
+    from narrator.cinema import Scene
+    s, client, painter, store = _game(tmp_path), _Client(), _Painter(), JSONFileSessionStore(tmp_path)
+    then = copy.deepcopy(s)
+    s.location, s.night = "Kuroshio Docks", s.night + 1
+    s.log += ["p1: I walk to the docks.", "Salt."]
+    await pictures.take(s, store, client, painter, client, "p1", Scene("A promise kept", "tea", "soft warm light", (255, 170, 90)), then)
+    assert s.moments[0]["place"] == "Mama Sato's izakaya" and s.moments[0]["night"] == then.night and "izakaya" in painter.calls[0][0]
+    assert s.log[-1].startswith("[moment: ") and not then.moments
