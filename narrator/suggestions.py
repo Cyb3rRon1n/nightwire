@@ -86,7 +86,7 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
         if not isinstance(item, dict):
             continue
         # First sentence only: later ones ran wide on a phone and told the outcome (phone check 2026-11-19).
-        text = re.split(r"(?<=[.!?])\s+", str(item.get("text") or "").strip(), maxsplit=1)[0]
+        text = re.split(r"(?<=[.!?])\s+", str(item.get("text") or "").replace("_", " ").strip(), maxsplit=1)[0]
         if not text or len(text.split()) > _MAX_WORDS or (scene and _invents(text, scene)):
             continue
         skill, stakes = item.get("skill"), item.get("stakes")

@@ -79,4 +79,7 @@ def care_note(name: str) -> str:
 def heal(session: Session, player_id: str) -> None:
     c = session.characters[player_id]
     before, c.health = c.health, c.max_health
+    if session.log and session.log[-1].startswith("[felt: ") and "feeling better" in session.log[-1]:
+        session.log.pop()  # the storyteller healed part of it: say it once
+        before = 0
     body(session, player_id, before, c.unspent_skill_points)

@@ -126,6 +126,7 @@ export interface StateView {
   pending_rolls: Record<string, PendingRoll>
   pending_chrome_offers: Record<string, string>
   suggestions?: Suggestion[]
+  answered?: number
 }
 
 export interface ErrorMessage {

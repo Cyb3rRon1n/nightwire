@@ -163,3 +163,22 @@ def test_kindness_counts_once_in_a_while_and_threats_are_no_goals():
     assert len(_felt(s)) == 1
     promises.add_lead(s, "Pay up, or walk away")
     assert s.active_objectives == [] and "don't follow" in possible.answer(["You reach for the asdfgh."], "asdfgh")
+
+
+def test_healing_is_said_once():
+    s = _s()
+    s.characters["p"].health = 90
+    felt.body(s, "p", 70, 0)
+    felt.heal(s, "p")
+    assert _felt(s) == ["[felt: You are feeling better: health 100 of 100.]"]
+
+
+def test_the_page_can_tell_its_answer_from_other_news():
+    from server.views import build_view
+    s = _s()
+    s.log = ["The rain falls."]
+    before = build_view(s, "p")["answered"]
+    s.log.append("[image: x.png]")
+    assert build_view(s, "p")["answered"] == before
+    s.log.append("p: I wait.")
+    assert build_view(s, "p")["answered"] == before + 1

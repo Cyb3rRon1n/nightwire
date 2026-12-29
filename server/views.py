@@ -54,6 +54,9 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "current_turn": current_turn(session),
         "is_your_turn": is_players_turn(session, viewer_id),
         "log": session.log[-50:],
+        # Grows when this player's own message is answered: suggestions and pictures broadcast too, and the page took one
+        # for the answer and looked dead for 10 seconds (live, 2026-12-29).
+        "answered": sum(line.startswith((f"{viewer_id}: ", "[ooc: ")) for line in session.log),
         # The whole session's images: the gallery was built from the last 50 lines and lost older ones (playthrough).
         "images": [line[len("[image: "):-1] for line in session.log if line.startswith("[image: ") and line.endswith("]")],
         "moments": [{"path": m["path"], "place": m["place"], "night": m["night"], "with": m.get("with", ""), "title": m.get("title", ""), "line": m.get("line", ""),
