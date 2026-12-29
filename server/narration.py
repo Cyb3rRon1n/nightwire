@@ -176,11 +176,31 @@ def _recent_openings(session: Session) -> set[str]:
 _PROSE_THEN_QUOTE = re.compile(r"^(?P<prose>[^\"‘“]{12,}?[.!?,:;—-])\s+['\"‘“](?P<said>[A-Z…].+?)['\"’”]?\s*$", re.S)
 
 
+def _speech_and_story(text: str) -> list[tuple[bool, str]]:
+    """Hachi: You're early." She glances at you. "The tide is high. (live, 2026-12-29): one line holding her words and the
+    story between them. [(spoken, text)], or [] when it is plain speech, a quoted word in it included."""
+    t = text.strip()
+    if m := re.match(r"^['‘](.+[.!?])['’]\s+([A-Z][^'‘’]*[.!?])$|^['‘](.+?[.!?])['’]\s+((?:He|She|They)\b.+[.!?])$", t):
+        said, story = (g for g in m.groups() if g)
+        return [(True, said), (False, story)]
+    parts = [p.strip() for p in re.split(r'["“”]', t)]
+    if parts[0] == "":  # it opened with a quote mark
+        parts = parts[1:]
+    if parts and parts[-1] == "":
+        parts = parts[:-1]
+    if len(parts) < 2 or any(not re.match(r"[A-ZŌ'‘]", p) or not re.search(r"[.!?…,]['’]?$", p) for p in parts):
+        return []
+    return [(n % 2 == 0, p) for n, p in enumerate(parts)]
+
+
 def _split_prose_from_speech(response) -> None:
     """A speech line that opens with stage directions and then a quote: the directions go to the narrator
     (playthrough 2026-11-07: "scarred ganger: The blade is already in his hand... 'You think...'")."""
     out = []
     for seg in response.narration:
+        if seg.speaker != "narrator" and (parts := _speech_and_story(seg.text)):
+            out += [NarrationSegment(speaker=seg.speaker if said else "narrator", text=text) for said, text in parts]
+            continue
         m = _PROSE_THEN_QUOTE.match(seg.text) if seg.speaker != "narrator" else None
         if m and m["said"].strip():
             out.append(NarrationSegment(speaker="narrator", text=m["prose"].strip()))
@@ -1248,8 +1268,9 @@ async def _run_turn(
     for seg in response.narration:
         seg.text = _not_late(seg.text) if seg.speaker != "narrator" else _LATE_QUOTED.sub("", seg.text)
     promises.set_cold_aside(session)
-    if line := first_job.missing(handover, _prose(response)):
-        response.narration.append(NarrationSegment(speaker="narrator", text=line))
+    if handover:
+        response.narration[:] = [NarrationSegment(speaker=who, text=text)
+                                 for who, text in first_job.told_right(session, handover, [(s.speaker, s.text) for s in response.narration])]
     if actor_line is not None:
         session.log.append(actor_line)
     session.log += wait_lines

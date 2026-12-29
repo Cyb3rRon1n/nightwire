@@ -83,3 +83,25 @@ def test_copies_of_a_goal_are_not_added():
                  "Talk to Ayame at Kuroshio Docks", "Ask Jun about the wine"):
         promises.add_lead(s, lead)
     assert s.active_objectives == [promises.FIRST_JOB, crane, "Talk to Ayame at Kuroshio Docks", "Ask Jun about the wine"]
+
+
+def test_the_two_handovers_are_said_in_their_own_written_words():
+    s = Session(session_id="x")
+    reply = [("narrator", "You hand the case to Hachi. She takes it with a nod. The rain keeps falling."), ("Hachi", "You'll be charged for the delay.")]
+    out = job.told_right(s, "Engine: Hachi is here", reply)
+    assert out[0] == ("narrator", "The rain keeps falling.") and "You take it" in out[1][1]
+    assert out[-1][0] == "Hachi" and "karaoke box in Hanabira" in out[-1][1] and len(out) == 3
+    good = [("narrator", "Hachi hands you a small, sealed case.")]
+    assert len(job.told_right(s, "Engine: Hachi is here", good)) == 2
+    jun = job.told_right(s, "Engine: Jun Arakawa is here", [
+        ("narrator", "You hand the case to Jun. He opens the case with a flick, the lock snapping open. He counts out the cash."), ("Jun Arakawa", "Let me see what's inside.")])
+    assert jun[0][1] == "You hand the case to Jun. He counts out the cash." and jun[-1][0] == "Jun Arakawa" and len(jun) == 2
+    assert job.told_right(s, "", reply) == reply
+
+
+def test_story_between_two_spoken_parts_goes_to_the_narrator():
+    from server.narration import _speech_and_story as split
+    assert split('You’re early." She glances at you. "The tide is high.') == [(True, "You’re early."), (False, "She glances at you."), (True, "The tide is high.")]
+    assert split("'You’re late, but it is safe.' He taps the screen.") == [(True, "You’re late, but it is safe."), (False, "He taps the screen.")]
+    for plain in ('They call it "the lantern" here.', "I'm not here for that. Don't ask.", '"Sit down."', "It's Goro's yard."):
+        assert not split(plain) or split(plain) == [(True, "Sit down.")]
