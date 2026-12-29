@@ -131,10 +131,17 @@ def clean_text(value, label: str, limit: int = 120, tag: bool = True) -> str:
     return text
 
 
-def _check_revealing(text: str, label: str) -> None:
+def _check_revealing(text: str, label: str, who: str = "Characters who are 50+") -> None:
     bad = sorted({m.group(0) for m in _REVEALING.finditer(_screening_form(text))})
     if bad:
-        raise BadAnswers(f"{label} can't use: {', '.join(bad)}. Characters who are 50+ are never drawn in a revealing way.")
+        raise BadAnswers(f"{label} can't use: {', '.join(bad)}. {who} are never drawn in a revealing way.")
+
+
+def check_revealing(answers: dict, note: str, who: str) -> None:
+    """Refuses revealing words in the note and in every answer that reaches a prompt."""
+    _check_revealing(note, "the note", who)
+    for field in _PROMPT_FIELDS:
+        _check_revealing(answers.get(field, ""), field.replace("_", " "), who)
 
 
 def clean_note(note, answers: dict) -> str:

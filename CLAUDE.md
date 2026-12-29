@@ -27,6 +27,8 @@ Every phase so far has an implementation plan at `docs/superpowers/plans/` and a
 
 See `docs/image-generation-guide.md` (how to use ComfyUI, `tools.imagegen`, presets, GPU etiquette) and `docs/art-direction.md` (the approved look and content rules).
 
+New or reworked characters follow `docs/character-pipeline.md`: one owner-picked main reference per character, the sheet drawn from it, locked small details checked and fixed on every view (`tools/fix_detail.py`), then retraining.
+
 ## AI Lab reviews
 
 Every output the owner reviews goes through the review registry (`tools/review/`): add a producer in

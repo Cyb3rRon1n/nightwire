@@ -150,11 +150,8 @@ def sheet_sets(ctx) -> list[Item]:
             top = ctx["design_dir"] / slug
             compare = [{"label": f"{s.capitalize()}: original", "url": web_copy(top / f"{s}.png", ctx["site"], f"sheets/{slug}/{state}/orig-{s}.jpg")}
                        for s in ("turnaround", "portrait") if (top / f"{s}.png").exists()]
-            if (folder / "portrait-grey.png").exists():  # the approved grey portrait the kept-look one replaces
-                compare.append({"label": "Portrait before (grey studio look)",
-                                "url": web_copy(folder / "portrait-grey.png", ctx["site"], f"sheets/{slug}/{state}/portrait-grey.jpg")})
-            compare += [{"label": f"Kept still: {k.name.removesuffix('-full.jpg')}",
-                         "url": web_copy(k, ctx["site"], f"sheets/{slug}/kept-{k.stem}.jpg")} for k in ctx.get("kept", {}).get(slug, [])[:3]]
+            if (main := top / "main-reference.png").exists():  # fresh start 2026-12-22: the truth, not old stills
+                compare.append({"label": "Main reference (the truth)", "url": web_copy(main, ctx["site"], f"sheets/{slug}/main-reference.jpg")})
             context = "\n".join(["Identity:", *[f"- {i}" for i in d.identity], f"State {state}: {w.text}"])
             out.append(Item(sid, "sheet-set", "designs", slug,
                             f"{d.name}: {state} sheet set", files, compare, context=context))
@@ -229,12 +226,17 @@ def _installed(design_dir: Path, src: dict[str, Path], site: Path, rel: str) -> 
     return out
 
 
+FRESH = "fresh.json"  # written when a character's fresh set (one-canvas sheet, own expressions) passed the reviewers and gate
+
+
 def characters(ctx) -> list[Item]:
-    """One card per approved character (owner 2026-12-01): every state's portrait to judge, its sheets and the kept
-    library stills to compare, the bible text and canon to read. Shown once every state with a portrait is checked."""
+    """One card per approved character (owner 2026-12-01): every state's portrait to judge, its sheets and the main
+    reference to compare, the bible text and canon to read. Shown once every state with a portrait is checked.
+    Fresh start (owner 2026-12-22: "remove all the old stuff and just start fresh"): only characters whose fresh set
+    passed the studio checks get a card, and old pictures (grey studio portraits, November stills) are not shown."""
     out = []
     for slug, d in sorted(ctx["designs"].items()):
-        if d.kind != "character" or d.status != "approved":
+        if d.kind != "character" or d.status != "approved" or not (ctx["design_dir"] / slug / FRESH).exists():
             continue
         wd = ctx["design_dir"] / slug / "wardrobe"
         folders = {s: wd / s for s in states(d) if (wd / s / "portrait.png").exists()}
@@ -264,11 +266,9 @@ def characters(ctx) -> list[Item]:
                                 {"label": f"{s.capitalize()}: {label} before", "url": web_copy(before, site, f"{rel}/{s}/before-{n}.jpg")}]
                 else:
                     compare.append({"label": f"{s.capitalize()}: {label}", "url": url, "judge": True})
-            if (f / "portrait-grey.png").exists():
-                compare.append({"label": f"{s.capitalize()}: portrait before (grey studio look)",
-                                "url": web_copy(f / "portrait-grey.png", site, f"{rel}/{s}/portrait-grey.jpg")})
-        compare += [{"label": f"Kept still: {k.name.removesuffix('-full.jpg')}", "url": web_copy(k, site, f"{rel}/kept/{k.stem}.jpg")}
-                    for k in ctx.get("kept", {}).get(slug, [])[:3]]
+        main = ctx["design_dir"] / slug / "main-reference.png"
+        if main.exists():
+            compare.append({"label": "Main reference (the truth)", "url": web_copy(main, site, f"{rel}/main-reference.jpg")})
         text = "\n\n".join(t for t in (canon_text(d), bible_text(d)) if t)
         dec = ctx["design_dir"] / "bibles" / f"{slug}-decisions.md"
         if dec.exists():
@@ -317,6 +317,8 @@ def still_checks(ctx) -> list[Item]:
     out = []
     for slug, stills in sorted(ctx.get("kept", {}).items()):
         d, site, rel = ctx["designs"][slug], ctx["site"], f"cast/{slug}"
+        if getattr(d, "main_reference", ""):  # owner 2026-12-21: its stills are redrawn from the main reference, not checked one by one
+            continue
         now = {n: kept_sheet(ctx["design_dir"], slug, n) for n in ("turnaround", "portrait")}
         if not now["turnaround"].exists():
             continue
@@ -427,6 +429,8 @@ def candidates(ctx) -> list[Item]:
         return []
     out = []
     for slug, rnd in sorted(json.loads((g / "rounds.json").read_text()).items()):
+        if getattr(ctx.get("designs", {}).get(slug), "main_reference", ""):  # the owner already picked the main reference
+            continue
         ns = sorted(int(p.stem.split("-c")[1]) for p in (g / "img" / slug).glob(f"r{rnd}-c*.jpg")
                     if p.stem.split("-c")[1].isdigit())
         if ns:
@@ -634,6 +638,42 @@ def _names(folder: Path) -> dict:
     return {k: v.strip() for k, v in d.items() if isinstance(v, str) and v.strip()} if isinstance(d, dict) else {}
 
 
+SEVERE = ("identity", "learned")  # tools.review_panel.HOLDING
+
+
+def reviewers(folder: Path, files: list[str]) -> list[dict]:
+    """Every reviewer who looked at this card (owner 2026-12-22: "does it also show the other reviewers' opinions"): the
+    blind panel (review/panel/<card>.json), the NUC folded into one "Second opinion", and the measuring tool (checks.json
+    notes, checklist fails). [{id, name, verdict: pass|note|problem, issues: [{at: file index, what, where, severity}]}],
+    in Staff order. Problem = an identity or learned issue; note = cosmetic only; pass = nothing found."""
+    from tools.review.staff import STAFF
+    from tools.review_panel import entry
+    stems = {Path(f).stem: i for i, f in enumerate(files)}
+    names = {f: i for i, f in enumerate(Path(x).name for x in files)}
+    found: dict[str, list[dict]] = {}
+    panel = _json(folder.parent.parent / "panel" / f"{folder.name}.json")
+    for who, e in (panel.items() if isinstance(panel, dict) else []):
+        answer = entry(e)[1] if isinstance(e, dict) else {}
+        rows = found.setdefault("nuc" if who.startswith("nuc-") else who, [])
+        for view, a in (answer.items() if isinstance(answer, dict) else []):
+            for i in (a.get("issues") or []) if isinstance(a, dict) else []:
+                rows.append({"at": stems.get(view, -1), "what": i.get("what", ""), "where": i.get("where", ""),
+                             "severity": i.get("severity", "cosmetic")})
+    ck = _json(folder / "checks.json")
+    if isinstance(ck, dict) and any(isinstance(v, dict) and (v.get("notes") or v.get("parts")) for v in ck.values()):
+        rows = found.setdefault("measure", [])
+        for f, e in ck.items():
+            for n in (e.get("notes") or []) + (e.get("parts") or []) if isinstance(e, dict) else []:
+                rows.append({"at": names.get(Path(f).name, -1), "what": n, "where": "", "severity": "learned" if n in (e.get("parts") or []) else "cosmetic"})
+    out = []
+    for mid, name, *_ in STAFF:
+        if mid in found:
+            rows = found[mid]
+            verdict = "problem" if any(r["severity"] in SEVERE for r in rows) else "note" if rows else "pass"
+            out.append({"id": mid, "name": name if mid != "nuc" else "Second opinion", "verdict": verdict, "issues": rows})
+    return out
+
+
 def _extra(folder: Path, d: dict) -> dict:
     names = _names(folder)
     out = {"step": _step(folder), "versus": _versus(folder, d), "labels": [names.get(f) or _file_label(f) for f in d["files"]]}
@@ -653,7 +693,15 @@ def _extra(folder: Path, d: dict) -> dict:
         out["swap"] = lay["swap"]
     ck = json.loads((folder / "checks.json").read_text()) if (folder / "checks.json").exists() else {}
     if any(Path(f).name in ck for f in d["files"]):  # automatic clip checks per picture, from tools.review.clip_check
-        out["checks"] = [ck[Path(f).name].get("notes", []) if Path(f).name in ck else None for f in d["files"]]
+        out["checks"] = [list(dict.fromkeys(ck[Path(f).name].get("notes", []) + ck[Path(f).name].get("panel", [])))
+                         if Path(f).name in ck else None for f in d["files"]]  # measured checks, then the review panel's notes
+    if rv := reviewers(folder, d["files"]):  # who checked this card and what each found (the card's Reviewers row)
+        out["reviewers"] = rv
+    cl = _json(folder / "checklist.json")
+    if isinstance(cl, dict) and cl.get("rows"):  # item-by-item part checks, rows x views (tools.part_check)
+        out["checklist"] = cl
+    if (folder / "select").exists():  # choose the ones you like: an untouched picture counts as Reject (owner 2026-12-19)
+        out["select"] = True
     if (folder / "judge").exists():  # one plain sentence: what this card asks (owner 2026-12-08: "what exactly am i judging")
         out["judge"] = (folder / "judge").read_text().strip()
     nx = json.loads((folder / "next.json").read_text()) if (folder / "next.json").exists() else {}
@@ -664,6 +712,32 @@ def _extra(folder: Path, d: dict) -> dict:
     return {k: v for k, v in out.items() if v or k == "pick"}
 
 
+GATE_FAILS = ("wrong side", "missing", "colour off", "extra")  # tools.part_check.FAILS: kept here so the build needs no cv2
+
+
+def held(folder: Path) -> list[str]:
+    """Why this card must not reach the owner yet (spec 2026-12-22-studio-departments): a failing measured part check
+    (checklist.json) or an open identity/learned panel note (checks.json "panel", which holds only those). A `question`
+    file beside the manifest releases it: the card then asks the owner about that flag on purpose."""
+    if (folder / "question").exists():
+        return []
+    out = []
+    cl = _json(folder / "checklist.json")
+    for row in cl.get("rows", []) if isinstance(cl, dict) else []:
+        out += [f"{v}: {row.get('item')}: {c}" for v, c in zip(cl.get("views", []), row.get("cells", [])) if c in GATE_FAILS]
+    ck = _json(folder / "checks.json")
+    for f, e in (ck.items() if isinstance(ck, dict) else []):
+        out += [f"{Path(f).stem}: {n}" for n in (e.get("panel") or []) if isinstance(e, dict)]
+    return out
+
+
+def _json(p: Path):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
 def experiments(ctx) -> list[Item]:
     """Method tests the owner decides on: design-data/review/experiments/<name>/manifest.json
     {"title", "context", "files": [png...], "compare": [{"label", "file"}]}, file paths relative to that folder.
@@ -671,6 +745,8 @@ def experiments(ctx) -> list[Item]:
     beside it, shown at the answer buttons; like `step`, outside the manifest so the card id stays.
     Optional `step`, `versus` and `layout.json` (a picture holding old and new: {file: panels, "swap": ...}, see _panels) beside it.
     Optional `checks.json` ({file: {"notes": [...]}}, from python -m tools.review.clip_check) puts automatic clip checks on the card.
+    Optional `checklist.json` (tools.part_check) shows the part grid. An unanswered card is held back while `held` finds
+    a problem; build lists those in ctx["held"].
     The `step` file ("rough" or "finished") labels stills so the owner sees which is which
     (2026-11-29); it lives outside the manifest because the card id hashes the manifest and a new id drops the verdict."""
     out = []
@@ -682,7 +758,11 @@ def experiments(ctx) -> list[Item]:
         compare = [{"label": names.get(c["file"]) or c["label"], "url": web_copy(folder / c["file"], ctx["site"], f"{rel}/cmp-{Path(c['file']).stem}.jpg")}
                    for c in d.get("compare", [])]
         digest = hashlib.sha1(m.read_bytes()).hexdigest()[:10]
-        out.append(Item(f"test--{folder.name}--{digest}", "test", "pre-production", folder.name, d["title"], files, compare,
+        cid = f"test--{folder.name}--{digest}"
+        if cid not in (ctx.get("images") or {}) and (why := held(folder)):  # an answered card always stays
+            ctx.setdefault("held", {})[folder.name] = why
+            continue
+        out.append(Item(cid, "test", "pre-production", folder.name, d["title"], files, compare,
                         context=d.get("context", ""),
                         extra=_extra(folder, d)))
     return out

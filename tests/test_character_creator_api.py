@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import socket
@@ -11,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from test_character_creator import GOOD, FakeComfy, render
+from test_character_creator import CONSENT, GOOD, FakeComfy, jpeg, render, upload
 
 from tools import character_creator as cc
 from tools.image_studio import Comfy
@@ -177,6 +178,10 @@ def test_image_responses_are_private_pngs(api):
         assert r.headers["Content-Type"] == "image/png" and r.headers["Cache-Control"].startswith("private")
         assert r.read().startswith(b"PNG:")
     assert call(f"{url}/characters/{cid}/image/..%2fcharacter.json") == NOT_FOUND
+    creator.photos = True
+    assert call(f"{url}/characters/{cid}/photo", "POST", upload())[0] == 200
+    with urllib.request.urlopen(f"{url}/characters/{cid}/image/{name}") as r:
+        assert r.headers["Cache-Control"] == "no-store"
 
 
 def test_suggester_cant_generate_after_acceptance_owner_can(api):
@@ -373,3 +378,196 @@ def test_options_carry_rules_and_wardrobe():
     from tools.character_creator import options
     o = options()
     assert o["rules"]["budget"] == 12 and "wardrobe" in o
+
+
+@pytest.mark.parametrize("method", ["POST", "DELETE"])
+def test_photo_routes_dont_exist_with_the_flag_off(api, method):
+    url, _, _ = api
+    cid = new(url)
+    for base in (f"{url}/characters/{cid}", f"{url}/owner/{OWNER}/characters/{cid}"):
+        assert call(f"{base}/photo", method, upload()) == NOT_FOUND
+        assert call(f"{base}/photo", method, b"x", ctype="text/plain") == NOT_FOUND
+
+
+def test_photo_upload_and_delete_over_http(api):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url)
+    photo = f"{url}/characters/{cid}/photo"
+    big = upload(jpeg(pad=1_000_000))   # over the ordinary body limit
+    status, record = call(photo, "POST", big)
+    assert status == 200 and record["photos"] == 1 and record["from_photo"] is True
+    assert call(photo, "POST", {"photo": big["photo"]})[0] == 400
+    assert call(photo, "POST", big, ctype="text/plain")[0] == 415
+    assert call(photo, "POST", big, headers={"Origin": "https://evil.example"})[0] == 403
+    status, record = call(photo, "DELETE", {})
+    assert status == 200 and record["photos"] == 0 and record["from_photo"] is True
+
+
+def test_only_photo_routes_take_a_large_body(api):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url)
+    body = b"x" * (16 * 1024 + 1)
+    assert call(f"{url}/characters/{cid}/generate", "POST", body)[0] == 413
+    assert call(f"{url}/characters/{cid}/photo", "POST", body)[0] == 400   # read, then bad JSON
+    host, port = url.split("/")[2].split(":")
+    with socket.create_connection((host, int(port))) as s:   # refused on the declared length alone
+        s.sendall(f"POST /create/api/characters/{cid}/photo HTTP/1.0\r\nContent-Type: application/json\r\n"
+                  f"Content-Length: {4_718_592 + 1}\r\n\r\n".encode())
+        assert b"413" in s.recv(200).split(b"\r\n")[0]
+
+
+@pytest.mark.parametrize("kind", ["npc", "ai"])
+def test_photo_routes_refuse_characters_that_arent_players(api, kind):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url, kind)
+    assert call(f"{url}/characters/{cid}/photo", "POST", upload())[0] == 403
+    assert call(f"{url}/characters/{cid}/photo", "DELETE", {})[0] == 403
+    assert call(f"{url}/owner/{OWNER}/characters/{cid}/photo", "POST", upload())[0] == 400
+
+
+@pytest.mark.parametrize("action", ["read_photo", "generate_photo"])
+def test_photo_actions_dont_exist_with_the_flag_off(api, action):
+    url, _, _ = api
+    cid = new(url)
+    for base in (f"{url}/characters/{cid}", f"{url}/owner/{OWNER}/characters/{cid}"):
+        assert call(f"{base}/{action}", "POST", {}) == NOT_FOUND
+
+
+def test_reading_and_generating_from_a_photo_over_http(api):
+    url, creator, comfy = api
+    creator.photos = True
+    creator.vision = lambda *_: {"glasses": True}
+    cid = new(url)
+    base = f"{url}/characters/{cid}"
+    assert call(f"{base}/read_photo", "POST", {})[0] == 400
+    assert call(f"{base}/generate_photo", "POST", {})[0] == 400
+    assert call(f"{base}/photo", "POST", upload())[0] == 200
+    assert call(f"{base}/read_photo", "POST", {}) == (200, {"attributes": {"glasses": True}, "tags": ["glasses"]})
+    assert call(f"{base}/generate_photo", "POST", {}) == (400, {"error": "Choose a skin tone first: we never guess it "
+                                                                        "from your photo."})
+    assert call(f"{base}/answers", "PUT", {**GOOD, "skin": "tan"})[0] == 200
+    status, record = call(f"{base}/generate_photo", "POST", {"note": "smiling", "attributes": {}})
+    assert status == 200 and record["queue"]["position"] == 1
+
+    def down(*_):
+        raise urllib.error.URLError("down")
+
+    creator.vision = down
+    status, body = call(f"{base}/read_photo", "POST", {})
+    assert status == 502 and "skip" in body["error"]
+
+
+def test_a_deeply_nested_body_is_a_bad_request(api):
+    url, creator, _ = api
+    creator.photos = True
+    cid = new(url)
+    deep = b"[" * 1_000_000 + b"]" * 1_000_000
+    assert call(f"{url}/characters/{cid}/photo", "POST", deep)[0] == 400
+
+
+@pytest.mark.parametrize("value,on", [(None, False), ("0", False), ("1", True)])
+def test_main_turns_photos_on_only_for_1(monkeypatch, tmp_path, value, on):
+    made = []
+
+    class Server:
+        def serve_forever(self):
+            pass
+
+    monkeypatch.setattr(cc, "make_server", lambda host, port, creator, owner: made.append(creator) or Server())
+    monkeypatch.setattr(cc, "run_worker", lambda *a: None)
+    monkeypatch.delenv("COMFY_INPUT", raising=False)
+    monkeypatch.delenv("COMFY_OUTPUT", raising=False)
+    if value is None:
+        monkeypatch.delenv("NIGHTWIRE_PHOTOS", raising=False)
+    else:
+        monkeypatch.setenv("NIGHTWIRE_PHOTOS", value)
+    cc.main(["--root", str(tmp_path)])
+    assert made[0].photos is on and made[0].comfy_input is None and made[0].comfy_output is None
+    monkeypatch.setenv("COMFY_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("COMFY_INPUT", str(tmp_path / "in"))
+    cc.main(["--root", str(tmp_path)])
+    assert made[1].comfy_input == tmp_path / "in" and made[1].comfy_output == tmp_path / "out"
+
+
+@pytest.mark.parametrize("method,path", [("POST", ""), ("GET", "/{pid}"), ("POST", "/{pid}/face"), ("POST", "/{pid}/picture"),
+                                         ("POST", "/{pid}/make"), ("DELETE", "/{pid}")])
+def test_picture_routes_dont_exist_with_the_flag_off(api, method, path):
+    url, _, _ = api
+    body = None if method == "GET" else {}
+    for base in (url, f"{url}/owner/{OWNER}"):
+        assert call(f"{base}/pictures{path.format(pid='x' * 32)}", method, body) == NOT_FOUND
+    assert call(f"{url}/owner/{OWNER}/pictures") == NOT_FOUND
+
+
+def test_a_picture_session_over_http(api):
+    url, creator, comfy = api
+    creator.photos, creator.vision = True, lambda *_: {"clothed": True, "suggestive": False}
+    assert call(f"{url}/pictures", "POST", {})[0] == 400
+    status, session = call(f"{url}/pictures", "POST", {"consent": CONSENT})
+    assert status == 201
+    base = f"{url}/pictures/{session['id']}"
+    photo = base64.b64encode(jpeg(pad=1_000_000)).decode()   # over the ordinary body limit
+    assert call(f"{base}/face", "POST", {"photo": photo})[0] == 200
+    assert call(f"{base}/picture", "POST", {"picture": photo, "box": [1, 0, 0, 1]})[0] == 400
+    assert call(f"{base}/picture", "POST", {"picture": photo, "box": [0.3, 0.1, 0.7, 0.5]})[0] == 200
+    assert call(f"{base}/make", "POST", {"face": 5})[0] == 400
+    assert call(f"{base}/make", "POST", b"x" * (16 * 1024 + 1))[0] == 413
+    assert call(f"{base}/make", "POST", {})[0] == 200
+    render(creator, comfy)
+    status, view = call(base)
+    name = view["pictures"][0]["results"][0]
+    assert status == 200 and call(f"{base}/image/{name}")[1].startswith(b"PNG:")
+    with urllib.request.urlopen(f"{base}/image/{name}") as r:
+        assert r.headers["Cache-Control"] == "no-store"
+    assert call(f"{base}/keep", "POST", {"name": name})[1]["pictures"][0]["kept"] == [name]
+    assert call(f"{base}/retry", "POST", {})[0] == 400
+    other = call(f"{url}/pictures", "POST", {"consent": CONSENT})[1]["id"]
+    assert call(f"{url}/pictures/{other}/image/{name}") == NOT_FOUND
+    assert call(f"{url}/characters/{session['id']}") == NOT_FOUND
+    assert call(f"{url}/pictures") == NOT_FOUND   # only the owner lists them
+    status, listed = call(f"{url}/owner/{OWNER}/pictures")
+    assert status == 200 and {s["id"] for s in listed["sessions"]} == {session["id"], other}
+    assert set(listed["sessions"][0]) == {"id", "created", "faces", "pictures", "results"}
+    assert call(f"{url}/owner/{OWNER}/pictures/{other}", "DELETE", {})[0] == 200
+    assert call(base, "DELETE", {})[0] == 200
+    assert call(base) == NOT_FOUND
+
+
+def test_the_character_routes_never_serve_or_touch_a_session(api):
+    url, creator, comfy = api
+    creator.photos, creator.vision = True, lambda *_: {"clothed": True, "suggestive": False}
+    pid = call(f"{url}/pictures", "POST", {"consent": CONSENT})[1]["id"]
+    photo = base64.b64encode(jpeg()).decode()
+    call(f"{url}/pictures/{pid}/face", "POST", {"photo": photo})
+    call(f"{url}/pictures/{pid}/picture", "POST", {"picture": photo, "box": [0.3, 0.1, 0.7, 0.5]})
+    call(f"{url}/pictures/{pid}/make", "POST", {})
+    render(creator, comfy)
+    name = call(f"{url}/pictures/{pid}")[1]["pictures"][0]["results"][0]
+    for on in (True, False):
+        creator.photos = on
+        for base in (url, f"{url}/owner/{OWNER}"):
+            assert call(f"{base}/characters/{pid}/image/{name}") == NOT_FOUND
+    creator.photos = True
+    assert call(f"{url}/pictures/{pid}/remove", "POST", {"name": name})[0] == 200
+    assert call(f"{url}/pictures/{pid}/image/{name}") == NOT_FOUND
+
+
+def test_a_player_can_delete_with_a_damaged_queue(api):
+    url, creator, _ = api
+    cid = new(url)
+    creator.queue_file.write_text("{")
+    assert call(f"{url}/characters/{cid}", "DELETE", {}) == (200, {})
+
+
+def test_the_face_page_and_the_photo_option_follow_the_flag(api):
+    url, creator, _ = api
+    page = url.removesuffix("/api") + "/face/"
+    assert call(page) == NOT_FOUND and call(f"{url}/options")[1]["photos"] is False
+    creator.photos = True
+    assert call(f"{url}/options")[1]["photos"] is True
+    for address in (page, page + "?s=" + "a" * 32):
+        status, body = call(address)
+        assert status == 200 and b"Your face in a picture" in body

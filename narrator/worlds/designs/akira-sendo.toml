@@ -5,20 +5,27 @@ presentation = "masculine"
 height_cm = 183
 bio = "A freelance blade for hire working out of The Loop. Calm, precise and wired to a cybernetic spine."
 canon = ["Counts to three out loud before he draws, as a courtesy; nobody who has heard 'three' talks about it", "Pays his spine off in cash, in person, on the first of every month at a Hoshikawa kiosk under an off-ramp; his status light has never left green", "Raced the Loop with Kaminari Run before the spine; the scabbard is wrapped in a strip of his old crew jacket", "At 3am: on the roof of the arcade tower at the Loop's east off-ramp, sharpening, listening to races he no longer rides"]
-tags = "long hair, grey hair, low ponytail, calm expression, purple eyes, mature male, slender, tall, handsome, ronin, dark haori, techwear underneath, high collar, katana, glowing katana, cybernetic spine, cable"
+soul = ["Shaped by the city into a courteous weapon: a spine on instalments, a blade for hire, a man whose value is staying paid up and precise.", "He traded the race for the spine. The strip of crew jacket on his scabbard is loyalty he has no right to claim, and it shames him.", "He wants to ride flat out with them again, no payment date, no count. He will only go up on the roof and listen.", "How it shows: utter stillness, chin level, thumb worrying the old wrap on the scabbard while the rest of him does not move at all.", "The green light never leaving green is the leash; one missed month and the calm is all Hoshikawa leaves him."]
+soul_play = "Hides that he misses racing with Kaminari Run and feels ashamed he left. When racing comes up, he goes completely still, thumbs the old cloth wrap on his scabbard, and only says he will listen from the roof."
+soul_secret = ["He raced the Loop with Kaminari Run before he got the spine.", "His scabbard is wrapped in a strip of his old crew jacket.", "He is ashamed that he traded the race for the spine and longs to ride with them again."]
+tags = "long hair, grey hair, low ponytail, calm expression, purple eyes, mature male, slender, tall, handsome, ronin, dark haori, black techwear with a ribbed chest plate underneath, black gloves, high collar, katana, glowing katana, cybernetic spine, cable"
 required = ["grey hair", "long hair", "ponytail", "purple eyes"]
 held = ["katana", "glowing katana"]
 negative = "child, teen, young, bishounen, pretty boy, tattoo, tattoos, body markings"
 status = "approved"
 seed = 1591239200
 palette = ["#2b3540", "#010102", "#21262c", "#314754", "#52a7ab", "#555664"]
-notes = ["2026-11-01 draft: freelance blade for hire, The Loop", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 1591239200)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)"]
+notes = ["2026-11-01 draft: freelance blade for hire, The Loop", "2026-10-31 round 1: 4 candidates", "2026-11-01 approved r1 #4 (seed 1591239200)", "2026-11-29 canon pass: story details added (canon), pending owner review", "2026-12-01 signature state added: the original look from the kept library stills (owner: stay true to the kept images)", "2026-12-01 owner: no tattoos on any character (never consistent across images)", "2026-12-28 soul drafted by the Character writer from canon and world facts, approved by the lead (owner asked for Hachi-level inner life for everyone)"]
+main_reference = "design-data/akira-sendo/main-reference.png"
+expressions = ["neutral/Neutral: violet eyes level and unblinking, deep frown lines at rest, lips closed in one flat line, head dead straight", "smile,smirk/Race on the wind: lids lowered toward a distant engine sound, frown lines eased, one mouth corner lifted a hair", "angry/Warning: brows sunk into the deep frown lines, violet eyes narrowed to slits on one point, jaw still, lips sealed", "surprised/Counting: violet eyes widened a fraction and locked dead ahead, brows level, not one other muscle moving", "sad/Old crew memory: head turned a quarter aside, violet eyes lowered and unfocused, frown lines softened, inner brows lifted", "/Courtesy: chin dipped a few degrees in a bow, violet eyes still up on the viewer through loose silver strands"]
+expression_tell = "perfect calm; the eyes do not move before he does"
+expression_never = ["shouting", "grin", "laughing", "open mouth", "tears"]
 identity = ["long silver-white hair, loose and slightly messy, combed back off a high forehead and tied in a low ponytail", "violet-purple eyes with a hard, narrow, frowning stare", "stern mature adult face with deep frown lines, no facial hair", "tall lean adult man", "cybernetic spine: chrome vertebrae with yellow lights at the nape of the neck, cable bundle visible at the collar"]
 appearance = "1boy, mature male, long hair, grey hair, messy hair, low ponytail, purple eyes, glowing eyes, frown lines, stern, tall, slender, cyborg, mechanical spine, yellow lights, cable, pale skin"
 
 [wardrobe.signature]
-text = "Dark haori over black techwear with a high collar; glowing katana. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "dark haori, black haori, techwear underneath, high collar, black trousers, black boots"
+text = "Dark haori over black techwear with a ribbed chest plate and a high collar, black gloves; glowing katana. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "dark haori, black haori, black techwear with a ribbed chest plate underneath, black gloves, high collar, black trousers, black boots"
 props = ["glowing katana"]
 
 [wardrobe.work]

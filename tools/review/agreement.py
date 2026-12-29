@@ -3,6 +3,8 @@ matches yours" plus a weekly look at the misses). The Review page shows the same
 
 python -m tools.review agreement [--recent N]"""
 
+from pathlib import Path
+
 from tools.review.registry import opinion_key
 
 ANSWER = {"keep": "keep", "original": "keep", "fix": "fix", "redo": "redo", "reject": "reject"}
@@ -48,3 +50,54 @@ def report(s: dict, show: int = 15) -> str:
     lines += [f"  {m['at'][:10]}  me {m['lean']:<6} you {m['verdict']:<6} {m['id'][:60]}" + (f"  \"{m['note'][:80]}\"" if m["note"] else "")
               for m in s["misses"][:show]]
     return "\n".join(lines)
+
+
+# --- the review panel's reviewers, scored the same way (spec 2026-12-21-studio-checks, goal 5) ---
+def panel_rows(panels: dict, store: dict, opinions: dict) -> list[dict]:
+    """One row per (card folder, reviewer, picture stem) the owner answered. `panels` {folder: {reviewer: {"at", "answer":
+    {stem: {"ok": bool}}}}} (old files: {reviewer: {stem: ...}}, no time); a store id "test--<folder>--<hash>" belongs to its
+    folder. Owner ok = the picture's own Keep/Original, else the card verdict when that picture has none; cards with no
+    owner verdict or no lean of mine are left out, and so is an answer judged after the owner's newest answer (a newer take)."""
+    from tools.review_panel import entry
+    out, newest = [], {}
+    for cid, rec in store.items():  # panel answers are per folder: only the newest answered take of a folder counts
+        folder = cid.split("--")[1] if cid.count("--") >= 2 else None
+        key = opinion_key(cid, opinions)
+        if folder not in panels or not key or not isinstance(rec, dict) or rec.get("verdict") not in ANSWER \
+                or opinions[key].get("lean") not in ANSWER:
+            continue
+        if folder not in newest or rec.get("at", "") > newest[folder][1].get("at", ""):
+            newest[folder] = (cid, rec, key)
+    for folder, (cid, rec, key) in newest.items():
+        # a boxed picture (marks) is a fix whatever its verdict says, never a keep
+        parts = {Path(u).stem: "fix" if q.get("marks") else q.get("verdict")
+                 for u, q in (rec.get("parts") or {}).items() if isinstance(q, dict) and (q.get("marks") or q.get("verdict") in ANSWER)}
+        for reviewer, e in panels[folder].items():
+            at, answer = entry(e)
+            if at and rec.get("at", "") <= at:
+                continue
+            for view, a in answer.items():
+                owner = parts.get(view, rec["verdict"])
+                out.append({"card": folder, "reviewer": reviewer, "view": view, "said_ok": bool(a["ok"]),
+                            "owner_ok": ANSWER[owner] == "keep", "lead_ok": opinions[key]["lean"] == "keep"})
+    return out
+
+
+def panel_summary(rows: list[dict], need: int = 20) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for r in rows:
+        s = out.setdefault(r["reviewer"], {"answered": 0, "agreed": 0, "lead_agreed": 0, "caught": 0})
+        s["answered"] += 1
+        s["agreed"] += r["said_ok"] == r["owner_ok"]
+        s["lead_agreed"] += r["lead_ok"] == r["owner_ok"]
+        s["caught"] += (not r["owner_ok"]) and r["lead_ok"] and not r["said_ok"]
+    for s in out.values():
+        s["verdict"] = "too few" if s["answered"] < need else "drop" if s["agreed"] <= s["lead_agreed"] and s["caught"] == 0 else "keep"
+    return out
+
+
+def panel_report(summ: dict[str, dict]) -> str:
+    if not summ:
+        return "No panel answers scored yet (no reviewed card has both a panel file and your verdict)."
+    return "\n".join(f"{r}: agreed with you on {s['agreed']} of {s['answered']} views (lead artist {s['lead_agreed']} of {s['answered']}), "
+                     f"caught {s['caught']} misses — {s['verdict']}" for r, s in sorted(summ.items()))

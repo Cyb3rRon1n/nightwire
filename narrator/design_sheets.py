@@ -4,7 +4,7 @@ Pure builders plus two Pillow helpers; no network here."""
 import io
 import re
 
-from narrator.designs import Design
+from narrator.designs import Design, parse_expression
 from narrator.image_prompt import NEGATIVE, QUALITY, STYLE, _below_chest, weight
 
 CHECKPOINT = "NoobAI-XL-Vpred-v1.0.safetensors"
@@ -33,10 +33,9 @@ POSE_CONTROLNET = "noob_openpose_pre.safetensors"
 CHARACTER_SHEETS = ("turnaround", "expressions", "colorguide", "portrait")
 LOCATION_SHEETS = ("establishing", "alternate", "moodkeys", "props")
 MOOD_SUFFIXES = ("night, neon lights", "rain, wet street", "dawn, sunrise, soft light")
-_SHEET_TAGS = {
-    "turnaround": ("character sheet, reference sheet, turnaround, multiple views, front view, from side, "
-                   "from behind, full body, standing"),
-}
+TURNAROUND_TAGS = ("character sheet, reference sheet, turnaround, multiple views, front view, from side, "
+                   "from behind, full body, standing")
+_SHEET_TAGS = {"turnaround": TURNAROUND_TAGS}
 # One image per expression, assembled into a grid: a single render drawing 6-8 heads picks its own layout, drifts
 # between panels and strands carried items in mid-air (owner audit, 2026-11-01).
 EXPRESSIONS = (("Neutral", "expressionless, closed mouth"), ("Smile", "smile, closed mouth"),
@@ -206,6 +205,8 @@ def sheet_prompt(d: Design, sheet: str, mood: str | None = None, state: str | No
 
 
 def expressions_for(d: Design) -> tuple[tuple[str, str], ...]:
+    if d.expressions:
+        return tuple((label, words) for _, label, words in map(parse_expression, d.expressions))
     return AI_EXPRESSIONS if "android" in d.tags else EXPRESSIONS
 
 
@@ -291,7 +292,8 @@ def expression_prompts(d: Design, state: str | None = None) -> list[tuple[str, s
     tags = [t.strip() for t in d.tags.split(",")]
     face = _face_tags(d, state)
     fang = any(w in tags for w in ("fang", "fangs"))
-    negative = _join(_styled_negative(d, _PORTRAIT_GUARD, scene=True), _EXPRESSION_NEGATIVE, "" if fang else "fang, fangs", ", ".join(held))
+    negative = _join(_styled_negative(d, _PORTRAIT_GUARD, scene=True), _EXPRESSION_NEGATIVE, "" if fang else "fang, fangs", ", ".join(held),
+                     ", ".join(d.expression_never))
     if state:  # neutral light replaces the scene's neon look
         negative = _join(negative, NEUTRAL_NEGATIVE)
     style = _join(_NEUTRAL_STYLE, NEUTRAL_LIGHT) if state else STYLE
@@ -687,6 +689,7 @@ EDIT_LIGHTNING = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
 EDIT_ANGLES = "qwen-image-edit-2511-multiple-angles-lora.safetensors"
 ANGLE_VIEWS = (("side", "right side view"), ("back", "back view"))  # front and quarter prompts barely turn the figure
 _EXPRESSION_EDITS = {
+    "Neutral": "calm and expressionless: eyebrows relaxed, mouth closed",
     "Smile": "a warm smile with the mouth closed", "Angry": "a fierce scowl: eyebrows drawn down and together, teeth clenched",
     "Surprised": "surprised: eyebrows raised high, mouth open", "Sad": "downcast: inner ends of the eyebrows raised, mouth closed with the corners turned down",
     "Smirk": "a smirk: one corner of the mouth raised, mouth closed", "Polite": "a faint polite smile with the mouth closed",
@@ -714,6 +717,29 @@ def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> di
     if angles:
         wf["3"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["2", 0], "lora_name": EDIT_ANGLES, "strength_model": angles}}
         wf["4"]["inputs"]["model"] = ["3", 0]
+    return wf
+
+
+# One-canvas turnaround (spec 2026-12-22-studio-departments): every view drawn in one picture, so the model keeps one
+# character across them. Recipe from the add-on's own example sheets (tarn59/character_turnaround_sheet_qwen_edit_2511,
+# Apache-2.0; workflow read from ComfyUI_00166_.png 2026-12-22): a ~600x1080 figure in, an empty 2608x1088 canvas, the bare
+# trigger, 4 Lightning steps; widen the result to 3300 after (2511 draws the figures ~20% too narrow).
+EDIT_TURNAROUND = "character-turnaround-sheet-qwen-edit-2511.safetensors"
+CANVAS = (2608, 1088)
+CANVAS_STRETCH = 3300
+
+
+def canvas_workflow(image: str, seed: int, prompt: str = "Character turnaround sheet") -> dict:
+    wf = edit_workflow(image, prompt, seed)
+    wf["3"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": EDIT_TURNAROUND, "strength_model": 1.0}}
+    wf["2"]["inputs"]["model"] = ["3", 0]
+    wf["13"]["inputs"]["model"] = ["2", 0]  # no shift or CFG norm: the example runs the plain chain
+    for k in ("4", "5", "9", "12"):
+        del wf[k]
+    for k in ("10", "11"):
+        wf[k]["inputs"]["image1"] = ["8", 0]
+    wf["12"] = {"class_type": "EmptySD3LatentImage", "inputs": {"width": CANVAS[0], "height": CANVAS[1], "batch_size": 1}}
+    wf["13"]["inputs"]["latent_image"] = ["12", 0]
     return wf
 
 
@@ -777,7 +803,7 @@ def edit_marks(required: list[str]) -> list[str]:
     return [t for t in required if _EDITED_FEATURES & set(t.split())]
 
 
-def expression_edit_prompt(label: str, marks: list[str] | tuple[str, ...] = ()) -> str:
+def expression_edit_prompt(label: str, marks: list[str] | tuple[str, ...] = (), words: str | None = None) -> str:
     """Words the edit model reads are words it draws (pilots 2026-12-04/05): "sad", any mention of tears and lowered
     eyes brought tears and cleared Old Hara's dark lens, so Sad is described by brows and mouth alone. The same for a
     negative (batch 2026-12-05): "not angry" drew a scowl, "the head does not turn" turned it, "one-sided smirk" winked
@@ -785,7 +811,7 @@ def expression_edit_prompt(label: str, marks: list[str] | tuple[str, ...] = ()) 
     Smirk drew an eye inside Old Hara's dark lens, and "lip colour" in the keep list (it held Nagi's red lips) turned his
     white eyebrows black and cleared the lens, so neither is used. `marks`: see edit_marks."""
     named = f" Keep the {', '.join(marks)}." if marks else ""
-    return (f"Change only the facial expression to {_EXPRESSION_EDITS[label]} (eyebrows, eyes, mouth). Keep the face shape, eye "
+    return (f"Change only the facial expression to {words or _EXPRESSION_EDITS[label]} (eyebrows, eyes, mouth). Keep the face shape, eye "
             f"shape and colour, hair, accessories, colours, line style and framing identical.{named} Add nothing: no marks, symbols or effects.")
 
 
@@ -794,6 +820,27 @@ def fit_panel(png: bytes, size: tuple[int, int] = EXPRESSION_SIZE) -> bytes:
     out = io.BytesIO()
     Image.open(io.BytesIO(png)).convert("RGB").resize(size, Image.LANCZOS).save(out, "PNG")
     return out.getvalue()
+
+
+def edits(png: bytes) -> int:
+    """How many image edits a picture has been through (its nw_edits PNG note; 0 for a straight render)."""
+    from PIL import Image
+    try:
+        return int(Image.open(io.BytesIO(png)).info.get("nw_edits", 0))
+    except ValueError:
+        return 0
+
+
+def mark_edit(out: bytes, src: bytes) -> bytes:
+    """`out` (an edit of `src`) noted as one edit more than its source, so stacked edits can be caught (Ide 2026-12-26:
+    a second edit on an edit darkened the shading and faded the goatee).
+    ponytail: steps that re-save a picture without this note (sharpen, crop) reset the count; note them too if that bites."""
+    from PIL import Image, PngImagePlugin
+    info = PngImagePlugin.PngInfo()
+    info.add_text("nw_edits", str(edits(src) + 1))
+    buf = io.BytesIO()
+    Image.open(io.BytesIO(out)).save(buf, "PNG", pnginfo=info)
+    return buf.getvalue()
 
 
 KEEP_COLOUR_MOVE, KEEP_COLOUR_LIGHT = 14, 22  # nightwire-aa's chroma_fix.py, 2026-12-06 (decisions-2026-12-01)

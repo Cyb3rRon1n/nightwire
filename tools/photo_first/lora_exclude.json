@@ -2,10 +2,7 @@
  "jun-arakawa": {
   "still/ed-jun-arakawa-81": "short swept-up hair and sideburns instead of the slicked-back ponytail (tattoo and headset are gone, 2026-12-09)"
  },
- "kaede-mori": {
-  "work/views/three-quarter-back": "captioned from behind but faces the camera; black trousers and a crimson jacket",
-  "work/views/three-quarter-front": "crimson jacket; large garbled lettering down both thighs"
- },
+ "kaede-mori": {},
  "kenji-moro": {
   "signature/portrait": "glowing lines on the face and neck",
   "work/portrait": "glowing cyan lines on both bare arms; dark vest instead of the blue one (portrait of 2026-12-08)",
@@ -18,25 +15,14 @@
   "still/life-kenji-moro-1": "open vest over a bare chest with a glowing collar; the figure is small (arm tattoo is gone, 2026-12-09)"
  },
  "mama-sato": {
-  "work/turnaround": "calf-length lace hem and ruffled collar instead of the plain ankle-length kimono; emblems and lettering",
-  "offduty/turnaround": "patterned kimono with a wide gold obi, badges and a thigh slit instead of plain indigo cotton",
-  "signature/views/three-quarter-back": "captioned from behind but shows the front",
-  "work/views/three-quarter-front": "a younger woman with dark grey hair, a fringe and a crown of hair pins, not the silver swept-back bun of her kept portraits (owner marked the remade sheet Redo, 2026-12-14)",
-  "work/views/three-quarter-back": "a younger woman with dark grey hair, a fringe and a crown of hair pins, not the silver swept-back bun of her kept portraits (owner marked the remade sheet Redo, 2026-12-14)",
-  "offduty/views/three-quarter-front": "a younger woman with dark grey hair, a fringe and a crown of hair pins, not the silver swept-back bun of her kept portraits (owner marked the remade sheet Redo, 2026-12-14)",
-  "offduty/views/three-quarter-back": "captioned from behind but shows the front",
   "still/ed-mama-sato-82": "robe open to the waist, thigh-high stockings and loose hair instead of the closed kimono and bun (tattoo is gone, 2026-12-09)"
  },
  "mei-lan": {
-  "offduty/views/three-quarter-front": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers",
-  "offduty/views/three-quarter-back": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers"
+  "offduty/views/three-quarter-front": "fitted jacket, cropped trousers and heels instead of the loose silk shirt and wide trousers"
  },
  "mitsu": {
   "stage/portrait": "stage outfit drawn open with a harness; it should be zipped to the collar",
   "stage/views/three-quarter-front": "leotard cut with sheer tights instead of opaque black; wider hips; 031 faces front",
-  "stage/views/three-quarter-back": "leotard cut with sheer tights instead of opaque black; wider hips; 031 faces front",
-  "signature/views/three-quarter-back": "captioned from behind but faces front",
-  "offduty/views/three-quarter-back": "captioned from behind but faces front",
   "still/life-mitsu-4": "stage suit open to the waist; her design zips it to the collar (hair and eyes are right since 2026-12-09)"
  },
  "nagi-sumida": {
@@ -45,50 +31,38 @@
  },
  "old-hara": {
   "still/life-old-hara-0": "dark mask worn over the face, so the face is hidden (monocle is right since 2026-12-09)",
-  "offduty/turnaround": "bulky upright build instead of thin and hunched; rose-pattern cardigan",
   "work/turnaround": "arms far more muscular than a thin old man's (copied from the body view)"
  },
  "rin-kageyama": {
-  "still/ed-rin-kageyama-91": "old look: bob with no undercut or pink tips, purple streak"
+  "still/ed-rin-kageyama-91": "bob with no undercut (pink ends and silver ear pieces are in, 2026-12-17)"
  },
  "saeko-kirigaya": {
   "work/turnaround/front": "large garbled lettering down the legs; bright blue jacket with a cartoon patch"
- },
- "shinji-okubo": {
-  "signature/views/three-quarter-front": "long hair past the shoulders",
-  "signature/views/three-quarter-back": "long hair past the shoulders"
  },
  "akira-sendo": {
   "offduty/turnaround": "lit yellow trim, white patches, bandaged hands and a spine print on an outfit that should be plain and unlit"
  },
  "ayame-tsuda": {
-  "offduty/views/three-quarter-front": "shirt unbuttoned to show cleavage; it should be buttoned to the collar",
-  "work/views/three-quarter-back": "captioned from behind but faces front"
+  "offduty/views/three-quarter-front": "shirt unbuttoned to show cleavage; it should be buttoned to the collar"
  },
  "captain-ide": {
   "work/views/three-quarter-front": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
-  "work/views/three-quarter-back": "short sleeves and solid orange trousers; garbled lettering; 014 faces front",
   "offduty/views/three-quarter-front": "garbled lettering on the jacket chest"
  },
  "daichi-tanabe": {
   "signature/portrait": "the chrome arm is on his left; it is his right arm",
   "work/portrait": "the chrome arm is on his left; it is his right arm",
   "offduty/portrait": "the chrome arm is on his left; it is his right arm",
-  "offduty/views/three-quarter-front": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
-  "offduty/views/three-quarter-back": "large garbled print; ivory arm instead of silver-grey; 050 faces front",
-  "signature/views/three-quarter-back": "captioned from behind but faces front"
+  "offduty/views/three-quarter-front": "large garbled print; ivory arm instead of silver-grey; 050 faces front"
  },
- "goro-bessho": {
-  "offduty/views/three-quarter-back": "captioned from behind but faces front; garbled print"
- },
+ "goro-bessho": {},
  "hachi": {
-  "work/turnaround": "white jacket instead of black; sheer tights; garbled text on the back",
-  "signature/views/three-quarter-back": "captioned from behind but faces front",
-  "work/views/three-quarter-back": "captioned from behind but faces front",
   "signature/headangles/three-quarter": "pink headphones; her portrait and body views have none",
   "signature/headangles/profile": "pink headphones; her portrait and body views have none"
  },
- "hoshikawa-rei": {
-  "signature/views/three-quarter-back": "captioned from behind but faces front"
- }
+ "hoshikawa-tadamori": {},
+ "ryo-hanazawa": {},
+ "tomo-kashiwagi": {},
+ "wataru-ono": {},
+ "yuki-shirasagi": {}
 }

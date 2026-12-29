@@ -13,8 +13,10 @@ DESIGNS_DIR = Path(__file__).parent / "worlds" / "designs"
 KINDS = ("character", "location")
 STATUSES = ("draft", "candidates", "approved")
 PRESENTATIONS = ("feminine", "masculine", "androgynous")
-_ORDER = ("name", "kind", "source", "presentation", "height_cm", "bio", "canon", "tags", "required", "held", "negative", "alt_tags", "props",
-          "status", "seed", "palette", "notes", "identity", "appearance", "wardrobe")
+_ORDER = ("name", "kind", "source", "presentation", "height_cm", "bio", "canon", "soul", "soul_play", "soul_secret", "tags", "required", "held", "negative", "alt_tags", "props",
+          "status", "seed", "palette", "notes", "main_reference", "look_logic", "habits", "routine", "expressions", "expression_tell", "expression_never", "identity", "appearance", "wardrobe")
+MOODS = ("neutral", "smile", "angry", "surprised", "sad", "smirk")  # the game's six moods
+_ART = ("soul", "soul_play", "soul_secret", "main_reference", "look_logic", "habits", "routine", "expressions", "expression_tell", "expression_never")  # characters only; owner-approved, for consistent art
 _STATE_NAME = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
 
 
@@ -50,6 +52,16 @@ class Design:
     height_cm: int = 0  # 0 = not set; characters only, drives line-ups and group scale
     bio: str = ""  # for characters without a world card
     canon: list[str] = field(default_factory=list)  # story facts (habits, history, voice); never sent to image prompts
+    soul: list[str] = field(default_factory=list)  # who they are inside: what they were made or raised for, what they hide, what they want, how it shows
+    soul_play: str = ""  # the soul in 1-2 plain sentences the storyteller can act on (hides, wants, how it slips out)
+    soul_secret: list[str] = field(default_factory=list)  # facts the storyteller never says outright; players find them in play
+    main_reference: str = ""  # the one picture the owner picked as the truth for this character's look
+    look_logic: list[str] = field(default_factory=list)  # why they look this way (what they show, hide, never wear)
+    habits: list[str] = field(default_factory=list)  # posture, hands, mannerisms: what a pose should show
+    routine: list[str] = field(default_factory=list)  # calm everyday night moments: where stills come from
+    expressions: list[str] = field(default_factory=list)  # "moods/Label: face words" x6; unset = the shared lists
+    expression_tell: str = ""  # how this character's feeling shows (reviewer brief)
+    expression_never: list[str] = field(default_factory=list)  # booru tags kept out of every expression panel
     identity: list[str] = field(default_factory=list)  # marks that stay constant across every wardrobe state
     appearance: str = ""  # booru tags for the look that never changes (hair, eyes, build, skin, face, marks); used under a wardrobe state
     wardrobe: dict[str, WardrobeState] = field(default_factory=dict)
@@ -57,6 +69,13 @@ class Design:
     @property
     def slug(self) -> str:
         return slugify(self.name)
+
+
+def parse_expression(entry: str) -> tuple[list[str], str, str]:
+    """"moods/Label: face words" -> (moods, label, face words); moods may be empty."""
+    head, _, words = entry.partition(":")
+    moods, _, label = head.partition("/")
+    return [m.strip() for m in moods.split(",") if m.strip()], label.strip(), words.strip()
 
 
 def validate(d: Design) -> None:
@@ -75,8 +94,8 @@ def validate(d: Design) -> None:
             raise ValueError(f"{d.name}: alt_tags and props are for locations only")
     elif d.presentation is not None:
         raise ValueError(f"{d.name}: presentation is for characters only")
-    elif d.held or d.required or d.height_cm or d.bio or d.canon:
-        raise ValueError(f"{d.name}: held, required, height_cm, bio and canon are for characters only")
+    elif d.held or d.required or d.height_cm or d.bio or d.canon or any(getattr(d, k) for k in _ART):
+        raise ValueError(f"{d.name}: held, required, height_cm, bio, canon and the art fields are for characters only")
     if d.kind != "character" and (d.identity or d.wardrobe or d.appearance):
         raise ValueError(f"{d.name}: identity, appearance and wardrobe are for characters only")
     if d.wardrobe and not any(m.strip() for m in d.identity):
@@ -88,6 +107,20 @@ def validate(d: Design) -> None:
             raise ValueError(f"{d.name}: wardrobe state name {state!r} must match [a-z][a-z0-9]*(-[a-z0-9]+)*")
         if not w.text.strip() or not w.tags.strip():
             raise ValueError(f"{d.name}: wardrobe state {state!r} needs text and tags")
+    if d.expressions:
+        if len(d.expressions) > 6:
+            raise ValueError(f"{d.name}: expressions has at most 6 entries")
+        parsed = [parse_expression(e) for e in d.expressions]
+        if any(not label or not words for _, label, words in parsed):
+            raise ValueError(f"{d.name}: every expression needs a label and words")
+        if len({label for _, label, _ in parsed}) != len(parsed):
+            raise ValueError(f"{d.name}: expression labels must be unique")
+        seen = [m for moods, _, _ in parsed for m in moods]
+        for mood in MOODS:
+            if seen.count(mood) != 1:
+                raise ValueError(f"{d.name}: expressions must cover mood {mood!r} exactly once (found {seen.count(mood)})")
+        if set(seen) - set(MOODS):
+            raise ValueError(f"{d.name}: unknown moods {sorted(set(seen) - set(MOODS))}")
     if d.height_cm and not 100 <= d.height_cm <= 250:
         raise ValueError(f"{d.name}: height_cm must be between 100 and 250")
     if d.status == "approved" and not d.seed:
@@ -125,7 +158,7 @@ def save_design(d: Design, path: Path) -> None:
             continue
         if key in ("held", "required") and d.kind != "character":
             continue
-        if key in ("height_cm", "bio", "canon", "identity", "appearance") and not value:
+        if key in ("height_cm", "bio", "canon", "identity", "appearance", *_ART) and not value:
             continue
         if key == "wardrobe":
             continue

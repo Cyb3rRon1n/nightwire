@@ -45,6 +45,8 @@ def test_candidates_from_gallery_rounds(tmp_path):
     assert item.kind == "pick" and item.choices == ("pick", "reroll", "skip")
     assert item.extra == {"slug": "rin", "round": 2, "n": [1, 2]}
     assert item.files == ["/designs/img/rin/r2-c1.jpg", "/designs/img/rin/r2-c2.jpg"]
+    c["designs"] = {"rin": SimpleNamespace(main_reference="ref.png")}  # a main reference is picked: no design round
+    assert P.candidates(c) == []
 
 
 def test_world_takes_wallpapers(tmp_path):
@@ -364,6 +366,8 @@ def test_canon_only_for_drafts_and_they_show_their_whole_bible(tmp_path):
 
 def _state(c, slug, state, check=True):
     w = c["design_dir"] / slug / "wardrobe" / state
+    w.mkdir(parents=True, exist_ok=True)
+    (c["design_dir"] / slug / P.FRESH).write_text("{}")  # the fresh set passed: character cards only exist for these
     for s in ("turnaround", "portrait", "expressions", "props", "headangles"):
         png(w / f"{s}.png")
     if check:
@@ -384,15 +388,16 @@ def test_one_character_card_needs_every_portrait_state_checked_and_changes_with_
     assert P.characters(c) == []  # signature has a portrait but no check yet
     sig = _state(c, "mama", "signature")
     png(work / "portrait-grey.png")
+    png(c["design_dir"] / "mama" / "main-reference.png")
     (item,) = P.characters(c)
     bh = P.bible_id(d, "mama").rsplit("--", 1)[1]
     assert item.kind == "character" and item.stage == "designs" and item.id.startswith(f"character--mama--{bh}--")
     assert item.extra["labels"] == ["Signature", "Work"] and len(item.files) == 2  # signature first
     labels = [x["label"] for x in item.compare]
-    assert "Work: Head angles" in labels and "Work: portrait before (grey studio look)" in labels
-    assert sum(x.startswith("Kept still") for x in labels) == 3
-    # the current sheets are asked about ("judge"); a "before" and the kept stills are references the page never answers for you
-    assert {x["label"] for x in item.compare if x.get("judge")} == {x for x in labels if "before" not in x and not x.startswith("Kept still")}
+    assert "Work: Head angles" in labels and "Main reference (the truth)" in labels
+    assert not any("grey studio" in x or x.startswith("Kept still") for x in labels)  # fresh start: no old pictures
+    # the current sheets are asked about ("judge"); the main reference is a reference the page never answers for you
+    assert {x["label"] for x in item.compare if x.get("judge")} == {x for x in labels if x != "Main reference (the truth)"}
     assert "ladle" in item.context and "calls everyone child" in item.context and "Runs the izakaya." in item.context
     d.canon = ["calls everyone child", "never sits down"]
     canon_changed = P.characters(c)[0].id
@@ -483,6 +488,9 @@ def test_each_kept_still_gets_a_card_beside_the_current_sheets(tmp_path):
     assert P.still_checks(c)[0].id == item.id  # marked redo: it gets redone whatever the sheets show, so the answer stays
     c["images"][item.id]["at"] = "2000-01-01T00:00:00+00:00"
     assert P.still_checks(c)[0].id != item.id  # the still itself changed since: a new card
+    d.main_reference = "ref.png"  # stills get redrawn from the main reference instead
+    assert P.still_checks(c) == []
+    d.main_reference = ""
     c["kept"] = {}
     assert P.still_checks(c) == []
 
@@ -838,6 +846,11 @@ def test_experiments_carry_the_automatic_clip_checks_per_picture_without_changin
     [it] = P.experiments(c)
     assert it.id == before.id
     assert it.extra["checks"] == [["her yellow outfit detail fades"], []]
+    (f / "checks.json").write_text(json.dumps({"a.png": {"notes": ["cropped"], "panel": ["Model: no glasses (face)", "cropped"]},
+                                               "b.png": {"panel": ["Acting: grin (mouth)"]}}))
+    (f / "question").write_text("asks about the flags on purpose")  # open panel notes hold a card otherwise (the gate)
+    [it] = P.experiments(c)
+    assert it.extra["checks"] == [["cropped", "Model: no glasses (face)"], ["Acting: grin (mouth)"]]  # sheet checks + panel, once each
 
 
 def test_experiments_mark_a_one_or_the_other_choice_card_from_layout_json(tmp_path):
@@ -853,3 +866,70 @@ def test_experiments_mark_a_one_or_the_other_choice_card_from_layout_json(tmp_pa
     (f / "layout.json").write_text(json.dumps({"choice": True}))
     [it] = P.experiments(c)
     assert it.extra["choice"] is True and it.id == plain.id
+
+
+def _card(tmp_path, name):
+    f = tmp_path / "dd" / "review" / "experiments" / name
+    f.mkdir(parents=True)
+    Image.new("RGB", (8, 8)).save(f / "front.png")
+    (f / "manifest.json").write_text(json.dumps({"title": name, "files": ["front.png"]}))
+    return f
+
+
+def test_gate_holds_a_card_with_a_failing_part_check_until_a_question_file_releases_it(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "rin-sheet")
+    (f / "checklist.json").write_text(json.dumps({"views": ["front"], "rows": [{"id": "pants", "item": "pants", "cells": ["colour off"]}]}))
+    assert P.experiments(c) == [] and c["held"]["rin-sheet"] == ["front: pants: colour off"]
+    (f / "question").write_text("is the darker trouser fine?")
+    [it] = P.experiments(c)
+    assert it.extra["checklist"]["rows"][0]["cells"] == ["colour off"]
+
+
+def test_gate_holds_open_panel_notes_but_never_hides_an_answered_card(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "tada-sheet")
+    (f / "checks.json").write_text(json.dumps({"front.png": {"notes": ["fine"], "panel": ["Hair: [undercut] missing"]}}))
+    assert P.experiments(c) == []
+    (f / "checks.json").write_text(json.dumps({"front.png": {"notes": ["fine"]}}))
+    [it] = P.experiments(c)
+    (f / "checks.json").write_text(json.dumps({"front.png": {"panel": ["Hair: [undercut] missing"]}}))
+    c["images"] = {it.id: {"verdict": "redo"}}
+    assert [i.id for i in P.experiments(c)] == [it.id]
+
+
+def test_gate_lets_clean_and_unchecked_cells_through(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "ok-sheet")
+    (f / "checklist.json").write_text(json.dumps({"views": ["front"], "rows": [{"id": "a", "item": "a", "cells": ["ok"]},
+                                                                                   {"id": "b", "item": "b", "cells": ["unchecked"]}]}))
+    assert len(P.experiments(c)) == 1
+
+
+def test_reviewers_row_lists_each_reviewer_with_a_verdict_and_their_notes(tmp_path):
+    c = ctx(tmp_path)
+    f = _card(tmp_path, "rin-x")
+    panel = tmp_path / "dd" / "review" / "panel"
+    panel.mkdir(parents=True)
+    (panel / "rin-x.json").write_text(json.dumps({
+        "model": {"at": "t", "answer": {"front": {"ok": True, "issues": []}}},
+        "hair": {"at": "t", "answer": {"front": {"ok": False, "issues": [{"what": "[streak] missing", "where": "fringe", "severity": "identity"}]}}},
+        "nuc-likeness": {"at": "t", "answer": {"front": {"ok": True, "issues": [{"what": "lips a shade light", "where": "mouth", "severity": "cosmetic"}]}}}}))
+    (f / "checks.json").write_text(json.dumps({"front.png": {"notes": ["cropped feet"]}}))
+    (f / "question").write_text("released on purpose")
+    [it] = P.experiments(c)
+    rv = {r["id"]: r for r in it.extra["reviewers"]}
+    assert [r["id"] for r in it.extra["reviewers"]] == ["measure", "model", "hair", "nuc"]  # Staff order
+    assert rv["model"]["verdict"] == "pass" and rv["hair"]["verdict"] == "problem" and rv["nuc"]["verdict"] == "note"
+    assert rv["nuc"]["name"] == "Second opinion" and rv["hair"]["issues"] == [{"at": 0, "what": "[streak] missing", "where": "fringe", "severity": "identity"}]
+    assert rv["measure"]["issues"][0]["what"] == "cropped feet"
+
+
+def test_character_card_only_once_the_fresh_set_passed(tmp_path):
+    c = ctx(tmp_path, {"mama": warded()})
+    c["kept"] = {}
+    _state(c, "mama", "work")
+    (c["design_dir"] / "mama" / P.FRESH).unlink()
+    assert P.characters(c) == []  # old sheets alone never make a card (owner 2026-12-22: start fresh)
+    (c["design_dir"] / "mama" / P.FRESH).write_text("{}")
+    assert len(P.characters(c)) == 1

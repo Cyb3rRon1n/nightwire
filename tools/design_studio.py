@@ -350,11 +350,12 @@ async def _portrait_reference(slug: str, ref: Path | None, backend) -> str:
 
 
 async def _kept_reference(slug: str, backend) -> str:
-    """The character's newest kept library still, uploaded: the look for --look kept."""
-    from tools.kept_stills import kept_stills
-    if not (stills := kept_stills(slug)):
-        raise ValueError(f"{slug} has no kept library still for --look kept")
-    return await backend.upload_image(f"kept-{stills[0].name}", stills[0].read_bytes())
+    """The character's main reference, uploaded: the look for --look kept. Fresh start (owner 2026-12-22): the old
+    November library stills are no longer the truth; the one main picture is."""
+    main = Path(load_designs()[slug].main_reference or "")
+    if not main.is_file():
+        raise ValueError(f"{slug} has no main reference for --look kept")
+    return await backend.upload_image(f"main-{slug}{main.suffix}", main.read_bytes())
 
 
 HOUSE_STYLE = Path(__file__).parent / "poses" / "house_style.png"  # owner pick 2026-12-01: Hachi/Kaede linework
@@ -382,12 +383,14 @@ async def _expressions_from_face(d: Design, state: str, face: Path, seed: int, b
     """Every expression is an edit of one kept face picture (owner 2026-12-05), so the face, hair and collar are the
     same in each panel; drawn from words, each panel was a new drawing of the character. That picture is the neutral
     panel. It is the front head angle, in the sheets' grey light, before the portrait: a portrait in the kept stills'
-    dark look gave six cyan-washed panels (Old Hara, Rin; pilot 2026-12-05)."""
-    neutral, *moods = [label for label, _ in expressions_for(d)]
+    dark look gave six cyan-washed panels (Old Hara, Rin; pilot 2026-12-05). The neutral panel goes through the same edit
+    as the others: kept as the untouched face it was drawn by another hand than its five siblings (finer eyes, rust
+    lashes, a hard nose highlight; Hachi, owner and Style reviewer 2026-12-22)."""
     small = fit_panel(face.read_bytes())
     source = await backend.upload_image(f"nightwire_face_{d.slug}_{state}.png", small)
-    return [(neutral, small)] + [(label, fit_panel(await backend.run_workflow(edit_workflow(source, expression_edit_prompt(label, edit_marks(d.required)), seed))))
-                                 for label in moods]
+    own = bool(d.expressions)  # a design's own words replace the built-in edit text
+    return [(label, fit_panel(await backend.run_workflow(edit_workflow(
+        source, expression_edit_prompt(label, edit_marks(d.required), words if own else None), seed)))) for label, words in expressions_for(d)]
 
 
 async def _headangles_from_front(d: Design, state: str, front: Path, seed: int, backend) -> list[bytes]:

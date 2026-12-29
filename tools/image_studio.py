@@ -160,8 +160,9 @@ def workflow(spec: dict) -> dict:
 class Comfy:
     """The few ComfyUI and Ollama calls the studio needs."""
 
-    def __init__(self, comfy_url: str, ollama_url: str):
+    def __init__(self, comfy_url: str, ollama_url: str, client_id: str | None = None):
         self.comfy, self.ollama = comfy_url.rstrip("/"), ollama_url.rstrip("/")
+        self.client_id = client_id   # ComfyUI sends a prompt's events to this client alone, instead of to everyone
 
     def _json(self, url: str, body=None, timeout=15):
         data = None if body is None else json.dumps(body).encode()
@@ -171,7 +172,8 @@ class Comfy:
         return json.loads(raw) if raw else None
 
     def submit(self, wf: dict) -> str:
-        return self._json(f"{self.comfy}/prompt", {"prompt": wf})["prompt_id"]
+        body = {"prompt": wf, **({"client_id": self.client_id} if self.client_id else {})}
+        return self._json(f"{self.comfy}/prompt", body)["prompt_id"]
 
     def queue(self) -> dict:
         return self._json(f"{self.comfy}/queue")
@@ -181,6 +183,9 @@ class Comfy:
 
     def cancel(self, prompt_id: str) -> None:
         self._json(f"{self.comfy}/queue", {"delete": [prompt_id]})
+
+    def forget(self, prompt_id: str) -> None:
+        self._json(f"{self.comfy}/history", {"delete": [prompt_id]})
 
     def image(self, image: dict) -> bytes:
         query = urllib.parse.urlencode({"filename": image["filename"], "subfolder": image.get("subfolder", ""),
@@ -192,18 +197,18 @@ class Comfy:
         """Stops what's running. ComfyUI versions that don't read the id stop whatever is running, so check it's yours first."""
         self._json(f"{self.comfy}/interrupt", {"prompt_id": prompt_id})
 
-    def upload(self, name: str, data: bytes) -> str:
+    def upload(self, name: str, data: bytes, subfolder: str = UPLOAD_SUBFOLDER) -> str:
         """Puts an image in ComfyUI's input folder and returns the name LoadImage wants."""
         boundary = uuid.uuid4().hex
         fields = "".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
-                         for k, v in (("subfolder", UPLOAD_SUBFOLDER), ("overwrite", "true")))
+                         for k, v in (("subfolder", subfolder), ("overwrite", "true")))
         body = (f'{fields}--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\n'
                 f"Content-Type: image/png\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
         req = urllib.request.Request(f"{self.comfy}/upload/image", data=body,
                                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         with urllib.request.urlopen(req, timeout=60) as r:
             r.read()
-        return f"{UPLOAD_SUBFOLDER}/{name}"
+        return f"{subfolder}/{name}"
 
     def free_ollama(self) -> None:
         for model in self._json(f"{self.ollama}/api/ps").get("models", []):

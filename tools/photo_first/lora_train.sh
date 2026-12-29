@@ -19,6 +19,18 @@ for name, key in json.load(open(f"{d}/10_char/manifest.json")).items():
             shutil.move(f"{d}/10_char/{name[:-4]}{ext}", face)' ds/$WHO ds/$WHO/${FACE_REPEATS}_face
   echo "close-ups at $FACE_REPEATS repeats: $(ls ds/$WHO/${FACE_REPEATS}_face/*.png | wc -l), others at 10: $(ls ds/$WHO/10_char/*.png | wc -l)"
 fi
+# SCENE_REPEATS=20: the kept scene stills and their head crops count more than the grey sheets (they carry the night light).
+if [ -n "$SCENE_REPEATS" ]; then
+  mkdir -p ds/$WHO/${SCENE_REPEATS}_scene
+  python3 -c 'import glob, json, os, shutil, sys
+d, out = sys.argv[1], sys.argv[2]
+for name, key in json.load(open(f"{d}/10_char/manifest.json")).items():
+    if key.startswith("still/"):
+        for ext in (".png", ".txt"):
+            for f in glob.glob(f"{d}/*/{name[:-4]}{ext}"):
+                if os.path.dirname(f) != out: shutil.move(f, out)' ds/$WHO ds/$WHO/${SCENE_REPEATS}_scene
+  echo "scenes at $SCENE_REPEATS repeats: $(ls ds/$WHO/${SCENE_REPEATS}_scene/*.png | wc -l)"
+fi
 . sd-scripts/.venv/bin/activate
 cd sd-scripts
 python sdxl_train_network.py \

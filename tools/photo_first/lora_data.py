@@ -7,7 +7,7 @@ panel never teaches the LoRA its mistake; each skip is printed with the owner's 
 out after looking at the set (lora_exclude.json: {who: {key: why}}, keys as in each set's manifest.json), and for an
 outfit whose sheets have not passed the full-size check.
     .venv/bin/python tools/photo_first/lora_data.py WHO [WHO ...]   -> tools/photo_first/out/lora-data/<who>/"""
-import json, sys, urllib.request
+import json, os, sys, urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +20,12 @@ from tools.review.producers import checked
 DESIGN = Path("design-data")
 OUT = Path(__file__).parent / "out" / "lora-data"
 EXCLUDE = Path(__file__).with_name("lora_exclude.json")
-LIBRARY = [DESIGN / "lab-archive/2026-11-06/world-page", DESIGN / "lab-archive/workdir/world-page"]
+# {who: {key: "tags"}}: things in one picture that are not the character (a cigarette in hand, a stray light),
+# named in that caption so the LoRA learns them as promptable extras instead of part of the look (owner 2026-12-21)
+EXTRA_TAGS = Path(__file__).with_name("lora_tags.json")
+# The old November library stills trained in a different look; fresh start (owner 2026-12-22) leaves them out unless
+# OLD_STILLS=1. The main reference and the fresh sheets are the training truth now.
+LIBRARY = [DESIGN / "lab-archive/2026-11-06/world-page", DESIGN / "lab-archive/workdir/world-page"] if os.environ.get("OLD_STILLS") == "1" else []
 STYLE = "anime screenshot coloring, cel shading, thick outlines"
 VIEWS = ("front view", "side view, from side", "from behind, back view")
 EXPR = ("expressionless, closed mouth", "smile, closed mouth", "angry, clenched teeth", "surprised, open mouth", "sad", "smirk")
@@ -136,6 +141,7 @@ def build(who: str, keep: set, boxes: dict | None = None):
     t, n = trigger(who), 0
     boxes = boxes or {}
     mine = (json.loads(EXCLUDE.read_text()) if EXCLUDE.exists() else {}).get(who, {})
+    extra = (json.loads(EXTRA_TAGS.read_text()) if EXTRA_TAGS.exists() else {}).get(who, {})
     manifest = {}
     marked = lambda f: boxes.get(Path(f).resolve(), [])  # noqa: E731
 
@@ -150,9 +156,11 @@ def build(who: str, keep: set, boxes: dict | None = None):
         im = im.convert("RGB")
         s = 1024 / max(im.size) if max(im.size) > 1024 else 1
         im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS).save(out / f"{n:03d}.png")
-        (out / f"{n:03d}.txt").write_text(", ".join(x for x in (t, *tags) if x))
+        (out / f"{n:03d}.txt").write_text(", ".join(x for x in (t, *tags, extra.get(key, "")) if x))
         n += 1
 
+    if d.main_reference:  # docs/character-pipeline.md: only the main reference and the sheets drawn from it
+        return from_reference(who, d, save, out, manifest)
     for state, w in d.wardrobe.items():
         base = DESIGN / who / "wardrobe" / state
         if not (base / "portrait.png").exists():
@@ -208,6 +216,63 @@ def build(who: str, keep: set, boxes: dict | None = None):
                     save(f"{key}/head{i}", h, d.appearance, "close-up, face, night, cyberpunk", STYLE)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(who, n, "images ->", out)
+
+
+PIER_STYLE = "anime screenshot, anime coloring, soft cel shading, thin lineart, low contrast, muted colors"
+SHEET_VIEWS = {"front": "front view, looking at viewer", "tqf": "three-quarter view, looking at viewer", "side": "from side, profile",
+               "tqb": "from behind, three-quarter view, facing away", "back": "from behind, back view, facing away"}
+
+
+HEAD_VIEWS = {"front": "looking at viewer", "three-quarter": "three-quarter view", "profile": "from side, profile",
+              "from-above": "from above", "from-below": "from below"}
+VIEW_FILES = {"front": "front", "tqf": "three-quarter-front", "side": "side", "tqb": "three-quarter-back", "back": "back"}
+
+
+def fresh_outfits(who: str, states) -> set:
+    """Outfits whose fresh set passed (fresh.json, written only by tools.fresh_set): their head angles and expressions
+    were drawn from the main reference and kept, so they train too. An older entry without WHO:OUTFIT covers every outfit."""
+    f = DESIGN / who / "fresh.json"
+    if not f.exists():
+        return set()
+    panel = json.loads(f.read_text()).get("panel", [])
+    return {p.split(":", 1)[1] for p in panel if p.startswith(who + ":")} or (set(states) if panel else set())
+
+
+def body_view(base: Path, view: str) -> Path | None:
+    """One body view of an outfit: the installed five-view sheet first, else the single views of an older install."""
+    return next((f for f in (base / "sheet" / f"{view}.png", base / "views" / f"{VIEW_FILES[view]}.png") if f.exists()), None)
+
+
+def from_reference(who: str, d, save, out: Path, manifest: dict) -> None:
+    """The main reference (counted as a still, so SCENE_REPEATS weights it) with its head crop, plus every installed
+    five-view sheet (wardrobe/<outfit>/sheet/, tools/install_sheet.py, else views/). For outfits whose fresh set passed
+    (2026-12-22 fresh start) also the kept head angles and expressions; the older portraits and stills stay out: they
+    disagree with the reference (owner 2026-12-20)."""
+    ref = Image.open(d.main_reference)
+    key = "still/main-reference"
+    save(key, ref, d.appearance, "night, cyberpunk, scenery", PIER_STYLE)
+    for i, h in enumerate(heads(ref, 160)[:1]):
+        save(f"{key}/head{i}", h, d.appearance, "close-up, face, night, cyberpunk", PIER_STYLE)
+    fresh = fresh_outfits(who, d.wardrobe)
+    for state, w in d.wardrobe.items():
+        base = DESIGN / who / "wardrobe" / state
+        for view, caption in SHEET_VIEWS.items():
+            if f := body_view(base, view):
+                im = Image.open(f)
+                save(f"{state}/sheet/{view}", im, d.appearance, w.tags, "full body, standing", caption, "dark background, simple background", PIER_STYLE)
+                if view in ("front", "tqf"):
+                    for i, h in enumerate(heads(im)[:1]):
+                        save(f"{state}/sheet/{view}/head{i}", h, d.appearance, "close-up, face", caption, PIER_STYLE)
+        if state not in fresh:
+            continue
+        for name, caption in HEAD_VIEWS.items():
+            if (f := base / "headangles" / f"{name}.png").exists():
+                save(f"{state}/headangles/{name}", Image.open(f), d.appearance, w.tags, "portrait, head and shoulders", caption, "simple background", PIER_STYLE)
+        for f in sorted((base / "expressions").glob("*.png")):
+            save(f"{state}/expressions/{f.stem}", Image.open(f), d.appearance, w.tags, "portrait, head and shoulders, looking at viewer",
+                 f.stem.replace("-", " ") + " expression", "simple background", PIER_STYLE)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    print(who, len(manifest), "images ->", out)
 
 
 if __name__ == "__main__":
