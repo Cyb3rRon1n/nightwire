@@ -53,6 +53,8 @@ def already(session: Session, lead: str) -> bool:
 
 def add_lead(session: Session, lead: str) -> None:
     """A new objective; the oldest past 5 are journaled as set aside (referee leads and director events)."""
+    if any(j["text"] == lead and j["kind"] == "done" and _player_turns(session) - j["turn"] < 10 for j in session.journal):
+        return  # finished a moment ago, then handed out again (live test 2026-12-28)
     if lead in session.active_objectives or already(session, lead) or re.search(r"[.!?]\s", lead) or ":" in lead:  # "Old Hara: patching chrome" is a note, not something to do
         return
     # The job in hand is never set aside for a new lead (test game 2026-12-27: the sixth goal pushed Jun's out).

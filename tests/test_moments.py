@@ -180,3 +180,10 @@ async def test_the_picture_readers_answer_is_found_wherever_it_is(message):
     client = NarratorClient(chat_fn=chat)
     client._client = SimpleNamespace(chat=chat)
     assert await client.look(b"x", "?", {}) == {"a": 1}
+
+
+def test_a_goal_just_finished_is_not_handed_out_again():
+    s = Session(session_id="g")
+    promises.note(s, "Ask Mama Sato", "done")
+    promises.add_lead(s, "Ask Mama Sato")
+    assert s.active_objectives == []

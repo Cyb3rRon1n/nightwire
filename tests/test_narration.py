@@ -2411,3 +2411,24 @@ async def test_when_the_storyteller_dodges_the_witness_still_says_what_she_saw(t
                         "p1", {"type": "action", "text": 'I ask Hachi: "Who was at the crane tonight?"'})
     assert "Teppei" in sent[0][-1]["content"]
     assert any(line.startswith("Hachi: ") and "Teppei" in line for line in session.log) and session.clues == {"crane-jam": ["Hachi"]}
+
+
+def test_a_question_said_back_is_not_an_answer():
+    from types import SimpleNamespace
+
+    from server.narration import _drop_echo, _tidy
+
+    def say(text, speaker="Mama Sato", mood="smile"):
+        return SimpleNamespace(speaker=speaker, text=text, mood=mood)
+    r = SimpleNamespace(narration=[say("Rain falls.", "narrator", None), say("Smile, child. What is good tonight? Always.")])
+    _tidy(r)
+    assert r.narration[1].text == "Child. What is good tonight? Always."
+    r.narration[1].text = "What is good tonight? Always."
+    _drop_echo(r, 'I ask Mama Sato: "What is good tonight?"')
+    assert [s.speaker for s in r.narration] == ["narrator"]
+    r = SimpleNamespace(narration=[say("What are you cooking? Oden, and it is nearly done.")])
+    _drop_echo(r, 'I ask: "What are you cooking?"')
+    assert r.narration[0].text == "Oden, and it is nearly done."
+    r = SimpleNamespace(narration=[say("Smile, or they will think you owe them.", mood="neutral")])
+    _tidy(r)
+    assert r.narration[0].text.startswith("Smile, or")
