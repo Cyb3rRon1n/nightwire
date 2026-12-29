@@ -56,6 +56,40 @@ def step(session: Session, player_id: str, action: str, place: str) -> str:
     return ""
 
 
+# What they say at the two handovers. Left to the storyteller, half of 14 saved games had a fee, a refusal or a riddle here
+# (2026-12-29): "The cargo was never delivered. You'll be charged for the delay."
+_LINES = {
+    _HACHI: ("This is Jun Arakawa's case. The seal is unbroken. Please keep it that way. He is waiting at his karaoke box in Hanabira-chō.",
+             "One case, sealed, for Jun Arakawa. Please carry it upright. His karaoke box is in Hanabira-chō. Mind the gap.",
+             "I have kept it dry. It goes to Jun Arakawa, at his karaoke box in Hanabira-chō. Please do not open it."),
+    _JUN: ("Still sealed. You'd be surprised how rare that is. Cash, as agreed. When you want more work, ask me.",
+           "Sealed, and nobody followed you. Good. Here's your cash. I've always got another job, if you ask.",
+           "You didn't look inside. I can tell. That's your pay, friend. Come and ask me when you want the next one."),
+}
+_WRONG_WAY = re.compile(rf"\byou (?:hand|give|pass|offer|slide)\b[^.?!]*(?:{_THING}[^.?!]*\bto (?:hachi|her)\b|\b(?:hachi|her)\b[^.?!]*{_THING})|"
+                        r"^(?:she|hachi) takes (?:it|the case)\b", re.I)
+_OPENS = re.compile(rf"\b(?:he|jun(?: arakawa)?) (?:opens|unlocks|unseals|cracks)\b|\bsnap\w* open\b|^inside\b|{_THING}[^.?!]*\bopens\b", re.I)
+
+
+def told_right(session: Session, handover: str, segments: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """The handover scene with their own words in it: the storyteller describes, the engine speaks for them."""
+    who = _HACHI if handover.startswith("Engine: Hachi") else _JUN if handover.startswith("Engine: Jun") else ""
+    if not who:
+        return segments
+    wrong, out = _WRONG_WAY if who == _HACHI else _OPENS, []
+    for speaker, text in segments:
+        if speaker == who:
+            continue
+        if speaker == "narrator":
+            text = " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not wrong.search(s))
+        if text.strip():
+            out.append((speaker, text))
+    if line := missing(handover, " ".join(t for _, t in out)):
+        out.append(("narrator", line))
+    lines = _LINES[who]
+    return [*out, (who, lines[sum(map(ord, session.session_id)) % len(lines)])]
+
+
 def missing(handover: str, narration: str) -> str:
     """The handover in plain words when the narrator was told to show it and didn't: Ruth had the case in her bag and
     never saw Hachi give it to her (playthrough 2026-12-28)."""
