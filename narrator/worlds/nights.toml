@@ -186,6 +186,7 @@ line = "Good evening. Are you my delivery? I am sorry, I only do four kilometres
 key = ["patrol"]
 scene = "The lock-up smells of dust and old batteries. Between shelves of tagged phones a robot the size of a rice cooker unplugs herself, folds the cable neatly and rolls to the edge of the light."
 together = true
+skills = ["stealth", "athletics", "perception", "persuasion", "performance", "hacking"]
 act = '\b(?:tell|talk|ask|distract|draw|lure|slip|sneak|hide|carry|lift|push|lead|walk|run|cover|watch|guide|follow|wait|help|hack|climb|throw|fight|hit|roll|move|cross|take|get|bring|keep|escort|guard)\w*\b'
 skill = "stealth"
 tries = 1

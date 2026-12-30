@@ -33,7 +33,7 @@ from narrator import craft, speakers
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import climb, episode, felt, first_job, found, own
+from narrator import climb, episode, felt, first_job, found, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -283,6 +283,7 @@ _LONG_SHADOWS = re.compile(r",?\s*casting long(?:, \w+)? shadows(?: (?:over|acro
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
 _MOOD_NOTE = re.compile(r"^\W*Mood:\s*\w+[.,;]?\s*", re.I)  # "Okiku: Mood: sad. You think..." (test game 2026-12-29)
 _LOOSE_FACE = re.compile(r"(?:(?<=[.!?] )|^)(?:Smirk|Neutral)(?:\.\s*|\s+(?=(?:You|I|We)\b))")  # "A risk is taken. Smirk."
+_FACE_NOTE = re.compile(r"^\s*(?:(?:Smirk|Neutral),\s+[a-z][^.!?…]*|(?:Smile|Sad|Angry|Surprised),\s+(?!(?:smile|child|stranger)\b)[a-z]+(?: and [a-z]+)?)[.!?…]\s*")  # "Smirk, warm and knowing." (live, 2026-12-30)
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
 _SMILE_CHILD = re.compile(r"\s*(?:Smile|Smirk), child[.,!]?\s+")  # she copied it from her own last line, whatever her mood
 _QUOTED = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
@@ -333,7 +334,7 @@ def _tidy(response) -> None:
             seg.text = re.sub(rf"^\s*{seg.mood}\s*[.:]\s+(?=\S)", "", seg.text, flags=re.I)
         seg.text = _LOOSE_FACE.sub("", _MOOD_NOTE.sub("", seg.text))
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
-        seg.text = _FACE.sub("", seg.text)
+        seg.text = _FACE_NOTE.sub("", _FACE.sub("", seg.text))
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
         if seg.speaker != "narrator":
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
@@ -363,7 +364,7 @@ def _copies(text: str, line: str) -> bool:
 
 def _drop_decided(response, decided: str) -> None:
     """The game says this itself, right after: Nell read her glass was not filled again twice (test game 2026-12-29)."""
-    kept = [(seg, " ".join(x for x in _SENTENCE.split(seg.text) if not _copies(x, decided))) for seg in response.narration]
+    kept = [(seg, " ".join(x for x in _SENTENCE.split(seg.text) if not _copies(x, decided) and x.strip().lower() not in decided.lower())) for seg in response.narration]
     if any(text.strip() for _, text in kept):  # all of it copied: the game keeps quiet instead (narrator/climb.py)
         for seg, text in kept:
             seg.text = text
@@ -1223,6 +1224,8 @@ async def _run_turn(
     health_before = c.health if (c := session.characters.get(player_id)) else 0
     points_before = c.unspent_skill_points if c else 0
     shown_events = list(session.pending_world_events)
+    if referee_action:
+        prompt_text += table.note(session, player_id)
     refresh_cast(session, referee_action or prompt_text)  # the action may already have moved the player
     voices = voice_block(session, prompt_text)
     messages = _build_messages(session, prompt_text, narrator_client.num_ctx, voices)
@@ -1323,6 +1326,8 @@ async def _run_turn(
             if first:
                 first.text = _SENTENCE.split(first.text.strip())[0]
                 response.narration[:] = [first]
+    if referee_action:
+        table.keep_to_turn(session, player_id, referee_action, response.narration)
     _drop_echo(response, referee_action)
     _drop_refrains(response, session)
     for seg in response.narration:
@@ -1659,12 +1664,17 @@ def _plain_chip(text: str, goal: bool = False) -> dict:
     return {"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None, "goal": goal}
 
 
-def refresh_friends(session: Session, player_id: str) -> None:
-    """On a night together a friend's turn moves everybody on: "I blind the cameras" stayed on a screen after it was done."""
-    if session.episode and len(session.characters) > 1:
-        for friend in session.characters:
-            if friend != player_id and friend not in session.pending_rolls and (way := episode.options(session, friend)):
-                session.suggestions[friend] = [_plain_chip(text, len(way) == 1) for text in way]
+def refresh_friends(session: Session, player_id: str, moved: bool = False) -> None:
+    """A friend's turn can move everybody on: "I blind the cameras" stayed on a screen after it was done, and "I approach the
+    vendor" long after they had left the vendor's street (live with three players, 2026-12-30)."""
+    for friend in session.characters:
+        if friend == player_id or friend in session.pending_rolls:
+            continue
+        if way := episode.options(session, friend):
+            session.suggestions[friend] = [_plain_chip(text, len(way) == 1) for text in way]
+        elif moved and friend in session.suggestions:
+            hello = [_plain_chip(f"I say hello to {who}.") for who in session.present[:1]]
+            session.suggestions[friend] = [_plain_chip("I look around."), *hello, *(c for c in session.suggestions[friend] if c.get("goal"))][:3]
 
 
 async def refresh_suggestions(session: Session, narrator_client: NarratorClient, player_id: str) -> None:
