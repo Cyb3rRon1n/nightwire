@@ -716,7 +716,7 @@ def _voice_line(session: Session) -> str:
     (Baldur's Gate 3) and text games do; a shared crew feed names everyone, as a table GM does."""
     names = [c.name for c in session.characters.values()]
     if len(names) == 1:
-        return f'Narrate in second person: call {names[0]} "you", never by name.'
+        return f'Narrate in second person: call {names[0]} "you", never by name. When people speak they may say "{names[0]}".'
     return f'Narrate in third person: call each player character by name ({", ".join(names)}), never "you".' if names else ""
 
 

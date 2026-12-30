@@ -144,7 +144,8 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     if t.get("skill") and not outcomes:
         return
     lost = bool(t.get("skill")) and "failure" in outcomes
-    if not any(_result(c, t, lost) in l for l in session.log[-12:] if not l.startswith("[")):  # unless the storyteller just used those words
+    words = lambda x: re.findall(r"[a-z]+", x.lower())  # noqa: E731 - whatever quotes it used
+    if not any(" ".join(words(_result(c, t, lost))) in " ".join(words(l)) for l in session.log[-12:] if not l.startswith("[")):  # unless the storyteller just used those words
         felt.say(session, _result(c, t, lost))
     c["fails"] += lost
     if lost and c["fails"] < 2:
