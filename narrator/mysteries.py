@@ -344,8 +344,8 @@ def next_step(session: Session, goal: str) -> str | None:
     if who:
         m = re.search(r"\b(?:who|whose|what|which|where|why|about)\b.*", goal)
         ask = m[0] if m else "about " + goal.split(" ", 1)[1]
-        ask = re.sub(r" from the stranger in the doorway| before Ōgane does", "", ask)
-        return f"I ask {who} {re.sub(r'\bis following you\b', 'is following me', ask)}."
+        ask = re.sub(r" from the stranger in the doorway| before Ōgane does", "", ask).replace("is following you", "is following me")
+        return f"I ask {who} {ask}."
     if not told and place and place not in (here, home_district(here)):
         return None
     if left and (at := known_place(_place(session, left[0]["who"]))) and at != here:
