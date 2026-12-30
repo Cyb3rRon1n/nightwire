@@ -18,7 +18,7 @@ def _game(n):
 
 def _play(s, who, action, *outcomes):
     s.location = destination(action) or s.location
-    skill, told = episode.risky(s, action), episode.prepare(s, action, who)
+    skill, told = episode.risky(s, action, who), episode.prepare(s, action, who)
     episode.tick(s, who, action, list(outcomes) if skill else [])
     return told
 
@@ -61,7 +61,9 @@ def test_everybody_crosses_and_the_best_roll_counts_but_an_absent_friend_holds_n
     assert _play(s, "p0", episode.options(s)[0]).who == "Umeko"
     _play(s, "p0", episode.options(s)[0], "failure")
     assert s.episode["beat"] == 2 and "Noa" in s.log[-1]
-    _play(s, "p1", episode.options(s)[1], "success")
+    assert episode.options(s, "p0") == ["I keep still and wait for the others."] and not episode.risky(s, "I wait for the others.", "p0")
+    assert episode.options(s, "p1")[0] != episode.options(s, "p0")[0]
+    _play(s, "p1", episode.options(s, "p1")[0], "success")
     assert s.episode["beat"] == 3 and "seen" not in s.episode["marks"]
 
 

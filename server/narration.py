@@ -947,7 +947,7 @@ async def handle_action(
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
     gone = not handover and first_job.speaks_of_case(session, action_text)
-    if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text) and not episode.risky(session, action_text):  # a chip is the engine's own offer; a typed action may invent things
+    if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text) and not episode.risky(session, action_text, player_id):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -1002,7 +1002,7 @@ async def handle_action(
         decider = decider or climb.roll(session, player_id, action_text, roll_skill)  # a suggestion rolls what it promised
     elif climb.tries(session, player_id, action_text):
         must_roll, no_roll = False, True
-    if skill := episode.risky(session, action_text):
+    if skill := episode.risky(session, action_text, player_id):
         must_roll, no_roll = True, False
         decider = decider or episode.roll(session, character, action_text, roll_skill)
     scene = climb.prepare(session, player_id) or episode.prepare(session, action_text, player_id)

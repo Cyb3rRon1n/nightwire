@@ -141,19 +141,21 @@ def _sells(beat: dict, action: str) -> bool:
     return bool(re.search(beat["sell"], action, re.I)) and not _NOT.search(action) and not re.search(beat["deal"], action, re.I)
 
 
-def _tries(session: Session, action: str) -> bool:
+def _tries(session: Session, action: str, player_id: str = "") -> bool:
     """The player tries what this moment asks for."""
     e, b = session.episode, _beat(session)
     if b.get("part"):
         return _part(session, action) is not None
+    if player_id and player_id in e.get("across", {}):
+        return False  # they are across; one roll each
     if b.get("choice"):
         return bool(re.search(b["deal"], action, re.I)) and not _NOT.search(action)
     return bool(b.get("act")) and session.location == b["at"] and e["heard"] is not None and bool(re.search(b["act"], action, re.I))
 
 
-def risky(session: Session, action: str) -> str:
+def risky(session: Session, action: str, player_id: str = "") -> str:
     """The skill when this is a moment for the dice, else ""."""
-    if not on(session) or not _tries(session, action):
+    if not on(session) or not _tries(session, action, player_id):
         return ""
     return part["skills"][0] if (part := _part(session, action)) else _beat(session)["skill"]
 
@@ -174,8 +176,7 @@ def roll(session: Session, sheet, action: str, picked: str | None) -> dict:
 def _across(session: Session, player_id: str, lost: bool) -> tuple[bool, bool]:
     """Everybody rolls once and the best counts: (is that everybody, did it go wrong)."""
     did = {**session.episode.get("across", {}), player_id: not lost}
-    again = player_id in session.episode.get("across", {})
-    return again or set(did) >= _crew(session) | {player_id}, not any(did.values())
+    return set(did) >= _crew(session) | {player_id}, not any(did.values())
 
 
 def decided(session: Session, action: str, lost: bool, player_id: str = "") -> str:
@@ -240,8 +241,13 @@ def options(session: Session, player_id: str | None = None) -> list[str]:
             return -(sheet.skills.get(s, 0) + modifier(sheet.attributes.get(SKILLS[s].governing_attribute.value, 10)))
         return [p["do"] for p in (sorted(left, key=fit) if sheet else left)]
     if b.get("choice") or session.location == b["at"] and session.episode["heard"] is not None:
+        if b.get("together"):  # each a different idea first
+            if player_id in session.episode.get("across", {}):
+                return [b["waiting"]]
+            turn = list(session.characters).index(player_id) % len(b["options"]) if sheet else 0
+            return [*b["options"][turn:], *b["options"][:turn]]
         return list(b.get("options", []))
-    return [b["go"]]
+    return [b.get("here", b["go"]) if session.location == b["at"] else b["go"]]
 
 
 def _advance(session: Session) -> None:
@@ -285,6 +291,11 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
             _advance(session)
     elif b.get("part"):
         pass
+    elif b.get("together") and player_id in e.get("across", {}):  # they waited a turn, and nobody else came
+        felt.say(session, b["win"] if any(e["across"].values()) else b["fail_forward"])
+        if not any(e["across"].values()):
+            e["marks"].append(b["lose"])
+        _advance(session)
     elif b.get("together") and outcomes and _tries(session, action):
         everybody, wrong = _across(session, player_id, lost)
         e.setdefault("across", {})[player_id] = not lost
