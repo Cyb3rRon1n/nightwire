@@ -1,4 +1,5 @@
 """Faults found in the live game's own records, 2026-12-28."""
+import pytest
 from types import SimpleNamespace
 
 from engine.character import CharacterSheet
@@ -366,3 +367,15 @@ def test_a_worn_line_behind_an_and_is_the_same_line():
     r = SimpleNamespace(narration=[_seg("narrator", "Rain on the glass. The truth is waiting.")])
     _drop_refrains(r, s)
     assert r.narration[0].text == "Rain on the glass."
+
+
+def test_a_misspelt_player_is_still_them_and_a_guard_is_not():
+    from engine.character import CharacterSheet
+    from engine.session import Session
+    from narrator.tools import ApplyCharacterUpdate, _execute_apply_character_update
+    s = Session(session_id="x")
+    s.characters["oona"] = CharacterSheet("oona", "Oona", "solo", "nomad", health=100, max_health=100)
+    _execute_apply_character_update(s, ApplyCharacterUpdate(player_id="oonna", health_delta=-10))
+    assert s.characters["oona"].health == 90
+    with pytest.raises(ValueError):
+        _execute_apply_character_update(s, ApplyCharacterUpdate(player_id="guard", health_delta=-10))
