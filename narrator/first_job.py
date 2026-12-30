@@ -195,7 +195,22 @@ def next_move(session: Session, player_id: str | None = None) -> str | None:
     if step := _toward(session, player_id):
         return step
     seeing = next((g for g in session.active_objectives if aims.background(g)), None)
-    return aims.suggest(session, seeing) if seeing and not session.in_combat else None
+    if seeing or session.active_objectives:
+        return aims.suggest(session, seeing) if seeing and not session.in_combat else None
+    return _more_work(session, player_id)
+
+
+def _more_work(session: Session, player_id: str | None) -> str | None:
+    """Everything done and nothing on top any more (beginner replay, 2026-12-30): somebody here with a job, else Jun, who asked them to come back."""
+    from narrator import episode, mysteries, table  # lazy: they read felt
+    if not any(j["kind"] == "done" for j in session.journal) or session.in_combat or episode.on(session) or declined(session) or player_id and table.alone(session, player_id):
+        return None
+    ask = 'I ask {}: "Do you have work for me?"'
+    for who in session.present:
+        if mysteries.has_offer(session, who) and mysteries.offer(session, ask.format(who)):
+            return ask.format(who)
+    at = known_place(clock.where(session, _JUN) or _JUN_PLACE)
+    return f"I go to {at} to see Jun." if at and at != session.location and mysteries.has_offer(session, _JUN) else None
 
 
 def _toward(session: Session, player_id: str | None = None) -> str | None:

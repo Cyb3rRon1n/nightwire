@@ -330,6 +330,7 @@ def _tidy(response) -> None:
     for seg in response.narration:
         if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
             seg.speaker = "narrator"
+        seg.speaker = next((n.name for n in kuroshio().npcs if n.name.lower() == seg.speaker.strip().lower()), seg.speaker)  # "mei lan"
         if seg.speaker != "narrator" and speakers.is_story(seg.text):
             seg.speaker = "narrator"
         if seg.speaker != "narrator" and seg.mood:  # "Sad. The one who runs the lanterns...", said with a sad face
@@ -996,6 +997,9 @@ async def handle_action(
     else:
         risky, roll_skill = await assess(narrator_client, action_text) if character is not None else (None, None)
         must_roll, no_roll = risky is True, risky is False
+        # "I ask Mei Lan who hacked Mitsu's feed" rolled Hacking, and lost twice (beginner replay, 2026-12-30): a plain question is no gamble.
+        if must_roll and asks(action_text) and (plain := mysteries.telling(session, action_text, going=bool(arrival))) and plain.who:
+            must_roll, no_roll, roll_skill = False, True, None
     if not handover and (chip is None or not chip["skill"]) and aims.risky(session, action_text):
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
     if trade and not (chip and chip["skill"]):
