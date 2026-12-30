@@ -40,6 +40,7 @@ const ROLES: Array<{ value: string; label: string; description: string; primaryA
 const AIMS: Array<{ value: string; label: string; description: string }> = [
   { value: "", label: "Surprise me", description: "Start with a small courier job and see where the night goes." },
   { value: "first-train", label: "One night with an ending", description: "A whole story in one sitting: get an old cook out of the city before the first train." },
+  { value: "umeko", label: "A job for a crew", description: "Break an old robot out of a police lock-up. Best with two to four friends, and it works alone." },
   { value: "explore", label: "See the city", description: "Wander, look around, meet people. Nobody chases you with work." },
   { value: "detective", label: "Solve cases", description: "Ask questions, follow clues, find out what really happened." },
   { value: "soldier", label: "Serve in a unit", description: "Orders, patrols, a captain, and a rank to earn." },

@@ -10,7 +10,7 @@ from engine.character import is_tsukumogami
 from engine.chrome import change_humanity
 from engine.debt import SHELL, new_shell, pay_installment, repo_target_name, repossess, unthrottle
 from engine.session import Session
-from narrator import clock, felt, gossip, lore, memory, own, people, places, promises
+from narrator import clock, felt, found, gossip, lore, memory, own, people, places, promises
 from narrator.movement import destination, known_place, places_in, wanders
 from narrator.world import _mentions, _normalize, kuroshio
 from ruleset.cyberware import CHROME
@@ -254,9 +254,10 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
         session.log.append(f'[referee: moved_to "{moved}" is another district and the action did not ask to move, ignored]')
         moved = ""
     # Only a known place moves the player, by its own name ("Ikebe Low - Old Hara's clinic" -> Old Hara's clinic).
-    if moved and not known_place(moved):
+    new = found.discover(session, action, narration, moved) if moved and not known_place(moved) else None
+    if moved and not known_place(moved) and not new:
         session.log.append("[referee: moved_to is not a known place, ignored]")
-    grounded["moved_to"] = known_place(moved) or ""
+    grounded["moved_to"] = known_place(moved) or new or ""
     done = str(grounded.get("objective_done", ""))
     if done in session.active_objectives and not promises.in_scene(done, f"{action}\n{narration}"):
         session.log.append(f'[referee: objective_done "{done}" is not in the scene, ignored]')

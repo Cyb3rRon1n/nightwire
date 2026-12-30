@@ -84,6 +84,7 @@ class Session:
     tasks_done: list[str] = field(default_factory=list)  # orders carried out (narrator/aims.py)
     episode: dict = field(default_factory=dict)  # one whole night with an ending (narrator/episode.py)
     climbs: dict[str, dict] = field(default_factory=dict)  # standing in the city, per player who started with nothing (narrator/climb.py)
+    found: dict[str, dict] = field(default_factory=dict)  # places the players discovered (narrator/found.py)
     venues: dict[str, dict] = field(default_factory=dict)  # a place of their own, per player (narrator/own.py)
     offers: dict[str, str] = field(default_factory=dict)  # mystery -> who asked the player to look into it (narrator/mysteries.py)
     # Pictures of the players in the story (narrator/moments.py): {path, player, place, night, turn}.

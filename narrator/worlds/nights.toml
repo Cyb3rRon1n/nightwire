@@ -10,6 +10,9 @@
 id = "first-train"
 title = "Before the First Train"
 turns = 15
+clock = "First train in"
+dawn = "the first train"
+job = "get Mr. Ueda, who can't pay his debt, out of Kuroshio before the first train"
 never = '\b(?:knives|blue roll|roll of knives) (?:are|is|were|was|have been|has been)(?: already| long)? (?:gone|sold|lost|melted|destroyed)\b'
 sender = "Tomo Kashiwagi"
 hello = "You don't know me. No names. There's a cook in the Stacked block, room 412. Can't pay. The repo crew knocks at the first train. I have a van and one empty seat. I can't go up, they know my face. They don't know yours. Bring him to me."
@@ -71,6 +74,7 @@ now = "Mr. Ueda walks beside the player with one bag and his knives, through bac
 who = "Saeko Kirigaya"
 line = "Good evening. I am so sorry for the hour. You are standing next to a man who owes four years. Tell me the street, and I tear out a page with your name on it. I would not think less of you."
 sell = '\b(?:tell|give|send|text|sell|answer|write)\b[^.?!]*\b(?:street|where|address|location|him|ueda|van|cook)\b'
+sold_note = "the player gives Mr. Ueda up."
 sold_line = "Thank you. I am sorry it had to be you. Your page is gone. Please don't wait to watch."
 sold_key = ["page is gone"]
 deal = '\b(?:deal|bargain|more time|month|weeks?|instead|terms|offer|convince|persuade|plead|negotiate|let him (?:stay|work|pay))\b'
@@ -110,3 +114,136 @@ text = "They are very polite. Mr. Ueda doesn't shout. He only looks at the phone
 title = "First Train"
 after = "Already happened: the player did not get Mr. Ueda, a cook in debt, out in time, and the repo crew took him. Tomo Kashiwagi remembers it."
 text = "The rails begin to hum before you are ready. Three knocks, two floors up, and a voice that is so sorry for the hour. Across the city a grey van waits ten minutes longer than it should, then leaves with an empty seat. Tomo sends one message: next time, run."
+
+# The team night (owner, 2026-12-30: "give a job for players to do together, like a heist"). parts = jobs any player can take, in any order, all
+# needed; a friend's success makes the next one easier. together = everybody rolls once and the best counts (Blades in the Dark: set up, group
+# action). parts: label = on the job board, skills = the player's best of these, lost = done, but loud (two loud ones and they are seen).
+[[night]]
+id = "umeko"
+title = "Get Umeko Out"
+turns = 15
+clock = "Shift change in"
+dawn = "shift change"
+job = "get Umeko, an old delivery robot who woke up, out of the lock-up of the Ōgane precinct before she is wiped at shift change"
+never = '\bUmeko (?:is|was|has been|had been)(?: already| long)? (?:gone|wiped|crushed|destroyed|dead|free|safe|scrap)\b'
+sender = "Goro Bessho"
+hello = "Goro. Junkyard. The precinct took Umeko. Delivery robot, older than you, carried half the Docks' groceries. They wipe her at shift change. I need hands. One will do. More is better. Come to the junkyard, all of you."
+
+[[night.beat]]
+goal = "Hear Goro's plan at the Junkyard workshop"
+at = "Junkyard workshop"
+go = "I go to the Junkyard workshop to hear Goro's plan."
+now = "Goro Bessho waits at the workbench in the Junkyard workshop with a floor plan drawn on the back of a parts list."
+who = "Goro Bessho"
+line = "Lock-up's behind the precinct. Three things, same time. Somebody blinds the cameras. Somebody keeps the desk sergeant talking. Somebody opens the loading gate. Then you all walk her out. She's slow. Don't rush her, she hates that."
+key = ["cameras", "sergeant", "loading gate"]
+scene = "Rain ticks on the stacked containers. Under the work lamp Goro has pushed the tools aside and weighted a drawing down with four bolts. Beside it stands an empty charging bay, swept clean, with a small cushion on it."
+nudge = "Goro. Kettle's on. Lamp's on. Junkyard workshop. She hasn't got all night."
+
+[[night.beat]]
+goal = "Open the way to Umeko at the Ōgane precinct"
+at = "Ōgane precinct"
+go = "I go to the Ōgane precinct."
+now = "The players are at the Ōgane precinct. They can be in different corners of it at the same time. Umeko sits in the lock-up behind the loading gate. A bored desk sergeant has the night shift alone."
+who = "the desk sergeant"
+line = "Lost property is Tuesdays. Complaints are Thursdays. If somebody's bleeding, bleed on the mat. What do you want?"
+key = ["lost property"]
+scene = "The precinct hums under tired tubes. Behind the counter one sergeant stamps forms next to a cold bowl of noodles. Four camera feeds flicker over the desk, and on the last one, behind a steel gate, something small and round sits in the dark with one light on."
+nudge = "Goro. Cameras, sergeant, gate. All three, or she stays."
+
+[[night.beat.part]]
+label = "Blind the cameras"
+do = "I blind the precinct's cameras."
+act = '\b(?:camera|feed|screen|monitor|power|fuse|light|cable|network|hack)\w*\b'
+skills = ["hacking", "engineering", "perception"]
+win = "The four feeds freeze on an empty corridor. Nobody is watching now."
+lost = "The feeds go dark, all four at once, and one of them beeps about it. Blind, but not quiet."
+
+[[night.beat.part]]
+label = "Keep the sergeant busy"
+do = "I keep the desk sergeant busy."
+act = '\b(?:sergeant|desk|counter|complain|complaint|distract|officer|form|lost property)\w*\b'
+skills = ["persuasion", "performance", "streetwise", "intimidation", "deduction"]
+win = "The sergeant pulls out a fresh form and sighs. This will take a while."
+lost = "The sergeant stays at the desk, but they have started to write down what you look like."
+
+[[night.beat.part]]
+label = "Open the loading gate"
+do = "I open the loading gate at the back."
+act = '\b(?:gate|lock|loading|back door|fence|bolt|padlock|shutter|climb)\w*\b'
+skills = ["stealth", "athletics", "engineering", "demolitions", "melee"]
+win = "The gate rolls up a metre without a sound. A small round robot turns its one light toward you."
+lost = "The gate goes up with a scream of rust that they must have heard on the pier. It is open."
+
+[[night.beat]]
+goal = "Walk Umeko out of the Ōgane precinct together"
+at = "Ōgane precinct"
+go = "I go back to the Ōgane precinct for Umeko."
+here = "I step through the open gate to Umeko."
+now = "The gate is open. Umeko, a small round delivery robot, slow and polite, is ready to leave the lock-up. A patrol walks the yard between the gate and the street. Everybody has to get across it with her."
+who = "Umeko"
+line = "Good evening. Are you my delivery? I am sorry, I only do four kilometres an hour. There is a patrol in the yard. They never say good evening."
+key = ["patrol"]
+scene = "The lock-up smells of dust and old batteries. Between shelves of tagged phones a robot the size of a rice cooker unplugs herself, folds the cable neatly and rolls to the edge of the light."
+together = true
+act = '\b(?:tell|talk|ask|distract|draw|lure|slip|sneak|hide|carry|lift|push|lead|walk|run|cover|watch|guide|follow|wait|help|hack|climb|throw|fight|hit|roll|move|cross|take|get|bring|keep|escort|guard)\w*\b'
+skill = "stealth"
+tries = 1
+waiting = "I keep still and wait for the others."
+one = "{name} is across."
+one_lost = "A torch swings toward {name}. It is up to the others now."
+win = "You are all on the street, and Umeko says good evening to a lamp post. Nobody follows."
+fail_forward = "You get her out, but a whistle blows behind you and a torch finds your faces before the corner."
+lose = "seen"
+options = ["I carry Umeko along the wall, in the dark.", "I draw the patrol to the far side of the yard.", "I watch the patrol and give the sign to move."]
+nudge = "Goro. Is she cold? Get her across that yard."
+
+[[night.beat]]
+goal = "Decide: Captain Ide wants Umeko back"
+at = ""
+choice = true
+now = "Umeko rolls beside the players through the back streets of the Docks. Captain Ide of the Ōgane precinct has just texted, politely, asking for her back. Umeko has not seen the text."
+who = "Captain Ide"
+line = "Good evening. An item has left my lock-up. The recovery fee is considerable. Tell me the street, and I will waive it, and all of your names with it. Otherwise I shall have to send the bill."
+sell = '\b(?:tell|give|send|text|sell|answer|write|hand)\b[^.?!]*\b(?:street|where|address|location|her|umeko|robot|item)\b'
+sold_note = "the player gives Umeko up."
+sold_vote = "{name} wants to hand her over. It takes one more of you."
+sold_line = "Most kind. The fee is waived. Please leave the item under a street light and go home."
+sold_key = ["fee is waived"]
+deal = '\b(?:deal|bargain|instead|terms|offer|convince|persuade|plead|negotiate|scrap|invoice|receipt)\b'
+skill = "persuasion"
+refused = "Ide: \"I regret that this is not a negotiation. A car is on its way.\""
+options = ["I put the phone away and take Umeko to the Off-ramp garage.", "I offer Captain Ide a deal: he writes her off as scrap, and we pay the invoice.", "I tell Captain Ide the street where Umeko is."]
+nudge = "Goro. Whatever that man offers, he adds tax."
+
+[[night.beat]]
+goal = "Bring Umeko to Kaede at the Off-ramp garage"
+at = "Off-ramp garage"
+go = "I take Umeko to the Off-ramp garage."
+now = "Umeko rolls beside the players. Kaede Mori waits with her bike and an empty delivery box at the Off-ramp garage under The Loop."
+who = "Kaede Mori"
+line = "That's her? She's tiny! Okay, Granny, box or handlebars? Ha! Handlebars. Goro's going to cry and say it's the rain. Go, go, I've got her!"
+key = ["handlebars"]
+scene = "Trucks shake the pillars of the off-ramp. A courier bike idles between painted tanks, and its rider is tying a child's helmet to an empty box."
+nudge = "Goro. Kaede's at the Off-ramp garage. She says hurry. She always says hurry."
+
+[night.endings.out]
+title = "Good Evening"
+after = "Already happened: the players got Umeko, an old delivery robot, out of the Ōgane precinct. Nobody knows who did it. She is back at work at the Docks under another number."
+text = "At shift change a clerk opens the lock-up and finds a cable, neatly folded. Nobody saw anything. A week later an old woman in the danchi opens her door to a small round robot with a new number and a bag of rice. Good evening, it says. She stands there for a long time before she can answer."
+[night.endings.out_seen]
+title = "Good Evening, Officer"
+after = "Already happened: the players got Umeko, an old delivery robot, out of the Ōgane precinct. The precinct has a drawing of their faces."
+text = "The bike's tail light goes up the ramp with a very small passenger on the handlebars. She is out. In the precinct the sergeant finishes a drawing, holds it up to the light and pins it over the desk. The likeness is good. You will want to cross the street near the Docks for a while. It was worth it."
+[night.endings.deal]
+title = "Written Off"
+after = "Already happened: the players made a deal with Captain Ide. Umeko, an old delivery robot, is scrap on paper and free in fact. Captain Ide sends them a bill."
+text = "One form, three stamps. Item scrapped, no value. Captain Ide thanks you for your cooperation and encloses the bill. In the junkyard a small round robot rolls into a swept bay, finds the cushion, and turns around twice. On paper she no longer exists. She says it is very restful."
+[night.endings.sold]
+title = "Under a Street Light"
+after = "Already happened: the players gave Umeko, an old delivery robot, back to Captain Ide, and she was wiped. Goro Bessho knows."
+text = "She waits where you told her to, under the light, with her cable folded. Good evening, she says to the officers, and they lift her in without a word. Your names are on no list. In the junkyard the kettle goes cold. Goro doesn't ask who. He turns the lamp off over the empty bay and leaves the cushion where it is."
+[night.endings.late]
+title = "Shift Change"
+after = "Already happened: the players did not get Umeko, an old delivery robot, out in time, and she was wiped at shift change. Goro Bessho keeps her empty bay."
+text = "The day shift comes in with coffee. Someone checks a list and turns a key. When the little robot rolls out, her light is as bright as ever, and she asks where the charging point is, as if it were her first day. Goro takes her home anyway. He starts by telling her her name."
