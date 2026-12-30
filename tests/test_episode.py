@@ -87,3 +87,12 @@ def test_it_is_off_unless_the_server_asks_for_it(monkeypatch):
     assert episode.tonight() == "first-train"
     plain = Session(session_id="b")
     assert not episode.on(plain) and episode.view(plain) is None and episode.options(plain) == []
+
+
+def test_only_the_engine_knows_the_time_and_the_ending():
+    s = Session(session_id="x", location="Ikebe Low")
+    s.characters["p1"] = CharacterSheet("p1", "Kai", "solo", "streetkid")
+    episode.begin(s, "first-train")
+    assert episode.tame(s, "The cat purrs. But you won't make it.") == "The cat purrs."
+    s.episode["ending"] = {"id": "out"}
+    assert "make it" in episode.tame(s, "The cat purrs. But you won't make it.")

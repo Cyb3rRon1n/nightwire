@@ -9,7 +9,7 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
-from narrator import episode, own, promises
+from narrator import climb, episode, own, promises
 from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
@@ -34,7 +34,7 @@ def aims() -> dict[str, dict]:
 
 @cache
 def goals() -> frozenset[str]:
-    return frozenset((*own.GOALS, *(g["goal"] for a in aims().values() for g in (a, *a.get("task", [])))))
+    return frozenset((*own.GOALS, *climb.goals(), *(g["goal"] for a in aims().values() for g in (a, *a.get("task", [])))))
 
 
 def background(goal: str) -> bool:
@@ -47,6 +47,7 @@ _UNEASY = re.compile(r"\bnot supposed to be (?:up |down )?here\b|\btrespass|\b(?
 
 def at_ease(session: Session, text: str) -> str:
     """Nobody sends a sightseer away: guards and auditors did it four times in two test games (2026-12-29)."""
+    text = episode.tame(session, text)
     if not calm(session):
         return text
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _UNEASY.search(s)) or text  # a stale line beats an empty turn
@@ -65,6 +66,8 @@ def calm(session: Session) -> bool:
 def hello(session: Session, player_id: str) -> None:
     """The first text and goal of this kind of evening."""
     a, c = of(session, player_id), session.characters[player_id]
+    if a["id"] == "climb" and player_id not in session.climbs:
+        climb.begin(session, player_id)
     text = a["hello"].format(first=c.name.split()[0])
     phone.add_contact(session, player_id, a["sender"])
     phone.post(session, player_id, a["sender"], a["sender"], text, phone.phone_of(session, player_id)["turn"])
@@ -79,7 +82,10 @@ def hear(session: Session, player_id: str, action: str) -> None:
     new = next((k for k, a in aims().items() if any(p.search(action) for p in a["says"])), None)
     if c is None or new is None or new == c.aim:
         return
-    c.aim = new
+    old, c.aim = aims().get(c.aim), new
+    if old and not any(o.aim == old["id"] for o in session.characters.values()):  # "I quit the army", and its orders went on (test game 2026-12-29)
+        left = {g["goal"] for g in (old, *old.get("task", []))}
+        session.active_objectives = [o for o in session.active_objectives if o not in left]
     if promises.FIRST_JOB in session.active_objectives and len(session.characters) == 1:
         session.active_objectives = [o for o in session.active_objectives if o != promises.FIRST_JOB]
         promises.note(session, promises.FIRST_JOB, "turned down")
@@ -89,7 +95,7 @@ def hear(session: Session, player_id: str, action: str) -> None:
 def line(session: Session) -> str:
     """For the storyteller."""
     wants = " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
-    return " ".join(x for x in ("" if episode.on(session) else wants, own.line(session), episode.line(session)) if x)
+    return " ".join(x for x in ("" if episode.on(session) else wants, climb.line(session), own.line(session), episode.line(session)) if x)
 
 
 def next_task(session: Session, who: str) -> dict | None:
@@ -108,11 +114,32 @@ def risky(session: Session, action: str) -> bool:
                for a in aims().values() for t in a.get("task", []))
 
 
-def suggest(session: Session, goal: str) -> str | None:
+def _wants(session: Session, player_id: str) -> set[str]:
+    a = of(session, player_id)
+    return ({g["goal"] for g in (a, *a.get("task", []))} if a else set()) | (
+        set(climb.goals()) if player_id in session.climbs else set()) | (
+        set(own.GOALS) if player_id in session.venues or a and a["id"] == "own" else set())
+
+
+def not_mine(session: Session, player_id: str | None) -> set[str]:
+    """Goals only a friend at the table is after: Ben, who runs a stall, was sent up Ada's ladder (test game 2026-12-29)."""
+    return set().union(*(_wants(session, p) for p in session.characters if p != player_id)) - _wants(session, player_id) if player_id else set()
+
+
+def back_to(session: Session, player_id: str, tapped: str) -> str | None:
+    """Friends share one scene: Ben opened his stall while "I carry the crates in" waited on Ada's screen, and she carried
+    them there. A goal tapped after the group moved on happens where it belongs."""
+    place = climb.place_of(session, player_id, tapped) or own.place_of(session, player_id, tapped)
+    return place if place != session.location else None
+
+
+def suggest(session: Session, goal: str, player_id: str | None = None) -> str | None:
     """The plain next step toward one of these goals, for the Goal suggestion."""
     from narrator.movement import home_district
     if goal in own.GOALS:
-        return own.suggest(session, goal)
+        return own.suggest(session, goal, player_id)
+    if goal in climb.goals():
+        return climb.suggest(session, goal)
     here = home_district(session.location)
     for a in aims().values():
         if goal == a["goal"]:
@@ -136,7 +163,7 @@ def again(session: Session, who: str) -> None:
     """Work done: back to whoever gave it, while they have more. A soldier with no next step went off to fight a crane."""
     from narrator import mysteries  # lazy: it reads this
     for a in aims().values():
-        if a["sender"] != who or a.get("calm") or a["goal"] in own.GOALS or a["goal"] in session.active_objectives or not any(c.aim == a["id"] for c in session.characters.values()):
+        if a["sender"] != who or a.get("calm") or a["goal"] in own.GOALS or a["goal"] in climb.goals() or a["goal"] in session.active_objectives or not any(c.aim == a["id"] for c in session.characters.values()):
             continue
         if next_task(session, who) if a.get("task") else mysteries.has_offer(session, who):
             session.active_objectives.append(a["goal"])
@@ -145,7 +172,7 @@ def again(session: Session, who: str) -> None:
 def asked(session: Session, who: str) -> None:
     """The first goal is done once they have asked."""
     for a in aims().values():
-        if a["sender"] == who and a["goal"] in session.active_objectives and not a.get("calm") and a["goal"] not in own.GOALS:
+        if a["sender"] == who and a["goal"] in session.active_objectives and not a.get("calm") and a["goal"] not in own.GOALS and a["goal"] not in climb.goals():
             promises.finish(session, a["goal"], engine=True)
 
 
@@ -157,6 +184,7 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     if c is None or player_id in session.pending_rolls:
         return
     own.tick(session, player_id, outcomes)
+    climb.tick(session, player_id, action, outcomes)
     district = home_district(session.location)
     if district and district not in session.seen:
         session.seen.append(district)

@@ -23,7 +23,7 @@ const CHIPS_KEY = "nightwire-chips";
 const MUSIC_KEY = "nightwire-music";
 const DEV_KEY = "nightwire-dev";
 const NARROW = "(max-width: 1023.98px)";
-const TAB_LABEL = { feed: "STORY", status: "STATUS", world: "MAP", phone: "PHONE" };
+const TAB_LABEL = { feed: "STORY", status: "CHARACTER", world: "MAP", phone: "PHONE" };
 const TABS = ["feed", "status", "world", "phone"] as const;
 
 function subscribeNarrow(onChange: () => void) {
@@ -131,6 +131,9 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
         <span style={{ color: "var(--nw-cyan)", fontWeight: 700, letterSpacing: ".22em" }}>NIGHTWIRE</span>
         <span className="flex-1" />
         <HowToPlay goal={view.active_objectives[0]} code={view.session_id} />
+        {!narrow && !immersive && (
+          <button type="button" className="nw-chip" aria-pressed={!worldCollapsed} onClick={() => (worldCollapsed ? worldRef.current?.resize("26") : worldRef.current?.collapse())}>Map</button>
+        )}
         {!narrow && (
           <button type="button" className="nw-chip" aria-pressed={phoneOpen} aria-label={unread ? `Phone, ${unread} unread` : "Phone"} onClick={() => setPhoneOpen(!phoneOpen)}>
             Phone{unread > 0 && <b className="nw-badge" aria-hidden="true">{unread}</b>}
@@ -144,6 +147,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
             <button type="button" className="nw-chip" aria-pressed={chips} onClick={toggleChips}>Suggestions {chips ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={dev} onClick={toggleDev} title="Developer mode: rate every turn">Dev {dev ? "on" : "off"}</button>
             <button type="button" className="nw-chip" disabled={images.length === 0} onClick={() => setGalleryIndex(images.length - 1)}>Gallery · {images.length}</button>
+            {!view.in_combat && <button type="button" className="nw-chip" title="Take turns: everyone rolls to see who goes first" onClick={() => send({ type: "roll_initiative" })}>Start a fight</button>}
             {!narrow && (
               <>
                 <button type="button" className="nw-chip" aria-pressed={immersive} onClick={toggleImmersive}>Immersive view</button>
@@ -175,7 +179,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
       <Group orientation="horizontal" groupRef={groupRef} defaultLayout={defaultLayout} onLayoutChanged={onLayoutChanged} className="min-h-0 flex-1">
         <Panel id="status" panelRef={statusRef} defaultSize="20" minSize="14" collapsible collapsedSize={RAIL_PX} onResize={watchCollapsed(setStatusCollapsed)}>
           {statusCollapsed
-            ? <Rail label="Status" side="left" onOpen={() => statusRef.current?.expand()} />
+            ? <Rail label="Character" side="left" onOpen={() => statusRef.current?.expand()} />
             : <StatusPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} />}
         </Panel>
         <Separator className="nw-separator" aria-label="Resize status panel" />

@@ -189,24 +189,24 @@ def after(session: Session, player_id: str, narration: str, handover: str = "") 
         _give_case(session, player_id)
 
 
-def next_move(session: Session) -> str | None:
+def next_move(session: Session, player_id: str | None = None) -> str | None:
     """The step toward the goal on top, or else on through the city for somebody seeing it."""
     from narrator import aims  # lazy: it reads felt
-    if step := _toward(session):
+    if step := _toward(session, player_id):
         return step
     seeing = next((g for g in session.active_objectives if aims.background(g)), None)
     return aims.suggest(session, seeing) if seeing and not session.in_combat else None
 
 
-def _toward(session: Session) -> str | None:
+def _toward(session: Session, player_id: str | None = None) -> str | None:
     """The plain step toward the goal on top, for one of the suggestions: a player who only taps hacked gates for nine turns
     and never met Hachi (test game 2026-12-29). None when the goal names no place, or the player is already there."""
-    goal = next(iter(promises.goals(session)), None)
+    from narrator import aims  # lazy: it reads felt
+    goal = next((g for g in promises.goals(session) if g not in aims.not_mine(session, player_id)), None)
     if goal is None or session.in_combat:
         return None
     here = session.location or ""
-    from narrator import aims  # lazy: it reads felt
-    if step := aims.suggest(session, goal):
+    if step := aims.suggest(session, goal, player_id):
         return step
     if goal in (promises.FIRST_JOB, promises.SECOND_STEP):
         who, usual, ask = ((_HACHI, "Hachi's pier", "I ask Hachi for Jun's case.") if goal == promises.FIRST_JOB else

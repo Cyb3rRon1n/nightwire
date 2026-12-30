@@ -42,6 +42,7 @@ const AIMS: Array<{ value: string; label: string; description: string }> = [
   { value: "explore", label: "See the city", description: "Wander, look around, meet people. Nobody chases you with work." },
   { value: "detective", label: "Solve cases", description: "Ask questions, follow clues, find out what really happened." },
   { value: "soldier", label: "Serve in a unit", description: "Orders, patrols, a captain, and a rank to earn." },
+  { value: "climb", label: "Start with nothing", description: "No home, no name, somebody else's debt. Work your way up." },
   { value: "own", label: "Run your own place", description: "Open a stall, a bar, a garage, anything. Name it and win regulars." },
   { value: "crime", label: "Live by crime", description: "Steal, sneak, make a name with the wrong people." },
 ];
@@ -250,12 +251,14 @@ function Choice({ legend, options, value, onPick }: {
   value: string;
   onPick: (value: string) => void;
 }) {
+  // A picked question folds to its answer: fifteen cards were four phone screens of scrolling (screen review 2026-12-29).
+  const [folded, setFolded] = useState(false);
   return (
     <fieldset className="nw-choice">
       <legend>{legend}</legend>
-      {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onPick(o.value)}>
-          <b>{o.label}</b>
+      {options.filter((o) => !folded || o.value === value).map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} aria-expanded={!folded} onClick={() => { onPick(o.value); setFolded(!folded || o.value !== value); }}>
+          <b>{o.label}{folded && <i>Change</i>}</b>
           <span>{o.description}</span>
         </button>
       ))}

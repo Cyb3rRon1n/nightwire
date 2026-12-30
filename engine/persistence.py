@@ -111,6 +111,7 @@ class JSONFileSessionStore:
             offers=data.get("offers", {}),
             venues=data.get("venues", {}),
             episode=data.get("episode", {}),
+            climbs=data.get("climbs", {}),
             moments=data.get("moments", []),
             goal_turns=data.get("goal_turns", {}),
             proposed_facts=data.get("proposed_facts", []),

@@ -174,13 +174,14 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     return () => clearTimeout(t);
   }, [sending]);
 
+  const myRollPending = Boolean(view.pending_rolls?.[playerId]);
   // Stick to the newest line unless the player has scrolled up to read.
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
-    if (pinned) el.scrollTop = newestTarget(el);
+    if (pinned || myRollPending) el.scrollTop = newestTarget(el);  // a roll waits for them, wherever they were reading
     else setUnseen(true); // eslint-disable-line react-hooks/set-state-in-effect -- reacting to new socket lines
-  }, [view.log.length, sending]); // eslint-disable-line react-hooks/exhaustive-deps -- only new lines matter
+  }, [view.log.length, sending, myRollPending]); // eslint-disable-line react-hooks/exhaustive-deps -- only new lines matter
 
   // A picture lands under a story the player is still reading: say it is there.
   const momentCount = view.moments?.length ?? 0;
@@ -208,7 +209,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   }
 
   const me = view.characters[playerId];
-  const myRollPending = Boolean(view.pending_rolls?.[playerId]);
+  const goal = view.active_objectives[0];
   const lastRollIndex = view.log.findLastIndex((l) => ROLL_LINE.test(l));
   const entries = view.log.map((line) => classifyLine(line, view, playerId));
   // Images and rolls end a speaker's run; lines that render nothing (or only an audio player) don't.
@@ -287,7 +288,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
       {onStage && <StagePortrait name={onStage.name} compact={compact} />}
       <div className={(backdrop ? "nw-scene-title" : `nw-scene-title nw-scene-title-plain${compact && sceneArt && art ? " nw-scene-title-over" : ""}`) + (onStage && backdrop ? " nw-scene-title-staged" : onStage && compact ? " nw-scene-title-beside" : "")}>
         <h1>{view.location ?? "Kuroshio"}</h1>
-        {view.active_objectives.length > 0 && <p className="nw-goal"><b>Goal</b> {view.active_objectives[0]}</p>}
+        {goal && <p className="nw-goal"><b>Goal</b> {goal}</p>}
         {view.episode?.clock && <p className="nw-goal"><b>Clock</b> {view.episode.clock}</p>}
       </div>
 
@@ -476,9 +477,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               )}
               <button type="button" onClick={() => combat({ type: "end_combat" })} disabled={combatActionPending} className="nw-chip" style={{ borderColor: "var(--nw-red)", color: "#ff8a80" }}>End combat</button>
             </>
-          ) : (
-            <button type="button" onClick={() => combat({ type: "roll_initiative" })} disabled={combatActionPending} className="nw-chip" title="Take turns: everyone rolls to see who goes first" aria-label="Start a fight">{compact ? "Fight" : "Start a fight"}</button>
-          )}
+          ) : null}
         </div>
         <div className="flex items-end gap-2">
           <span aria-hidden="true" className="nw-prompt">&gt;</span>

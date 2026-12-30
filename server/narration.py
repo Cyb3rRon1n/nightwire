@@ -32,7 +32,7 @@ from narrator.voices import keep_signatures, voice_block
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import episode, felt, first_job, own
+from narrator import climb, episode, felt, first_job, own
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -260,6 +260,8 @@ _STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*
 _LONG_SHADOWS = re.compile(r",?\s*casting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
+_MOOD_NOTE = re.compile(r"^\W*Mood:\s*\w+[.,;]?\s*", re.I)  # "Okiku: Mood: sad. You think..." (test game 2026-12-29)
+_LOOSE_FACE = re.compile(r"(?:(?<=[.!?] )|^)(?:Smirk|Neutral)(?:\.\s*|\s+(?=(?:You|I|We)\b))")  # "A risk is taken. Smirk."
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
 _SMILE_CHILD = re.compile(r"\s*(?:Smile|Smirk), child[.,!]?\s+")  # she copied it from her own last line, whatever her mood
 _QUOTED = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
@@ -302,6 +304,9 @@ def _tidy(response) -> None:
     """Markdown emphasis shows as asterisks in the feed; "child" is Mama Sato's word, and the prompt rule alone
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
     for seg in response.narration:
+        if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
+            seg.speaker = "narrator"
+        seg.text = _LOOSE_FACE.sub("", _MOOD_NOTE.sub("", seg.text))
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
@@ -878,17 +883,25 @@ async def handle_action(
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
+    arrival = ""
+    if chip is not None and (back := aims.back_to(session, player_id, action_text)):
+        arrival = f"\n\nEngine: {character.name} has left {session.location} and is at {back} now. Start there; the last scene is over."
+        session.location = back
+        session.log.append(f"[moved: {back} (action)]")
+        session.pending_chrome_offers.pop(player_id, None)
     opened = own.opens(session, player_id, action_text) if not unwrap(action_text)[1] else ""
     own.rename(session, player_id, action_text)
     going = None if opened else own.going(session, player_id, action_text) or destination(action_text)
     own_room = home(action_text, character.lifepath) if character is not None and not going and not opened else None
+    if own_room and (bed := climb.home(session, player_id)):
+        own_room = bed[0]
     going = going or own_room or (None if opened else visit(action_text, session.location))
     if not going and not opened and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
     gone = not handover and first_job.speaks_of_case(session, action_text)
-    if chip is None and character is not None and not handover and not gone and not trade and not episode.risky(session, action_text):  # a chip is the engine's own offer; a typed action may invent things
+    if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text) and not episode.risky(session, action_text):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
@@ -906,13 +919,12 @@ async def handle_action(
             session.log.append(f"[torite: {event}]")
             _saeko_text(session, player_id, character, event)
     # The engine moves the player before the narrator runs, so a narrator timeout can't lose the move (soak run 5).
-    arrival = ""
     if going and going != session.location:
         if session.location:  # the playtest's narrator went on with the scene the player had just left
             arrival = f"\n\nEngine: you have left {session.location} and arrive at {going} now. Start there; the last scene is over."
         if own_room:
-            arrival += (f"\n\nEngine: this is {character.name}'s own small room in the {going}, where they live: a bed, a few things of "
-                        "their own, the city outside. They are alone; nobody else speaks. Show one small thing that is theirs.")
+            place = bed[1] if (bed := climb.home(session, player_id)) else f"their own small room in the {going}: a bed, a few things of their own, the city outside"
+            arrival += (f"\n\nEngine: this is where {character.name} sleeps: {place}. They are alone; nobody else speaks. Show one small thing that is theirs.")
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
         session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind
@@ -938,9 +950,14 @@ async def handle_action(
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
     if trade and not (chip and chip["skill"]):
         must_roll, no_roll = False, True  # their own counter is no gamble
+    decider = chip if chip is not None and chip["skill"] else None
+    if climb.risky(session, player_id, action_text):
+        must_roll, no_roll, decider = True, False, climb.roll(session, player_id, action_text, roll_skill)
+    elif climb.tries(session, player_id, action_text):
+        must_roll, no_roll = False, True
     if skill := episode.risky(session, action_text):
-        must_roll, no_roll, roll_skill = True, False, roll_skill or skill
-    scene = episode.prepare(session, action_text)
+        must_roll, no_roll, decider = True, False, episode.roll(session, character, action_text, roll_skill)
+    scene = climb.prepare(session, player_id) or episode.prepare(session, action_text)
     if scene:
         must_roll, no_roll = False, True
     told = scene or (None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival)))
@@ -965,7 +982,7 @@ async def handle_action(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
         actor_line=f"{player_id}: {action_text}", allow_roll=True, referee_action=action_text, must_roll=must_roll,
-        no_roll=no_roll, roll_skill=roll_skill, chip_roll=chip if chip is not None and chip["skill"] else None,
+        no_roll=no_roll, roll_skill=roll_skill, chip_roll=decider if must_roll else None,
         handover=handover, told=told,
     )
     if care:
@@ -1105,6 +1122,15 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
         session.log.append(f"[tool error: {e}]")
 
 
+async def _again(client: NarratorClient, messages: list[dict], first):
+    """Ask once more for something better. If that reply is cut off or never comes, the first one stands: a whole turn was
+    lost over a redo (test night 2026-12-29). Not for refusals: there the first reply must never be shown."""
+    try:
+        return await client.respond(messages)
+    except (ValueError, httpx.HTTPError, ConnectionError, ollama.ResponseError):
+        return first
+
+
 async def _run_turn(
     session: Session,
     narrator_client: NarratorClient,
@@ -1148,13 +1174,13 @@ async def _run_turn(
         session.pending_world_events[:0] = shown_events
         retry_prompt = f"{prompt_text}\n\nEngine: you resolved it without a roll. Narrate only the set-up and call request_roll."
         messages = _build_messages(session, retry_prompt, narrator_client.num_ctx, voices)
-        response = await narrator_client.respond(messages)
+        response = await _again(narrator_client, messages, response)
         del session.pending_world_events[:len(shown_events)]
     elif refusal is None and no_roll and response.tool == "request_roll":
         # Plainly not risky but the narrator asked for a roll (live: "what's good tonight?" -> Persuasion): redo once.
         session.pending_world_events[:0] = shown_events
         messages = _build_messages(session, f"{prompt_text}\n\n{NO_ROLL}", narrator_client.num_ctx, voices)
-        response = await narrator_client.respond(messages)
+        response = await _again(narrator_client, messages, response)
         del session.pending_world_events[:len(shown_events)]
         if response.tool == "request_roll":  # the check said plain: no roll, whatever the narrator wants (playthrough)
             response.tool_call = _NoTool()
@@ -1178,7 +1204,7 @@ async def _run_turn(
             redo = (f"{prompt_text}\n\nEngine: the player is still at {session.location} and did not leave. {gone}"
                     "Answer the action here, with who and what is here.")
             session.log.append(f"[stay redo: {', '.join(absent) or moved}]")
-            response = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+            response = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
             del session.pending_world_events[:len(shown_events)]
 
     opening = _opening(response)
@@ -1187,7 +1213,7 @@ async def _run_turn(
         session.pending_world_events[:0] = shown_events
         redo = (f"{prompt_text}\n\nEngine: don't open with \"{opening}...\" - that opening was already used. "
                 "Start with what the action causes.")
-        response = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+        response = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
         if _opening(response) in _recent_openings(session):
             _drop_opening(response)
@@ -1201,7 +1227,7 @@ async def _run_turn(
         if quote:
             session.pending_world_events[:0] = shown_events
             redo = f"{prompt_text}\n\n{outcome_redo(quote)}"
-            retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+            retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
             del session.pending_world_events[:len(shown_events)]
             if retry.tool == "request_roll" or rolling:   # a redo that drops the roll keeps the first set-up
                 response = retry
@@ -1220,7 +1246,7 @@ async def _run_turn(
         # keeping this turn's tool decision; a second all-repeat stands.
         session.pending_world_events[:0] = shown_events
         redo = f"{prompt_text}\n\nEngine: that reply only repeated earlier lines word for word. Say what happens now, in new words."
-        retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+        retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
         _split_prose_from_speech(retry)
         _not_for_the_player(retry, session)
@@ -1260,7 +1286,7 @@ async def _run_turn(
         # Live check 2026-12-28: "Who was at this crane tonight?" and Hachi only stood there. Redo once for the answer.
         session.pending_world_events[:0] = shown_events
         redo = f"{prompt_text}\n\nEngine: nobody answered. The one who was asked speaks now, with something they have not said before."
-        retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+        retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
         _split_prose_from_speech(retry)
         _not_for_the_player(retry, session)
@@ -1285,6 +1311,9 @@ async def _run_turn(
             response.narration[:] = [seg for seg in response.narration if seg.speaker != told.who]
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
+    if told and told.last:  # the knives lay on the table right after he said they were pawned (night test 2026-12-29)
+        at = next((i for i, seg in enumerate(response.narration) if seg.speaker != "narrator"), len(response.narration))
+        response.narration[:] = [*response.narration[:at], NarrationSegment(speaker=told.who, text=told.line)]
     for seg in response.narration:
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
@@ -1508,13 +1537,14 @@ async def narrate_roll(
     health_before = session.characters[player_id].health
     lost = rolled["outcome"] == "failure" and rolled.get("skill") in ("melee", "ranged_combat")
     told = mysteries.telling(session, action or "", won=True) if rolled["outcome"] != "failure" else None
+    how = climb.decided(session, player_id, action or "", rolled["outcome"] == "failure") or episode.decided(session, action or "", rolled["outcome"] == "failure")
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=(
             f"Roll result for {rolled['name']}: {_OUTCOME_TEXT[rolled['outcome']]} on "
             f"{rolled['reason']}.{tried} Narrate what happens now, true to that result: start with the "
             f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]}{' They get hit: show the blow land.' if lost else ''} No new roll this turn."
-            + (f"\n\n{told.note}" if told else "")
+            + (f"\n\n{told.note}" if told else "") + (f"\n\n{how}" if how else "")
         ),
         actor_line=None, allow_roll=False, told=told,
         # The prompt is the engine's instruction; the referee judges what the player chose to do.
@@ -1565,8 +1595,10 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
         raw, chips = [], []  # the way on is still offered
+    chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None}
+               for text in own.options(session)), *chips][:3]
     kept = [c["text"] for c in chips]
-    step = first_job.next_move(session)
+    step = first_job.next_move(session, player_id)
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
         chips = [*chips[:2], {"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
                               "difficulty": None, "goal": True}]

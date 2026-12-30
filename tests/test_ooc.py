@@ -23,11 +23,11 @@ class _Judge:
 async def test_the_help_desk_answers_from_the_game_guide():
     judge = _Judge({"answer": "Your inventory is in the Status panel on the left."})
     assert await answer_ooc(judge, "(ooc) how do I check my inventory?") == "Your inventory is in the Status panel on the left."
-    assert "Status panel" in judge.calls[0][0]["content"]  # the guide is in the system prompt
+    assert "character sheet" in judge.calls[0][0]["content"]  # the guide is in the system prompt
 
 
 async def test_a_failed_help_desk_still_answers():
-    assert "Status panel" in await answer_ooc(_Judge(error=RuntimeError("down")), "(ooc) where is my sheet?")
+    assert "character sheet" in await answer_ooc(_Judge(error=RuntimeError("down")), "(ooc) where is my sheet?")
 
 
 @pytest.mark.parametrize("text, kind", [

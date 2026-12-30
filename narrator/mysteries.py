@@ -36,6 +36,7 @@ class Telling:
     key: tuple[str, ...] = ()
     solves: bool = False
     lead: str = ""  # a job: the goal it gives
+    last: bool = False  # nothing after it: the scene stops on their words
 
 
 @cache

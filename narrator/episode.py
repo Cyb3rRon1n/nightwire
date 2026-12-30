@@ -93,7 +93,7 @@ def prepare(session: Session, action: str):
 def _speaks(b: dict):
     from narrator.mysteries import Telling
     return Telling("", b["who"], f"Engine: {b['who']} is here and says exactly this to the player: \"{b['line']}\" Show the place and "
-                   "the person first. Nothing is decided yet.", b["line"], tuple(b["key"]))
+                   "the person first. Nothing is decided yet.", b["line"], tuple(b["key"]), last=True)
 
 
 def _sells(beat: dict, action: str) -> bool:
@@ -111,6 +111,37 @@ def _tries(session: Session, action: str) -> bool:
 def risky(session: Session, action: str) -> str:
     """The skill when this is a moment for the dice, else ""."""
     return _beat(session)["skill"] if on(session) and _tries(session, action) else ""
+
+
+def roll(session: Session, sheet, action: str, picked: str | None) -> dict:
+    """What they are best at, as on the climb; easier the second time."""
+    from narrator import climb
+    b = _beat(session)
+    if picked not in climb._TALK and b["skill"] not in climb._TALK:
+        picked = picked or b["skill"]
+    return climb.fit(sheet, action, picked, easier=session.episode["fails"] > 0)
+
+
+def decided(session: Session, action: str, lost: bool) -> str:
+    """For the storyteller, with the roll: what the engine is about to say."""
+    from narrator import climb
+    if not on(session) or not _tries(session, action):
+        return ""
+    b = _beat(session)
+    text = "" if b.get("choice") and not lost else b["refused"] if b.get("choice") else (
+        b["win"] if not lost else b["cost"] if session.episode["fails"] + 1 < b["tries"] else b["fail_forward"])
+    return climb.LEADS_TO.format(text) if text else ""
+
+
+_DOOM = re.compile(r"\b(?:you (?:won['’]t|will not|can['’]?t|cannot) make it|you(?:['’]re| are) (?:out of time|too late|the one who lost)|you(?:['’]ve| have) already lost|"
+                   r"(?:it|this) is (?:already )?over|the debt is paid|first train (?:comes|is|leaves|arrives|will)\b)", re.I)
+
+
+def tame(session: Session, text: str) -> str:
+    """Only the engine knows the time and the ending: "you won't make it", with two hours left (test night 2026-12-29)."""
+    if not on(session) or not _DOOM.search(text) or text == _beat(session)["line"]:
+        return text
+    return " ".join(s for s in re.split(r"(?<=[.!?…])\s+", text) if not _DOOM.search(s)) or text
 
 
 def line(session: Session) -> str:
