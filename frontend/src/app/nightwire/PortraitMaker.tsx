@@ -79,7 +79,7 @@ function Working({ step, photo }: { step: string; photo: boolean }) {
     <div className="nw-working">
       <p role="status"><b>{step}…</b></p>
       <div className="nw-working-bar" aria-hidden="true"><i /></div>
-      <p>{seconds} seconds so far. {photo ? "All three take about two minutes" : "All three take about a minute"}, and each one shows up here as soon as it is done.</p>
+      <p>{seconds} seconds so far. {photo ? "All three take about three minutes" : "All three take about a minute"}, and each one shows up here as soon as it is done.</p>
     </div>
   );
 }

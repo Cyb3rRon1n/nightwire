@@ -81,13 +81,18 @@ def sketch_prompt(role: str, android: bool = False, seen: list[str] | None = Non
     seen = [re.sub(r"[()]|:[\d.]+", "", t).replace("dark-skinned", "deep brown skin") for t in seen or []]
     seen = ["warm tan skin" if t == "tan" else t for t in seen]
     # Hair is left to the photo: told "long hair, straight hair" it drew a doll with
-    # straight hair over her own, told "waves" it gave a cropped man curls. Only short stays said.
-    has = [t for t in seen if re.search(r"\b(?:bald|buzz cut|short hair|beard|stubble|m[ou]ustache|goatee|skin|freckle|mole|scar)", t)]
+    # straight hair over her own, told "waves" it gave a cropped man curls. So: colour and length, never texture.
+    has = [t for t in seen if re.search(r"\b(?:bald|buzz cut|beard|stubble|m[ou]ustache|goatee|skin|freckle|mole|scar)", t)]
+    hair = [t for t in seen if t.endswith(" hair") and not re.search(r"\b(?:straight|wavy|curly|loose|down|thick|thin|fine)\b", t)]
+    if hair and "bald" not in has:
+        long = next((h for h in hair if re.search(r"long|short|medium|shoulder|chin", h)), "")
+        colour = next((h for h in hair if h != long), "")
+        has.insert(0, f"{long.removesuffix(' hair')} {colour or 'hair'}, worn just as in the photo".strip())
     if glasses := [t for t in seen if "glasses" in t or "eyewear" in t]:
         has.append(glasses[-1].replace("eyewear", "glasses"))
     return ("Redraw this exact person as a hand-drawn Japanese anime film character, a still from a dark cyberpunk anime: soft cel "
             "shading, thin lines. This is a portrait of a real individual, not a typical anime face. Keep the likeness: their own face shape and width, "
-            "cheeks, forehead, hairline, the exact haircut at its exact length, eyebrows, eye shape and spacing, the size "
+            "cheeks, forehead, hairline, their own hair, eyebrows, eye shape and spacing, the size "
             "and shape of nose and lips, jaw, age lines, skin colour, the tilt of the head, and the same smile or expression as in the photo. "
             "A friend would know them at once. "
             + (f"What they look like: {', '.join(dict.fromkeys(has))}. " if has else "")

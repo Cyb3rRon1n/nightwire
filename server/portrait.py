@@ -138,16 +138,18 @@ async def _draw(session, store, narrator_client, image_backend, player_id, chara
         await say("Drawing")
         return _keep(store, session, player_id, character, await image_backend.generate_portrait(description, reference_photos=reference_photos))
     extra = {"reference_photos": reference_photos}
-    if reference_photos and hasattr(image_backend, "sketch"):
-        await say("Sketching your face, keeping it yours")
-        try:
-            extra = {"sketch": await image_backend.sketch(photo, sketch_prompt(character.role, is_tsukumogami(character), face))}
-        except Exception as e:  # noqa: BLE001 - a weaker likeness beats no portrait
-            session.log.append(f"[portrait note: no sketch, {type(e).__name__}: {str(e)[:120]}]")
     for n in range(TAKES):
-        await say(f"Painting drawing {n + 1} of {TAKES}")
+        if reference_photos and hasattr(image_backend, "sketch"):
+            # A new sketch each time: three paintings of one sketch are the same face three times, right or wrong.
+            await say(f"Drawing {n + 1} of {TAKES}: sketching your face, keeping it yours")
+            try:
+                extra = {"sketch": await image_backend.sketch(photo, sketch_prompt(character.role, is_tsukumogami(character), face))}
+            except Exception as e:  # noqa: BLE001 - a weaker likeness beats no portrait
+                session.log.append(f"[portrait note: no sketch, {type(e).__name__}: {str(e)[:120]}]")
+        await say(f"Drawing {n + 1} of {TAKES}: painting")
         last = n == TAKES - 1
-        _keep(store, session, player_id, character, await image_backend.generate_portrait(description, negative=negative, keep=not last, **extra))
+        keep = not last and "sketch" not in extra  # the next sketch needs the room
+        _keep(store, session, player_id, character, await image_backend.generate_portrait(description, negative=negative, keep=keep, **extra))
         if not last and stop():
             await image_backend.make_room()
             break
