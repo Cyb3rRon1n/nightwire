@@ -170,6 +170,8 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
     for item in raw:
         if not isinstance(item, dict):
             continue
+        if any(item.get("text") == c["text"] for c in (*plain, *tagged)):
+            continue  # the same button twice (live, 2026-12-30)
         text = re.sub(r"^I\s*(?:\.{2,}|…)\s*", "I ", str(item.get("text") or "").replace("_", " ").strip())
         text = re.sub(r"^I I\b", "I", text)  # "I I see the phone." (live, 2026-12-30)
         if text.startswith("“"):  # spoken words stay whole when they are short

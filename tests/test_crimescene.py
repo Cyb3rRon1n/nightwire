@@ -180,3 +180,18 @@ async def test_a_bent_answer_does_not_close_a_case(tmp_path):
     await _call(s, _scripted_client([_say(bent, speaker="Wataru Ono")]), "p0", {"text": "I ask Wataru Ono about the clerk on the train."}, tmp_path, tts_backend=FakeTTSBackend())
     assert any("He was bringing us a paper" in x for x in s.log) and not any(bent[:20] in x for x in s.log if not x.startswith("["))
     assert mysteries.echoes(s, "Ask Wataru Ono about Nishio") and not mysteries.echoes(s, "Ask Wataru Ono about the lanterns")
+
+
+def test_a_later_question_is_answered_from_the_truth():
+    s = _game(1)
+    s.location, s.present, s.active_objectives = "Low-city shrine", ["Wataru Ono"], []
+    s.events_used, s.clues = {"train-settlement": 1}, {"train-settlement": ["Wataru Ono"]}
+    told = mysteries.telling(s, "I ask Wataru Ono what was on the paper.")
+    assert told and "last timetable" in told.note and not told.line
+    assert mysteries.telling(s, "I ask Wataru Ono how the lanterns are lit.") is None
+
+
+def test_no_button_twice():
+    from narrator.suggestions import check_chips
+    chips = check_chips([{"text": "“You knew him?”"}] * 2, _game(1).characters["p0"], [])
+    assert [c["text"] for c in chips] == ["“You knew him?”"]
