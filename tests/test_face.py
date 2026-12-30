@@ -142,3 +142,10 @@ async def test_a_portrait_has_a_quiet_background():
     prompt, _, source = await resolve(_Tagger(), "portrait", "x")
     assert PORTRAIT_STYLE in prompt and "leather jacket, gold earring" in prompt and source == "tags"
     assert "neon" not in prompt and "pavement" not in prompt
+
+
+def test_a_reply_that_ran_too_long_keeps_what_was_finished():
+    from narrator.client import _finished_part
+    got = _finished_part('{"narration": [{"speaker": "narrator", "text": "The lights go out."}, {"speaker": "Mr. Ueda", "text": "I am here. The silence stret')
+    assert [(s.speaker, s.text) for s in got.narration] == [("narrator", "The lights go out."), ("Mr. Ueda", "I am here.")] and got.tool is None
+    assert _finished_part('{"narration": [{"speaker": "narr') is None and _finished_part("sorry, no") is None

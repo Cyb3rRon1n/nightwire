@@ -1,9 +1,11 @@
 import json
 import os
+import re
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal, Protocol, Union, runtime_checkable
 
 import ollama
+from pydantic_core import from_json
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from narrator.tools import ApplyCharacterUpdate, OfferChrome, RememberNPC, RequestRoll, UpdateWorld
@@ -142,6 +144,20 @@ async def _noop_judge(*, model: str, messages: list[dict], format: dict) -> dict
     return {"message": {"content": json.dumps(answer)}}
 
 
+def _finished_part(content: str) -> NarratorResponse | None:
+    """What was fully said before a reply ran into its length limit, without its tool. The storyteller rambled past it twice
+    in a row and the player lost the turn (test night 2026-12-29)."""
+    try:
+        said = from_json(content, allow_partial="trailing-strings").get("narration") or []
+        for n, seg in enumerate(said):
+            if n == len(said) - 1:  # only up to its last full sentence
+                end = max((m.end() for m in re.finditer(r"[.!?…][\"'’”]?(?=\s|$)", seg.get("text", ""))), default=0)
+                seg["text"] = seg.get("text", "")[:end]
+        return NarratorResponse(narration=said, tool_call={}) if (said := [s for s in said if s.get("text", "").strip()]) else None
+    except (ValueError, AttributeError, TypeError):  # garbled, not cut off
+        return None
+
+
 class NarratorClient:
     def __init__(
         self,
@@ -230,6 +246,8 @@ class NarratorClient:
                 return NarratorResponse.model_validate_json(response["message"]["content"])
             except ValidationError as e:
                 if last:
+                    if "EOF while parsing" in str(e) and (saved := _finished_part(response["message"]["content"])):
+                        return saved
                     raise ValueError(f"model returned invalid structured output: {e}") from e
 
     async def summarize(self, text: str) -> str:
