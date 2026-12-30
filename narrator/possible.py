@@ -148,6 +148,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
             continue
         if re.search(rf"\b(?:everybody|everyone|they|he|she|people|who)\s+{re.escape(thing)}\b", action, re.I):
             continue  # "everybody bows": something they do, not a thing ("You reach for the bows", test game 2026-12-29)
+        if re.search(rf"\b(?:let|hear|watch|see)s?\s+(?:\w+\s+)?\w+\s+{re.escape(thing)}\b", action, re.I):
+            continue  # "I let it ring": the phone does that ("You reach for the ring", live 2026-12-30)
         if re.search(rf"\bi\s+{re.escape(thing)}\s+(?:back|to|in|for|on|at)\b", action, re.I) or _words(thing) <= {"pocket", "purse"}:
             continue  # "I report back"; "I pick the pocket of a rich man" (test games 2026-12-29)
         if re.search(r"\b(?:what|stole|stolen|loot)\b", thing, re.I):
