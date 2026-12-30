@@ -11,6 +11,7 @@ export interface CharacterSheet {
   inventory: string[]
   portrait_path: string | null
   portraits?: string[]  // every drawing kept to choose from, oldest first
+  figure?: { of?: string; outfit?: string; front?: string; side?: string; back?: string }  // the whole character, drawn from the portrait in `of`
   presentation: 'feminine' | 'masculine' | 'androgynous' | null
   skills: Record<string, number>
   unspent_skill_points: number
@@ -216,6 +217,11 @@ export interface ChoosePortraitMessage {
   path: string
 }
 
+export interface DrawFigureMessage {
+  type: 'draw_figure'
+  outfit?: string
+}
+
 export interface AllocateSkillPointsMessage {
   type: 'allocate_skill_points'
   skill: string
@@ -273,6 +279,7 @@ export type ClientMessage =
   | EndCombatMessage
   | ApproveCharacterMessage
   | ChoosePortraitMessage
+  | DrawFigureMessage
   | AllocateSkillPointsMessage
   | AllocateAttributePointsMessage
   | AcceptChromeMessage

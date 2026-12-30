@@ -134,6 +134,20 @@ def negative(place_words: str) -> str:
     return "(bartender, behind counter:1.4), " + MOMENT_NEGATIVE if "counter" in place_words else MOMENT_NEGATIVE
 
 
+def sheet(portrait: bytes, front: bytes) -> bytes:
+    """Face and whole figure in one picture: the edit model takes three pictures at most."""
+    from PIL import Image
+
+    a, b = (Image.open(io.BytesIO(p)).convert("RGB") for p in (portrait, front))
+    b = b.resize((round(b.width * a.height / b.height), a.height))
+    out = Image.new("RGB", (a.width + b.width, a.height))
+    out.paste(a, (0, 0))
+    out.paste(b, (a.width, 0))
+    buf = io.BytesIO()
+    out.save(buf, "PNG")
+    return buf.getvalue()
+
+
 def small(png: bytes) -> bytes:
     """A phone downloads this: the 4 MB drawing as a 1600-wide JPG."""
     from PIL import Image  # only here: the picture tools must import without it

@@ -1,5 +1,6 @@
 import base64
 import asyncio
+import io
 import os
 import subprocess
 import time
@@ -46,12 +47,21 @@ _NOOBAI_RESCALE = 0.6
 _BLANK = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 PHOTO_STRENGTH = 0.86  # a player's photo, flattened first (narrator/face.py); lower keeps photo shading (2026-12-28)
 SKETCH_STRENGTH = 0.35  # a sketch already looks like the player; at 0.6 the face drifts and frowns (invented faces, 2026-12-29)
+COMPOSE_FINISH = 0.3  # at 0.45 the captain grew darker and his headset changed (2026-12-30)
 HOUSE_LORA, HOUSE_STRENGTH = "nw_house.safetensors", 0.6  # trained on the owner's "same artist" picks; used if installed
+SKETCH_HOUSE = 1.0  # a light repaint needs the whole house style, or the sketch's own hard lines stay (owner, 2026-12-30)
 MOMENT_STRENGTH = 0.8  # the player in a real place: 0.85 loses the place, 0.72 the footing (2026-12-28)
 START_STRENGTH = 0.85  # how far a new image may move from its starting art (owner test 2026-11-07)
 
 
 POSE_GUIDE = "noob_openpose_pre.safetensors"  # already used by the character sheets
+
+
+def _fitted(png: bytes, size: tuple[int, int]) -> bytes:
+    from PIL import Image, ImageOps  # only here: the picture tools must import without it
+    out = io.BytesIO()
+    ImageOps.fit(Image.open(io.BytesIO(png)).convert("RGB"), size).save(out, "PNG")
+    return out.getvalue()
 
 
 class ComfyUIBackend:
@@ -172,7 +182,7 @@ class ComfyUIBackend:
         workflow = self._build_workflow(prompt, seed, width, height, filename_prefix, negative)
         name = None
         if filename_prefix in ("nightwire_portrait", "nightwire_moment") and self.wants_tags:
-            await self._add_house_style(workflow)
+            await self._add_house_style(workflow, SKETCH_HOUSE if strength == SKETCH_STRENGTH else HOUSE_STRENGTH)
         if start_image is not None and self.wants_tags:
             # Start from approved art instead of noise, so a new place keeps the approved look (owner 2026-11-07
             # test: 85% from the district art; text-only came out brighter and near-photoreal).
@@ -279,7 +289,7 @@ class ComfyUIBackend:
         view.raise_for_status()
         return view.content
 
-    async def _add_house_style(self, workflow: dict) -> None:
+    async def _add_house_style(self, workflow: dict, strength: float = HOUSE_STRENGTH) -> None:
         try:
             r = await self._client.get("/object_info/LoraLoader")
             names = r.json()["LoraLoader"]["input"]["required"]["lora_name"][0]
@@ -290,7 +300,7 @@ class ComfyUIBackend:
         src = "20" if "20" in workflow else "4"
         workflow["21"]["inputs"]["model"], workflow["10"]["inputs"]["clip"] = ["81", 0], ["81", 1]
         workflow["81"] = {"class_type": "LoraLoader", "inputs": {"model": [src, 0], "clip": [src, 1], "lora_name": HOUSE_LORA,
-                          "strength_model": HOUSE_STRENGTH, "strength_clip": HOUSE_STRENGTH}}
+                          "strength_model": strength, "strength_clip": strength}}
 
     async def make_room(self) -> bool:
         """An idle picture tool gives the card back. 2026-12-28: the Studio's last models filled it, the storyteller
@@ -381,17 +391,38 @@ class ComfyUIBackend:
             raise ValueError("This game can't take pictures.")
         return await self._generate(prompt, *_NOOBAI_SCENE_SIZE, "nightwire_moment", negative, start_image)
 
+    async def compose(self, pictures: list[bytes], prompt: str, finish: str, negative: str) -> bytes:
+        """A scene from pictures: the place, the player, the other person (narrator/shot.py). The edit model keeps faces and does what the
+        story says; the anime model then paints lightly over it, or the shadows stay hard and black (tests 2026-12-30)."""
+        if not self.wants_tags:
+            raise ValueError("This game can't take pictures.")
+        place, *people = pictures
+        drawn = await self.edit([_fitted(place, _NOOBAI_SCENE_SIZE), *people], prompt)  # drawn onto the place itself, not onto noise
+        return await self._generate(finish, *_NOOBAI_SCENE_SIZE, "nightwire_moment", negative, drawn, strength=COMPOSE_FINISH)
+
+    async def finish_figure(self, drawn: bytes, prompt: str) -> bytes:
+        """The house style over a full figure (server/portrait.py)."""
+        return await self._generate(prompt, *_NOOBAI_PORTRAIT_SIZE, "nightwire_portrait",
+                                    NEGATIVE.replace("flat color, simple background, ", "") + ", (thick outlines:1.3), (photorealistic, 3d:1.3), tattoo, scar", drawn,
+                                    strength=SKETCH_STRENGTH)
+
+    async def edit(self, pictures: list[bytes], prompt: str, size: tuple[int, int] | None = None, angles: float = 0.0) -> bytes:
+        from narrator.design_sheets import edit_workflow  # lazy: it reads the picture tools
+        seed = uuid.uuid4().int & 0xFFFFFFFF
+        names: list[str] = []
+        try:
+            for n, png in enumerate(pictures):
+                names.append(await self.upload_image(f"nightwire_start_{seed}_{n}.png", png))
+            return await self.run_workflow(edit_workflow(names[0], prompt, seed, angles, tuple(names[1:]), size))
+        finally:
+            for name in names:
+                await self._wipe(name)
+            await self._free()  # two big models never share the card
+
     async def sketch(self, photo: bytes, prompt: str) -> bytes:
         """The player's photo redrawn as a drawing that still looks like them. Words alone ("short dark brown hair, tan") drew
         a stranger (owner's own photo, 2026-12-29); this model edits the photo itself, as the Studio does to keep a character."""
-        from narrator.design_sheets import edit_workflow  # lazy: it reads the picture tools
-        seed = uuid.uuid4().int & 0xFFFFFFFF
-        name = await self.upload_image(f"nightwire_start_{seed}.jpg", photo)
-        try:
-            return await self.run_workflow(edit_workflow(name, prompt, seed))
-        finally:
-            await self._wipe(name)
-            await self._free()  # two big models never share the card
+        return await self.edit([photo], prompt)
 
     async def _wipe(self, name: str) -> None:
         # The page promises photos aren't kept, and ComfyUI has no delete: write a blank over the player's face.

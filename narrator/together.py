@@ -44,6 +44,25 @@ def company(session: Session, pose: str, place_words: str, action: str = "", who
     return next((d for d in found if d and d.presentation and d.status == "approved"), None)
 
 
+def beside(session: Session, action: str, story: str, who: str = "") -> Design | SimpleNamespace | None:
+    """Who the story has with the player, for a picture that can show anything they do: somebody of the city with an approved
+    look, or a stranger, who is only words ("vendor in a neon vest")."""
+    said = f"{action}\n{story}".lower()
+
+    def last(name: str, text: str) -> int:
+        called = f"{name} {session.people.get(name, {}).get('who', '')}".lower()
+        return max((text.rfind(w) for w in re.findall(r"[a-zà-ž]{4,}|^\w+", called)), default=-1)
+
+    designs = {n: d for n in session.present if (d := load_designs().get(slugify(n))) and d.presentation and d.status == "approved"}
+    here = [who] if who else sorted((n for n in session.present if last(n, said) >= 0), key=lambda n: (last(n, action.lower()) >= 0, n in designs, last(n, said)), reverse=True)
+    for name in here:
+        if d := designs.get(name) or (load_designs().get(slugify(name)) if who else None):
+            return d
+        if p := session.people.get(name):
+            return SimpleNamespace(name=name, slug="", who=str(p["who"]), presentation=None)
+    return None
+
+
 def friend(session: Session, player_id: str) -> CharacterSheet | None:
     """Another player with a finished portrait: friends who play together share the picture."""
     return next((c for pid, c in session.characters.items() if pid != player_id and c.portrait_path), None)
@@ -76,14 +95,20 @@ def _hides(design: Design) -> bool:
     return any(_ANDROID.search(s) for s in design.soul_secret)  # who they are, not how they are drawn: her newest look shows no joints
 
 
-def prompt(design: Design) -> str:
-    person = {"feminine": "1girl", "masculine": "1boy"}.get(design.presentation, "1other")
+def on_the_street(design: Design) -> list[str]:
+    """What they wear beside the player, as tags."""
     tags = [t for t in _tags(design) if not _NOT_FROM_BEHIND.search(t) and not _REVEALING.search(t) and not _ANDROID.search(t) and t not in ("1girl", "1boy", "1other")]
     tags = [t.replace("pencil skirt", "(long pencil skirt:1.2)") for t in tags]
     if _hides(design):
         tags = [t for t in tags if "skirt" not in t] + ["(black long skirt, ankle-length skirt:1.3)", "(bob cut, short hair:1.2)", "black boots"]
     if not any(_COAT.search(t) for t in tags):
         tags.append("(long dark coat:1.2)")
+    return tags
+
+
+def prompt(design: Design) -> str:
+    person = {"feminine": "1girl", "masculine": "1boy"}.get(design.presentation, "1other")
+    tags = on_the_street(design)
     # No words for the place: with "grand piano" in them, a dark figure on the stage was painted as a piano.
     return ", ".join([QUALITY, f"({person}:1.4)", "solo", "adult", *(["(mature woman, feminine, slim shoulders:1.2)"] if person == "1girl" else []), *tags, _POSED, _LIT])
 

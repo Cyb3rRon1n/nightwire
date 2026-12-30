@@ -33,6 +33,7 @@ _NEEDS = {
     "engineering": r"machine|engine|broken|repair|wire|wiring|panel|generator|motor|shell|chrome|device|drone|circuit",
     "stealth": r"guard|patrol|watch(?:es|ing)\b|follow|hid(?:e|ing|den)|sneak|camera|crowd|shadow|locked|alarm|tail(?:s|ed|ing)\b",
 }
+_BY_HAND = re.compile(r"\b(?:wrist|arm|elbow|hand|knee|jaw|throat|ankle|punch|kick|shove|tackle|grab|catch)\b", re.I)
 _DANGER = re.compile(r"\b(?:blade|knife|gun|pistol|rifle|weapon|lunges?|swings?|attack(?:s|ing)?|punch(?:es)?|blood|shots?|shoot(?:s|ing)?|"
                      r"fight(?:s|ing)?|chas(?:e|es|ing)|ambush|corner(?:s|ed) you|surround(?:s|ed)?)\b", re.I)
 _SPEAKS = re.compile(r"^(?!\s)([A-Za-zÀ-ž][\wÀ-ž' .-]{0,40}): \S")
@@ -180,7 +181,7 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
         if text.startswith("“") and any(len(s.split()) >= 4 and _plain_words(s) in _plain_words(scene) for s in _ENDS.split(text[1:-1])):
             continue  # the fisherman's own "You're the first new face in weeks", offered back to him (live, 2026-12-29)
         skill, stakes = item.get("skill"), item.get("stakes")
-        if skill == "ranged_combat" and not _GUN.search(text):
+        if (skill == "ranged_combat" and not _GUN.search(text)) or (skill == "demolitions" and _BY_HAND.search(text) and not re.search(_NEEDS["demolitions"], text, re.I)):
             skill, item = "melee", {**item, "attribute": None}  # "I catch his wrist mid-swing", as a shot (live, 2026-12-29)
         if skill not in SKILLS or stakes not in STAKES:
             plain.append(_plain(text))

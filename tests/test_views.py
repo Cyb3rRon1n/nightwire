@@ -53,6 +53,7 @@ def test_viewer_sees_their_own_full_sheet():
         "awake_reached": False,
         "presentation": None, "aim": "",
         "look": {},
+        "figure": {},
         "portraits": [],
     }
 

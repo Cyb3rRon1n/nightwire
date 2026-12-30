@@ -17,7 +17,7 @@ from server import moments as pictures
 from server.dispatch import handle_message
 from server.narration import handle_action, narrate_roll, open_scene, refresh_suggestions, resolve_roll
 from server.phone_turns import deliver_due, handle_text
-from server.portrait import handle_approve_character
+from server.portrait import handle_approve_character, handle_figure
 from server.status import Monitor
 from server.views import build_view
 
@@ -110,7 +110,7 @@ def create_app(
                 await manager.broadcast(session.session_id, session)
 
     async def _handle(session: Session, player_id: str, message: dict) -> None:
-        if message.get("type") in ("action", "roll", "join", "approve_character") and hasattr(image_backend, "make_room"):
+        if message.get("type") in ("action", "roll", "join", "approve_character", "draw_figure") and hasattr(image_backend, "make_room"):
             if await image_backend.make_room() and hasattr(narrator_client, "back_on_card"):
                 await narrator_client.back_on_card()
         if message.get("type") == "action":
@@ -132,6 +132,9 @@ def create_app(
             await handle_approve_character(session, store, narrator_client, image_backend, player_id, message,
                                            tts_backend=tts_backend, show=lambda: manager.broadcast(session.session_id, session),
                                            stop=lambda: waiting.get(session.session_id, 0) > 0)
+        elif message.get("type") == "draw_figure":
+            await handle_figure(session, store, narrator_client, image_backend, player_id, message, tts_backend=tts_backend,
+                                show=lambda: manager.broadcast(session.session_id, session), stop=lambda: waiting.get(session.session_id, 0) > 0)
         elif message.get("type") == "join":
             is_new = player_id not in session.characters
             handle_message(session, message, player_id)

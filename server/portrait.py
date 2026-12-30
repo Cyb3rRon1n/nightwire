@@ -1,4 +1,5 @@
 import base64
+import re
 import time
 
 import httpx
@@ -7,10 +8,11 @@ from pathlib import Path
 from engine.character import CharacterSheet, is_tsukumogami
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
+from narrator import moments, shot
 from narrator.client import NarratorClient
-from narrator.face import describe, sketch_prompt
+from narrator.face import describe, sketch_prompt, sketch_wear
 from narrator.image_backend import ImageBackend
-from narrator.image_prompt import resolve
+from narrator.image_prompt import QUALITY, resolve
 
 # Visual (not mechanical) descriptors for portrait prompts. ROLES/LIFEPATHS
 # in ruleset/ describe game mechanics, not appearance, so this is genuinely
@@ -168,3 +170,71 @@ def _keep(store: JSONFileSessionStore, session: Session, player_id: str, charact
         old = next(p for p in character.portraits if p not in (before, path))
         character.portraits.remove(old)
         (store.directory / old).unlink(missing_ok=True)
+
+
+_OUTFIT_MAX = 120
+VIEWS = (("side", "right side view"), ("back", "back view"))  # the edit model's own words for a turned camera
+
+
+async def handle_figure(session: Session, store: JSONFileSessionStore, narrator_client, image_backend, player_id: str, message: dict,
+                        tts_backend=None, show=None, stop=lambda: False) -> None:
+    """The whole character: front, side and back, in clothes the player describes (owner 2026-12-30: "spend more time fleshing
+    their character ... push for the essential templates to be made"). Pictures in the story then dress them like this."""
+    character = session.characters.get(player_id)
+    if character is None or not character.portrait_path:
+        raise ValueError("Make your portrait first, so the drawing has your face.")
+    if not hasattr(image_backend, "edit"):
+        raise ValueError("This game can't draw a full figure.")
+    outfit = " ".join(re.sub(r"[^\w ,'-]", " ", str(message.get("outfit") or "")).split())[:_OUTFIT_MAX]
+    if outfit and not shot.fit(outfit):
+        raise ValueError("Those clothes can't be drawn. Describe something they would wear out on the street.")
+    outfit = outfit or f"{sketch_wear(character.role)}, dark trousers and boots"
+
+    async def say(text: str) -> None:
+        session.sketching[player_id] = text
+        if show:
+            await show()
+
+    try:
+        await say("Your whole character, 1 of 3: from the front")
+        portrait = (store.directory / character.portrait_path).read_bytes()
+        person = await moments.look(narrator_client, character, portrait)
+        for backend in (narrator_client, tts_backend):
+            try:
+                await backend.unload()
+            except (AttributeError, ValueError, TypeError, OSError, httpx.HTTPError, RuntimeError):
+                pass
+        drawn = await image_backend.edit([portrait], figure_prompt(outfit), FIGURE_SIZE)
+        front = await image_backend.finish_figure(drawn, figure_tags(person, outfit))
+        figure = {"of": character.portrait_path, "outfit": outfit, "front": _save(store, session, player_id, "front", front)}
+        character.figure = dict(figure)
+        for n, (name, view) in enumerate(VIEWS, 2):
+            if stop():
+                break  # somebody is waiting for the story
+            await say(f"Your whole character, {n} of 3: from the {name}")
+            turned = await image_backend.edit([front], f"<sks> {view} eye-level shot. Same character, same clothes, hair and colours, plain dark teal background.", None, 0.9)
+            figure[name] = _save(store, session, player_id, name, turned)
+            character.figure = dict(figure)
+    finally:
+        session.sketching.pop(player_id, None)
+
+
+FIGURE_SIZE = (832, 1216)
+
+
+def figure_prompt(outfit: str) -> str:
+    return ("Full body character design of the person in image 1, standing straight, arms at their sides, front view, the whole figure from the top of "
+            "the head to the boots, natural adult proportions, on a plain dark teal background. Exactly the same face, hair, skin colour and drawing style as in "
+            f"image 1. They wear: {outfit}. Soft cel shading, thin lines, dim light. No text anywhere, no tattoos.")
+
+
+def figure_tags(person: list[str], outfit: str) -> str:
+    return ", ".join([QUALITY, *[t for t in person if not t.startswith("(") or "skin" in t or "tan" in t or "hair" in t], "full body, standing, front view, looking ahead", outfit,
+                      "anime screenshot, anime coloring, soft cel shading, (thin lineart:1.2), soft edges, dim lighting, muted colors, simple background, teal background"])
+
+
+def _save(store: JSONFileSessionStore, session: Session, player_id: str, name: str, png: bytes) -> str:
+    path = f"portraits/{session.session_id}/{player_id}-{name}-{time.time_ns()}.png"
+    (store.directory / path).parent.mkdir(parents=True, exist_ok=True)
+    (store.directory / path).write_bytes(png)
+    return path

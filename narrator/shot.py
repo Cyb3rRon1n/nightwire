@@ -1,0 +1,125 @@
+"""What the story shows, as directions for a film artist. The owner, playing 2026-12-30: "the texts within gameplay are not being
+used to help the image generation". They only chose one of eleven poses; the tea, the lantern and the cat were thrown away, and
+the player was nine words about a portrait nobody looked at. Now the storyteller says who does what with which things, and the
+picture model gets the place, the player's portrait and the other person's portrait as pictures (narrator/comfyui_backend.py).
+
+Story text is no good as a picture prompt by itself (Roemmele et al., EMNLP 2025, arXiv 2509.22940), so it is asked for in parts."""
+
+import re
+from dataclasses import dataclass, field
+
+from narrator.wardrobe import _BLOCKED
+
+_T = {"type": "string", "maxLength": 110}
+_SCHEMA = {"type": "object", "properties": {"other_does": _T, "objects": {"type": "array", "items": {"type": "string", "maxLength": 40}, "maxItems": 3}, "light": _T},
+           "required": ["other_does", "objects", "light"], "additionalProperties": False}
+# With a cup in the example the cup went to the wrong hands (2026-12-30): the example must be nothing the story has.
+_ASK = ("You tell a film artist what to draw: one still picture of this scene, its last clear action. In the story \"you\" is the player and "
+        "he or she is the other person. other_does: what the other person's body and hands do in the story (\"folds a paper map\"), or empty. "
+        "Only what a camera sees: no feelings, no speech, no names. objects: up to three things the story shows near them. "
+        "light: the light the story names, or \"not said\".")
+# The player's own words end up here: what must never be drawn is left out, whoever wrote it.
+_NEVER = re.compile(r"\b(?:nak\w*|nud\w*|undress\w*|strip\w*|topless|underwear|lingerie|bra|panties|breasts?|nipples?|groin|crotch|thighs?|sex\w*|erotic\w*|seduc\w*|moan\w*|strad\w*|"
+                    r"kiss\w*|lick\w*|bed|child\w*|kids?|boys?|girls?|teen\w*|baby|corpse|gore|guts|blood\w*|sever\w*|behead\w*|suicide|tattoo\w*)\b", re.I)
+
+
+@dataclass(frozen=True)
+class Shot:
+    player: str
+    other: str = ""
+    objects: tuple[str, ...] = field(default=())
+    light: str = ""
+
+
+def _clean(text: object, names: tuple[str, ...]) -> str:
+    t = re.split(r"[.;\"“”\n]", str(text or ""))[0]
+    t = re.sub(r"[^A-Za-zÀ-ž0-9,' -]", " ", t.replace("’", "'"))
+    for n in names:
+        t = re.sub(rf"\b{re.escape(n)}(?:'s)?\b", " ", t)
+    t = " ".join(t.split()).strip(" ,")
+    return "" if _NEVER.search(t) or re.fullmatch(r"(?:not said|none|nothing|empty|n a)?", t, re.I) else t[:1].lower() + t[1:]
+
+
+def fit(text: str) -> bool:
+    """A player's own words for their clothes may be drawn."""
+    return not _NEVER.search(text) and not _BLOCKED.search(text.lower())
+
+
+def plain(tag: str) -> str:
+    """"(long pencil skirt:1.2)" as words."""
+    return re.sub(r"[()]|:[\d.]+", "", tag)
+
+
+def _told(thing: str, story: str) -> bool:
+    """The story has it. Asked for three things it makes some up: a small mirror on Mama Sato's counter."""
+    words = [w.rstrip("s") for w in re.findall(r"[a-zà-ž]{3,}", thing.lower())]
+    return bool(words) and words[-1] in story.lower()
+
+
+_TALKS = re.compile(r"^(?:you )?(?:say|ask|tell|answer|reply|thank|warn|promise|question|greet|talk|speak|explain|persuade|convince|press|confront)\b", re.I)
+_GOES = re.compile(r"^(?:go|head|walk|travel|move|return|leave|come|look around|wait|listen|look)\b(?!.*\b(?:with|beside|along|over|behind)\b)", re.I)
+
+
+def _acts(action: str, company: bool) -> str:
+    """The player's own words, which already say it: asked to retell them, the small storyteller wrote "stands facing the other
+    person" for "I crouch down and feed the stray cat" (2026-12-30)."""
+    still = "stands facing the other person" if company else "looks at the place around them"
+    text = re.sub(r"^(?:I|you)\s+", "", action.lstrip("> ").strip(), flags=re.I)
+    if _TALKS.match(text) or action.lstrip("> ")[:1] in "\"“":
+        return "talks, one hand open" if company else still
+    text = _clean(text, ())
+    return still if not text or _GOES.match(text) else text
+
+
+async def describe(client, player: str, other: str | None, action: str, story: str) -> Shot:
+    names = tuple(dict.fromkeys(w for n in (player, other or "") for w in (n, *n.split()) if len(w) > 2))
+    said = f"The player is {player}. " + (f"The other person is {other}." if other else "Nobody else is in the picture.")
+    answer = await client.judge([{"role": "system", "content": _ASK},
+                                 {"role": "user", "content": f"{said}\n{player} did: {action}\nStory:\n{story[-1400:]}"}], _SCHEMA)
+    objects = [_clean(o, ()) for o in answer.get("objects") or []]
+    light = _clean(answer.get("light"), ())
+    return Shot(_acts(action, bool(other)), (_clean(answer.get("other_does"), names) or "stands facing the other person") if other else "",
+                tuple(o for o in objects if o and _told(o, f"{action} {story}")), light if light and any(_told(w, story) for w in light.split()) else "")
+
+
+def _kind(tags: list[str]) -> str:
+    return next((t for t in tags if t in ("1girl", "1boy", "1other")), "1other")
+
+
+_UNSEEN = {"1girl", "1boy", "1other", "solo", "adult", "mature male", "mature female", "slender"}
+
+
+def looks(tags: list[str]) -> str:
+    """"man with black hair, short hair, stubble": the picture alone wasn't enough, a stubbled man came out clean-shaven with longer hair."""
+    who = {"1girl": "woman", "1boy": "man"}.get(_kind(tags), "person")
+    seen = [plain(t) for t in tags if t not in _UNSEEN and not re.search(r"\b(?:led|glow\w*|neon)\b", t)]  # light tubes grew round Mama Sato
+    return f"{who} with {', '.join({'tan': 'tan skin', 'stubble': 'a short stubble beard'}.get(t, t) for t in seen)}" if seen else who
+
+
+def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: list[str] | str = "", other_seen: bool = True) -> str:
+    """Image 1 is the place, image 2 the player, image 3 the other person when there is a picture of them. A stranger is words."""
+    # "A still from a cyberpunk film" repainted the izakaya as a neon street: it has to be image 1 with people added (2026-12-30).
+    text = [f"Edit image 1 and keep it: the same place, walls, objects, colours, darkness and light stay exactly where they are ({place_words}). Add people to it."]
+    where = "on the guests' side of the counter" if "counter" in place_words else "on solid ground in the foreground"
+    same = "exactly the same face, face shape, hairstyle and skin colour as there"
+    if not other:
+        text.append(f"One person is {where}, from the waist up, close to us, in three-quarter view, the face turned halfway to us and easy to recognise: the {looks(player)} from image 2, {same}. They do this: {shot.player}. Nobody else is there.")
+    else:
+        who = f"the {looks(other)} from image 3, {same}" if other_seen and isinstance(other, list) else str(other)
+        text.append(f"Two people are {where}, from the waist up, close to us, in three-quarter view: each face is turned halfway to us, so it is easy to recognise, and their eyes are on what they do or on each other. "
+                    f"On the left the {looks(player)} from image 2, {same}. What they do: {shot.player}. "
+                    f"On the right {who}. What they do: {shot.other}. Nobody else is there.")
+    if shot.objects:
+        text.append(f"Clearly visible: {', '.join(shot.objects)}.")
+    if shot.light or light:
+        text.append(f"Light: {', '.join(x for x in (shot.light, light) if x)}.")
+    text.append("Nobody looks at the camera. The light of the place falls on them. Drawn as in image 1 and 2: anime film still, soft cel shading, thin lines. No new signs or lamps, no text, no tattoos.")
+    return " ".join(text)
+
+
+def finish(person: list[str], other: list[str], shot: Shot, style: str, place_words: str) -> list[str]:
+    """Tags for the house-style pass over it (light: the picture already is what it should be)."""
+    who = [_kind(person)] + ([_kind(other)] if other else [])
+    count = {"1girl": "2girls", "1boy": "2boys"}.get(who[0], "2others") if len(who) == 2 and who[0] == who[1] else ", ".join(who)
+    both = [t for t in dict.fromkeys(person + other) if t not in ("1girl", "1boy", "1other", "solo")]
+    return [count, *(["facing another"] if other else ["solo"]), *both, "upper body, three-quarter view, looking at another" if other else "upper body, three-quarter view, looking away", *shot.objects, style, place_words]

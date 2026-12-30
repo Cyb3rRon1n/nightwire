@@ -694,8 +694,9 @@ _EXPRESSION_EDITS = {
     "Processing": "blank, the eyes look to one side, mouth closed", "Almost sad": "blank, eyes looking down, mouth closed"}
 
 
-def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> dict:
-    """One edit of the uploaded picture. `angles` is the Multiple-Angles LoRA's strength (0.9 for a new camera angle)."""
+def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0, more: tuple[str, ...] = (), size: tuple[int, int] | None = None) -> dict:
+    """One edit of the uploaded picture. `angles` is the Multiple-Angles LoRA's strength (0.9 for a new camera angle). `more`: up to
+    two further pictures the prompt calls image 2 and image 3. `size`: a new picture of that size instead of one shaped like the first."""
     wf = {"1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": EDIT_UNET}},
           "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": EDIT_LIGHTNING, "strength_model": 1.0}},
           "4": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["2", 0], "shift": 3.1}},
@@ -711,6 +712,13 @@ def edit_workflow(image: str, prompt: str, seed: int, angles: float = 0.0) -> di
                  "scheduler": "simple", "positive": ["10", 0], "negative": ["11", 0], "latent_image": ["12", 0], "denoise": 1.0}},
           "14": {"class_type": "VAEDecode", "inputs": {"samples": ["13", 0], "vae": ["7", 0]}},
           "15": {"class_type": "SaveImage", "inputs": {"images": ["14", 0], "filename_prefix": "nightwire_edit"}}}
+    for n, name in enumerate(more[:2], 2):
+        wf[f"8{n}"] = {"class_type": "LoadImage", "inputs": {"image": name}}
+        wf[f"9{n}"] = {"class_type": "FluxKontextImageScale", "inputs": {"image": [f"8{n}", 0]}}
+        for node in ("10", "11"):
+            wf[node]["inputs"][f"image{n}"] = [f"9{n}", 0]
+    if size:
+        wf["12"] = {"class_type": "EmptySD3LatentImage", "inputs": {"width": size[0], "height": size[1], "batch_size": 1}}
     if angles:
         wf["3"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["2", 0], "lora_name": EDIT_ANGLES, "strength_model": angles}}
         wf["4"]["inputs"]["model"] = ["3", 0]

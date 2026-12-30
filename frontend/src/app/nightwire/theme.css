@@ -263,6 +263,14 @@
 .nw-drawings button[aria-pressed="true"] { border-color: var(--nw-violet); box-shadow: 0 0 0 1px var(--nw-violet); }
 .nw-drawings button:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
 .nw-drawings img { display: block; width: 100%; height: auto; }
+.nw-figure { width: min(100%, 420px); display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--nw-border); }
+.nw-figure h3, .nw-figure p, .nw-figure figure { margin: 0; }
+.nw-figure h3 { font-weight: 600; }
+.nw-figure label { display: grid; gap: 4px; }
+.nw-figure .nw-photo-pick { justify-self: start; }
+.nw-figure-views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.nw-figure-views img { display: block; width: 100%; height: auto; border-radius: .375rem; }
+.nw-figure-views figcaption { text-align: center; font-size: .8rem; }
 .nw-working { width: min(100%, 320px); display: grid; gap: 8px; }
 .nw-working p { margin: 0; }
 .nw-working b { color: var(--nw-cyan); }
