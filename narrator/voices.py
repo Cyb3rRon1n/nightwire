@@ -127,7 +127,7 @@ def voice_block(session: Session, action_text: str) -> str:
     return "\n".join([HEADER, *entries]) if entries else ""
 
 
-_SENTENCES = re.compile(r"(?<=[.!?…])\s+")
+_SENTENCES = re.compile(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+")
 _SIGNATURE_REST = 8  # story lines before they say it again
 
 

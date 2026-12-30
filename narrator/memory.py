@@ -67,7 +67,7 @@ def not_a_stranger(session: Session, name: str, text: str) -> str:
     """The line without questions only a stranger would get."""
     if not _STRANGER.search(text.replace("\u2019", "'")) or not knows(session, name):
         return text
-    parts = [s for s in re.split(r"(?<=[.!?…])\s+", text) if not _STRANGER.search(s.replace("\u2019", "'"))]
+    parts = [s for s in re.split(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text) if not _STRANGER.search(s.replace("\u2019", "'"))]
     return " ".join(parts)
 
 

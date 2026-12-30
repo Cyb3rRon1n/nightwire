@@ -119,6 +119,21 @@ async def test_a_bare_line_gets_a_room_around_it_and_jun_calls_the_evening_after
     assert sum(x.startswith("[phone: Jun Arakawa") for x in s.log) == 1 and promises.FIRST_JOB in s.active_objectives
 
 
+def test_tomo_never_sends_the_same_text_twice(s):
+    for _ in range(14):
+        _play(s, "I look at the rain.")
+    texts = [line for line in s.log if line.startswith("[phone: Tomo")]
+    assert len(texts) == len(set(texts)) == 3
+
+
+def test_a_cat_gets_no_name_and_mr_ueda_keeps_his():
+    from narrator import people
+    from server.narration import _SENTENCE
+    plain = Session(session_id="c", location="Stacked block")
+    assert people.meet(plain, "stray cat", "it watches") is None and not plain.people
+    assert _SENTENCE.split("You lead Mr. Ueda out. The cat eats.") == ["You lead Mr. Ueda out.", "The cat eats."]
+
+
 def test_only_the_engine_knows_the_time_and_the_ending():
     s = Session(session_id="x", location="Ikebe Low")
     s.characters["p1"] = CharacterSheet("p1", "Kai", "solo", "streetkid")

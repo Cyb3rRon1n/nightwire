@@ -135,7 +135,7 @@ def tame(session: Session, text: str) -> str:
     """Only the engine knows the time and the ending: "you won't make it", with two hours left (test night 2026-12-29)."""
     if not on(session) or not _DOOM.search(text) or text == _beat(session)["line"]:
         return text
-    return " ".join(s for s in re.split(r"(?<=[.!?…])\s+", text) if not _DOOM.search(s)) or text
+    return " ".join(s for s in re.split(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text) if not _DOOM.search(s)) or text
 
 
 def line(session: Session) -> str:
@@ -224,7 +224,10 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     session.stretch = min(4, e["used"] * 5 // _budget(session))
     if e["used"] - e["moved"] >= STALLED * len(session.characters):
         e["moved"] = e["used"]
-        _text(session, _night(session)["sender"], _beat(session)["nudge"])
+        said = e.setdefault("nudged", []).count(e["beat"])  # the same text came four times (live, 2026-12-29)
+        e["nudged"].append(e["beat"])
+        if said < 2:
+            _text(session, _night(session)["sender"], _beat(session)["nudge"] if not said else f"{clock_text(session)}. I'll wait until then and not a minute more.")
 
 
 def view(session: Session) -> dict | None:

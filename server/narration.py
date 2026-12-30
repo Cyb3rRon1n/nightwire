@@ -520,7 +520,7 @@ def _runs(words: list[str]) -> set[tuple[str, ...]]:
 # city"); listing them in the prompt made it worse (3/8 vs 1/8), so the engine cuts the sentence instead.
 _SENSE = re.compile(r"\b(scent|smell|stench|aroma|odou?r|reek|tang|hum|buzz|drone|thrum|whir+|hiss|glow|flicker|"
                     r"drip|patter|rumble|haze|neon) of (?:the |a |an )?([a-z]+)", re.I)
-_SENTENCE = re.compile(r"(?<=[.!?…])\s+")
+_SENTENCE = re.compile(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+")
 
 
 def _senses(text: str) -> set[str]:
@@ -1336,7 +1336,8 @@ async def _run_turn(
         mysteries.record(session, told)
     if told and told.last:  # the knives lay on the table right after he said they were pawned (night test 2026-12-29)
         at = next((i for i, seg in enumerate(response.narration) if seg.speaker != "narrator" or _copies(seg.text, told.line)), len(response.narration))
-        shown = response.narration[:at] or ([NarrationSegment(speaker="narrator", text=told.scene)] if told.scene else [])  # his one line, and no room around it
+        card = next((p.card for p in kuroshio().places if p.name == session.location), "")  # it read the place's own card out (live, 2026-12-29)
+        shown = [seg for seg in response.narration[:at] if not (told.scene and _copies(seg.text, card))] or ([NarrationSegment(speaker="narrator", text=told.scene)] if told.scene else [])  # his one line, and no room around it
         response.narration[:] = [*shown, NarrationSegment(speaker=told.who, text=told.line)]
     for seg in response.narration:
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)

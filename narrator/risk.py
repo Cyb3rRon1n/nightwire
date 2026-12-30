@@ -115,7 +115,7 @@ async def leaked_outcome(client, action_text: str, setup_text: str) -> str | Non
     return quote if decided and quote and _squash(quote) in _squash(setup_text) else None
 
 
-_SENTENCES = re.compile(r"(?<=[.!?…])\s+")
+_SENTENCES = re.compile(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+")
 
 
 def cut_at_outcome(response, quote: str) -> bool:

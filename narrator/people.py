@@ -127,11 +127,12 @@ def the_one_here(session: Session, action: str) -> str | None:
 
 
 _NOBODY = {"you", "system", "narrator", "engine", "player", "someone", "nobody"}  # Ruth's sheet listed "Fumi, system"
+_ANIMAL = re.compile(r"\b(?:cat|dog|rat|crow|fox|bird|kitten|puppy)$", re.I)  # the cat on the stairs became "Daisuke" (live, 2026-12-29)
 
 
 def meet(session: Session, who: str, what: str) -> str | None:
     """A walk-on the player dealt with: raise an existing person's weight, or name a new one. Returns the name."""
-    if _normalize(who) in _NOBODY:
+    if _normalize(who) in _NOBODY or _ANIMAL.search(who.strip()):
         return None
     now = _player_turns(session)
     name = find(session, who)
