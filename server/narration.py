@@ -976,7 +976,8 @@ async def handle_action(
     elif climb.tries(session, player_id, action_text):
         must_roll, no_roll = False, True
     if skill := episode.risky(session, action_text):
-        must_roll, no_roll, decider = True, False, episode.roll(session, character, action_text, roll_skill)
+        must_roll, no_roll = True, False
+        decider = decider or episode.roll(session, character, action_text, roll_skill)
     scene = climb.prepare(session, player_id) or episode.prepare(session, action_text)
     if scene:
         must_roll, no_roll = False, True

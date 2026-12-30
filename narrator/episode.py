@@ -124,13 +124,12 @@ def roll(session: Session, sheet, action: str, picked: str | None) -> dict:
 
 def decided(session: Session, action: str, lost: bool) -> str:
     """For the storyteller, with the roll: what the engine is about to say."""
-    from narrator import climb
     if not on(session) or not _tries(session, action):
         return ""
     b = _beat(session)
     text = "" if b.get("choice") and not lost else b["refused"] if b.get("choice") else (
         b["win"] if not lost else b["cost"] if session.episode["fails"] + 1 < b["tries"] else b["fail_forward"])
-    return climb.LEADS_TO.format(text) if text else ""
+    return text
 
 
 _DOOM = re.compile(r"\b(?:you (?:won['’]t|will not|can['’]?t|cannot) make it|you(?:['’]re| are) (?:out of time|too late|the one who lost)|you(?:['’]ve| have) already lost|"
