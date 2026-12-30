@@ -28,6 +28,9 @@ def nights() -> dict[str, dict]:
             raise ValueError(f"night {n['id']!r}: an ending without its after, or a beat without its scene")
         if n["sender"] not in people or not {"out", "out_seen", "deal", "sold", "late"} <= set(n["endings"]):
             raise ValueError(f"night {n['id']!r}: unknown sender, or an ending is missing")
+        rooms = {r["name"] for r in n.get("plan", {}).get("rooms", [])}
+        if rooms and not {n["plan"]["from"], *(x[k] for b in n["beat"] for x in (b, *b.get("part", [])) for k in ("room", "stands", "over") if k in x)} <= rooms:
+            raise ValueError(f"night {n['id']!r}: somebody stands in a room that is not on the plan")
         for b in n["beat"]:
             taps = [(b["act"], o) for o in b.get("options", []) if b.get("act")] + [(p["act"], p["do"]) for p in b.get("part", [])]
             if any(not re.search(act, tap, re.I) for act, tap in taps):
@@ -357,9 +360,20 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
             _text(session, _night(session)["sender"], _beat(session)["nudge"] if not said else f"{clock_text(session)}. I'll wait until then and not a minute more.")
 
 
+def plan(session: Session) -> dict | None:
+    """The room seen from above: who is where, and what can be done there. Zones, not squares (Fate), so nobody counts steps."""
+    if not on(session) or session.location != (n := _night(session)).get("plan", {}).get("at") or session.episode["heard"] is None:
+        return None
+    e, b = session.episode, _beat(session)
+    did = {d["by"]: p["room"] for p in b.get("part", []) if (d := e.get("done", {}).get(p["label"]))}
+    where = {p: did.get(p) or (b["over"] if p in e.get("across", {}) and "over" in b else b.get("stands", n["plan"]["from"])) for p in session.characters}
+    return {"rooms": n["plan"]["rooms"], "people": [{"name": session.characters[p].name, "room": r} for p, r in where.items()],
+            "spots": [{"label": p["label"], "room": p["room"], "do": p["do"], "done": p["label"] in e.get("done", {})} for p in b.get("part", [])]}
+
+
 def view(session: Session) -> dict | None:
     if not session.episode:
         return None
     done, open_ = session.episode.get("done", {}), _beat(session).get("part", []) if on(session) and session.episode["heard"] is not None else []
     board = [{"label": p["label"], "by": session.characters[done[p["label"]]["by"]].name if p["label"] in done and done[p["label"]]["by"] in session.characters else None} for p in open_]
-    return {"title": _night(session)["title"], "parts": board, "clock": "" if session.episode["ending"] else clock_text(session), "ending": session.episode["ending"]}
+    return {"title": _night(session)["title"], "parts": board, "plan": plan(session), "clock": "" if session.episode["ending"] else clock_text(session), "ending": session.episode["ending"]}

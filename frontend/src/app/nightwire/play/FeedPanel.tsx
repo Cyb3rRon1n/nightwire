@@ -11,6 +11,7 @@ import { PendingRollCard, RollResultCard } from "../RollCard";
 import { ChromeOfferCard } from "../ChromeOfferCard";
 import { browserStore, readFlag, writeFlag } from "@/lib/nightwire/safeStorage";
 import { clips } from "@/lib/nightwire/reading";
+import { FloorPlan } from "./FloorPlan";
 import { RateTurn } from "./RateTurn";
 import { StandIn } from "./StandIn";
 import { useReader, type Reading } from "./useReader";
@@ -274,6 +275,19 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     inputRef.current?.focus();
   }
 
+  // A spot on the floor plan is the suggestion with the same words; without one it is sent as if typed.
+  function actOnPlan(text: string) {
+    const chip = view.suggestions?.find((s) => s.text === text);
+    if (chip) return sendChip(chip);
+    if (sending) return;
+    stopReading();
+    send({ type: "action", text: `> ${text}` });
+    askedAt.current = view.answered;
+    errorAt.current = errorSeq;
+    setSent(text);
+    setSending(true);
+  }
+
   function combat(message: ClientMessage) {
     send(message);
     setCombatActionPending(true);
@@ -310,7 +324,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
         <h1>{view.location ?? "Kuroshio"}</h1>
         {goal && <p className="nw-goal"><b>Goal</b> {goal}</p>}
         {view.episode?.clock && <p className="nw-goal"><b>Clock</b> {view.episode.clock}</p>}
-        {!!view.episode?.parts?.length && (
+        {!view.episode?.plan && !!view.episode?.parts?.length && (
           <ul className="nw-jobs" aria-label="Jobs to share">
             {view.episode.parts.map((p) => <li key={p.label} data-done={p.by ? true : undefined}>{p.by ? "✓" : "○"} {p.label}{p.by && <small> {p.by}</small>}</li>)}
           </ul>
@@ -470,6 +484,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
         {view.drawing && !sending && (
           <div className="nw-typing" role="status" aria-live="polite"><span>A PICTURE IS DEVELOPING</span><i /><i /><i /></div>
         )}
+        {view.episode?.plan && !sending && !myRollPending && <FloorPlan plan={view.episode.plan} onAct={actOnPlan} />}
         {compact && suggestions}
       </div>
 

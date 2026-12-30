@@ -38,6 +38,9 @@ def test_each_friend_is_offered_what_they_are_good_at_and_the_board_shows_who_di
     _play(s, "p0", noa, "success")
     refresh_friends(s, "p0")
     assert all(noa != c["text"] for c in s.suggestions["p1"]) and not episode.risky(s, noa)
+    seen = episode.view(s)["plan"]
+    assert {"name": "Noa", "room": "Camera room"} in seen["people"] and {"name": "Bo", "room": "Front desk"} in seen["people"]
+    assert [x["done"] for x in seen["spots"]] == [True, False, False]
     assert episode.view(s)["parts"][0] == {"label": "Blind the cameras", "by": "Noa"}
     assert episode.roll(s, s.characters["p1"], episode.options(s, "p1")[0], None)["stakes"] == "low"
 
