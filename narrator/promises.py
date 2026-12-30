@@ -118,7 +118,14 @@ def goals(session: Session) -> list[str]:
     """For the screen: Jun's first job on top while it runs, then the newest. After the job the top line still said
     "Find Hachi's map location" while the player was on Ayame's (playthrough 2026-12-28)."""
     from narrator import aims  # lazy: it reads this
+    from narrator import mysteries
     job = [o for o in session.active_objectives if held(o) and not aims.background(o)]
+    # "Ask Shinji for a case" stood on top while they were solving Goro's (playbook games, 2026-12-30): the case in hand goes first.
+    cases = {mysteries._lead(e) for e in session.offers} & set(session.active_objectives)
+    waiting = {a["goal"] for a in aims.aims().values()}
+    if cases and FIRST_JOB not in job and SECOND_STEP not in job:
+        job = [*(o for o in job if o not in waiting), *(o for o in reversed(session.active_objectives) if o in cases and o not in job),
+               *(o for o in job if o in waiting)]
     return job + [o for o in reversed(session.active_objectives) if o not in job]
 
 

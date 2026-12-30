@@ -284,7 +284,7 @@ _LONG_SHADOWS = re.compile(r",?\s*casting long(?:, \w+)? shadows(?: (?:over|acro
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
 _MOOD_NOTE = re.compile(r"^\W*Mood:\s*\w+[.,;]?\s*", re.I)  # "Okiku: Mood: sad. You think..." (test game 2026-12-29)
-_LOOSE_FACE = re.compile(r"(?:(?<=[.!?] )|^)(?:Smirk|Neutral)(?:\.\s*|\s+(?=(?:You|I|We)\b))")  # "A risk is taken. Smirk."
+_LOOSE_FACE = re.compile(r"(?:(?<=[.!?…] )|^)(?:(?:[Ss]mirk|[Nn]eutral)(?:\.\s*|\s+(?=(?:You|I|We|He|She|They|The)\b))|(?:Sad|Angry|Surprised|Neutral) (?:eyes|face)\.\s*|Smile\.(?:\s+|$))")  # "A risk is taken. Smirk."
 _FACE_NOTE = re.compile(r"^\s*(?:(?:Smirk|Neutral),\s+[a-z][^.!?…]*|(?:Smile|Sad|Angry|Surprised),\s+(?!(?:smile|child|stranger)\b)[a-z]+(?: and [a-z]+)?)[.!?…]\s*")  # "Smirk, warm and knowing." (live, 2026-12-30)
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
 _SMILE_CHILD = re.compile(r"\s*(?:Smile|Smirk), child[.,!]?\s+")  # she copied it from her own last line, whatever her mood
@@ -1212,7 +1212,7 @@ async def _run_turn(
     must_roll: bool = False,
     no_roll: bool = False,
     roll_skill: str | None = None,
-    chip_roll: dict | None = None, decided: str = "", handover: str = "", told: "mysteries.Telling | None" = None,
+    chip_roll: dict | None = None, unhurt: bool = False, decided: str = "", handover: str = "", told: "mysteries.Telling | None" = None,
 ) -> None:
     # Events are shown once, but only dropped after the narrator actually
     # responded; events queued during the turn survive to the next one.
@@ -1448,6 +1448,8 @@ async def _run_turn(
     if player_id not in session.pending_rolls and narration_text:
         first_job.after(session, player_id, narration_text, handover)
         await run_referee(session, narrator_client, player_id, referee_action or prompt_text, narration_text)
+    if unhurt and c and c.health < health_before:  # a lie that failed took fifteen health (playbook games, 2026-12-30)
+        c.health = health_before
     felt.body(session, player_id, health_before, points_before)
     refresh_cast(session, referee_action or prompt_text)  # update_world or the referee may have moved them
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])
@@ -1651,6 +1653,7 @@ async def narrate_roll(
             + (f"\n\n{told.note}" if told else "") + (f"\n\n{climb.LEADS_TO.format(how)}" if how else "")
         ),
         decided=how, actor_line=None, allow_roll=False, told=told,
+        unhurt=not session.in_combat and rolled.get("skill") in ("persuasion", "streetwise", "deduction", "performance"),
         # The prompt is the engine's instruction; the referee judges what the player chose to do.
         referee_action=action or rolled["reason"],
     )
@@ -1695,7 +1698,7 @@ def refresh_friends(session: Session, player_id: str, moved: bool = False) -> No
             session.suggestions[friend] = [_plain_chip(text) for text in look]
         elif friend in session.suggestions and (moved or crimescene.over(session, session.suggestions[friend])):
             hello = [_plain_chip(f"I say hello to {who}.") for who in session.present[:1]]
-            session.suggestions[friend] = [_plain_chip("I look around."), *(hello or [_plain_chip("I listen to what people here are saying.")]), *(c for c in session.suggestions[friend] if c.get("goal"))][:3]
+            session.suggestions[friend] = [*(c for c in session.suggestions[friend] if c.get("goal")), _plain_chip("I look around."), *(hello or [_plain_chip("I listen to what people here are saying.")])][:3]
 
 
 async def refresh_suggestions(session: Session, narrator_client: NarratorClient, player_id: str) -> None:
@@ -1725,8 +1728,9 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     kept = [c["text"] for c in chips]
     step = first_job.next_move(session, player_id)
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
-        chips = [*chips[:2], {"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
-                              "difficulty": None, "goal": True}]
+        # On top: somebody who only taps the first button sat at one bar for twelve turns (playbook games, 2026-12-30).
+        chips = [{"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
+                  "difficulty": None, "goal": True}, *chips[:2]]
     if look := crimescene.options(session, player_id)[:2]:
         chips = [*(_plain_chip(text) for text in look), *chips][:3]
     if way := episode.options(session, player_id):  # this night's own moments, written; one of the storyteller's beside them when there is room
