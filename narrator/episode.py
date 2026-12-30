@@ -165,9 +165,13 @@ def roll(session: Session, sheet, action: str, picked: str | None) -> dict:
     from narrator import climb
     b = _beat(session)
     if part := _part(session, action):  # a friend's success opens the way for the next one
-        skill, me = _skill(sheet, part, picked), sheet.player_id
+        tapped = part["do"] == action.removeprefix("> ").strip()
+        skill, me = _skill(sheet, part, None if tapped else picked), sheet.player_id  # Bo the talker had to threaten (live, 2026-12-30)
         helped = any(d["ok"] and d["by"] != me for d in session.episode["done"].values())
         return {"skill": skill, "attribute": SKILLS[skill].governing_attribute.value, "stakes": "low" if helped else "normal", "text": action}
+    if b.get("skills"):
+        skill = _skill(sheet, b, None if action.removeprefix("> ").strip() in b["options"] else picked)
+        return {"skill": skill, "attribute": SKILLS[skill].governing_attribute.value, "stakes": "normal", "text": action}
     if picked not in climb._TALK and b["skill"] not in climb._TALK:
         picked = picked or b["skill"]
     return climb.fit(sheet, action, picked, easier=session.episode["fails"] > 0)

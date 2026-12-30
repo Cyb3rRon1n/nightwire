@@ -224,7 +224,7 @@ def create_app(
                     if message.get("type") in ("action", "roll"):
                         waiting[session_id] -= 1
                     mark = monitor.start(session, str(message.get("type")))
-                    before, big = moments.mark(session), cinema.mark(session, player_id)
+                    before, big, stood = moments.mark(session), cinema.mark(session, player_id), session.location
                     try:
                         await _handle(session, player_id, message)
                     except Exception as e:
@@ -246,7 +246,7 @@ def create_app(
                             await refresh_suggestions(session, narrator_client, player_id)
                         finally:
                             monitor.end(session, mark)
-                        refresh_friends(session, player_id)
+                        refresh_friends(session, player_id, moved=session.location != stood)
                         if player_id in session.suggestions:
                             store.save(session)
                             await manager.broadcast(session_id, session)
