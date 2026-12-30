@@ -4,6 +4,7 @@ Live test 2026-12-28: photos were accepted and thrown away. Everything here is t
 by code; nothing it writes goes into the prompt unchecked."""
 
 import io
+import random
 import re
 
 CHOICES = {
@@ -155,3 +156,66 @@ async def describe(client, photo: bytes, presentation: str | None = None) -> lis
     if answer["age"] in ("child", "teenager"):
         raise PhotoError("Face photos are for adults only. You can still make a portrait without one.")
     return tags(answer, presentation)
+
+
+_HAIR = ("black hair", "dark brown hair", "brown hair", "light brown hair", "blonde hair", "copper orange hair", "grey hair")
+_CUT = {"1girl": ("long hair", "bob cut", "ponytail", "short hair", "wavy hair, medium hair", "hair bun"),
+        "1boy": ("short hair", "medium hair, hair slicked back", "undercut", "buzz cut", "wavy hair, short hair", "man bun"),
+        "1other": ("short hair", "medium hair", "undercut", "bob cut")}
+_TONE = ("(pale skin:1.1)", "(tan:1.1)", "(dark-skinned:1.1)", "(light brown skin:1.1)")
+
+
+def strangers(presentation: str | None, n: int, rng=random) -> list[list[str]]:
+    """n different faces for a player without a photo. "1other, tactical armor" drew three masked soldiers (live, 2026-12-30); without a
+    chosen gender the three are a woman, a man and somebody in between, so there is something to pick."""
+    asked = {"feminine": "1girl", "masculine": "1boy", "androgynous": "1other"}.get(presentation or "")
+    hair, tone = rng.sample(_HAIR, n), rng.sample(_TONE, n)
+    out = []
+    for i in range(n):
+        who = asked or ("1girl", "1boy", "1other")[i % 3]
+        out.append([who, "solo", "upper body", "portrait", "looking at viewer", "adult", {"1girl": "mature female", "1boy": "mature male"}.get(who, "androgynous"),
+                    hair[i], rng.choice(_CUT[who]), rng.choice(("brown eyes", "dark brown eyes", "green eyes", "grey eyes")), tone[i],
+                    *(["stubble"] if who == "1boy" and rng.random() < .4 else [])])
+    return out
+
+
+
+_SKIN_RGB = {"(pale skin:1.1)": (196, 160, 142), "(tan:1.1)": (168, 122, 92), "(dark-skinned:1.1)": (104, 70, 52), "(light brown skin:1.1)": (146, 102, 76)}
+_HAIR_RGB = {"black hair": (26, 28, 34), "dark brown hair": (48, 34, 30), "brown hair": (74, 50, 38), "light brown hair": (104, 76, 56),
+             "blonde hair": (158, 132, 88), "copper orange hair": (134, 70, 40), "grey hair": (120, 122, 126)}
+UNHIDDEN = ", (mask, helmet, visor, goggles, hood, covered face, faceless, hair over eyes, covered eyes, silhouette, orange skin:1.3), child, teenage"
+
+
+def base(face: list[str], size: tuple[int, int] = (832, 1216)) -> bytes:
+    """A blurred head and shoulders in the right colours on dark teal, to paint a stranger over. From nothing, this model drew black
+    shapes with the dark words, blue floods with lighter ones and orange faces on white (tests 2026-12-30)."""
+    from PIL import Image, ImageDraw, ImageFilter  # only here, as in comfyui_backend
+    w, h = size
+    skin, hair = next(_SKIN_RGB[t] for t in face if t in _SKIN_RGB), next(_HAIR_RGB[t] for t in face if t in _HAIR_RGB)
+    long = any(re.search(r"\b(?:long|medium) hair|bob cut", t) for t in face)
+    im = Image.new("RGB", size, (10, 24, 30))
+    d = ImageDraw.Draw(im)
+
+    def oval(x0, y0, x1, y1, colour, draw=d.ellipse, *more):
+        draw((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)), *more, fill=colour)
+    oval(.72, .1, 1.1, .5, (14, 52, 60))  # a far light
+    oval(.2, .08, .8, .8 if long else .62, hair)
+    oval(.39, .55, .61, .8, tuple(int(c * .7) for c in skin), d.rectangle)
+    oval(.28, .17, .72, .68, skin)
+    oval(.25, .08, .75, .46, hair, d.pieslice, 180, 360)
+    oval(-.05, .74, 1.05, 1.4, (26, 34, 40))
+    out = io.BytesIO()
+    im.filter(ImageFilter.GaussianBlur(w // 45)).save(out, "PNG")
+    return out.getvalue()
+
+
+def stranger_prompt(face: list[str], role: str, android: bool = False) -> str:
+    """For the edit model: detail for an invented face. The photo's words ("age lines", "a real individual") made them all sixty."""
+    who = {"1girl": "woman", "1boy": "man"}.get(face[0], "androgynous person")
+    seen = [re.sub(r"[()]|:[\d.]+", "", t).replace("dark-skinned", "deep brown skin") for t in face[7:]]
+    seen = ["warm tan skin" if t == "tan" else t for t in seen]
+    return (f"Redraw this picture as a finished still from a dark cyberpunk anime film: soft cel shading, thin clean lines. The same {who}, about thirty years old, "
+            f"with smooth skin and a face of their own: {', '.join(seen)}. Keep the pose, the hair colour and the skin colour. Both eyes are clearly visible. "
+            f"Head and shoulders, looking at the viewer, a calm expression. They wear {sketch_wear(role)}. "
+            + ("Fine seams of an android shell run along the jaw and neck. " if android else "")
+            + "Behind them a night city, out of focus. Dim light, a soft cyan light from one side. Nothing written anywhere, bare clear skin.")

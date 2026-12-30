@@ -1,4 +1,5 @@
 import io
+import json
 
 import pytest
 from PIL import Image
@@ -121,3 +122,57 @@ def test_what_they_do_comes_before_what_they_wear():
     asked = shot.prompt(shot.Shot("lean on the railing", "holds a paper umbrella"), "", "pier", ["1girl", "black hair", "long grey raincoat"], ["1boy", "stubble"])
     assert asked.index("paper umbrella") < asked.index("raincoat") and "a short stubble beard" in asked
     assert shot._unnamed("lean on the railing next to Hachi", "Hachi") == "lean on the railing next to the other person"
+
+
+async def test_a_picture_nobody_can_read_still_gives_a_whole_character(tmp_path):
+    class Blind(_Teller):
+        async def look(self, image, question, schema):
+            raise json.JSONDecodeError("Expecting value", "", 0)
+    s, painter, store = _game(tmp_path), _Composer(), JSONFileSessionStore(tmp_path)
+    s.characters["p1"].look = {}
+    await handle_figure(s, store, Blind(), painter, "p1", {})
+    assert s.characters["p1"].figure["back"] and not s.characters["p1"].look  # asked again next time
+
+
+async def test_a_failed_drawing_leaves_the_page(tmp_path):
+    s, painter, shown = _game(tmp_path), _Composer(), []
+    async def broken(*a, **k):
+        raise RuntimeError("no card")
+    async def show():
+        shown.append(dict(s.sketching))
+    painter.edit = broken
+    with pytest.raises(RuntimeError):
+        await handle_figure(s, JSONFileSessionStore(tmp_path), _Teller(), painter, "p1", {}, show=show)
+    assert shown[0] and shown[-1] == {}
+
+
+def test_the_player_never_sees_a_parser_error():
+    from server.app import _plain_error
+    assert "Please try again" in _plain_error(json.JSONDecodeError("Expecting value", "", 0))
+
+
+def test_three_faces_to_pick_from():
+    from narrator.face import base, stranger_prompt, strangers
+    three = strangers(None, 3)
+    assert [f[0] for f in three] == ["1girl", "1boy", "1other"] and len({f[7] for f in three}) == 3
+    assert {f[0] for f in strangers("feminine", 3)} == {"1girl"}
+    for f in three:
+        assert Image.open(io.BytesIO(base(f))).size == (832, 1216)
+        assert f[7] in stranger_prompt(f, "solo") and "age lines" not in stranger_prompt(f, "solo")
+
+
+async def test_without_a_photo_three_different_people(tmp_path):
+    from server.portrait import handle_approve_character
+    s, seen = _game(tmp_path), []
+    s.characters["p1"].presentation = None
+    class Painter(_Composer):
+        async def generate_portrait(self, description, negative=None, sketch=None, strength=None, keep=False, **k):
+            seen.append((description, strength, sketch)); return _png()
+        async def sketch(self, photo, prompt):
+            if len(seen) > 3:
+                raise RuntimeError("busy")
+            return b"detailed"
+        async def make_room(self): pass
+    await handle_approve_character(s, JSONFileSessionStore(tmp_path), _Teller(), Painter(), "p1", {})
+    assert len(seen) == 6 and [x[1] for x in seen] == [0.82, None] * 3 and seen[1][2] == b"detailed" and seen[5][2] == _png()
+    assert "1girl" in seen[0][0] and "1boy" in seen[2][0] and any("no detail" in l for l in s.log)

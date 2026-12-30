@@ -432,13 +432,14 @@ class ComfyUIBackend:
             print(f"could not clear player photo {name}: {e}", flush=True)
 
     async def generate_portrait(self, description: str, reference_photos: list[str] | None = None,
-                                negative: str | None = None, sketch: bytes | None = None, keep: bool = False) -> bytes:
+                                negative: str | None = None, sketch: bytes | None = None, keep: bool = False,
+                                strength: float | None = None) -> bytes:
         width, height = _NOOBAI_PORTRAIT_SIZE if self.wants_tags else _PORTRAIT_SIZE
         if reference_photos and not self.wants_tags:  # never quietly ignore a player's photo
             raise ValueError("This game can't draw from a photo. You can still make a portrait without one.")
         photo = flatten(base64.b64decode(reference_photos[0].partition(",")[2])) if reference_photos else None
         return await self._generate(description, width, height, "nightwire_portrait", negative, sketch or photo, keep=keep,
-                                    strength=SKETCH_STRENGTH if sketch else None)
+                                    strength=strength or (SKETCH_STRENGTH if sketch else None))
 
     async def generate_scene(self, prompt: str, reference_paths: list[str], negative: str | None = None,
                              start_image: bytes | None = None) -> bytes:

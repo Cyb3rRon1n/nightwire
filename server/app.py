@@ -1,3 +1,4 @@
+import json
 import asyncio
 import copy
 
@@ -48,7 +49,7 @@ class _Media(StaticFiles):
 def _plain_error(e: Exception) -> str:
     """The game's own refusals ("roll first") are written for players; a storyteller or picture failure is not (live
     test 2026-12-28: a new player saw a screen of JSON errors)."""
-    if isinstance(e, ValueError) and "structured output" not in str(e) and "\n" not in str(e):
+    if isinstance(e, ValueError) and not isinstance(e, json.JSONDecodeError) and "structured output" not in str(e) and "\n" not in str(e):
         return str(e)
     return "That didn't work this time, but your game is safe. Please try again."
 
