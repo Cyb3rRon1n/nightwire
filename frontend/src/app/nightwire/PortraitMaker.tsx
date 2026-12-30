@@ -79,7 +79,7 @@ function Working({ step }: { step: string }) {
     <div className="nw-working">
       <p role="status"><b>{step}…</b></p>
       <div className="nw-working-bar" aria-hidden="true"><i /></div>
-      <p>{seconds} seconds so far. All three take three to four minutes, and each one shows up here as soon as it is done.</p>
+      <p>{seconds} seconds so far. All three take up to five minutes, and each one shows up here as soon as it is done.</p>
     </div>
   );
 }

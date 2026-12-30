@@ -128,6 +128,32 @@ def in_scene(objective: str, scene: str) -> bool:
     return len(words & set(_key(scene).split())) >= min(2, len(words))
 
 
+_TALK = re.compile(r"([Aa]sk|[Tt]alk to|[Tt]alk with|[Ss]peak to|[Ss]peak with) ((?:[A-ZŌ][\w'-]+)(?: [A-ZŌ][\w'-]+)*)(?: (about|for|who|what|where|when|why|how|if|whether) (.+))?")
+_SPOKE = re.compile(r"\b(?:ask|say|tell|talk|speak|question)\b|[\"“]", re.I)
+_TITLES = {"captain", "old", "mama", "mister", "madam", "doctor"}
+
+
+def asked(session: Session, action: str, narration: str) -> str:
+    """The open goal of asking or talking to somebody that this turn plainly finished: the player spoke to them about it and they
+    answered. Left to the model, "Talk to Jun Arakawa" stayed after talking to Jun, and "Ask Captain Ide about the last ship"
+    after he told (60 refusals in the saved games, 2026-12-30)."""
+    said = set(_key(action).split())
+    if not _SPOKE.search(action):
+        return ""
+    for goal in session.active_objectives:
+        m = _TALK.fullmatch(goal.strip().rstrip("."))
+        if not m or held(goal):
+            continue
+        names = set(_key(m[2]).split()) - _TITLES
+        answered = any(names & set(_key(line.partition(":")[0]).split()) for line in narration.splitlines() if ":" in line and len(line.partition(":")[0]) < 40)
+        topic = {w for w in _key(m[4] or "").split() if len(w) >= 3 and w not in {"the", "and", "for", "his", "her", "their", "with", "from", "that", "about"}}
+        if m[1].lower() != "ask" and m[3] == "for":  # "Talk to Wataru for answers"
+            topic = set()
+        if names & said and answered and len(topic & said) >= min(2, len(topic)):
+            return goal
+    return ""
+
+
 def record(session: Session, who: str, what: str) -> None:
     if any(_key(p["who"]) == _key(who) and _key(p["what"]) == _key(what) for p in session.promises):
         return

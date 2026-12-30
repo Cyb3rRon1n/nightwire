@@ -261,6 +261,7 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     if done in session.active_objectives and not promises.in_scene(done, f"{action}\n{narration}"):
         session.log.append(f'[referee: objective_done "{done}" is not in the scene, ignored]')
         grounded["objective_done"] = ""
+    grounded["objective_done"] = grounded.get("objective_done") or promises.asked(session, action, narration)
     lead = " ".join(str(grounded.get("new_lead", "")).split())[:_LOCATION_MAX]
     if lead and not _names_something_in(lead, f"{action}\n{narration}", session):
         session.log.append(f'[referee: new_lead "{lead}" names nothing in the scene, ignored]')

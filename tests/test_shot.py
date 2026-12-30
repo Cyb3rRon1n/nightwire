@@ -176,3 +176,10 @@ async def test_without_a_photo_three_different_people(tmp_path):
     await handle_approve_character(s, JSONFileSessionStore(tmp_path), _Teller(), Painter(), "p1", {})
     assert len(seen) == 6 and [x[1] for x in seen] == [0.82, None] * 3 and seen[1][2] == b"detailed" and seen[5][2] == _png()
     assert "1girl" in seen[0][0] and "1boy" in seen[2][0] and any("no detail" in l for l in s.log)
+
+
+def test_one_cup_goes_from_hand_to_hand():
+    from narrator.shot import _shared
+    assert _shared("hand the other person a paper cup of hot coffee and ask", "takes the cup with a nod, his fingers brushing the rim") == "cup"
+    assert _shared("sits at the counter with a cup", "wipes a cup") == ""
+    assert _shared("hands over a note", "stands still, arms crossed") == ""

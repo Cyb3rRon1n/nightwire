@@ -105,6 +105,18 @@ def looks(tags: list[str]) -> str:
     return f"{who} with {', '.join({'tan': 'tan skin', 'stubble': 'a short stubble beard'}.get(t, t) for t in seen[:_LOOKS])}" if seen else who
 
 
+_GIVES = re.compile(r"\b(?:hand|give|pass|offer|slide|push|hold out)(?:e?s|ing)?\b", re.I)
+_SMALL = {"the", "and", "with", "his", "her", "their", "them", "other", "person", "over", "from", "nod", "hand", "hands", "fingers"}
+
+
+def _shared(giver: str, taker: str) -> str:
+    """The one thing that goes from hand to hand. Told "hand over a cup" and "takes the cup" it drew two cups (live, 2026-12-30)."""
+    if not (_GIVES.search(giver) or _GIVES.search(taker)):
+        return ""
+    theirs = set(re.findall(r"[a-z]{3,}", taker.lower())) - _SMALL
+    return next((w for w in re.findall(r"[a-z]{3,}", giver.lower()) if w in theirs and not _GIVES.fullmatch(w)), "")
+
+
 def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: list[str] | str = "", other_seen: bool = True) -> str:
     """Image 1 is the place, image 2 the player, image 3 the other person when there is a picture of them. A stranger is words."""
     # "A still from a cyberpunk film" repainted the izakaya as a neon street: it has to be image 1 with people added (2026-12-30).
@@ -120,6 +132,8 @@ def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: l
         them = _who(other) if isinstance(other, list) else "other person"
         text.append(f"Two people are {where}. The {_who(player)} on the left does this: {shot.player}. The {them} on the right does this: {shot.other}. "
                     f"{near} Their eyes are on what they do or on each other. Nobody else is there.")
+        if thing := _shared(shot.player, shot.other):
+            text.append(f"There is exactly one {thing} in the picture: both their hands are on that same {thing}, between them. Nobody holds a second {thing}.")
         text.append(f"On the left is the {looks(player)} from image 2, {same}.")
         text.append(f"On the right is the {looks(other)} from image 3, {same}." if other_seen and isinstance(other, list) else f"On the right is {other}.")
     if shot.objects:
