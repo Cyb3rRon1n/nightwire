@@ -139,5 +139,7 @@ def test_only_the_engine_knows_the_time_and_the_ending():
     s.characters["p1"] = CharacterSheet("p1", "Kai", "solo", "streetkid")
     episode.begin(s, "first-train")
     assert episode.tame(s, "The cat purrs. But you won't make it.") == "The cat purrs."
+    assert episode.tame(s, "He leans back. The knives are gone, and the story is yours to carry.") == "He leans back."
+    assert episode.tame(s, "The knives are on the table.") == "The knives are on the table."
     s.episode["ending"] = {"id": "out"}
     assert "make it" in episode.tame(s, "The cat purrs. But you won't make it.")

@@ -159,6 +159,9 @@ def _invents(text: str, scene: str) -> bool:
     return any(_mentions(npc, t) and not _mentions(npc, s) for npc in kuroshio().npcs)
 
 
+_GUN = re.compile(r"\b(?:gun|pistol|rifle|shotgun|revolver|weapon|shots?|shoot|fire|aim|draw|trigger|muzzle|bullets?|round|barrel|cover|bow|throw|hurl)\w*", re.I)
+
+
 def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> list[dict]:
     if not isinstance(raw, list):
         return []
@@ -177,6 +180,8 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
         if text.startswith("“") and any(len(s.split()) >= 4 and _plain_words(s) in _plain_words(scene) for s in _ENDS.split(text[1:-1])):
             continue  # the fisherman's own "You're the first new face in weeks", offered back to him (live, 2026-12-29)
         skill, stakes = item.get("skill"), item.get("stakes")
+        if skill == "ranged_combat" and not _GUN.search(text):
+            skill, item = "melee", {**item, "attribute": None}  # "I catch his wrist mid-swing", as a shot (live, 2026-12-29)
         if skill not in SKILLS or stakes not in STAKES:
             plain.append(_plain(text))
             continue

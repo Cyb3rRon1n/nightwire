@@ -191,7 +191,8 @@ def _speech_and_story(text: str) -> list[tuple[bool, str]]:
         parts = parts[:-1]
     if len(parts) < 2 or any(not re.match(r"[A-ZŌ'‘]", p) or not re.search(r"[.!?…,]['’]?$", p) for p in parts):
         return []
-    return [(n % 2 == 0, p) for n, p in enumerate(parts)]
+    first = not speakers.is_story(parts[0])  # 'He tilts his head. "Or maybe..."': there the story comes first
+    return [((n % 2 == 0) == first, p) for n, p in enumerate(parts)]
 
 
 def _last_speaker(session: Session) -> str | None:
