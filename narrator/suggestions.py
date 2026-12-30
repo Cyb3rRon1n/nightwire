@@ -39,11 +39,14 @@ _DANGER = re.compile(r"\b(?:blade|knife|gun|pistol|rifle|weapon|lunges?|swings?|
 _SPEAKS = re.compile(r"^(?!\s)([A-Za-zÀ-ž][\wÀ-ž' .-]{0,40}): \S")
 
 
+_AS_IF = re.compile(r'[“"][^”"]*[”"]|\b(?:as|like) (?:a|an|the) (?:\w+ )?\w+', re.I)  # quoted, or only compared: "a voice sharp as a blade"
+
+
 def in_danger(story: list[str], character) -> bool:
     """What happens decides, not what somebody says: "the last payment is blood" at a quiet bar offered to strike the
     man's cables (playbook games, 2026-12-30)."""
     mine = (f"{character.player_id}: ", f"{character.name}: ")
-    return any(_DANGER.search(re.sub(r'[“"][^”"]*[”"]', "", line)) for line in story if line.startswith(mine) or not _SPEAKS.match(line))
+    return any(_DANGER.search(_AS_IF.sub("", line)) for line in story if line.startswith(mine) or not _SPEAKS.match(line))
 
 
 def allowed_skills(story: list[str], fighting: bool = False) -> list[str]:

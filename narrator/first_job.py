@@ -214,6 +214,9 @@ def _toward(session: Session, player_id: str | None = None) -> str | None:
         at = clock.where(session, who) or usual
         there = here == at or who == _HACHI and who in session.present and here in (*_HACHI_PLACES, usual)
         return ask if there else f"I go to {'' if at == usual else 'the '}{at} to see {who.split()[0]}."
+    from narrator import mysteries  # lazy: it reads the clocks, which read felt
+    if step := mysteries.next_step(session, goal):
+        return step
     place = known_place(goal)
     district = _where(kuroshio(), here)[1]
     if not place or place == here or district and district.name == place:
