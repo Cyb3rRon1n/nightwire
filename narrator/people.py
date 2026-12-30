@@ -134,6 +134,9 @@ def meet(session: Session, who: str, what: str) -> str | None:
     """A walk-on the player dealt with: raise an existing person's weight, or name a new one. Returns the name."""
     if _normalize(who) in _NOBODY or _ANIMAL.search(who.strip()):
         return None
+    from narrator import episode  # lazy: it reads this
+    if episode.plays(session, who):  # "the pawnbroker" of a written night became Rika halfway (live, 2026-12-29)
+        return None
     now = _player_turns(session)
     name = find(session, who)
     if name:
@@ -141,7 +144,10 @@ def meet(session: Session, who: str, what: str) -> str | None:
         p.update(weight=min(MAX_WEIGHT, p["weight"] + 1), turn=now, what=what)
     else:
         district = _district(session)
-        name = _fresh_name(session, district, who)
+        from narrator.speakers import gender  # lazy: it reads this
+        lately = " ".join([l for l in session.log if not l.startswith("[")][-5:])
+        sex = {"female": " woman", "male": " man"}.get(gender(session, who, lately) or "", "")
+        name = _fresh_name(session, district, who + sex)
         if name is None:
             return None
         session.people[name] = {"who": who, "what": what, "district": district, "place": session.location,

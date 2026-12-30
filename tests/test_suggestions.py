@@ -219,3 +219,9 @@ def test_a_skill_needs_something_to_use_it_on():
     quiet = allowed_skills(["She runs the lanterns. The tea is good."])
     assert "athletics" not in quiet and "ranged_combat" not in quiet and {"persuasion", "perception"} <= set(quiet)
     assert "hacking" in allowed_skills(["A camera turns on the crane."]) and "athletics" in allowed_skills(["A ladder leans on the wall."])
+
+
+def test_nobody_is_offered_the_other_ones_words():
+    scene = "fisherman: I come for the eel. You're the first new face in weeks. What's your name?"
+    chips = check_chips([_plain("“I'm Mika. You're the first new face in weeks.”"), _tagged("“What do you fish for, really?”", "persuasion")], _rin(), [], scene)
+    assert [c["text"] for c in chips] == [LOOK_AROUND, "“What do you fish for, really?”"]

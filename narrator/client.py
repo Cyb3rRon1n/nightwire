@@ -1,4 +1,6 @@
 import json
+import asyncio
+import time
 import os
 import re
 from collections.abc import Awaitable, Callable
@@ -174,6 +176,7 @@ class NarratorClient:
         self.system_prompt = system_prompt
         self.num_ctx = num_ctx
         self.think = think
+        self._moved = -999.0
         # 60 s suits a GPU; a CPU-only run (about 4 tok/s) needs NIGHTWIRE_OLLAMA_TIMEOUT=600.
         self._client = ollama.AsyncClient(timeout=float(os.environ.get("NIGHTWIRE_OLLAMA_TIMEOUT", 60)))
         self._chat_fn = chat_fn or self._default_chat
@@ -233,6 +236,21 @@ class NarratorClient:
         # generate with keep_alive=0 and no prompt - no inference runs,
         # frees VRAM for an image backend that needs the same GPU.
         await self._generate_fn(model=self.model, keep_alive=0)
+
+    async def back_on_card(self, pause: float = 2.0) -> bool:
+        """Called when the picture tool has just given the card back. Loaded while it was full, the storyteller sits mostly on
+        the processor and stays there as long as people play: turns took two minutes instead of ten seconds (live, 2026-12-29).
+        Unloaded, it comes back onto the card with the next question."""
+        try:
+            mine = next((m for m in (await self._client.ps()).models if (m.model or m.name or "").startswith(self.model)), None)
+            if mine is None or not mine.size or mine.size_vram >= 0.9 * mine.size or time.monotonic() - self._moved < 120:
+                return False
+            self._moved = time.monotonic()
+            await asyncio.sleep(pause)  # the picture tool needs a moment to let go
+            await self.unload()
+            return True
+        except Exception:  # noqa: BLE001 - only a speed-up
+            return False
 
     async def respond(self, messages: list[dict]) -> NarratorResponse:
         full_messages = [{"role": "system", "content": self.system_prompt}] + messages

@@ -111,7 +111,8 @@ def create_app(
 
     async def _handle(session: Session, player_id: str, message: dict) -> None:
         if message.get("type") in ("action", "roll", "join", "approve_character") and hasattr(image_backend, "make_room"):
-            await image_backend.make_room()
+            if await image_backend.make_room() and hasattr(narrator_client, "back_on_card"):
+                await narrator_client.back_on_card()
         if message.get("type") == "action":
             await handle_action(session, narrator_client, store, image_backend, tts_backend, player_id, message)
             await deliver_due(session, narrator_client, player_id)

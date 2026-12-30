@@ -11,7 +11,7 @@ import type { CharacterSheet, Moment, RedactedCharacter, StateView } from "./pro
 // safe to match on shape without a new protocol field for known speakers.
 // Case isn't a signal here - the model doesn't always capitalize a
 // role-based NPC name (observed live: "fixer: Rook, you don't just...").
-export const SPEAKER_LINE = /^([A-Za-z][A-Za-z0-9' -]{0,29}): ([\s\S]+)$/;
+export const SPEAKER_LINE = /^((?:(?:Mr|Ms|Mrs|Dr)\. )?[A-Za-zÀ-ž][A-Za-zÀ-ž0-9'’ -]{0,39}): ([\s\S]+)$/;
 
 // Reuses the same [tag: value] bracket convention tool results already use
 // in session.log - no new StateView field for image lines.

@@ -146,6 +146,10 @@ def _plain(text: str) -> dict:
     return {"text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None}
 
 
+def _plain_words(text: str) -> str:
+    return " ".join(re.findall(r"\w+", text.lower().replace("’", "'").replace("'", "")))
+
+
 def _invents(text: str, scene: str) -> bool:
     """Names a known place or person the scene never showed (chips soak 2026-11-18: "the clinic's back alley" from
     inside the izakaya). The prompt rule alone didn't hold, so the engine checks, as the referee does for leads."""
@@ -170,6 +174,8 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
             text = _ENDS.split(text, maxsplit=1)[0]
         if not text or len(text.split()) > _MAX_WORDS or (scene and _invents(text, scene)):
             continue
+        if text.startswith("“") and any(len(s.split()) >= 4 and _plain_words(s) in _plain_words(scene) for s in _ENDS.split(text[1:-1])):
+            continue  # the fisherman's own "You're the first new face in weeks", offered back to him (live, 2026-12-29)
         skill, stakes = item.get("skill"), item.get("stakes")
         if skill not in SKILLS or stakes not in STAKES:
             plain.append(_plain(text))

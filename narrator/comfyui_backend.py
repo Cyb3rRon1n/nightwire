@@ -292,15 +292,17 @@ class ComfyUIBackend:
         workflow["81"] = {"class_type": "LoraLoader", "inputs": {"model": [src, 0], "clip": [src, 1], "lora_name": HOUSE_LORA,
                           "strength_model": HOUSE_STRENGTH, "strength_clip": HOUSE_STRENGTH}}
 
-    async def make_room(self) -> None:
+    async def make_room(self) -> bool:
         """An idle picture tool gives the card back. 2026-12-28: the Studio's last models filled it, the storyteller
         started with 3 of 37 layers on the card, and a new player's opening took minutes."""
         try:
             q = (await self._client.get("/queue", timeout=3)).json()
             if not q.get("queue_running") and not q.get("queue_pending"):
                 await self._client.post("/free", json={"unload_models": True, "free_memory": True}, timeout=3)
+                return True
         except Exception:  # noqa: BLE001 - only a speed-up
             pass
+        return False
 
     async def _add_pose(self, wf: dict, pose: bytes | None) -> None:
         """A stick figure says where a person stands. Skipped when the picture server has no pose guide."""
