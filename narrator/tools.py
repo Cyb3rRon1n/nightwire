@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from engine.debt import active_chrome
 from engine.session import Session
 from narrator import memory, own, promises
+from narrator.cast import _player_turns
 from narrator.movement import known_place
 from ruleset.attributes import modifier
 from ruleset.cyberware import CHROME, SOCIAL_SKILLS, chrome_roll_bonus, overclock_tier_bonus, slot_capacity, social_penalty
@@ -122,6 +123,9 @@ def _execute_request_roll(session: Session, tool: RequestRoll) -> dict:
     return roll_check(session.characters[tool.player_id], tool.attribute, tool.skill, difficulty)
 
 
+POINT_EVERY = 10  # turns
+
+
 def _execute_apply_character_update(session: Session, tool: ApplyCharacterUpdate) -> dict:
     # "oonna" for oona, "Ada" for ada (test games 2026-12-29): what happened to them was lost.
     if tool.player_id not in session.characters:
@@ -133,7 +137,10 @@ def _execute_apply_character_update(session: Session, tool: ApplyCharacterUpdate
 
     character.health = max(0, min(character.max_health, character.health + tool.health_delta))
     character.armor = max(0, character.armor + tool.armor_delta)
-    character.unspent_skill_points = max(0, character.unspent_skill_points + tool.skill_points_delta)
+    # "Advancement is rare", yet a medic had three points after four turns (test game 2026-12-30): one at a time, with work in between.
+    if tool.skill_points_delta and _player_turns(session) - session.last_point >= POINT_EVERY:
+        character.unspent_skill_points += 1
+        session.last_point = _player_turns(session)
     character.unspent_attribute_points = max(0, character.unspent_attribute_points + tool.attribute_points_delta)
 
     for condition in tool.add_conditions:

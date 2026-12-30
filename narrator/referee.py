@@ -269,6 +269,8 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     if re.search(r"\b(?:the|a) (?:place|one|person|thing|truth|answer|way|hand)\b(?! of [A-ZŌ])", lead):  # "Find the place where the signal ends": a riddle, not a step
         session.log.append(f'[referee: new_lead "{lead}" names nobody and nowhere, ignored]')
         lead = ""
+    if lead and promises.asked(session, action, narration, [lead]):
+        lead = ""  # "Ask Old Hara about his first patient", just after he answered that (test game 2026-12-30)
     if "yomi line data" in _squash(lead) and "yomi" not in _squash(f"{action}\n{narration}"):
         lead = ""  # the question's own example, copied (test game 2026-12-27)
     from narrator import aims  # lazy: it reads the goals, which this writes

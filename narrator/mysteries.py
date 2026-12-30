@@ -103,7 +103,7 @@ def _in_reach(session: Session, who: str) -> bool:
 # "What other jobs do you have?" and "Do you have work for me?" got a mood each (test game 2026-12-29).
 _WANTS_WORK = re.compile(r"\b(?:have|got|any|some|other|more|need|looking for|find|is there|a)\b[^.?!]{0,20}\b(?:work|jobs?|gigs?|cases?)\b(?! here)|"
                          r"\b(?:heard|hear) (?:of )?anything\b|\bany(?:thing)? (?:interesting|news|rumou?rs?|leads?|going on|i can do)\b|"
-                         r"\bneed (?:any |some |a )?(?:help|hand)\b|\bcan i help\b", re.I)
+                         r"\bneed (?:any |some |a )?(?:help|hand)\b|\bcan i (?:help|work)\b|\bi can (?:help|work)\b", re.I)
 
 
 def offer(session: Session, action: str, *, going: bool = False) -> Telling | None:

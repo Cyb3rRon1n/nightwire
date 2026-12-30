@@ -240,3 +240,13 @@ def test_asking_somebody_finishes_the_goal_of_asking_them():
     assert promises.asked(s, '> I ask Jun: "What other jobs do you have?"', "Jun Arakawa: Plenty.") == "Talk to Jun Arakawa"
     assert promises.asked(s, "> I look for Jun.", "Jun Arakawa: Plenty.") == ""
     assert promises.asked(s, '> I ask Wataru: "Can I help?"', "Wataru Ono: No.") == "Talk to Wataru Ono for answers"
+
+
+def test_somebody_found_is_no_longer_to_be_found_and_an_answer_is_no_new_goal():
+    from engine.session import Session
+    s = Session(session_id="t")
+    s.active_objectives = ["Find Wataru at third crate under rusted gantry", "Find Hachi's map location"]
+    assert promises.asked(s, "> I clean the wound and bandage it.", "Wataru: It stopped hurting.") == s.active_objectives[0]
+    assert promises.asked(s, "> I look around.", "Hachi: Quiet night.") == ""
+    lead = "Ask Old Hara about his first patient"
+    assert promises.asked(s, "> I ask Old Hara about his first patient.", "Old Hara: She never came back.", [lead]) == lead

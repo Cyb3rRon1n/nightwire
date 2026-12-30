@@ -157,8 +157,8 @@ def test_apply_character_update_grants_skill_points():
     result = execute_tool(session, "apply_character_update", {
         "player_id": "p1", "skill_points_delta": 2,
     })
-    assert session.characters["p1"].unspent_skill_points == 2
-    assert result["unspent_skill_points"] == 2
+    assert session.characters["p1"].unspent_skill_points == 1  # one at a time, with turns in between (2026-12-30)
+    assert result["unspent_skill_points"] == 1
 
 
 def test_apply_character_update_grants_attribute_points():

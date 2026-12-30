@@ -153,3 +153,30 @@ def test_other_loot_is_not_the_loot_and_nobody_repeats_an_answer():
     assert asyncio.run(answer(Client(), s, "Hachi", "I wait.")) == ""
     promises.add_lead(s, "She leans back in her chair")
     assert len(s.active_objectives) == 1
+
+
+def test_a_medic_helps_people_one_after_another_and_learns():
+    s = _game("healer", location="Old Hara's clinic", present=("Old Hara",))
+    aims.hello(s, "p1")
+    assert promises.goals(s)[0] == "Ask Old Hara who needs help tonight"
+    for n, task in enumerate(aims.aims()["healer"]["task"]):
+        s.location, s.present = "Old Hara's clinic", ["Old Hara"]
+        assert _does(s, "Old Hara", first_job.next_move(s) if n else "I ask Old Hara if I can work at his clinic.").lead == task["goal"]
+        s.location = task["at"]
+        aims.tick(s, "p1", first_job.next_move(s), [])
+        assert task["goal"] not in s.active_objectives and s.characters["p1"].unspent_skill_points == n + 1
+
+
+@pytest.mark.parametrize("said,aim", [("I want to help sick people. I look for somebody who is hurt.", "healer"), ("I am a reporter.", "detective"), ("I want to help Jun with the case.", None)])
+def test_saying_it_in_play_chooses_it(said, aim):
+    s = _game(None)
+    aims.hear(s, "p1", said)
+    assert s.characters["p1"].aim == aim
+
+
+def test_the_storyteller_gives_points_one_at_a_time():
+    from narrator.tools import ApplyCharacterUpdate, _execute_apply_character_update
+    s = _game(None)
+    for _ in range(3):
+        _execute_apply_character_update(s, ApplyCharacterUpdate(player_id="p1", skill_points_delta=2))
+    assert s.characters["p1"].unspent_skill_points == 1
