@@ -51,7 +51,7 @@ def friend(session: Session, player_id: str) -> CharacterSheet | None:
 
 def player_as_design(character: CharacterSheet, tags: list[str]) -> Design:
     """What prompt() and add() need, from what the friend's portrait shows. No model of their own: the slug matches none."""
-    return SimpleNamespace(name=character.name, slug="", tags=", ".join(tags), presentation={"1girl": "feminine", "1boy": "masculine"}.get(tags[0]),
+    return SimpleNamespace(name=character.name, slug="", soul_secret=[], tags=", ".join(tags), presentation={"1girl": "feminine", "1boy": "masculine"}.get(tags[0]),
                            height_cm=None)
 
 
@@ -73,7 +73,7 @@ _LIT = moments.STYLE.replace("detailed background, ", "")
 
 
 def _hides(design: Design) -> bool:
-    return bool(_ANDROID.search(design.tags))
+    return any(_ANDROID.search(s) for s in design.soul_secret)  # who they are, not how they are drawn: her newest look shows no joints
 
 
 def prompt(design: Design) -> str:

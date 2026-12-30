@@ -20,7 +20,7 @@ export function StatusPanel({ view, playerId, send, error, errorSeq }: { view: S
         action={
           <details className="nw-fine">
             <summary>{me.portrait_path ? "Change your portrait" : "Give them a face"}</summary>
-            <PortraitMaker character={me} errorSeq={errorSeq} send={send} />
+            <PortraitMaker character={me} errorSeq={errorSeq} send={send} step={view.sketching} />
             {error && <p className="nw-text-danger mt-2 text-sm" role="alert">{error}</p>}
           </details>
         } />

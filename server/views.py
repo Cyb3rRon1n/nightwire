@@ -64,6 +64,7 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "music": music.track(session),
         "ambience": music.ambience(session),
         "drawing": session.drawing is not None,
+        "sketching": session.sketching.get(viewer_id),
         "location": session.location,
         # Approved art for the current place, shown behind the conversation until a scene image arrives.
         "location_art": location_art(session.location),

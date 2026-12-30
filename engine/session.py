@@ -87,6 +87,7 @@ class Session:
     offers: dict[str, str] = field(default_factory=dict)  # mystery -> who asked the player to look into it (narrator/mysteries.py)
     # Pictures of the players in the story (narrator/moments.py): {path, player, place, night, turn}.
     moments: list[dict] = field(default_factory=list)
+    sketching: dict = field(default_factory=dict)  # player -> what the portrait maker is doing now, for their screen; never saved
     drawing: str | None = None  # whose picture is being drawn right now (never loaded back)
     # The turn each open goal was first seen, so a cold one can be set aside (narrator/promises.py).
     goal_turns: dict[str, int] = field(default_factory=dict)

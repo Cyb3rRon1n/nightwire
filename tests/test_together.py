@@ -144,3 +144,10 @@ def test_the_pose_guide_stands_two_people_apart():
     assert boxes[0][2] < boxes[1][0]  # no overlap: they merged into one body (live, 2026-12-28)
     broad = Image.open(io.BytesIO(together.skeleton(size, load_designs()["captain-ide"]))).getbbox()
     assert broad[2] - broad[0] > boxes[1][2] - boxes[1][0]
+
+
+def test_hachi_hides_even_when_her_look_never_says_android():
+    from dataclasses import replace
+    from narrator.designs import load_designs
+    hachi = replace(next(d for d in load_designs().values() if d.name == "Hachi"), tags="light blue hair, aqua hair, blue eyes, black miniskirt")
+    assert "robot joints" in together.negative("", hachi) and "ankle-length" in together.prompt(hachi)

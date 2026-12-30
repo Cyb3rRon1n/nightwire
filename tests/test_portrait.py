@@ -92,7 +92,7 @@ async def test_tag_backend_portrait_uses_presentation_subject(tmp_path):
     seen = {}
     class _Img:
         wants_tags = True
-        async def generate_portrait(self, description, reference_photos=None, negative=None):
+        async def generate_portrait(self, description, reference_photos=None, negative=None, keep=False):
             seen["prompt"], seen["negative"] = description, negative
             return b"png"
         async def generate_scene(self, prompt, reference_paths, negative=None):
@@ -119,7 +119,7 @@ async def _portrait_with_tts(tmp_path, tts):
     order = []
     class _Img:
         wants_tags = True
-        async def generate_portrait(self, description, reference_photos=None, negative=None):
+        async def generate_portrait(self, description, reference_photos=None, negative=None, keep=False):
             order.append("generate")
             return b"png"
     class _Client:
@@ -140,7 +140,7 @@ async def test_portrait_unloads_tts_after_tagging_before_generate(tmp_path):
         def __init__(self, order): self.order = order
         async def unload(self): self.order.append("tts_unload")
     order = await _portrait_with_tts(tmp_path, _Tts)
-    assert order == ["tag", "narrator_unload", "tts_unload", "generate"]
+    assert order == ["tag", "narrator_unload", "tts_unload", *["generate"] * 3]
 
 
 async def test_portrait_survives_failing_tts_unload(tmp_path):
@@ -149,3 +149,65 @@ async def test_portrait_survives_failing_tts_unload(tmp_path):
         async def unload(self): raise RuntimeError("boom")
     order = await _portrait_with_tts(tmp_path, _Tts)
     assert order[-1] == "generate"
+
+
+PHOTO = "data:image/png;base64,aGk="
+
+
+async def _drawn(tmp_path, fails=False, stop=lambda: False, times=1):
+    import narrator.face as face
+    from engine.character import CharacterSheet
+    from engine.persistence import JSONFileSessionStore
+    from engine.session import Session
+    from server import portrait
+    seen, steps = [], []
+
+    class _Img:
+        wants_tags = True
+        async def sketch(self, photo, prompt):
+            assert photo == b"hi" and "likeness" in prompt
+            if fails:
+                raise RuntimeError("no such model")
+            return b"sketch"
+        async def generate_portrait(self, description, reference_photos=None, negative=None, sketch=None, keep=False):
+            seen.append((sketch, bool(reference_photos), keep))
+            return b"png%d" % len(seen)
+        async def make_room(self):
+            seen.append("room")
+
+    class _Client:
+        async def judge(self, messages, schema): return {"tags": ["a", "b", "c", "d", "e", "f"]}
+        async def look(self, image, question, schema):
+            return {"people": "one", "sex": "man", "age": "30s", "skin": "tan", **{k: "none" for k in face.WORDS}, "hair_colour": "dark brown"}
+        async def unload(self): pass
+    s, store = Session(session_id="s1"), JSONFileSessionStore(tmp_path)
+    s.characters["p1"] = CharacterSheet(player_id="p1", name="Rook", role="solo", lifepath="streetkid")
+
+    async def show(): steps.append(s.sketching["p1"])
+    for _ in range(times):
+        await portrait.handle_approve_character(s, store, _Client(), _Img(), "p1", {"reference_photos": [PHOTO]}, show=show, stop=stop)
+    return s, seen, steps
+
+
+async def test_three_drawings_from_one_sketch_each_step_said_and_all_kept(tmp_path):
+    s, seen, steps = await _drawn(tmp_path)
+    c = s.characters["p1"]
+    assert seen == [(b"sketch", False, True), (b"sketch", False, True), (b"sketch", False, False)]
+    assert len(steps) == 5 and "photo" in steps[0] and steps[-1] == "Painting drawing 3 of 3" and s.sketching == {}
+    assert len(set(c.portraits)) == 3 and c.portrait_path == c.portraits[-1] and all((tmp_path / p).is_file() for p in c.portraits)
+    from server.dispatch import handle_message
+    handle_message(s, {"type": "choose_portrait", "path": c.portraits[0]}, "p1")
+    assert c.portrait_path == c.portraits[0]
+    with pytest.raises(ValueError):
+        handle_message(s, {"type": "choose_portrait", "path": "../other.png"}, "p1")
+
+
+async def test_old_drawings_go_only_past_the_limit(tmp_path):
+    s, _, _ = await _drawn(tmp_path, times=4)
+    c = s.characters["p1"]
+    assert len(c.portraits) == 9 and len(list(tmp_path.rglob("*.png"))) == 9 and c.portrait_path in c.portraits
+
+
+async def test_no_sketch_still_gives_a_portrait_and_the_story_never_waits_for_the_rest(tmp_path):
+    _, seen, _ = await _drawn(tmp_path, fails=True, stop=lambda: True)
+    assert seen == [(None, True, True), "room"]

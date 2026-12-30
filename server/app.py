@@ -115,7 +115,8 @@ def create_app(
             await _picture(session, player_id)
         elif message.get("type") == "approve_character":
             await handle_approve_character(session, store, narrator_client, image_backend, player_id, message,
-                                           tts_backend=tts_backend)
+                                           tts_backend=tts_backend, show=lambda: manager.broadcast(session.session_id, session),
+                                           stop=lambda: waiting.get(session.session_id, 0) > 0)
         elif message.get("type") == "join":
             is_new = player_id not in session.characters
             handle_message(session, message, player_id)

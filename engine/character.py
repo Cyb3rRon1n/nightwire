@@ -14,6 +14,7 @@ class CharacterSheet:
     conditions: list[str] = field(default_factory=list)
     inventory: list[str] = field(default_factory=list)
     portrait_path: str | None = None
+    portraits: list[str] = field(default_factory=list)  # every drawing kept to choose from, oldest first; portrait_path is the one in use
     skills: dict[str, int] = field(default_factory=dict)
     unspent_skill_points: int = 0
     unspent_attribute_points: int = 0

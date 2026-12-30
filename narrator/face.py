@@ -64,6 +64,19 @@ def tags(answer: dict, presentation: str | None = None) -> list[str]:
     return out
 
 
+_WEARS = {"solo": "a dark tactical jacket with a high collar", "netrunner": "a sleek matte black jacket with a thin glowing seam at the collar",
+          "techie": "dark work overalls with tool straps", "fixer": "a sharp dark tailored coat"}
+
+
+def sketch_prompt(role: str, android: bool = False) -> str:
+    """For the model that redraws the photo itself."""
+    return ("Redraw this person as a character from a dark cyberpunk anime film: 2D cel shading, clean thin lines, flat colours. Keep the "
+            "likeness exact: the same face shape, forehead, hairline, hairstyle and hair colour, eyebrows, eye shape, nose, mouth, jaw, skin "
+            "tone, age, glasses and facial hair. Head and shoulders, looking at the viewer. "
+            f"They wear {_WEARS.get(role, 'a dark street jacket')}. " + ("Fine seams of an android shell run along the jaw and neck. " if android else "") +
+            "Behind them a night city, out of focus. Dim light, a cyan light from one side. No tattoos, no text.")
+
+
 # How dark the owner's target picture is (Hachi at the pier): its light level at every 1/16 of its pixels.
 _PIER = (0, 10, 10, 11, 12, 13, 15, 18, 22, 24, 28, 31, 36, 44, 54, 73, 248)
 
