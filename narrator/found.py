@@ -49,13 +49,50 @@ def discover(session: Session, action: str, narration: str, moved: str) -> str |
     for known, p in session.found.items():
         if p["district"] == district and (_same(known, name) or _same(name, known)):
             return where(known, p)
-    first = next((l for l in narration.splitlines() if l.strip() and not re.match(r"[A-ZŌ][\w'’ ]{1,30}: ", l)), "")
-    note = " ".join(re.split(r"(?<=[.!?])\s+", first.strip())[:2])[:240]
-    session.found[name] = {"district": district, "night": session.night, "note": note}
+    return _keep(session, name, district, narration)
+
+
+def _keep(session: Session, name: str, district: str, narration: str = "") -> str:
+    session.found[name] = {"district": district, "night": session.night, "note": _note(narration)}
     for old in list(session.found)[:-MAX]:
         del session.found[old]
     session.log.append(f"[found: {name} in {district}]")
     return where(name, session.found[name])
+
+
+def _note(narration: str) -> str:
+    first = next((x for x in narration.splitlines() if x.strip() and not re.match(r"[A-ZŌ][\w'’ ]{1,30}: ", x)), "")
+    return " ".join(re.split(r"(?<=[.!?])\s+", first.strip())[:2])[:240]
+
+
+def describe(session: Session, narration: str) -> None:
+    """The first words about a place are what it is like from then on."""
+    if (p := of(session)) and not p["note"]:
+        p["note"] = _note(narration)
+
+
+_KINDS = (r"drain|tunnel|sewer|warehouse|factory|ferry|ship|boat|barge|basement|cellar|attic|loft|market|park|garden|greenhouse|bath ?house|arcade|hotel|theat(?:er|re)|cinema|temple|"
+          r"hospital|school|station|boiler room|lab|laboratory|stairwell|vault|cave|canal|island|beach|ruins?|church|library|museum|stadium|pool|laund(?:romat|ry)|graveyard|cemetery|bunker|"
+          r"lighthouse|scrapyard|substation|server room|catacombs?|shipyard|hangar|chapel|observatory|rooftop")
+_HEADS = re.compile(rf"\bI\s+(?:\w+ly\s+)?(?:go|walk|crawl|swim|sail|row|slip|sneak|head|follow|drop|ride|drive|descend|squeeze|run|hike|wander|climb down|explore|enter)\b(?P<way>[^.!?]*?)\b(?:the|an?|some)\s+"
+                    rf"(?P<name>(?:[\w'’-]+\s+){{0,3}}(?:{_KINDS}))\b(?!\s*(?:door|gate|window|entrance|guard|worker|owner|keeper|manager|key))", re.I)
+_INTO = re.compile(r"\b(?:to|into|inside|down|through|toward|towards|onto)\s*$", re.I)
+
+
+def heads(session: Session, action: str) -> str | None:
+    """ "I follow the back alley down into the old storm drain": the player is there before a word is told. The judge noticed one time out of
+    two (live, 2026-12-30)."""
+    from narrator import episode
+    from narrator.movement import home_district, known_place
+    m = _HEADS.search(_said(action))
+    if not m or episode.on(session) or session.in_combat or known_place(m["name"], cased=False):
+        return None
+    if not (_INTO.search(m["way"]) or re.search(r"\b(?:explore|enter)\s*$", _said(action)[:m.start("way")], re.I)):
+        return None
+    name, district = " ".join(m["name"].split()), home_district(session.location)
+    if not district or any(p["district"] == district and _same(n, name) for n, p in session.found.items()):
+        return None
+    return _keep(session, name, district)
 
 
 def going(session: Session, action: str) -> str | None:
@@ -70,4 +107,4 @@ def line(session: Session) -> str:
     p = of(session)
     if not p:
         return ""
-    return f"They are in {session.location.split(SEP)[0]}, a place the players found themselves; it is on no map. What it is like stays true: {p['note']}"
+    return f"They are in {session.location.split(SEP)[0]}, a place the players found themselves; it is on no map." + (f" What it is like stays true: {p['note']}" if p["note"] else "")

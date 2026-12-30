@@ -31,6 +31,8 @@ _TEXT_FIELDS = ("moved_to", "new_lead", "objective_done", "promise_made", "told_
 _TRUST_FIELDS = {"kept_promise_to": 1, "helped_at_a_cost": 1, "broke_promise_to": -1, "lie_discovered_by": 0}
 _WHY = {"kept_promise_to": "{who} kept a promise", "helped_at_a_cost": "{who} helped when it cost something",
         "broke_promise_to": "{who} broke a promise", "lie_discovered_by": "{who} lied"}
+_FIBS = re.compile(r"\b(?:lie|lies|lied|lying|pretend\w*|bluff\w*|fake\w*|deceive\w*|trick\w*|make up|made[- ]up)\b", re.I)
+_CALLED_OUT = re.compile(r"\b(?:liar|you lied|you(?:['’]re| are) lying|that(?:['’]s| is| was) a lie|don['’]t lie|stop lying)\b", re.I)
 _SPEECH = re.compile(r"^[^:\n]{1,30}: ")  # "Mama Sato: ..." lines in the narration text
 _SYSTEM = (
     "You are a strict referee for a tabletop RPG. Read the player's action and the narration, "
@@ -38,6 +40,11 @@ _SYSTEM = (
     "When unsure, answer none or false. Before each none/small/big answer, its _quote field copies the exact words "
     "from the action or narration that show it (empty for none)."
 )
+
+
+def _caught(action: str, narration: str) -> bool:
+    """Noa told friends the truth, Mama Sato said "don't think I won't know if you're lying", and trusted Noa less (live, 2026-12-30)."""
+    return bool(_FIBS.search(action)) or any(not re.search(rf"\bif\b[^.!?]{{0,20}}$", narration[:m.start()], re.I) for m in _CALLED_OUT.finditer(narration))
 
 
 def build_questions(session: Session, player_id: str) -> dict[str, str]:
@@ -223,6 +230,9 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     for k in _TEXT_FIELDS:  # soak 2026-11-23: "none" for empty is a non-answer, not an invention to log
         if _squash(str(grounded.get(k, ""))) in _NON_ANSWERS:
             grounded[k] = ""
+    if grounded.get("lie_discovered_by") and not _caught(action, narration):
+        grounded["lie_discovered_by"] = ""
+        session.log.append("[referee: lie_discovered_by without a lie in the scene, ignored]")
     for k in _LEVEL_FIELDS:
         text, where = sources[k]
         quote = _squash(verdict.get(f"{k}_quote", ""))

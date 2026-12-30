@@ -485,6 +485,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
           <div className="nw-typing" role="status" aria-live="polite"><span>A PICTURE IS DEVELOPING</span><i /><i /><i /></div>
         )}
         {view.episode?.plan && !sending && !myRollPending && <FloorPlan plan={view.episode.plan} onAct={actOnPlan} />}
+        {view.crime_scene && !sending && !myRollPending && <FloorPlan plan={view.crime_scene} title={view.crime_scene.title} found={view.crime_scene.found} onAct={actOnPlan} />}
         {compact && suggestions}
       </div>
 

@@ -177,6 +177,11 @@
 .nw-map-you { font-weight: 700; color: var(--nw-cyan); }
 .nw-map-card { display: flex; gap: 10px; align-items: flex-start; }
 .nw-map-card img { width: 96px; aspect-ratio: 16 / 10; object-fit: cover; flex-shrink: 0; border: 1.5px solid var(--nw-frame-cool); }
+.nw-plan-card { max-width: 460px; margin: 12px auto; }
+.nw-plan-card > h2 { margin: 0; font: 600 15px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .06em; color: var(--nw-gold); }
+.nw-plan-found { font-size: 14px; color: #c9ced6; }
+.nw-plan-found summary { cursor: pointer; color: var(--nw-cyan); }
+.nw-plan-found ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; list-style: disc; }
 .nw-plan { position: relative; width: 100%; max-width: 460px; aspect-ratio: 12 / 8; margin: 12px auto; }
 .nw-plan-room { position: absolute; box-sizing: border-box; border: 2px solid var(--nw-frame-cool); background: rgba(11, 13, 17, .88); padding: 4px 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
 .nw-plan-room > small { font: 600 11px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9aa3ad; }

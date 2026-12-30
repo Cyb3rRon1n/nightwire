@@ -117,6 +117,7 @@ export interface StateView {
   // Pressure clocks the player can see (narrator/clocks.py): filled of size segments.
   pressure: { name: string; district: string; filled: number; size: number }[]
   // The district map (narrator/citymap.py): seven districts in diagram order, and Go's travel line for each.
+  crime_scene?: (FloorPlanView & { title: string; found: string[] }) | null
   map?: { districts: MapDistrict[]; trains: boolean; caption: string }  // older servers send none
   clock?: { night: number; stretch: string }  // the night clock; older servers send none
   // Last night's recap panels (narrator/recap.py), from night 2 on; art and portrait are server-root paths.

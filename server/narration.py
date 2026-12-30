@@ -33,7 +33,7 @@ from narrator import craft, speakers
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import climb, episode, felt, first_job, found, own, table
+from narrator import climb, crimescene, episode, felt, first_job, found, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -938,7 +938,7 @@ async def handle_action(
         session.pending_chrome_offers.pop(player_id, None)
     opened = own.opens(session, player_id, action_text) if not unwrap(action_text)[1] else ""
     own.rename(session, player_id, action_text)
-    going = None if opened else own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text)
+    going = None if opened else own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
     own_room = home(action_text, character.lifepath) if character is not None and not going and not opened else None
     if own_room and (bed := climb.home(session, player_id)):
         own_room = bed[0]
@@ -1006,7 +1006,7 @@ async def handle_action(
     if skill := episode.risky(session, action_text, player_id):
         must_roll, no_roll = True, False
         decider = decider or episode.roll(session, character, action_text, roll_skill)
-    scene = climb.prepare(session, player_id) or episode.prepare(session, action_text, player_id)
+    scene = climb.prepare(session, player_id) or episode.prepare(session, action_text, player_id) or crimescene.prepare(session, action_text)
     if scene:
         must_roll, no_roll = False, True
     told = scene or (None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival)))
@@ -1407,6 +1407,7 @@ async def _run_turn(
     if cut is not None:
         session.log.append(f'[set-up cut: "{cut}"]')
     narration_text = await _log_narration(session, response, store, tts_backend, player_id)
+    found.describe(session, narration_text)
     scene = f"{referee_action or prompt_text}\n{narration_text}"
     # Only a turn the player acted in can be rated: not the opening scene (its "action" is an engine note), and not a
     # turn whose narration was all cut, which would leave the previous turn's buttons under it (review 2026-11-22).
@@ -1436,6 +1437,7 @@ async def _run_turn(
     if narration_text and (actor_line is not None or referee_action):
         director.tick(session, player_id, health_before)
         episode.tick(session, player_id, referee_action or "", [r.get("outcome", "") for r in director._rolls_this_turn(session)])
+        crimescene.tick(session, player_id, referee_action or "")
         if session.night > 1 and session.episode.get("ending") and not session.episode.get("after"):  # the evening after: the city goes on
             session.episode["after"] = True
             _offer_first_job(session, player_id)
@@ -1670,7 +1672,7 @@ def refresh_friends(session: Session, player_id: str, moved: bool = False) -> No
     for friend in session.characters:
         if friend == player_id or friend in session.pending_rolls:
             continue
-        if way := episode.options(session, friend):
+        if way := episode.options(session, friend) or crimescene.options(session, friend)[:3]:
             session.suggestions[friend] = [_plain_chip(text, len(way) == 1) for text in way]
         elif moved and friend in session.suggestions:
             hello = [_plain_chip(f"I say hello to {who}.") for who in session.present[:1]]
@@ -1704,6 +1706,8 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
         chips = [*chips[:2], {"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
                               "difficulty": None, "goal": True}]
+    if look := crimescene.options(session, player_id)[:2]:
+        chips = [*(_plain_chip(text) for text in look), *chips][:3]
     if way := episode.options(session, player_id):  # this night's own moments, written; one of the storyteller's beside them when there is room
         chips = [*(_plain_chip(text, len(way) == 1) for text in way), *chips][:3]
     for item in raw if isinstance(raw, list) else []:
