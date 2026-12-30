@@ -107,7 +107,7 @@ export interface StateView {
   active_objectives: string[]
   promises: { who: string; what: string; ago: number }[]
   // One whole night with a clock and an ending (narrator/episode.py).
-  episode?: { title: string; clock: string; parts?: { label: string; by: string | null }[]; ending: { title: string; text: string } | null } | null
+  episode?: { title: string; clock: string; parts?: { label: string; by: string | null }[]; plan?: FloorPlanView | null; ending: { title: string; text: string } | null } | null
   // Players who started with nothing (narrator/climb.py).
   climb?: { name: string; rank: string; rung: number; of: number; shaky: boolean; bed: string }[]
   // Places the players own (narrator/own.py).
@@ -117,6 +117,7 @@ export interface StateView {
   // Pressure clocks the player can see (narrator/clocks.py): filled of size segments.
   pressure: { name: string; district: string; filled: number; size: number }[]
   // The district map (narrator/citymap.py): seven districts in diagram order, and Go's travel line for each.
+  crime_scene?: (FloorPlanView & { title: string; found: string[] }) | null
   map?: { districts: MapDistrict[]; trains: boolean; caption: string }  // older servers send none
   clock?: { night: number; stretch: string }  // the night clock; older servers send none
   // Last night's recap panels (narrator/recap.py), from night 2 on; art and portrait are server-root paths.
@@ -293,6 +294,13 @@ export type ClientMessage =
 export type RecapPanel = {
   n: number; place: string; caption: string; art: string | null; speaker: string | null; portrait: string | null
   text: string; action: string
+}
+
+// A room seen from above, in zones on a 12 x 8 board (narrator/episode.py plan).
+export type FloorPlanView = {
+  rooms: { name: string; x: number; y: number; w: number; h: number }[]
+  people: { name: string; room: string }[]
+  spots: { label: string; room: string; do: string; done: boolean }[]
 }
 
 export type MapSpot = { name: string; kind: "place" | "own" | "found"; here: boolean; go: string | null }

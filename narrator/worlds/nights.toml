@@ -129,6 +129,19 @@ never = '\bUmeko (?:is|was|has been|had been)(?: already| long)? (?:gone|wiped|c
 sender = "Goro Bessho"
 hello = "Goro. Junkyard. The precinct took Umeko. Delivery robot, older than you, carried half the Docks' groceries. They wipe her at shift change. I need hands. One will do. More is better. Come to the junkyard, all of you."
 
+# The floor plan, as zones on a 12 x 8 board (owner, 2026-12-30: "tabletop overview of the room layout"). from = where everybody comes in; a part's
+# room is where its player goes; a beat's stands = where everybody is then, over = where those who made it are.
+[night.plan]
+at = "Ōgane precinct"
+from = "Front desk"
+rooms = [
+  { name = "Street", x = 0, y = 0, w = 12, h = 1.4 },
+  { name = "Front desk", x = 0, y = 1.6, w = 5, h = 6.4 },
+  { name = "Camera room", x = 5.2, y = 1.6, w = 3, h = 3.1 },
+  { name = "Lock-up", x = 5.2, y = 4.9, w = 3, h = 3.1 },
+  { name = "Yard", x = 8.4, y = 1.6, w = 3.6, h = 6.4 },
+]
+
 [[night.beat]]
 goal = "Hear Goro's plan at the Junkyard workshop"
 at = "Junkyard workshop"
@@ -153,6 +166,7 @@ nudge = "Goro. Cameras, sergeant, gate. All three, or she stays."
 
 [[night.beat.part]]
 label = "Blind the cameras"
+room = "Camera room"
 do = "I blind the precinct's cameras."
 act = '\b(?:camera|feed|screen|monitor|power|fuse|light|cable|network|hack)\w*\b'
 skills = ["hacking", "engineering", "perception"]
@@ -161,6 +175,7 @@ lost = "The feeds go dark, all four at once, and one of them beeps about it. Bli
 
 [[night.beat.part]]
 label = "Keep the sergeant busy"
+room = "Front desk"
 do = "I keep the desk sergeant busy."
 act = '\b(?:sergeant|desk|counter|complain|complaint|distract|officer|form|lost property)\w*\b'
 skills = ["persuasion", "performance", "streetwise", "intimidation", "deduction"]
@@ -169,6 +184,7 @@ lost = "The sergeant stays at the desk, but they have started to write down what
 
 [[night.beat.part]]
 label = "Open the loading gate"
+room = "Yard"
 do = "I open the loading gate at the back."
 act = '\b(?:gate|lock|loading|back door|fence|bolt|padlock|shutter|climb)\w*\b'
 skills = ["stealth", "athletics", "engineering", "demolitions", "melee"]
@@ -186,6 +202,8 @@ line = "Good evening. Are you my delivery? I am sorry, I only do four kilometres
 key = ["patrol"]
 scene = "The lock-up smells of dust and old batteries. Between shelves of tagged phones a robot the size of a rice cooker unplugs herself, folds the cable neatly and rolls to the edge of the light."
 together = true
+stands = "Lock-up"
+over = "Street"
 skills = ["stealth", "athletics", "perception", "persuasion", "performance", "hacking"]
 act = '\b(?:tell|talk|ask|distract|draw|lure|slip|sneak|hide|carry|lift|push|lead|walk|run|cover|watch|guide|follow|wait|help|hack|climb|throw|fight|hit|roll|move|cross|take|get|bring|keep|escort|guard)\w*\b'
 skill = "stealth"

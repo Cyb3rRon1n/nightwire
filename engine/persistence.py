@@ -111,6 +111,7 @@ class JSONFileSessionStore:
             offers=data.get("offers", {}),
             venues=data.get("venues", {}),
             found=data.get("found", {}),
+            searched=data.get("searched", {}),
             everyday=data.get("everyday", {}),
             geared=data.get("geared", []),
             last_point=data.get("last_point", 0),

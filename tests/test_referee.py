@@ -317,7 +317,7 @@ async def test_kept_promise_and_help_raise_trust_broke_lowers():
 async def test_lie_discovered_lowers_trust_goes_cold_and_tells_narrator():
     s = _phone_session(("Saeko Kirigaya", "fixer"))
     c = _c(s, "Saeko Kirigaya"); c["trust"] = 3.0
-    await _trust_turn(s, "lie_discovered_by", "Saeko")
+    await _trust_turn(s, "lie_discovered_by", "Saeko", "Saeko Kirigaya: You lied to me.")
     assert c["trust"] == 2.0 and c["cold_until"] == 3
     assert "Saeko Kirigaya knows Rook lied to them." in s.pending_world_events
 
@@ -325,27 +325,27 @@ async def test_lie_discovered_lowers_trust_goes_cold_and_tells_narrator():
 async def test_lie_costs_two_at_high_trust_or_family():
     s = _phone_session(("Saeko Kirigaya", "fixer"), ("Mom", "family"))
     _c(s, "Saeko Kirigaya")["trust"] = 4.0
-    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya")
+    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya", "Saeko Kirigaya: You lied to me.")
     assert _c(s, "Saeko Kirigaya")["trust"] == 2.0
     _c(s, "Mom")["trust"] = 3.0
-    await _trust_turn(s, "lie_discovered_by", "Mom", "Mom frowns.")
+    await _trust_turn(s, "lie_discovered_by", "Mom", "Mom frowns. That's a lie, she says.")
     assert _c(s, "Mom")["trust"] == 1.0
 
 
 async def test_lie_never_drops_below_one_and_low_trust_unchanged():
     s = _phone_session(("Saeko Kirigaya", "fixer"))
     c = _c(s, "Saeko Kirigaya"); c["trust"] = 1.0
-    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya")
+    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya", "Saeko Kirigaya: You lied to me.")
     assert c["trust"] == 1.0
     c["trust"] = 0.5
-    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya")
+    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya", "Saeko Kirigaya: You lied to me.")
     assert c["trust"] == 0.5
 
 
 async def test_rival_unchanged_by_lie_no_cold_spell():
     s = _phone_session(("Saeko Kirigaya", "rival"))
     c = _c(s, "Saeko Kirigaya"); before = c["trust"]
-    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya")
+    await _trust_turn(s, "lie_discovered_by", "Saeko Kirigaya", "Saeko Kirigaya: You lied to me.")
     assert c["trust"] == before and c["cold_until"] == -1
     assert not s.pending_world_events
 

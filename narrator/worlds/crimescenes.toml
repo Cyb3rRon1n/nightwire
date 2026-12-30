@@ -1,0 +1,47 @@
+# Rooms seen from above, for looking around in (owner, 2026-12-30: "like its an investigation of crime scene"). One per mystery.
+# event = the truth in truths.toml. at = where it opens, once its goal is in the player's list. rooms = zones on a 12 x 8 board, from = where
+# everybody comes in. spot: do = the button, act = other words for it, find = what is there (never behind a roll), key = words that must be told.
+# enough = this many finds and the game puts them together (sum) and points on (next). Any of them will do: three clues, no dead end.
+
+[[scene]]
+event = "three-horns"
+at = "Kuroshio Docks"
+title = "The body at the water's edge"
+from = "Pier"
+enough = 3
+sum = "Put together: nobody drowned here. Whoever wore this body climbed out of it, stood up on small wheels and rolled away toward the junkyard."
+next = "Ask Goro Bessho who is hiding in the junkyard"
+rooms = [
+  { name = "Water's edge", x = 0, y = 0, w = 7.4, h = 3.2 },
+  { name = "Pier", x = 0, y = 3.4, w = 5.4, h = 4.6 },
+  { name = "Fish shed", x = 5.6, y = 3.4, w = 3.2, h = 4.6 },
+  { name = "Yard gate", x = 9, y = 0, w = 3, h = 8 },
+]
+[[scene.spot]]
+label = "The body"
+room = "Water's edge"
+do = "I kneel down and look at the body."
+act = '\b(?:body|corpse|shell|dead|face|neck|wound)\w*\b'
+find = "The body lies under a tarp, still dripping. There are no wounds. The back of the neck stands open like a small door, and inside there is nothing: it is an empty rented shell."
+key = ["empty"]
+[[scene.spot]]
+label = "The wet marks"
+room = "Pier"
+do = "I follow the wet marks on the pier."
+act = '\b(?:mark|print|footprint|track|trail|wet|puddle|ground|plank)\w*\b'
+find = "Wet marks lead away from the water, not toward it. First two bare feet, then a knee, then no feet at all: four small wheels, side by side."
+key = ["wheels"]
+[[scene.spot]]
+label = "The shed floor"
+room = "Fish shed"
+do = "I search the floor of the fish shed."
+act = '\b(?:shed|floor|crate|ice|box|boxes|fish)\w*\b'
+find = "Between the ice boxes lies a paper ticket, freshly punched. Nobody has used paper tickets for thirty years. On the back, in tiny printed letters: SORRY FOR THE NOISE."
+key = ["ticket"]
+[[scene.spot]]
+label = "The gate"
+room = "Yard gate"
+do = "I look at the gate to the yard."
+act = '\b(?:gate|fence|yard|lock|chain)\w*\b'
+find = "The chain on the gate is unhooked, and hung back up neatly by someone who has never seen a gate used before. Four thin wheel lines run through the mud toward Goro Bessho's junkyard."
+key = ["junkyard"]
