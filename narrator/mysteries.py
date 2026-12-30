@@ -171,9 +171,27 @@ def _thanked(session: Session, event: str) -> None:
         aims.again(session, who)
 
 
+_REPORTS = re.compile(r"\b(?:tell|report|let .{2,20} know|explain|bring .{0,20}(?:answer|news))\b", re.I)
+
+
+def report(session: Session, action: str, going: bool = False) -> Telling | None:
+    """ "I go back and tell Mama Sato what I found out", and she asked what that was (live, 2026-12-30)."""
+    if not _REPORTS.search(action) or asks(action) or not (who := asked(session, action, going)) or who == STRANGER or not _in_reach(session, who):
+        return None
+    done = [e for e, t in truths().items() if e in session.clues and solved(session, e) and any(o["who"] == who for o in t.get("offers", []))]
+    if not done:
+        return None
+    event = max(done, key=lambda e: session.events_used.get(e, 0))
+    answer = next((s["line"] for s in truths()[event]["says"] if s.get("solves") and s["who"] in session.clues[event]), truths()[event]["truth"])
+    return Telling(event, who, f"Engine: the player tells {who} the answer now: \"{answer}\" {who} hears all of it, reacts to it in their own voice, "
+                   "and thanks the player in their own way. They do not ask what the player found, and hand out nothing new.")
+
+
 def telling(session: Session, action: str, *, going: bool = False, won: bool = False) -> Telling | None:
     """What the engine has the asked person say, or None when this turn isn't about an open mystery. won: a roll to get
     it out of them just succeeded, so it counts as asked."""
+    if back := report(session, action, going):
+        return back
     known = truths()
     used = sorted((e for e in session.events_used if e in known), key=lambda e: -session.events_used[e])
     # A clock's mystery is there from the start, for whoever comes near it.
@@ -242,10 +260,10 @@ def echoes(session: Session, goal: str) -> bool:
 def _step_of(event: str, goal: str) -> bool:
     """"Talk to Hachi about who pays the rent" stayed after the rent was explained (live, 2026-12-30)."""
     t = truths()[event]
-    if not re.match(r"(?:ask|talk|speak)\b", goal, re.I) or promises.held(goal):
+    if not re.match(r"(?:ask|talk|speak|tell)\b", goal, re.I) or promises.held(goal):
         return False
     people = " ".join(l["who"] for l in (*t["says"], *t.get("offers", [])))
-    about = promises._goal_words(goal) - promises._goal_words(people) - {"ask", "talk", "speak"}
+    about = promises._goal_words(goal) - promises._goal_words(people) - {"ask", "talk", "speak", "tell"}
     answer = " ".join(l["line"] for l in t["says"])
     return bool(about) and about <= promises._goal_words(f"{_lead(event)} {answer}")
 

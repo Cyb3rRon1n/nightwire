@@ -77,7 +77,9 @@ def dealt_with(who: str, action: str) -> bool:
 def has_a_name(session: Session, who: str) -> bool:
     """ "who" names someone already known (a world NPC, a contact, someone on the roster, a player)."""
     known = {w for n in _taken(session) for w in re.findall(r"[a-z0-9āēīōū]+", n.lower()) if len(w) >= 3}
-    return bool(set(re.findall(r"[a-z0-9āēīōū]+", who.lower())) & known)
+    said = set(re.findall(r"[a-z0-9āēīōū]+", who.lower()))
+    cut = {w.lower() for w in re.findall(r"\b[A-Z][a-zāēīōū]{4,}\b", who)}  # "Watar, the shrine keeper" became a second man (live, 2026-12-30)
+    return bool(said & known) or any(k.startswith(w) and len(k) - len(w) <= 2 for w in cut for k in known)
 
 
 def _district(session: Session) -> str | None:
