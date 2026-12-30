@@ -132,6 +132,7 @@ export interface StateView {
   phone: { contacts: PhoneContact[]; threads: Record<string, PhoneMessage[]>; typing: string[] }
   pending_rolls: Record<string, PendingRoll>
   pending_chrome_offers: Record<string, string>
+  speakers?: Record<string, 'female' | 'male'>  // whose voice is a woman's or a man's, by lower-case name
   sketching?: string | null  // what the portrait maker is doing now, for this player
   suggestions?: Suggestion[]
   answered?: number

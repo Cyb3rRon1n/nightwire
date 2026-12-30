@@ -7,8 +7,8 @@ const tagged = { id: "b", text: "I talk him down.", skill: "ranged_combat", attr
                  difficulty: "moderate" as const, chance: 60 };
 
 test("a tagged chip shows skill, difficulty and chance", () => {
-  assert.equal(chipTag(tagged), "Ranged combat · Moderate · 60% chance");
-  assert.equal(chipTitle(tagged), "Reflexes + Ranged combat");
+  assert.equal(chipTag(tagged), "Ranged combat · 60% chance");
+  assert.equal(chipTitle(tagged), "Reflexes + Ranged combat, moderate");
 });
 
 test("a plain chip has no tag", () => {

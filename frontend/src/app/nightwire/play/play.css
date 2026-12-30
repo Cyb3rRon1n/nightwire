@@ -38,7 +38,8 @@
 .nw-line-teammate > div { outline: 1.5px solid var(--nw-frame-cool); outline-offset: 4px; }
 .nw-speaker { font: 700 14px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .16em; text-transform: uppercase; }
 .nw-speech { font-size: 17px; line-height: 1.55; white-space: pre-wrap; text-wrap: pretty; }
-.nw-avatar-gap { width: 40px; flex-shrink: 0; }
+.nw-face { width: 52px; height: 60px; flex-shrink: 0; object-fit: cover; object-position: top; }
+.nw-avatar-gap { width: 52px; flex-shrink: 0; }
 .nw-system { border-block: 1px solid #6b2a25; padding: 6px 0; text-align: center; font: 600 13px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ff8a80; }
 .nw-scene-frame { display: block; max-width: min(100%, 420px); padding: 0; border: 1.5px solid var(--nw-frame-cool); background: none; cursor: zoom-in; }
 /* A new image is a moment in the story, not a wall over it (playthrough 2026-11-07). */
@@ -138,19 +139,21 @@
 .nw-phone-form .nw-send { height: 44px; padding: 0 14px; }
 
 /* Voice lines: a small play button under the line it voices, not a full audio player. */
-.nw-voice { margin: -4px 0 6px; }
-.nw-voice button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--nw-cyan) 55%, transparent);
-  background: color-mix(in srgb, var(--nw-ink) 70%, transparent); color: var(--nw-cyan); font-size: 11px; cursor: pointer; }
-.nw-voice button:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
+.nw-voice { width: 26px; height: 26px; margin-left: 8px; vertical-align: middle; font-family: sans-serif; opacity: .7; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--nw-cyan) 55%, transparent);
+  background: color-mix(in srgb, var(--nw-ink) 70%, transparent); color: var(--nw-cyan); font-size: 10px; line-height: 1; cursor: pointer; }
+.nw-voice:hover, [data-reading] .nw-voice { opacity: 1; }
+[data-reading] { box-shadow: -10px 0 0 -7px var(--nw-cyan); }
+.nw-word { background: color-mix(in srgb, var(--nw-cyan) 30%, transparent); color: #fff; border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--nw-cyan) 30%, transparent); }
+.nw-voice:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
 
 .nw-suggestions { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .nw-suggestion { flex-shrink: 0; max-width: min(320px, 80vw); display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--nw-frame-cool); background: rgba(11, 13, 17, .85); color: #e6e8eb; font: 500 14px var(--font-rajdhani), "Rajdhani", sans-serif; text-align: left; cursor: pointer; }
 .nw-suggestion:hover, .nw-suggestion:focus-visible { border-color: var(--nw-cyan); }
 .nw-suggestion-tag { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #9aa3ad; }
-.nw-suggestion-tag[data-difficulty="easy"] { color: var(--nw-cyan); }
+.nw-suggestion[data-odds] { border-left: 4px solid var(--odds); }
+.nw-suggestion-tag.nw-odds { color: var(--odds); font-weight: 700; }
+.nw-suggestion[data-said] > span:first-child { font-family: var(--font-source-serif), Georgia, serif; font-size: 15px; }
 .nw-suggestion-tag[data-difficulty="moderate"] { color: var(--nw-gold); }
-.nw-suggestion-tag[data-difficulty="hard"] { color: var(--nw-red); }
-.nw-suggestion-tag[data-difficulty="extreme"] { color: #ff8a80; }
 
 /* Rating the newest turn: dev mode or a calm check-in (RateTurn.tsx). Quiet, small, never in the way. */
 .nw-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 13px; color: #9aa3ad; }
@@ -190,8 +193,23 @@
 .nw-goal b { margin-right: 6px; }
 .nw-help p { font-size: 16px; line-height: 1.5; }
 .nw-help p b { display: block; }
-.nw-text-in { border-left-color: var(--nw-gold); }
-.nw-text-in .nw-ooc-label { color: var(--nw-gold); }
+/* A text message in the story looks like one: rounded, like nothing else here. */
+.nw-sms { display: flex; gap: 12px; align-items: flex-end; width: fit-content; margin: 8px 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.nw-sms .nw-face { width: 40px; height: 40px; border-radius: 50%; }
+.nw-sms-body { min-width: 0; max-width: min(46ch, 100%); }
+.nw-sms-from { display: block; margin: 0 0 3px 12px; font: 700 13px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .06em; color: var(--nw-gold); }
+.nw-sms-from i { margin-left: 6px; font-style: normal; font-weight: 500; color: #9aa3ad; }
+.nw-sms-bubble { display: block; padding: 10px 14px; border-radius: 18px 18px 18px 4px; background: #243447; color: #f1f5f9; font: 15px/1.45 system-ui, sans-serif; overflow-wrap: anywhere; box-shadow: 0 2px 10px rgba(0,0,0,.45); animation: nw-sms-in 260ms ease; }
+.nw-sms:hover .nw-sms-bubble, .nw-sms:focus-visible .nw-sms-bubble { background: #2c4059; }
+@keyframes nw-sms-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nw-sms-bubble { animation: none; } }
+
+/* One picture, as large as the screen allows. */
+.nw-lightbox { display: flex; flex-direction: column; }
+.nw-lightbox-top, .nw-lightbox-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; flex-shrink: 0; }
+.nw-lightbox-foot .nw-moment-caption { margin: 0; text-align: center; }
+.nw-lightbox-picture { flex: 1; min-height: 0; margin: 0; }
+.nw-lightbox-picture img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-out; }
 .nw-menu { position: relative; flex-shrink: 0; }
 .nw-menu summary { list-style: none; }
 .nw-menu summary::-webkit-details-marker { display: none; }
@@ -203,7 +221,6 @@
   .nw-suggestions { flex-direction: column; gap: 6px; }
   .nw-suggestion { display: block; max-width: none; width: 100%; padding: 5px 10px; min-height: 40px; line-height: 1.25; }
   .nw-suggestion-tag { margin-left: 8px; white-space: nowrap; }  /* on the text's last line: the story gets the room */
-  .nw-voice { margin: -12px 0 -8px; }
 }
 
 /* The character sheet: a paper one, lit by neon. */

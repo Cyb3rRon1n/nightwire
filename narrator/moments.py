@@ -92,7 +92,7 @@ async def look(client, character: CharacterSheet, portrait: bytes) -> list[str]:
     return character.look["tags"]
 
 
-_SAYS = re.compile(r"\b(?:say|ask|tell|promise|answer|reply|thank)\b", re.I)
+_SAYS = re.compile(r"\b(?:say|ask|tell|promise|answer|reply|thank|confront|press|accuse|warn|question)\b", re.I)
 
 
 async def pose(client, action: str, story: str) -> str:

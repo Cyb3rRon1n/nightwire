@@ -31,6 +31,20 @@ class _Open(StaticFiles):
         return response
 
 
+class _Media(StaticFiles):
+    """Pictures and voices of a game. The saves lie in the folder itself and are nobody's to open; the page may read a voice
+    line's word times from its own address."""
+
+    def lookup_path(self, path: str):
+        return super().lookup_path(path) if "/" in path.replace("\\", "/").strip("/") else ("", None)
+
+    def file_response(self, full_path, *args, **kwargs):
+        response = super().file_response(full_path, *args, **kwargs)
+        if str(full_path).endswith(".json"):
+            response.headers["Access-Control-Allow-Origin"] = "*"
+        return response
+
+
 def _plain_error(e: Exception) -> str:
     """The game's own refusals ("roll first") are written for players; a storyteller or picture failure is not (live
     test 2026-12-28: a new player saw a screen of JSON errors)."""
@@ -50,7 +64,7 @@ def create_app(
     # Serves generated portraits/scene images (sessions/portraits/..., sessions/images/...)
     # - store.directory always exists (JSONFileSessionStore creates it), the
     # portrait/image subdirs are created lazily on first write.
-    app.mount("/media", StaticFiles(directory=store.directory), name="media")
+    app.mount("/media", _Media(directory=store.directory), name="media")
     if ART_DIR.is_dir():  # approved place art (tools/export_place_art.py), named by StateView.location_art
         app.mount("/place-art", StaticFiles(directory=ART_DIR), name="place-art")
     character_art = ART_DIR.parent / "character_art"

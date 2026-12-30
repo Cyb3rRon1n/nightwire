@@ -33,6 +33,9 @@ def _plain(value: object) -> str:
     return "" if text in _NONE or text.startswith("no ") else text
 
 
+_NOT_HAIR = {"and", "with", "hair", "closely", "close", "cropped", "neat", "neatly", "cut", "trimmed", "styled", "a", "the", "to", "on", "of", "top", "sides"}
+
+
 def tags(answer: dict, presentation: str | None = None) -> list[str]:
     """The described face as tags for the anime model; the first says man or woman (the player's own choice wins)."""
     a = {k: _plain(answer.get(k)) for k in WORDS}
@@ -47,7 +50,11 @@ def tags(answer: dict, presentation: str | None = None) -> list[str]:
         colour, style = a["hair_colour"].removesuffix(" hair"), a["hair_style"].removesuffix(" hair")
         if colour in ("red", "ginger", "copper", "auburn"):  # a person's red, not anime crimson
             colour = "copper orange"
-        out += [f"({x} hair:1.2)" if x == "curly" else f"{x} hair" for x in (colour, *style.split()) if x and x not in ("and", "with", "hair")]
+        if "buzz" in style:  # "closely hair, cropped hair, buzz hair, cut hair" (the owner's own photo, 2026-12-29)
+            style = "very short"
+            out.append("buzz cut")
+        words = [w for w in style.replace("very short", "very-short").split() if w not in _NOT_HAIR]
+        out += [f"({x} hair:1.2)" if x == "curly" else f"{x.replace('-', ' ')} hair" for x in (colour, *words) if x]
     if a["facial_hair"]:
         grey = re.search(r"\b(gr[ae]y|white|salt)", a["facial_hair"])  # "gray and black" alone came out black
         out.append(f"({'grey beard, ' if grey else ''}{a['facial_hair']}:1.1)")
@@ -68,13 +75,25 @@ _WEARS = {"solo": "a dark tactical jacket with a high collar", "netrunner": "a s
           "techie": "dark work overalls with tool straps", "fixer": "a sharp dark tailored coat"}
 
 
-def sketch_prompt(role: str, android: bool = False) -> str:
-    """For the model that redraws the photo itself."""
-    return ("Redraw this person as a character from a dark cyberpunk anime film: 2D cel shading, clean thin lines, flat colours. Keep the "
-            "likeness exact: the same face shape, forehead, hairline, hairstyle and hair colour, eyebrows, eye shape, nose, mouth, jaw, skin "
-            "tone, age, glasses and facial hair. Head and shoulders, looking at the viewer. "
-            f"They wear {_WEARS.get(role, 'a dark street jacket')}. " + ("Fine seams of an android shell run along the jaw and neck. " if android else "") +
-            "Behind them a night city, out of focus. Dim light, a cyan light from one side. No tattoos, no text.")
+def sketch_prompt(role: str, android: bool = False, seen: list[str] | None = None) -> str:
+    """For the model that redraws the photo itself. It draws whatever is named: "the same glasses and facial hair" put glasses
+    on everybody and stubble on a woman (three invented faces, 2026-12-29), so only what the photo shows is named."""
+    seen = [re.sub(r"[()]|:[\d.]+", "", t).replace("dark-skinned", "deep brown skin") for t in seen or []]
+    seen = ["warm tan skin" if t == "tan" else t for t in seen]
+    # Hair is left to the photo: told "long hair, straight hair" it drew a doll with
+    # straight hair over her own, told "waves" it gave a cropped man curls. Only short stays said.
+    has = [t for t in seen if re.search(r"\b(?:bald|buzz cut|short hair|beard|stubble|m[ou]ustache|goatee|skin|freckle|mole|scar)", t)]
+    if glasses := [t for t in seen if "glasses" in t or "eyewear" in t]:
+        has.append(glasses[-1].replace("eyewear", "glasses"))
+    return ("Redraw this exact person as a hand-drawn Japanese anime film character, a still from a dark cyberpunk anime: soft cel "
+            "shading, thin lines. This is a portrait of a real individual, not a typical anime face. Keep the likeness: their own face shape and width, "
+            "cheeks, forehead, hairline, the exact haircut at its exact length, eyebrows, eye shape and spacing, the size "
+            "and shape of nose and lips, jaw, age lines, skin colour, the tilt of the head, and the same smile or expression as in the photo. "
+            "A friend would know them at once. "
+            + (f"What they look like: {', '.join(dict.fromkeys(has))}. " if has else "")
+            + f"Head and shoulders, looking at the viewer. They wear {_WEARS.get(role, 'a dark street jacket')}. "
+            + ("Fine seams of an android shell run along the jaw and neck. " if android else "")
+            + "Behind them a night city, out of focus. Dim light, a soft cyan light from one side. Nothing written anywhere, bare clear skin.")
 
 
 # How dark the owner's target picture is (Hachi at the pier): its light level at every 1/16 of its pixels.

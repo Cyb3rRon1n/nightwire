@@ -149,3 +149,15 @@ def test_a_reply_that_ran_too_long_keeps_what_was_finished():
     got = _finished_part('{"narration": [{"speaker": "narrator", "text": "The lights go out."}, {"speaker": "Mr. Ueda", "text": "I am here. The silence stret')
     assert [(s.speaker, s.text) for s in got.narration] == [("narrator", "The lights go out."), ("Mr. Ueda", "I am here.")] and got.tool is None
     assert _finished_part('{"narration": [{"speaker": "narr') is None and _finished_part("sorry, no") is None
+
+
+def test_the_sketch_is_told_only_what_the_photo_shows():
+    # "the same glasses and facial hair" put glasses on everybody and stubble on a woman (invented faces, 2026-12-29).
+    from narrator.face import sketch_prompt, tags
+    base = {"people": "one", "age": "30s", "skin": "tan", "eye_colour": "brown", "marks": "none", "hair_colour": "dark brown"}
+    her = tags({**base, "sex": "woman", "hair_style": "long, straight", "facial_hair": "none", "glasses": "none"})
+    said = sketch_prompt("solo", seen=her)
+    assert "straight" not in said and "warm tan skin" in said and not any(w in said for w in ("glasses", "beard", "stubble", "facial hair"))
+    him = tags({**base, "sex": "man", "hair_style": "closely cropped buzz cut", "facial_hair": "stubble", "glasses": "round, black"})
+    assert "buzz cut" in him and not {"closely hair", "cropped hair", "cut hair", "buzz hair"} & set(him)
+    assert "glasses" in sketch_prompt("solo", seen=him) and "stubble" in sketch_prompt("solo", seen=him)

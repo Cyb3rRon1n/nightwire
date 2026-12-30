@@ -45,7 +45,7 @@ _NOOBAI_RESCALE = 0.6
 
 _BLANK = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 PHOTO_STRENGTH = 0.86  # a player's photo, flattened first (narrator/face.py); lower keeps photo shading (2026-12-28)
-SKETCH_STRENGTH = 0.45  # a sketch already looks like the player: only the game's own line and light go over it
+SKETCH_STRENGTH = 0.35  # a sketch already looks like the player; at 0.6 the face drifts and frowns (invented faces, 2026-12-29)
 HOUSE_LORA, HOUSE_STRENGTH = "nw_house.safetensors", 0.6  # trained on the owner's "same artist" picks; used if installed
 MOMENT_STRENGTH = 0.8  # the player in a real place: 0.85 loses the place, 0.72 the footing (2026-12-28)
 START_STRENGTH = 0.85  # how far a new image may move from its starting art (owner test 2026-11-07)

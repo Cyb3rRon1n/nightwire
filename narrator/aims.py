@@ -63,6 +63,12 @@ def calm(session: Session) -> bool:
     return bool(session.characters) and all((of(session, p) or {}).get("calm") for p in session.characters)
 
 
+def took_up(goal: str, action: str) -> bool:
+    """The player asked about it or said they would do it."""
+    words = set(re.findall(r"\w{4,}", goal.lower())) - {"find", "look", "talk", "meet", "with", "about", "from", "that", "this", "help", "learn", "where", "what", "your"}
+    return any(w.rstrip("s") in action.lower() for w in words)
+
+
 def hello(session: Session, player_id: str) -> None:
     """The first text and goal of this kind of evening."""
     a, c = of(session, player_id), session.characters[player_id]

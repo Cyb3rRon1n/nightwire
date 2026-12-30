@@ -64,6 +64,8 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "music": music.track(session),
         "ambience": music.ambience(session),
         "drawing": session.drawing is not None,
+        # Whose voice is a woman's or a man's, so a stranger's stand-in picture matches it.
+        "speakers": {who: {"f": "female", "m": "male"}[v[1]] for who, v in session.speaker_voices.items() if re.match(r"[a-z][fm]_", v)},
         "sketching": session.sketching.get(viewer_id),
         "location": session.location,
         # Approved art for the current place, shown behind the conversation until a scene image arrives.

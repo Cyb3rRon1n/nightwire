@@ -116,9 +116,8 @@ async def handle_approve_character(
 
 async def _draw(session, store, narrator_client, image_backend, player_id, character, reference_photos, tts_backend, say, stop) -> None:
     description = _build_portrait_prompt(character)
-    negative = None
+    negative = face = None
     if getattr(image_backend, "wants_tags", False):
-        face = None
         if reference_photos:
             await say("Looking at your photo: hair, eyes, glasses")
             photo = base64.b64decode(reference_photos[0].partition(",")[2])
@@ -142,7 +141,7 @@ async def _draw(session, store, narrator_client, image_backend, player_id, chara
     if reference_photos and hasattr(image_backend, "sketch"):
         await say("Sketching your face, keeping it yours")
         try:
-            extra = {"sketch": await image_backend.sketch(photo, sketch_prompt(character.role, is_tsukumogami(character)))}
+            extra = {"sketch": await image_backend.sketch(photo, sketch_prompt(character.role, is_tsukumogami(character), face))}
         except Exception as e:  # noqa: BLE001 - a weaker likeness beats no portrait
             session.log.append(f"[portrait note: no sketch, {type(e).__name__}: {str(e)[:120]}]")
     for n in range(TAKES):
