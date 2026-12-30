@@ -78,8 +78,8 @@ def test_sheet_style_portrait_swaps_the_scene_look():
 def test_design_defaults_reproduce_an_approved_design():
     from tools.imagegen import design_defaults
     dd = design_defaults("hachi")
-    assert dd["subject"] == "1other" and dd["seed"] == 1266373671 and dd["kind"] == "character"
-    assert "android" in dd["prompt"] and "wide hips" in dd["negative"]
+    assert dd["subject"] == "1girl" and dd["seed"] == 1266373671 and dd["kind"] == "character"
+    assert "aqua hair" in dd["prompt"] and "wide hips" in dd["negative"]
 
 
 def test_mature_tags_follow_the_subject():
