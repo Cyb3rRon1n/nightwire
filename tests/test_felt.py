@@ -52,6 +52,9 @@ def test_sleep_mends():
 def test_trust_is_shown_when_it_moves():
     s = _s(present=["Mama Sato"])
     contact = phone.add_contact(s, "p", "Mama Sato")
+    apply_verdict(s, "p", {"human_moment": "small"})  # she had no part in it
+    assert contact["trust"] == 2.0
+    s.log.append("Mama Sato slides you a bowl.")
     apply_verdict(s, "p", {"human_moment": "small"})
     assert contact["trust"] == 2.5 and _felt(s) == ["[felt: Mama Sato trusts you more: a good moment with you.]"]
     apply_verdict(s, "p", {"human_moment": "none", "lie_discovered_by": "Mama Sato"})
@@ -171,7 +174,7 @@ def test_songs_and_stage_notes():
 
 
 def test_kindness_counts_once_in_a_while_and_threats_are_no_goals():
-    s = _s(present=["Mama Sato"])
+    s = _s(present=["Mama Sato"], log=["Mama Sato slides you a bowl."])
     phone.add_contact(s, "p", "Mama Sato")
     for _ in range(2):
         apply_verdict(s, "p", {"human_moment": "small"})
