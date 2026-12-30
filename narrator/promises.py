@@ -59,6 +59,14 @@ def already(session: Session, lead: str) -> bool:
 _THREAT = re.compile(r"^(?:pay up|walk away|leave now|get out|back off|come back|she|he|they|it|you|i|an?|the)\b|^\S+ (?:warns|says|steps|leans|looks|waits|wants|tells|asks|offers|knows)\b", re.I)  # "Pay up, or walk away" was a goal (live, 2026-12-29)
 
 
+def copies(lead: str, task: str) -> bool:
+    """The storyteller's own version of work somebody handed out: "Check the burned hand on the third floor" stayed after the
+    hand was wrapped (live, 2026-12-30)."""
+    from narrator import aims  # lazy: it reads this
+    job = next((t for a in aims.aims().values() for t in a.get("task", []) if t["goal"] == task), None)
+    return bool(job) and not held(lead) and len((_goal_words(lead) & _goal_words(task)) - _goal_words(job["at"])) >= 2
+
+
 def held(goal: str) -> bool:
     """Goals the engine keeps itself: Jun's first job and what a player came for (narrator/aims.py). The referee marked
     "Stand guard at the Courier depot" done before the soldier got there (test game 2026-12-29)."""
@@ -74,6 +82,8 @@ def add_lead(session: Session, lead: str) -> None:
     if any(j["text"] == lead and j["kind"] == "done" and _player_turns(session) - j["turn"] < 10 for j in session.journal):
         return  # finished a moment ago, then handed out again (live test 2026-12-28)
     if lead in session.active_objectives or already(session, lead) or re.search(r"[.!?]\s", lead) or ":" in lead or _THREAT.search(lead):  # "Old Hara: patching chrome" is a note, not something to do
+        return
+    if any(copies(lead, o) for o in session.active_objectives):
         return
     # The job in hand is never set aside for a new lead (test game 2026-12-27: the sixth goal pushed Jun's out).
     job = [o for o in session.active_objectives if held(o)]
