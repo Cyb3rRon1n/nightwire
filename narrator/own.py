@@ -136,15 +136,23 @@ def line(session: Session) -> str:
     return " ".join(out)
 
 
-def suggest(session: Session, goal: str) -> str | None:
+_FIRST, _NEXT = "I serve the first customer.", "I serve the next customer."
+
+
+def place_of(session: Session, player_id: str, tapped: str) -> str | None:
+    v = session.venues.get(player_id)
+    return where(v) if v and tapped in (_FIRST, _NEXT) else None
+
+
+def suggest(session: Session, goal: str, player_id: str | None = None) -> str | None:
     if goal == OPEN:
         return "I open a small noodle stall here."
-    v = next(iter(session.venues.values()), None)
+    v = session.venues.get(player_id) or next(iter(session.venues.values()), None)
     if goal not in (SERVE, REGULARS) or v is None:
         return None
     if session.location != where(v):
         return f"I go to {v['name']}."
-    return "I serve the first customer." if goal == SERVE else "I serve the next customer."
+    return _FIRST if goal == SERVE else _NEXT
 
 
 _AT_HOME = ("I ask the last customer how their night was.", "I change one small thing about the place, so it feels more like mine.",

@@ -8,7 +8,7 @@ from typing import get_args
 from narrator.movement import places_in
 from narrator.tools import RequestRoll
 from narrator.world import _mentions, _normalize, kuroshio
-from ruleset.attributes import Attribute
+from ruleset.attributes import Attribute, modifier
 from ruleset.difficulty import STAKES, difficulty_for
 from ruleset.skills import SKILLS, roll_attribute
 
@@ -102,6 +102,8 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
         if stakes == "high" and any(t["stakes"] == "high" for t in tagged):
             stakes = "normal"
         attribute = roll_attribute(skill, str(item.get("attribute"))).value
+        if stakes == "high" and character.skills.get(skill, 0) + modifier(character.attributes.get(attribute, 10)) < 4:
+            stakes = "normal"  # "10% chance" is no suggestion (test game 2026-12-29); anybody may still type it
         effective, difficulty = difficulty_for(stakes, recent_stakes)
         level = difficulty.name.lower()
         tagged.append({"text": text, "skill": skill, "attribute": attribute, "stakes": effective,

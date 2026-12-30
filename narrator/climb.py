@@ -97,6 +97,11 @@ def line(session: Session) -> str:
     return " ".join(out)
 
 
+def place_of(session: Session, player_id: str, tapped: str) -> str | None:
+    now = _of(session, player_id)
+    return now[2]["at"] if now and now[2] and now[0]["heard"] and tapped == now[2]["do"] and now[2]["goal"] in session.active_objectives else None
+
+
 def suggest(session: Session, goal: str) -> str | None:
     for p in session.climbs:
         now = _of(session, p)
@@ -128,6 +133,8 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     felt.say(session, t["vouched"] if lost else t["won"])
     c.update(rung=c["rung"] + 1, shaky=lost, heard=False, fails=0)
     promises.finish(session, t["goal"], engine=True)
+    if any((now := _of(session, p)) and now[2] is t for p in session.climbs if p != player_id):
+        session.active_objectives.append(t["goal"])  # a friend still has it before them
     rung, who = ladder()[c["rung"]], felt.you(session, player_id)
     session.log.append(f"[risen: {rung['rank']}]")
     felt.say(session, f"{'You are' if who == 'you' else who + ' is'} now {rung['rank']}. Tonight's bed: {rung['bed']}.")
