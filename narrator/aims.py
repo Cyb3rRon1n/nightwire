@@ -14,7 +14,7 @@ from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
 _NO_THE = {"Kuroshio Docks", "Security command"}
-_ORDERS = re.compile(r"\b(?:orders?|report(?:ing)? (?:for duty|in|back)|assignments?|next (?:job|mission|task)|something worth|who (?:else )?needs (?:help|somebody|someone|me|a hand))\b", re.I)
+_ORDERS = re.compile(r"\b(?:(?<!i )(?<!and )(?<!we )orders?(?! (?:a|an|the|some|two|three|another|food|tea|noodles|ramen)\b)|report(?:ing)? (?:for duty|in|back)|assignments?|next (?:job|mission|task)|something worth|who (?:else )?needs (?:help|somebody|someone|me|a hand))\b", re.I)
 
 
 @cache

@@ -123,8 +123,8 @@ def goals(session: Session) -> list[str]:
 
 
 def finish(session: Session, objective: str, engine: bool = False) -> None:
-    from narrator import crimescene  # lazy: it reads this
-    if (held(objective) or crimescene.open_case(session, objective)) and not engine:  # only the case changing hands does (narrator/first_job.py)
+    from narrator import mysteries  # lazy: it reads this
+    if (held(objective) or mysteries.open_case(session, objective)) and not engine:  # only the case changing hands does (narrator/first_job.py)
         return
     after = _NEXT.get(objective)
     left = [o for o in session.active_objectives if o != objective]

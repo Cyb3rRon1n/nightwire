@@ -56,12 +56,6 @@ def looks(session: Session, action: str) -> bool:
     return _spot(session, action) is not None
 
 
-def open_case(session: Session, goal: str) -> bool:
-    """A case with a scene is closed by its answer, not by the first look at the body (live, 2026-12-30)."""
-    from narrator import mysteries
-    return any(mysteries._lead(e) == goal and not mysteries.solved(session, e) for e in scenes())
-
-
 def line(session: Session) -> str:
     """For the storyteller, while they are there."""
     c = _here(session)

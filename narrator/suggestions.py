@@ -179,7 +179,7 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
             text = f"“{' '.join(parts[:2]) if len(' '.join(parts[:2]).split()) <= _MAX_WORDS else parts[0]}”" if parts[0] else ""
         else:  # First sentence only: later ones ran wide on a phone and told the outcome (phone check 2026-11-19).
             text = _ENDS.split(text, maxsplit=1)[0]
-        if not text or re.match(r"I (?:the|an?|his|her|their|my|your)\b", text) or len(text.split()) > _MAX_WORDS or (scene and _invents(text, scene)):
+        if len(text.split()) < 2 or re.match(r"I (?:the|an?|his|her|their|my|your)\b", text) or len(text.split()) > _MAX_WORDS or (scene and _invents(text, scene)):
             continue
         if text.startswith("“") and any(len(s.split()) >= 4 and _plain_words(s) in _plain_words(scene) for s in _ENDS.split(text[1:-1])):
             continue  # the fisherman's own "You're the first new face in weeks", offered back to him (live, 2026-12-29)

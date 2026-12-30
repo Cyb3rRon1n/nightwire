@@ -99,3 +99,32 @@ def test_whoever_gave_the_job_hears_the_answer():
     told = mysteries.telling(s, tell, going=True)
     assert told.who == "Mama Sato" and "welded" in told.note and not told.line
     assert mysteries.echoes(s, "Tell Mama Sato about the hatch")
+
+
+def test_a_walk_on_stays_behind_and_quiet_text_stays_quiet():
+    s = _game()
+    s.log = ["street vendor: You want a drink?", "p0: > I go."]
+    text = [Seg(speaker="narrator", text="Lanterns."), Seg(speaker="Mama Sato", text="Sit."), Seg(speaker="street vendor", text="Now you got a drink.")]
+    table.left_behind(s, "I go to Mama Sato's izakaya.", text)
+    assert [t.speaker for t in text] == ["narrator", "Mama Sato"]
+    s.present = ["Daisuke"]
+    text = [Seg(speaker="narrator", text="The cat eats. Daisuke watches a screen. He doesn't look up. No one follows. Rain falls.")]
+    table.leave_be(s, text)
+    assert text[0].text == "The cat eats. Rain falls."
+
+
+def test_a_case_is_not_done_before_anybody_answered_and_tea_is_no_order():
+    from narrator import aims, mysteries, promises
+    s, lead = _game(), mysteries._lead("ringing-phone")
+    s.active_objectives = [lead]
+    promises.finish(s, lead)
+    assert s.active_objectives == [lead]
+    s.clues = {"ringing-phone": ["Old Hara"]}
+    promises.finish(s, lead)
+    assert s.active_objectives == []
+    assert not aims.wants_orders("I go to Mama Sato's izakaya and order a tea.") and aims.wants_orders("I ask Captain Ide for my orders.")
+
+
+def test_no_button_with_only_i():
+    from narrator.suggestions import check_chips
+    assert [c["text"] for c in check_chips([{"text": "I ..."}, {"text": "I look up."}], _game().characters["p0"], [])] == ["I look up."]
