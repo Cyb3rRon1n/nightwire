@@ -71,6 +71,10 @@ def _acts(action: str, company: bool) -> str:
     return still if not text or _GOES.match(text) else text
 
 
+def _unnamed(text: str, other: str | None) -> str:
+    return re.sub(rf"\b(?:{'|'.join(re.escape(n) for n in (other, *other.split()) if len(n) > 2)})\b", "the other person", text) if other else text
+
+
 async def describe(client, player: str, other: str | None, action: str, story: str) -> Shot:
     names = tuple(dict.fromkeys(w for n in (player, other or "") for w in (n, *n.split()) if len(w) > 2))
     said = f"The player is {player}. " + (f"The other person is {other}." if other else "Nobody else is in the picture.")
@@ -78,7 +82,7 @@ async def describe(client, player: str, other: str | None, action: str, story: s
                                  {"role": "user", "content": f"{said}\n{player} did: {action}\nStory:\n{story[-1400:]}"}], _SCHEMA)
     objects = [_clean(o, ()) for o in answer.get("objects") or []]
     light = _clean(answer.get("light"), ())
-    return Shot(_acts(action, bool(other)), (_clean(answer.get("other_does"), names) or "stands facing the other person") if other else "",
+    return Shot(_unnamed(_acts(action, bool(other)), other), (_clean(answer.get("other_does"), names) or "stands facing the other person") if other else "",
                 tuple(o for o in objects if o and _told(o, f"{action} {story}")), light if light and any(_told(w, story) for w in light.split()) else "")
 
 
@@ -86,14 +90,19 @@ def _kind(tags: list[str]) -> str:
     return next((t for t in tags if t in ("1girl", "1boy", "1other")), "1other")
 
 
+_LOOKS = 11  # the picture shows the rest
 _UNSEEN = {"1girl", "1boy", "1other", "solo", "adult", "mature male", "mature female", "slender"}
+
+
+def _who(tags: list[str]) -> str:
+    return {"1girl": "woman", "1boy": "man"}.get(_kind(tags), "person")
 
 
 def looks(tags: list[str]) -> str:
     """"man with black hair, short hair, stubble": the picture alone wasn't enough, a stubbled man came out clean-shaven with longer hair."""
-    who = {"1girl": "woman", "1boy": "man"}.get(_kind(tags), "person")
+    who = _who(tags)
     seen = [plain(t) for t in tags if t not in _UNSEEN and not re.search(r"\b(?:led|glow\w*|neon)\b", t)]  # light tubes grew round Mama Sato
-    return f"{who} with {', '.join({'tan': 'tan skin', 'stubble': 'a short stubble beard'}.get(t, t) for t in seen)}" if seen else who
+    return f"{who} with {', '.join({'tan': 'tan skin', 'stubble': 'a short stubble beard'}.get(t, t) for t in seen[:_LOOKS])}" if seen else who
 
 
 def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: list[str] | str = "", other_seen: bool = True) -> str:
@@ -102,13 +111,17 @@ def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: l
     text = [f"Edit image 1 and keep it: the same place, walls, objects, colours, darkness and light stay exactly where they are ({place_words}). Add people to it."]
     where = "on the guests' side of the counter" if "counter" in place_words else "on solid ground in the foreground"
     same = "exactly the same face, face shape, hairstyle and skin colour as there"
+    near = "Close view from the waist up, in three-quarter view, the face turned halfway to us and easy to recognise."
+    # What they do comes first: after two long lists of clothes the umbrella and the railing were not drawn (2026-12-30).
     if not other:
-        text.append(f"One person is {where}, from the waist up, close to us, in three-quarter view, the face turned halfway to us and easy to recognise: the {looks(player)} from image 2, {same}. They do this: {shot.player}. Nobody else is there.")
+        text.append(f"One person is {where}. The {_who(player)} does this: {shot.player}. {near} Nobody else is there.")
+        text.append(f"They are the {looks(player)} from image 2, {same}.")
     else:
-        who = f"the {looks(other)} from image 3, {same}" if other_seen and isinstance(other, list) else str(other)
-        text.append(f"Two people are {where}, from the waist up, close to us, in three-quarter view: each face is turned halfway to us, so it is easy to recognise, and their eyes are on what they do or on each other. "
-                    f"On the left the {looks(player)} from image 2, {same}. What they do: {shot.player}. "
-                    f"On the right {who}. What they do: {shot.other}. Nobody else is there.")
+        them = _who(other) if isinstance(other, list) else "other person"
+        text.append(f"Two people are {where}. The {_who(player)} on the left does this: {shot.player}. The {them} on the right does this: {shot.other}. "
+                    f"{near} Their eyes are on what they do or on each other. Nobody else is there.")
+        text.append(f"On the left is the {looks(player)} from image 2, {same}.")
+        text.append(f"On the right is the {looks(other)} from image 3, {same}." if other_seen and isinstance(other, list) else f"On the right is {other}.")
     if shot.objects:
         text.append(f"Clearly visible: {', '.join(shot.objects)}.")
     if shot.light or light:

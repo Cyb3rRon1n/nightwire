@@ -115,3 +115,9 @@ def test_a_grabbed_wrist_is_not_demolitions():
     from narrator.suggestions import _BY_HAND
     from narrator.speakers import is_speech
     assert _BY_HAND.search("I catch his wrist mid-swing") and is_speech("Nobody told me the docks were closed.")
+
+
+def test_what_they_do_comes_before_what_they_wear():
+    asked = shot.prompt(shot.Shot("lean on the railing", "holds a paper umbrella"), "", "pier", ["1girl", "black hair", "long grey raincoat"], ["1boy", "stubble"])
+    assert asked.index("paper umbrella") < asked.index("raincoat") and "a short stubble beard" in asked
+    assert shot._unnamed("lean on the railing next to Hachi", "Hachi") == "lean on the railing next to the other person"
