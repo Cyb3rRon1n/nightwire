@@ -18,7 +18,10 @@ Owner-approved over the Phase 19a/19b review rounds (2026-10-28/29). Use this fo
   - **Proportions:** idol proportions, like a K-pop idol or Chun-Li: `mature female, slender, narrow waist, large breasts, long legs, toned, beautiful face, idol`.
   - **Negatives:** `wide hips, thick thighs, plump, chubby, gigantic breasts, huge breasts, curvy`.
   - **Clothes:** sexy, revealing cyberpunk fashion, such as plunging necklines, bodysuits, slits, midriff, fishnets and thigh boots.
-- **Men:** adult, rugged, muscular where it fits the role (`muscular male, broad shoulders`, stubble, scars).
+- **Men** (owner, 2026-12-30):
+  - **Proportions:** tall, lean idol-model figure, like a K-drama lead: `mature male, tall, slim, lean, long legs, broad shoulders, handsome, idol`.
+  - **Exceptions:** Captain Ide, Daichi and Goro stay big (`muscular male, broad shoulders`); Old Hara stays old.
+  - **Rollout:** redrawn one at a time as drafts in free time; the current art stays in use until the owner keeps the replacement card. Each man must stay easy to tell apart from the others.
 - **Always clearly adult.** Elderly characters, and anyone written as 18–19, are styled gritty and are never sexualized.
 - **Tag order:** hair → face and eyes → build and proportions → outfit → signature chrome last. Chrome names its side ("mechanical right arm, human left hand"), with a matching negative ("two mechanical arms").
 
