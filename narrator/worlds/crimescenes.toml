@@ -46,3 +46,91 @@ do = "I look at the gate to the yard."
 act = '\b(?:gate|fence|yard|lock|chain)\w*\b'
 find = "The chain on the gate is unhooked, and hung back up neatly by someone who has never seen a gate used before. Four thin wheel lines run through the mud toward Goro Bessho's junkyard."
 key = ["junkyard"]
+
+[[scene]]
+event = "paid-rent"
+at = ["Harbor danchi"]
+title = "The flat of a man who died last year"
+intro = "On the third floor of the danchi one door stands a hand wide open and a light is on inside. The flat belongs to a man who died last year. The corridor smells of eleven different dinners."
+from = "Corridor"
+enough = 3
+sum = "Put together: nobody lives here, and nobody has let it go. The whole floor keeps this flat ready for somebody who hasn't come home yet."
+next = "Ask Shinji Okubo who the flat is kept for"
+rooms = [
+  { name = "Corridor", x = 0, y = 5.6, w = 12, h = 2.4 },
+  { name = "Kitchen", x = 0, y = 0, w = 3.8, h = 5.4 },
+  { name = "Living room", x = 4, y = 0, w = 4.4, h = 5.4 },
+  { name = "Small room", x = 8.6, y = 0, w = 3.4, h = 5.4 },
+]
+[[scene.spot]]
+label = "The pipes"
+room = "Corridor"
+do = "I look behind the pipes by the door."
+act = '\b(?:pipe|tin|meter|corridor|doormat|mailbox)\w*\b'
+find = "Behind the pipes stands an old biscuit tin. It is full of coins, sorted into eleven paper twists, and each twist has the number of a flat on it."
+key = ["eleven"]
+[[scene.spot]]
+label = "The kitchen"
+room = "Kitchen"
+do = "I look around the kitchen."
+act = '\b(?:kitchen|cup|fridge|stove|sink|kettle|cupboard|rice)\w*\b'
+find = "The kettle is clean and the rice is fresh this week. Two cups stand on the shelf. One has a man's name on it, and the other a small painted ship."
+key = ["ship"]
+[[scene.spot]]
+label = "The letters"
+room = "Living room"
+do = "I look at the letters on the table."
+act = '\b(?:letter|table|post|mail|envelope|desk|paper)\w*\b'
+find = "Seven letters with harbour stamps lie on the table, all addressed to him, all unopened. Somebody has put a flower beside them. They all begin the same way on the outside: To Dad."
+key = ["to dad"]
+[[scene.spot]]
+label = "The small room"
+room = "Small room"
+do = "I look into the small room."
+act = '\b(?:small room|bed|bedroom|blanket|closet|wardrobe|window)\w*\b'
+find = "A narrow bed is made up with clean sheets, and a towel lies folded on the pillow. There is no dust anywhere. On the door frame, a child's height is marked in pencil, year after year."
+key = ["pencil"]
+
+[[scene]]
+event = "train-settlement"
+at = ["Ring Line"]
+title = "The carriage that stopped"
+intro = "One carriage of the stopped train stands at the end of the platform with its doors open and half its lights out. A cleaner waits outside with a bucket and has been told not to begin."
+from = "Platform"
+enough = 3
+sum = "Put together: a clerk in white gloves was taken off this train by polite people who knew his seat. He was carrying something old, and they did not get all of it."
+next = "Ask Wataru Ono about the clerk on the train"
+rooms = [
+  { name = "Platform", x = 0, y = 5.8, w = 12, h = 2.2 },
+  { name = "Front seats", x = 0, y = 0, w = 3.8, h = 5.6 },
+  { name = "Middle doors", x = 4, y = 0, w = 4, h = 5.6 },
+  { name = "Last row", x = 8.2, y = 0, w = 3.8, h = 5.6 },
+]
+[[scene.spot]]
+label = "The empty seat"
+room = "Last row"
+do = "I look at the empty seat in the last row."
+act = '\b(?:seat|row|cap|chair|bench)\w*\b'
+find = "On the last seat by the window lies a clerk's cap, set down carefully, with one white glove folded inside it. The seat is still warm."
+key = ["clerk"]
+[[scene.spot]]
+label = "The floor"
+room = "Middle doors"
+do = "I search the floor by the middle doors."
+act = '\b(?:floor|door|heel|scratch|mark)\w*\b'
+find = "Two black heel marks run from the last row to the middle doors, side by side and quite straight. Somebody was walked out between two others, and did not make a scene."
+key = ["heel marks"]
+[[scene.spot]]
+label = "The notice"
+room = "Front seats"
+do = "I read the notice on the screen at the front."
+act = '\b(?:notice|screen|display|announcement|sign|front)\w*\b'
+find = "The screen still thanks everybody for their patience during a passenger settlement. The stop was planned: the message was written four hours before the train left."
+key = ["four hours"]
+[[scene.spot]]
+label = "The gap"
+room = "Platform"
+do = "I look down into the gap by the platform."
+act = '\b(?:gap|track|rail|platform|edge|under)\w*\b'
+find = "A torn corner of old paper is caught in the gap. It is part of a timetable, printed by hand, for a line that does not run any more: Yomi."
+key = ["yomi"]

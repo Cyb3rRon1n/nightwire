@@ -37,6 +37,7 @@ class Telling:
     solves: bool = False
     lead: str = ""  # a job: the goal it gives
     last: bool = False  # nothing after it: the scene stops on their words
+    exact: bool = False  # a find: told in these words only, so nobody's theory gets mixed in
     scene: str = ""  # shown before the line when the storyteller showed nothing
 
 
@@ -219,11 +220,21 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
                    f"({_place(session, other)}).", line, (other.split()[0], other.split()[-1]))
 
 
+def echoes(session: Session, goal: str) -> bool:
+    """"Find three horns at Kuroshio Docks" stood beside the job it was heard in (live, 2026-12-30). Asking somebody is a real step."""
+    if re.match(r"(?:ask|talk|speak|meet|see)\b", goal, re.I):
+        return False
+    words = set(re.findall(r"[a-z]{4,}", _normalize(re.split(r"\s(?:at|in|on)\s", goal)[0]))) - {"find", "look", "search", "investigate", "check", "about", "what", "with"}
+    return bool(words) and any(_lead(e) in session.active_objectives and goal != _lead(e) and words <= set(re.findall(r"[a-z]{4,}", _normalize(o["line"])))
+                               for e, t in truths().items() for o in t.get("offers", []))
+
+
 def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str]]) -> bool:
     """Records the clue when it was really said; False when the engine has to say the line itself."""
     if told is None or not told.line:
         return True
-    heard = " ".join(text for _, text in segments)
+    # Goro only said "You never heard that from me", and the answer was a ticket machine somewhere in the story (live, 2026-12-30).
+    heard = " ".join(text for who, text in segments if not (told.who and told.solves) or who == told.who)
     if not (all(_said(heard, [k]) for k in told.key) if told.lead else _said(heard, told.key)):
         return False
     record(session, told)
@@ -288,6 +299,7 @@ def record(session: Session, told: Telling) -> None:
         session.active_objectives = [o for o in session.active_objectives if promises.held(o) or not promises.same(o, told.lead)]
         session.log.append(f"[job offered: {told.event}: {told.who}]")
         promises.add_lead(session, told.lead)
+        session.active_objectives = [o for o in session.active_objectives if promises.held(o) or not echoes(session, o)]
         return
     if told.event not in truths():
         return

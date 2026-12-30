@@ -1381,12 +1381,15 @@ async def _run_turn(
             seg.speaker = told.who
     if not mysteries.spoken(session, told, [(s.speaker, s.text) for s in response.narration]):
         # The narrator dodged again: the asked person says it in the words written for them.
-        if not told.who:  # what is really there replaces the guess: "You find it in the scrap. The berth is empty."
+        if not told.who and not told.exact:  # what is really there replaces the guess: "You find it in the scrap. The berth is empty."
             response.narration.clear()
         elif told.lead or not told.event:  # Jun made up a job of his own first (test game 2026-12-29)
             response.narration[:] = [seg for seg in response.narration if seg.speaker != told.who]
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
+    if told and told.exact:  # "A machine dragged the body here" was added to the wheel marks (live, 2026-12-30)
+        lead_in = next((s for seg in response.narration if seg.speaker == "narrator" and not _copies(seg.text, told.line) for s in _SENTENCE.split(seg.text)[:1]), "")
+        response.narration[:] = [NarrationSegment(speaker="narrator", text=t) for t in (lead_in, told.line) if t.strip()]
     if told and told.last:  # the knives lay on the table right after he said they were pawned (night test 2026-12-29)
         at = next((i for i, seg in enumerate(response.narration) if seg.speaker != "narrator" or _copies(seg.text, told.line)), len(response.narration))
         card = next((p.card for p in kuroshio().places if p.name == session.location), "")  # it read the place's own card out (live, 2026-12-29)
@@ -1678,8 +1681,10 @@ def refresh_friends(session: Session, player_id: str, moved: bool = False) -> No
     for friend in session.characters:
         if friend == player_id or friend in session.pending_rolls:
             continue
-        if way := episode.options(session, friend) or crimescene.options(session, friend)[:3]:
+        if way := episode.options(session, friend):
             session.suggestions[friend] = [_plain_chip(text, len(way) == 1) for text in way]
+        elif look := crimescene.options(session, friend)[:3]:
+            session.suggestions[friend] = [_plain_chip(text) for text in look]
         elif moved and friend in session.suggestions:
             hello = [_plain_chip(f"I say hello to {who}.") for who in session.present[:1]]
             session.suggestions[friend] = [_plain_chip("I look around."), *hello, *(c for c in session.suggestions[friend] if c.get("goal"))][:3]

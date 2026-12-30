@@ -105,3 +105,33 @@ def test_a_quote_that_was_never_opened():
     from server.narration import _speech_and_story
     assert _speech_and_story("The set’s not ready yet.' She glances at the curtain.") == [(True, "The set’s not ready yet."), (False, "She glances at the curtain.")]
     assert _speech_and_story("That's the dockers' problem. She knows.") == []
+
+
+@pytest.mark.parametrize("event", list(crimescene.scenes()))
+def test_every_scene_can_be_played_with_taps_alone_and_its_next_step_brings_the_answer(event):
+    c = crimescene.scenes()[event]
+    s = _game(1)
+    s.active_objectives, s.events_used = [mysteries._lead(event)], {event: 1}
+    for at in c["at"]:
+        s.location = at
+        assert crimescene.view(s)
+    while options := crimescene.options(s, "p0"):
+        assert _look(s, "p0", options[0]).exact
+    assert c["next"] in s.active_objectives
+    who = next(x["who"] for x in mysteries.truths()[event]["says"] if x["who"] in c["next"])
+    s.present = [who]
+    told = mysteries.telling(s, "I " + c["next"][0].lower() + c["next"][1:] + ".")
+    assert told and told.who == who and told.solves
+
+
+async def test_a_find_is_told_in_its_own_words(tmp_path):
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client
+    s = _game(1)
+    await _call(s, _scripted_client([_say("Rain runs off the crane. A machine dragged the body here."), ]), "p0", {"text": "I follow the wet marks on the pier."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert not any("dragged" in x for x in s.log) and any(x.startswith("Rain runs off") for x in s.log) and any("four small wheels" in x for x in s.log)
+
+
+def test_a_job_leaves_no_echo_in_the_goals():
+    s = _game(1)
+    assert mysteries.echoes(s, "Find three horns at Kuroshio Docks") and not mysteries.echoes(s, "Ask Hachi about the body")
+    assert not mysteries.echoes(s, s.active_objectives[0]) and not mysteries.echoes(s, "Find the missing cat")
