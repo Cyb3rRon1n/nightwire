@@ -132,6 +132,12 @@ def split(text: str, session: Session, before: str = "", last: str | None = None
     return out
 
 
+def is_speech(text: str) -> bool:
+    """"You don't even know what you're asking for. And I don't have time for stories.", logged as story (live, 2026-12-29).
+    The story itself never says I."""
+    return bool(re.search(r"\bI\b|\bmy\b", text)) and not re.search(r"[\"“”]|(?:^|\s)['‘]\w", text) and "You say" not in text
+
+
 _ROOM = re.compile(r"^(?:The|A|An)\s+(?:\w+\s+){0,2}?(?:lanterns?|lights?|neon|rain|air|silence|room|steam|smoke|flame|hum|wind|shadows?|music|crowd|door|street|city)\b"
                    r"(?:\s+\w+){0,2}?\s+(?:flickers?|dies|dims?|fades?|hums?|falls?|settles?|drifts?|hangs?|sputters?|stretch(?:es)?|glows?|creaks?|thickens?|swells?|goes|is left|buzz(?:es)?)\b")
 

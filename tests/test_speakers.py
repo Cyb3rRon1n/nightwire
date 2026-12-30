@@ -69,3 +69,27 @@ def test_the_room_does_not_speak():
     assert is_story("The lantern above flickers once more, then dies. The room is left in darkness, save for the faint glow of the broken roof above.")
     assert not is_story("The lanterns are run by the Hoshikawa family.")
     assert not is_story("The rain falls on you too.")
+
+
+def test_the_story_never_says_i():
+    from narrator.speakers import is_speech
+    assert is_speech("You don’t even know what you’re asking for. And I don’t have time for stories.")
+    assert not is_speech("You step inside. The rain stays behind you.") and not is_speech("He shrugs. 'I told you.'")
+
+
+def test_a_written_person_keeps_their_name_and_a_new_name_fits():
+    from narrator import episode, people
+    s = _s()
+    episode.begin(s, next(iter(episode.nights())))
+    assert people.meet(s, "the pawnbroker", "talked") is None
+    s = _s()
+    s.location = "Ikebe Low"
+    s.log += ["The mechanic wipes his hands. He nods at you."]
+    assert people.meet(s, "tired mechanic with an oily rag", "talked") not in people._WOMENS
+
+
+def test_only_what_the_player_took_up_becomes_an_errand():
+    from narrator.aims import took_up
+    assert not took_up("Ask Mama Sato about the eel", "I go to Mama Sato's izakaya and sit at the counter.")
+    assert not took_up("Look for the man in a trench coat", "I go to Hanabira-chō and look around.")
+    assert took_up("Find Hoshikawa family to light lanterns", "I ask about the lanterns and who runs them.")

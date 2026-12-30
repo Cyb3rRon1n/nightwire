@@ -41,6 +41,12 @@ def on(session: Session) -> bool:
     return bool(session.episode) and not session.episode["ending"]
 
 
+def plays(session: Session, who: str) -> bool:
+    """Somebody written for tonight."""
+    words = set(re.findall(r"\w{4,}", who.lower()))
+    return on(session) and any(words & set(re.findall(r"\w{4,}", b["who"].lower())) for b in _night(session)["beat"])
+
+
 def _night(session: Session) -> dict:
     return nights()[session.episode["id"]]
 

@@ -76,3 +76,10 @@ test("stage speaker: this turn's last NPC line and its mood, none once the playe
   assert.equal(stageSpeaker(["p1: > I wait.", "p2: Move."], view, "p1"), null); // a teammate is not an NPC
   assert.deepEqual(stageSpeaker(["Goro: Hm.", "[mood: grinning]"], view, "p1"), { name: "Goro", mood: "neutral" });
 });
+
+test("Mr. Ueda and a name with an accent speak; a sentence with a colon does not", async () => {
+  const { SPEAKER_LINE } = await import("../../src/lib/nightwire/feed.ts");
+  assert.equal("Mr. Ueda: I'm not leaving.".match(SPEAKER_LINE)?.[1], "Mr. Ueda");
+  assert.equal("Ryō: Wait.".match(SPEAKER_LINE)?.[1], "Ryō");
+  assert.equal("You stop. Then you see it: a bird.".match(SPEAKER_LINE), null);
+});

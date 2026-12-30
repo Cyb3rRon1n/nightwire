@@ -65,7 +65,8 @@ def calm(session: Session) -> bool:
 
 def took_up(goal: str, action: str) -> bool:
     """The player asked about it or said they would do it."""
-    words = set(re.findall(r"\w{4,}", goal.lower())) - {"find", "look", "talk", "meet", "with", "about", "from", "that", "this", "help", "learn", "where", "what", "your"}
+    # Its things, not its names: sitting down at Mama Sato's counter is no yes to "Ask Mama Sato about the eel".
+    words = set(re.findall(r"\b[a-z]\w{3,}", goal)) - {"find", "look", "talk", "meet", "with", "about", "from", "that", "this", "help", "learn", "where", "what", "your"}
     return any(w.rstrip("s") in action.lower() for w in words)
 
 

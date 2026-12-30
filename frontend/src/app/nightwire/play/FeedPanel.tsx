@@ -351,6 +351,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               </figure>
             );
           }
+          if (ROLL_LINE.test(view.log[i + 1] ?? "") && / rolls .+ vs /.test(line)) return null;  // the card below says the same
           if (AUDIO_LINE.test(line)) return null;  // its button sits on the line it reads
 
           const entry = entries[i];

@@ -221,6 +221,8 @@ def _split_prose_from_speech(response, session: Session) -> None:
     lines, last, before = [], _last_speaker(session), ""
     for seg in out:
         parts = speakers.split(seg.text, session, before, last) if seg.speaker == "narrator" else []
+        if seg.speaker == "narrator" and not parts and last and speakers.is_speech(seg.text):
+            parts = [(last, seg.text)]
         lines += [NarrationSegment(speaker=who, text=text) for who, text in parts] or [seg]
         last = next((x.speaker for x in reversed(lines) if x.speaker != "narrator" and not _is_player_voice(session, x.speaker)), last)
         before = f"{before}\n{seg.text}"
