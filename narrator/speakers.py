@@ -1,0 +1,141 @@
+"""Who is talking, and with whose voice. The owner, playing 2026-12-29: a woman's words sat inside the story's paragraph
+("'The tea is better here,' she says"), so she had no name, no picture and no voice of her own. As in a novel, somebody who
+speaks gets a line. No model calls."""
+
+import re
+from functools import cache
+
+from engine.session import Session
+from narrator.designs import kuroshio_designs
+from narrator.people import _MENS, _WOMENS
+from narrator.tts_backend import casting
+from narrator.world import _mentions, _normalize, kuroshio
+
+_WOMAN = r"woman|girl|lady|waitress|hostess|grandmother|granny|mother|sister|daughter|auntie|aunt|nun|madam|seamstress|actress|geisha|miko|queen|wife"
+_MAN = r"man|boy|guy|waiter|grandfather|grandpa|father|brother|son|uncle|monk|salaryman|gentleman|priest|king|husband|bouncer"
+_ANYONE = (r"guard|vendor|cook|chef|bartender|driver|officer|clerk|auditor|courier|ganger|thug|dealer|fixer|doctor|nurse|kid|teenager|stranger|figure|"
+           r"runner|worker|mechanic|merchant|keeper|owner|attendant|android|soldier|agent|enforcer|collector|drunk|customer|singer|dancer|barber|fisher(?:man|woman)?|sailor")
+_PERSON = re.compile(rf"\b(?:the|a|an|another|one)\s+((?:[\w-]+\s+){{0,3}}?(?:{_WOMAN}|{_MAN}|{_ANYONE}))\b((?:\s+(?:in|with|behind|at|by)\s+(?:the|a|an|her|his|their)?\s*[\w-]+(?:\s+(?:coat|suit|jacket|apron|hoodie|mask|dress|kimono|hat|scar|arm|eyes?))?)?)", re.I)
+_SAYS = r"(?:says?|asks?|whispers?|murmurs?|mutters?|adds?|repl(?:y|ies)|answers?|calls?(?: out)?|shouts?|laughs?|continues?|warns?|sighs?|breathes?|growls?|snaps?)"
+_NOT_SPEECH = re.compile(r"(?:\b(?:signs?|screens?|labels?|posters?|billboards?|letters?|notes?|messages?|text|words?|banners?|displays?|stickers?|graffiti|neon|menu|reads?|reading|written|says?|called|named|titled)\b[^.!?]*|\b[Yy]ou (?:say|ask|whisper|call|answer|tell|shout|murmur)\b[^.!?]*)$")
+_SHE, _HE = re.compile(r"\b(?:she|her|hers|herself)\b", re.I), re.compile(r"\b(?:he|him|his|himself)\b", re.I)
+
+
+@cache
+def _known() -> dict[str, str]:
+    """The city's own people, from their approved designs or, without one, their card."""
+    out = {d.name: {"feminine": "female", "masculine": "male"}.get(d.presentation or "") for d in kuroshio_designs().values()}
+    for npc in kuroshio().npcs:
+        if not out.get(npc.name):
+            she, he = len(_SHE.findall(npc.card)), len(_HE.findall(npc.card))
+            out[npc.name] = "female" if she > he else "male" if he > she else None
+    return {k: v for k, v in out.items() if v}
+
+
+def known(speaker: str) -> str | None:
+    """The city's own person this name means: "Jun" is Jun Arakawa."""
+    said = _normalize(speaker)
+    return next((npc.name for npc in kuroshio().npcs if _mentions(npc, said)), None)
+
+
+def cast(speaker: str) -> dict:
+    """The voice and pace written for one of the city's own people; {} for anybody else."""
+    return casting()["characters"].get(known(speaker) or "", {})
+
+
+def gender(session: Session, speaker: str, story: str = "") -> str | None:
+    """"male", "female", or None when nothing says so. `story` is this reply: its he or she decides for a stranger."""
+    if name := known(speaker):
+        return _known().get(name)
+    who = " ".join([speaker, str(session.people.get(speaker, {}).get("who", ""))]).lower()
+    woman, man = re.search(rf"\b(?:{_WOMAN})\b", who), re.search(rf"\b(?:{_MAN})\b", who)
+    if bool(woman) != bool(man):
+        return "female" if woman else "male"
+    first = speaker.split()[0] if speaker.split() else ""
+    if first in _WOMENS or first in _MENS:
+        return "female" if first in _WOMENS else "male"
+    she, he = bool(_SHE.search(story)), bool(_HE.search(story))
+    return ("female" if she else "male") if she != he else None
+
+
+def _label(m: re.Match) -> str:
+    return re.sub(r"\b(?:in|with|behind|at|by) (?:the|a|an) ", lambda x: x[0].split()[0] + " ", " ".join((m[1] + m[2]).split()))
+
+
+def _same(a: str, b: str) -> bool:
+    words = [set(re.findall(r"\w+", x.lower())) - {"the", "a", "an", "in", "with", "at", "by", "behind"} for x in (a, b)]
+    return bool(words[0] and words[1]) and (words[0] <= words[1] or words[1] <= words[0])
+
+
+def _people_in(text: str, session: Session, players: set[str]) -> list[tuple[int, str]]:
+    """Everybody this text points at, in order: names of those here, and "the woman in the kimono"."""
+    found = [(m.start(), _label(m)) for m in _PERSON.finditer(text)]
+    for name in session.present:
+        first = name.split()[0]
+        if name not in players and (hits := [m.start() for m in re.finditer(rf"\b(?:{re.escape(name)}|{re.escape(first)})\b", text)]):
+            found += [(at, name) for at in hits]
+    return sorted(found)
+
+
+_QUOTE = re.compile(r"(?:(?<=\s)|^)(?P<open>['‘\"“])(?P<said>(?=[A-Z0-9…ŌŪĀ]|because|but|and|so|or|if|that)(?:(?<=\w)['’](?=\w)|[^'‘’\"“”])+?)(?P<close>['’\"”](?=\s|$|[.,;!?—-])|$)")
+_TAG = re.compile(rf"^\s*(?:(?:[Tt]he|[Aa]n?)\s+[\w -]{{2,40}}?|[Ss]he|[Hh]e|[Tt]hey|(?!You\b|I\b)[A-Z][\w' -]{{1,30}}?)\s+{_SAYS}\s*(?P<end>[.,:;]|$)\s*")
+_TAG_BEFORE = re.compile(rf"(?:^|(?<=[.!?]\s))(?:(?:[Tt]he|[Aa]n?)\s+[\w -]{{2,40}}?|[Ss]he|[Hh]e|[Tt]hey|(?!You\b|I\b)[A-Z][\w' -]{{1,30}}?)\s+{_SAYS}\s*[,:]\s*$")
+
+
+def split(text: str, session: Session, before: str = "", last: str | None = None) -> list[tuple[str, str]]:
+    """[(speaker or "narrator", text)] for a paragraph of story with somebody's words in it; [] when it is story alone or it
+    isn't clear who spoke. `before` is the story just above it, `last` whoever spoke last."""
+    players = {c.name for c in session.characters.values()}
+    out: list[tuple[str, str]] = []
+    at, speaker = 0, None
+    for m in _QUOTE.finditer(text):
+        said, lead = m["said"].strip(), text[at:m.start()]
+        joined = out and out[-1][0] != "narrator" and not lead.strip()
+        if not joined and (len(said.split()) < 3 or _NOT_SPEECH.search(lead.rstrip(" ,:")) and not _TAG_BEFORE.search(lead)):
+            return []
+        after = text[m.end():]
+        tag = _TAG.match(after)
+        if not joined and not re.search(r"[.!?…,—-]$", said) and m["close"]:
+            return []
+        if speaker is None:
+            told = f"{before}\n{text[:m.start()]}" + (tag[0] if tag else "")
+            who = [n for _, n in _people_in(told, session, players)]
+            pronoun = "female" if re.search(r"\b[Ss]he\b", tag[0] if tag else lead) else "male" if re.search(r"\b[Hh]e\b", tag[0] if tag else lead) else None
+            if pronoun:
+                who = [n for n in who if gender(session, n) in (None, pronoun)] or ([last] if last and gender(session, last) in (None, pronoun) else [])
+            speaker = who[-1] if who else last
+            if speaker is None:
+                return []
+            if last and _same(speaker, last):
+                speaker = last
+        lead = _TAG_BEFORE.sub("", lead).strip()
+        if lead:
+            out.append(("narrator", lead))
+        if tag:  # "she says," goes: her name is on the line now
+            if tag["end"] == "" and after[tag.end():].strip():
+                return []
+            at = m.end() + tag.end()
+        else:
+            at = m.end()
+        if tag and said.endswith(",") and tag["end"] != ",":
+            said = said[:-1] + "."
+        if out and out[-1][0] == speaker:
+            out[-1] = (speaker, f"{out[-1][1]} {said}")
+        else:
+            out.append((speaker, said))
+    if speaker is None:
+        return []
+    if (rest := text[at:].strip()):
+        if not re.match(r"[A-ZŌŪĀ'‘\"“]", rest):
+            return []
+        out.append(("narrator", rest))
+    return out
+
+
+_ROOM = re.compile(r"^(?:The|A|An)\s+(?:\w+\s+){0,2}?(?:lanterns?|lights?|neon|rain|air|silence|room|steam|smoke|flame|hum|wind|shadows?|music|crowd|door|street|city)\b"
+                   r"(?:\s+\w+){0,2}?\s+(?:flickers?|dies|dims?|fades?|hums?|falls?|settles?|drifts?|hangs?|sputters?|stretch(?:es)?|glows?|creaks?|thickens?|swells?|goes|is left|buzz(?:es)?)\b")
+
+
+def is_story(text: str) -> bool:
+    """"woman in kimono: The lantern above flickers once more, then dies.": the room, put in somebody's mouth."""
+    return bool(_ROOM.match(text)) and not re.search(r"\b(?:I|me|my|we|us|our|you|your)\b|[?\"“]", text, re.I)

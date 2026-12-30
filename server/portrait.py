@@ -4,11 +4,11 @@ import time
 import httpx
 from pathlib import Path
 
-from engine.character import CharacterSheet
+from engine.character import CharacterSheet, is_tsukumogami
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
 from narrator.client import NarratorClient
-from narrator.face import describe
+from narrator.face import describe, sketch_prompt
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
 
@@ -30,6 +30,7 @@ _LIFEPATH_VISUALS: dict[str, str] = {
 }
 
 
+TAKES, MAX_KEPT = 3, 9
 _MAX_REFERENCE_PHOTOS = 2
 _MAX_REFERENCE_PHOTO_BYTES = 4 * 1024 * 1024
 _ALLOWED_REFERENCE_PHOTO_TYPES = ("image/png", "image/jpeg", "image/webp")
@@ -92,17 +93,33 @@ async def handle_approve_character(
     player_id: str,
     message: dict,
     tts_backend=None,
+    show=None,
+    stop=lambda: False,
 ) -> None:
+    """Draws up to TAKES portraits, each on the player's screen as soon as it is done. `show` sends the game out; `stop` says
+    somebody is waiting for the story, so the rest are skipped."""
     if player_id not in session.characters:
         raise ValueError(f"no joined character for player_id {player_id!r}")
     character = session.characters[player_id]
     reference_photos = _validate_reference_photos(message.get("reference_photos"))
 
+    async def say(text: str) -> None:
+        session.sketching[player_id] = text
+        if show:
+            await show()
+
+    try:
+        await _draw(session, store, narrator_client, image_backend, player_id, character, reference_photos, tts_backend, say, stop)
+    finally:
+        session.sketching.pop(player_id, None)
+
+
+async def _draw(session, store, narrator_client, image_backend, player_id, character, reference_photos, tts_backend, say, stop) -> None:
     description = _build_portrait_prompt(character)
-    negative = None
+    negative = face = None
     if getattr(image_backend, "wants_tags", False):
-        face = None
         if reference_photos:
+            await say("Looking at your photo: hair, eyes, glasses")
             photo = base64.b64decode(reference_photos[0].partition(",")[2])
             face = await describe(narrator_client, photo, character.presentation)
         description, negative, _source = await resolve(narrator_client, "portrait", description, character, face)
@@ -118,16 +135,36 @@ async def handle_approve_character(
         except (ValueError, TypeError, OSError, httpx.HTTPError, RuntimeError):
             pass
     if negative is None:
-        image_bytes = await image_backend.generate_portrait(description, reference_photos=reference_photos)
-    else:
-        image_bytes = await image_backend.generate_portrait(description, reference_photos=reference_photos, negative=negative)
+        await say("Drawing")
+        return _keep(store, session, player_id, character, await image_backend.generate_portrait(description, reference_photos=reference_photos))
+    extra = {"reference_photos": reference_photos}
+    for n in range(TAKES):
+        if reference_photos and hasattr(image_backend, "sketch"):
+            # A new sketch each time: three paintings of one sketch are the same face three times, right or wrong.
+            await say(f"Drawing {n + 1} of {TAKES}: sketching your face, keeping it yours")
+            try:
+                extra = {"sketch": await image_backend.sketch(photo, sketch_prompt(character.role, is_tsukumogami(character), face))}
+            except Exception as e:  # noqa: BLE001 - a weaker likeness beats no portrait
+                session.log.append(f"[portrait note: no sketch, {type(e).__name__}: {str(e)[:120]}]")
+        await say(f"Drawing {n + 1} of {TAKES}: painting")
+        last = n == TAKES - 1
+        keep = not last and "sketch" not in extra  # the next sketch needs the room
+        _keep(store, session, player_id, character, await image_backend.generate_portrait(description, negative=negative, keep=keep, **extra))
+        if not last and stop():
+            await image_backend.make_room()
+            break
 
-    # A new name each time, so a second try isn't hidden by the browser's copy of the first.
-    relative_path = f"portraits/{session.session_id}/{player_id}-{int(time.time())}.png"
-    output_path = store.directory / relative_path
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(image_bytes)
 
-    if character.portrait_path and character.portrait_path != relative_path:
-        (store.directory / character.portrait_path).unlink(missing_ok=True)
-    character.portrait_path = relative_path
+def _keep(store: JSONFileSessionStore, session: Session, player_id: str, character: CharacterSheet, image: bytes) -> None:
+    """Beside the earlier drawings: "Draw it again" threw the last one away (owner, 2026-12-29)."""
+    path = f"portraits/{session.session_id}/{player_id}-{time.time_ns()}.png"
+    (store.directory / path).parent.mkdir(parents=True, exist_ok=True)
+    (store.directory / path).write_bytes(image)
+    if character.portrait_path and character.portrait_path not in character.portraits:  # drawn before drawings were kept
+        character.portraits.append(character.portrait_path)
+    before, character.portrait_path = character.portrait_path, path
+    character.portraits.append(path)
+    while len(character.portraits) > MAX_KEPT:
+        old = next(p for p in character.portraits if p not in (before, path))
+        character.portraits.remove(old)
+        (store.directory / old).unlink(missing_ok=True)

@@ -29,7 +29,7 @@ def test_kokoro_backend_voices_are_gender_tagged():
     backend = KokoroBackend()
     genders = {v.gender for v in backend.voices}
     assert genders == {"male", "female"}
-    assert all(v.id.startswith(("af_", "am_")) for v in backend.voices)
+    assert all(v.id.startswith(("af_", "am_", "bf_", "bm_")) for v in backend.voices)
 
 
 @pytest.mark.asyncio

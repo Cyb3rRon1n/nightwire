@@ -270,6 +270,9 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
         lead = ""
     if "yomi line data" in _squash(lead) and "yomi" not in _squash(f"{action}\n{narration}"):
         lead = ""  # the question's own example, copied (test game 2026-12-27)
+    from narrator import aims  # lazy: it reads the goals, which this writes
+    if lead and aims.calm(session) and not aims.took_up(lead, action):  # "Look for the man in a trench coat", for somebody only looking around
+        lead = ""
     if "new_lead" in grounded or lead:
         grounded["new_lead"] = lead
     # A promise counts only if its person is in the scene and its "what" names or quotes something there too.

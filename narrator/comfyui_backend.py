@@ -45,6 +45,7 @@ _NOOBAI_RESCALE = 0.6
 
 _BLANK = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 PHOTO_STRENGTH = 0.86  # a player's photo, flattened first (narrator/face.py); lower keeps photo shading (2026-12-28)
+SKETCH_STRENGTH = 0.35  # a sketch already looks like the player; at 0.6 the face drifts and frowns (invented faces, 2026-12-29)
 HOUSE_LORA, HOUSE_STRENGTH = "nw_house.safetensors", 0.6  # trained on the owner's "same artist" picks; used if installed
 MOMENT_STRENGTH = 0.8  # the player in a real place: 0.85 loses the place, 0.72 the footing (2026-12-28)
 START_STRENGTH = 0.85  # how far a new image may move from its starting art (owner test 2026-11-07)
@@ -166,7 +167,7 @@ class ComfyUIBackend:
 
     async def _generate(self, prompt: str, width: int, height: int, filename_prefix: str,
                         negative: str | None = None, start_image: bytes | None = None, keep: bool = False,
-                        pose: bytes | None = None) -> bytes:
+                        pose: bytes | None = None, strength: float | None = None) -> bytes:
         seed = uuid.uuid4().int & 0xFFFFFFFF
         workflow = self._build_workflow(prompt, seed, width, height, filename_prefix, negative)
         name = None
@@ -182,7 +183,7 @@ class ComfyUIBackend:
                                                                      "width": width, "height": height, "crop": "center"}}
             workflow["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["72", 0], "vae": ["4", 2], **_TILED}}
             workflow["3"]["inputs"].update(latent_image=["71", 0],
-                                             denoise={"nightwire_portrait": PHOTO_STRENGTH, "nightwire_moment": MOMENT_STRENGTH}.get(filename_prefix, START_STRENGTH))
+                                             denoise=strength or {"nightwire_portrait": PHOTO_STRENGTH, "nightwire_moment": MOMENT_STRENGTH}.get(filename_prefix, START_STRENGTH))
         await self._add_pose(workflow, pose)
         if self.wants_tags and filename_prefix in ("nightwire_scene", "nightwire_moment"):
             # Finished, not a draft (owner 2026-11-07): 2x AnimeSharp in the same job, ~1-6 s on the RTX 2080.
@@ -194,11 +195,7 @@ class ComfyUIBackend:
             return await self.run_workflow(workflow)
         finally:
             if name and filename_prefix == "nightwire_portrait":
-                # The page promises photos aren't kept, and ComfyUI has no delete: write a blank over the player's face.
-                try:
-                    await self.upload_image(name, _BLANK)
-                except Exception as e:  # noqa: BLE001 - the portrait is fine, but say the promise was missed
-                    print(f"could not clear player photo {name}: {e}", flush=True)
+                await self._wipe(name)
             # In play the narrator needs the card next: without this, qwen3:8b reloaded with 0.6 of 6 GB in VRAM
             # (playthrough 2026-11-07). Batch tools call run_workflow directly and keep their models loaded.
             if not keep:
@@ -382,13 +379,33 @@ class ComfyUIBackend:
             raise ValueError("This game can't take pictures.")
         return await self._generate(prompt, *_NOOBAI_SCENE_SIZE, "nightwire_moment", negative, start_image)
 
+    async def sketch(self, photo: bytes, prompt: str) -> bytes:
+        """The player's photo redrawn as a drawing that still looks like them. Words alone ("short dark brown hair, tan") drew
+        a stranger (owner's own photo, 2026-12-29); this model edits the photo itself, as the Studio does to keep a character."""
+        from narrator.design_sheets import edit_workflow  # lazy: it reads the picture tools
+        seed = uuid.uuid4().int & 0xFFFFFFFF
+        name = await self.upload_image(f"nightwire_start_{seed}.jpg", photo)
+        try:
+            return await self.run_workflow(edit_workflow(name, prompt, seed))
+        finally:
+            await self._wipe(name)
+            await self._free()  # two big models never share the card
+
+    async def _wipe(self, name: str) -> None:
+        # The page promises photos aren't kept, and ComfyUI has no delete: write a blank over the player's face.
+        try:
+            await self.upload_image(name, _BLANK)
+        except Exception as e:  # noqa: BLE001 - the portrait is fine, but say the promise was missed
+            print(f"could not clear player photo {name}: {e}", flush=True)
+
     async def generate_portrait(self, description: str, reference_photos: list[str] | None = None,
-                                negative: str | None = None) -> bytes:
+                                negative: str | None = None, sketch: bytes | None = None, keep: bool = False) -> bytes:
         width, height = _NOOBAI_PORTRAIT_SIZE if self.wants_tags else _PORTRAIT_SIZE
         if reference_photos and not self.wants_tags:  # never quietly ignore a player's photo
             raise ValueError("This game can't draw from a photo. You can still make a portrait without one.")
         photo = flatten(base64.b64decode(reference_photos[0].partition(",")[2])) if reference_photos else None
-        return await self._generate(description, width, height, "nightwire_portrait", negative, photo)
+        return await self._generate(description, width, height, "nightwire_portrait", negative, sketch or photo, keep=keep,
+                                    strength=SKETCH_STRENGTH if sketch else None)
 
     async def generate_scene(self, prompt: str, reference_paths: list[str], negative: str | None = None,
                              start_image: bytes | None = None) -> bytes:

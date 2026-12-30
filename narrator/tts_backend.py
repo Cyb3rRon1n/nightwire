@@ -1,4 +1,9 @@
+import base64
+import re
+import tomllib
 from collections.abc import Awaitable, Callable
+from functools import cache
+from pathlib import Path
 from typing import Literal, Protocol
 
 import httpx
@@ -8,6 +13,18 @@ from pydantic import BaseModel
 class VoiceOption(BaseModel):
     id: str
     gender: Literal["male", "female"] | None = None
+
+
+@cache
+def casting() -> dict:
+    return tomllib.loads((Path(__file__).parent / "worlds" / "casting.toml").read_text())
+
+
+def said_right(text: str) -> str:
+    """The city's names with their sound written out, in the engine's own form: [Ikebe](/ikˈAbA/)."""
+    names = casting()["say"]
+    found = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return re.sub(rf"(?<![\w\[])({found})(?![\w])", lambda m: f"[{m[1]}](/{names[m[1]]}/)", text.replace("[", "(").replace("]", ")"))
 
 
 class TTSBackend(Protocol):
@@ -36,6 +53,15 @@ class KokoroBackend:
         VoiceOption(id="am_michael", gender="male"),
         VoiceOption(id="am_onyx", gender="male"),
         VoiceOption(id="am_echo", gender="male"),
+        # More people for the street (2026-12-29): graded C or better in VOICES.md, some British.
+        VoiceOption(id="af_kore", gender="female"),
+        VoiceOption(id="bf_isabella", gender="female"),
+        VoiceOption(id="af_aoede", gender="female"),
+        VoiceOption(id="bf_emma", gender="female"),
+        VoiceOption(id="am_fenrir", gender="male"),
+        VoiceOption(id="bm_george", gender="male"),
+        VoiceOption(id="am_puck", gender="male"),
+        VoiceOption(id="bm_fable", gender="male"),
     ]
 
     def __init__(
@@ -62,6 +88,21 @@ class KokoroBackend:
 
     async def synthesize(self, text: str, voice: str) -> bytes:
         return await self._speech_fn(text, voice)
+
+    async def perform(self, text: str, voice: str, speed: float = 1.0) -> tuple[bytes, list]:
+        """The line spoken, and when each word is said: [[word, start, end], ...] in seconds."""
+        try:
+            async with httpx.AsyncClient(timeout=60) as client:
+                response = await client.post(f"{self.base_url}/dev/captioned_speech", json={
+                    "model": self.model, "voice": voice, "input": said_right(text), "response_format": "wav", "speed": speed,
+                    "stream": False, "lang_code": "b" if voice.startswith("b") else "a"})
+                response.raise_for_status()
+                answer = response.json()
+            words = [[w["word"], round(w["start_time"], 2), round(w["end_time"], 2)] for w in answer.get("timestamps") or []
+                     if re.search(r"\w", w["word"])]
+            return base64.b64decode(answer["audio"]), words
+        except (httpx.HTTPError, KeyError, ValueError, TypeError) as e:
+            raise ValueError(f"tts request failed: {e}") from e
 
     async def unload(self) -> None:
         # Kokoro-FastAPI's own /dev/unload (gated behind ALLOW_DEV_UNLOAD,

@@ -167,6 +167,12 @@ def handle_message(session: Session, message: dict, player_id: str) -> None:
         session.pending_world_events.extend(remove_chrome(character, item))
         session.log.append(f"[chrome removed: {character.name} — {CHROME[item].name}]")
 
+    elif message_type == "choose_portrait":
+        character = session.characters.get(player_id)
+        if character is None or message.get("path") not in character.portraits:
+            raise ValueError("that drawing is no longer here")
+        character.portrait_path = message["path"]
+
     elif message_type == "rate_turn":
         if not isinstance(message.get("like"), bool):
             raise ValueError("rate_turn needs like: true or false")

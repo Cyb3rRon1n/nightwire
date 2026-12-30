@@ -10,6 +10,7 @@ export interface CharacterSheet {
   conditions: string[]
   inventory: string[]
   portrait_path: string | null
+  portraits?: string[]  // every drawing kept to choose from, oldest first
   presentation: 'feminine' | 'masculine' | 'androgynous' | null
   skills: Record<string, number>
   unspent_skill_points: number
@@ -131,6 +132,8 @@ export interface StateView {
   phone: { contacts: PhoneContact[]; threads: Record<string, PhoneMessage[]>; typing: string[] }
   pending_rolls: Record<string, PendingRoll>
   pending_chrome_offers: Record<string, string>
+  speakers?: Record<string, 'female' | 'male'>  // whose voice is a woman's or a man's, by lower-case name
+  sketching?: string | null  // what the portrait maker is doing now, for this player
   suggestions?: Suggestion[]
   answered?: number
   hook?: string  // what is left open tonight, for the Leave screen
@@ -208,6 +211,11 @@ export interface ApproveCharacterMessage {
   reference_photos?: string[]
 }
 
+export interface ChoosePortraitMessage {
+  type: 'choose_portrait'
+  path: string
+}
+
 export interface AllocateSkillPointsMessage {
   type: 'allocate_skill_points'
   skill: string
@@ -264,6 +272,7 @@ export type ClientMessage =
   | AdvanceTurnMessage
   | EndCombatMessage
   | ApproveCharacterMessage
+  | ChoosePortraitMessage
   | AllocateSkillPointsMessage
   | AllocateAttributePointsMessage
   | AcceptChromeMessage

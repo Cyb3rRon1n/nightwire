@@ -3,7 +3,7 @@ import json
 from engine.character import CharacterSheet
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator.suggestions import LOOK_AROUND, SCHEMA, check_chips, suggest
+from narrator.suggestions import LOOK_AROUND, allowed_skills, check_chips, suggest
 
 
 def _rin(**kw):
@@ -11,7 +11,7 @@ def _rin(**kw):
     return CharacterSheet(player_id="p1", name="Rin", role="netrunner", lifepath="streetkid", **kw)
 
 
-_GOOD = {"skills": {"hacking": 3}, "attributes": {"tech": 14}}
+_GOOD = {"skills": {"hacking": 3, "persuasion": 1}, "attributes": {"tech": 14}}
 
 
 def _tagged(text, skill, attribute="presence", stakes="normal"):
@@ -49,7 +49,7 @@ def test_no_plain_chip_adds_look_around_and_keeps_two_tagged():
 
 def test_the_difficulty_cap_is_applied_when_the_chip_is_made():
     chips = check_chips([_plain("I wait."), _tagged("I jump the gap.", "athletics", "body", "high")],
-                        _rin(), ["high", "high"])
+                        _rin(skills={"athletics": 4}), ["high", "high"])
     assert chips[1]["stakes"] == "normal" and chips[1]["difficulty"] == "moderate"
 
 
@@ -81,9 +81,8 @@ async def test_suggest_asks_the_judge_with_the_scene_and_returns_the_chips():
 
     raw = await suggest(Judge(), ["Mama Sato wipes the counter."], "Ikebe Low", _rin())
     assert raw == [_plain("I look at the menu."), _tagged("I hack the till.", "hacking", "tech")]
-    assert seen["schema"] is SCHEMA
     prompt = seen["messages"][-1]["content"]
-    assert "Mama Sato wipes the counter." in prompt and "Ikebe Low" in prompt and "hacking" in prompt
+    assert "Mama Sato wipes the counter." in prompt and "Ikebe Low" in prompt
 
 
 def test_suggestions_are_saved_and_loaded(tmp_path):
@@ -91,7 +90,6 @@ def test_suggestions_are_saved_and_loaded(tmp_path):
     session = Session(session_id="s1", suggestions={"p1": [{"id": "a", "text": "I wait."}]})
     store.save(session)
     assert store.load("s1").suggestions == {"p1": [{"id": "a", "text": "I wait."}]}
-    json.dumps(SCHEMA)  # the schema must be plain JSON for Ollama
 
 
 def test_a_chip_naming_a_place_or_person_the_scene_never_showed_is_dropped():
@@ -119,6 +117,10 @@ def test_nobody_is_offered_a_hopeless_try():
     assert check_chips([_tagged("I hack the panel.", "hacking", "tech", "high")], _rin(), [])[1]["difficulty"] == "moderate"
 
 
+def test_what_they_are_bad_at_is_offered_small():
+    assert check_chips([_tagged("I climb the crane.", "athletics", "body")], _rin(), [])[1]["difficulty"] == "easy"
+
+
 def test_two_risky_chips_never_test_the_same_skill():
     chips = check_chips([_plain("I wait."), _tagged("I hack the panel.", "hacking", "tech"),
                          _tagged("I hack the camera.", "hacking", "tech"),
@@ -140,10 +142,12 @@ async def test_suggest_names_who_is_present():
     assert "People here: nobody named." in seen["prompt"]
 
 
-def test_the_schema_makes_risky_chips_name_a_real_skill():
+async def test_the_schema_makes_risky_chips_name_a_real_skill():
     # Browser check 2026-11-19: a sheet with no skills got three chips all tagged "none".
-    risky = SCHEMA["properties"]["risky"]
-    assert risky["minItems"] == 2 and "none" not in risky["items"]["properties"]["skill"]["enum"]
+    judge = _Scripted(None)
+    await suggest(judge, ["Rain falls on the pier."], None, _rin())
+    for slot in ("person", "bold"):
+        assert "none" not in judge.schema["properties"][slot]["properties"]["skill"]["enum"]
 
 
 async def test_suggest_leaves_out_best_skills_for_an_empty_sheet_and_has_no_example_to_copy():
@@ -177,3 +181,41 @@ async def test_suggest_names_the_tracked_cast_over_the_story():
 
     await suggest(Judge(), ["Mama Sato wipes the counter."], "Kuroshio Docks", _rin(), ["Hachi"])
     assert "People here: Hachi." in seen["prompt"]
+
+
+class _Scripted:
+    def __init__(self, answer):
+        self.answer = answer
+
+    async def judge(self, messages, schema):
+        self.schema, self.prompt = schema, messages[-1]["content"]
+        json.dumps(schema)  # plain JSON for Ollama
+        return self.answer
+
+
+_TEA = ["The tea house is tucked between two skybridges, its roof cracked.", "p1: I ask about the data broker.",
+        "woman in kimono: Ask the one who runs the lanterns in the Loop."]
+
+
+async def test_somebody_waiting_for_an_answer_gets_words_not_a_climb():  # the owner at the tea house, 2026-12-29
+    judge = _Scripted({"answer": 'I ask, "Who runs them? A name."', "press": {"words": "You paid for this silence. So can I.", "skill": "persuasion", "stakes": "normal"},
+                       "notice": {"text": "I... watch her hands on the cup.", "skill": "perception", "stakes": "low"}})
+    raw = await suggest(judge, _TEA, "Tenjō Heights", _rin())
+    assert "woman in kimono just spoke to Rin" in judge.prompt
+    assert "athletics" not in json.dumps(judge.schema) and "melee" not in json.dumps(judge.schema)
+    chips = check_chips(raw, _rin(), [], "\n".join(_TEA))
+    assert [c["text"] for c in chips] == ["“Who runs them? A name.”", "“You paid for this silence. So can I.”", "I watch her hands on the cup."]
+    assert [c["skill"] for c in chips] == [None, "persuasion", "perception"]
+
+
+async def test_a_fighter_is_offered_the_fight():
+    judge = _Scripted({"plain": "I step back.", "strike": {"text": "I hit his wrist.", "skill": "melee", "stakes": "normal"},
+                       "escape": {"text": "I kick the crates over.", "skill": "athletics", "stakes": "normal"}})
+    raw = await suggest(judge, ["The ganger lunges with a blade, his weight on the left foot."], "Ikebe Low", _rin(skills={"melee": 3}))
+    assert "stance" in judge.prompt and [m["text"] for m in raw] == ["I step back.", "I hit his wrist.", "I kick the crates over."]
+
+
+def test_a_skill_needs_something_to_use_it_on():
+    quiet = allowed_skills(["She runs the lanterns. The tea is good."])
+    assert "athletics" not in quiet and "ranged_combat" not in quiet and {"persuasion", "perception"} <= set(quiet)
+    assert "hacking" in allowed_skills(["A camera turns on the crane."]) and "athletics" in allowed_skills(["A ladder leans on the wall."])

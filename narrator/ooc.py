@@ -18,7 +18,7 @@ GUIDE = """Nightwire screen and rules, for answering players' out-of-character q
   armor), chrome and humanity (or selfhood for a tsukumogami), installments owed and the repo clock, inventory, and
   objectives. Ctrl+K (Cmd+K on a Mac) folds it away and back. On a phone it is the Character tab.
 - Right: the World panel shows the scene and the party. Middle: the story and the action box.
-- Do / Say / Think set how your line is phrased. Enter sends, Shift+Enter adds a line. While the narrator writes you
+- Do / Say set how your line is phrased. Read aloud reads every new line; the arrow after a line reads that one. Enter sends, Shift+Enter adds a line. While the narrator writes you
   can draft your next action; Send waits.
 - Risky actions open a roll card: press Roll. Overclock buttons spend humanity for a bonus.
 - Header: Scene art on/off, Gallery (the session's scene images), Immersive view, Reset layout, Leave (forget this

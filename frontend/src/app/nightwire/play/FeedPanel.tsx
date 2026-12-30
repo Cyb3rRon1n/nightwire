@@ -5,32 +5,36 @@ import type { CharacterSheet, ClientMessage, RedactedCharacter, RollResult, Stat
 import { portraitFor } from "@/lib/nightwire/portrait";
 import { mediaUrl, serverUrl } from "@/lib/nightwire/media";
 import { AUDIO_LINE, IMAGE_LINE, MOMENT_LINE, ROLL_LINE, ROLL_PENDING_LINE, classifyLine, groupStarts, isPlayerFacing, momentCaption, pickBackdrop, sceneImages, speakerKey, stageSpeaker } from "@/lib/nightwire/feed";
-import { chipTag, chipTitle } from "@/lib/nightwire/chips";
+import { chanceColour, chipTag, chipTitle } from "@/lib/nightwire/chips";
 import { npcColour, npcPortrait } from "@/lib/nightwire/npcColour";
 import { PendingRollCard, RollResultCard } from "../RollCard";
 import { ChromeOfferCard } from "../ChromeOfferCard";
+import { browserStore, readFlag, writeFlag } from "@/lib/nightwire/safeStorage";
+import { clips } from "@/lib/nightwire/reading";
 import { RateTurn } from "./RateTurn";
+import { StandIn } from "./StandIn";
+import { useReader, type Reading } from "./useReader";
 
 // Client-side text transform only, no protocol-level mode field - same
 // pattern as open-dungeon's own Do/Say/Story composer (frontend/src/app/page.tsx).
-type ComposerMode = "do" | "say" | "think";
+type ComposerMode = "do" | "say";
 
 const COMPOSER_MODES: Array<{ value: ComposerMode; label: string; placeholder: string }> = [
   { value: "do", label: "Do", placeholder: "What do you do?" },
   { value: "say", label: "Say", placeholder: "What do you say?" },
-  { value: "think", label: "Think", placeholder: "What do you think?" },
 ];
 
-// server/narration.py rejects actions over 1000 characters, and the Say/Think
-// wrapper below adds up to 14 ('> You think ""'), so the box stops at 980.
+// server/narration.py rejects actions over 1000 characters, and the Say
+// wrapper below adds up to 12 ('> You say ""'), so the box stops at 980.
 const MAX_INPUT = 980;
 const COUNTER_FROM = 800;
+const READ_KEY = "nightwire-read-aloud";
 
 function formatComposerInput(mode: ComposerMode, text: string): string {
   const trimmed = text.trim();
   if (mode === "do") return `> ${trimmed}`;
   const quoted = /^["'].*["']$/.test(trimmed) ? trimmed : `"${trimmed}"`;
-  return mode === "say" ? `> You say ${quoted}` : `> You think ${quoted}`;
+  return `> You say ${quoted}`;
 }
 
 const isAiOf = (view: StateView, pid: string) =>
@@ -40,19 +44,20 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("
 
 // A real portrait when the viewer may see one (their own character only;
 // teammates' portrait_path is redacted server-side, see server/views.py),
-// initials otherwise. NPCs have no CharacterSheet, so they always get initials.
-function SpeakerAvatar({ name, character, colour }: { name: string; character?: CharacterSheet | RedactedCharacter | null; colour: string }) {
+// initials otherwise. A city person has their approved portrait, a stranger a plain figure.
+function SpeakerAvatar({ name, character, colour, look }: { name: string; character?: CharacterSheet | RedactedCharacter | null; colour: string; look?: "female" | "male" }) {
   const portraitPath = character && "portrait_path" in character ? character.portrait_path : null;
   // NPCs have no sheet: an approved design's portrait if there is one, served by the game server.
   const npcArt = character ? null : npcPortrait(name);
   const frame = { border: `1.5px solid ${colour}` };
   if (portraitPath || npcArt) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={portraitPath ? mediaUrl(portraitPath) : serverUrl(npcArt!)} alt="" className="size-10 shrink-0 object-cover" style={frame} />;
+    return <img src={portraitPath ? mediaUrl(portraitPath) : serverUrl(npcArt!)} alt="" className="nw-face" style={frame} />;
   }
+  if (!character) return <StandIn look={look} colour={colour} />;
   const { initials } = portraitFor(character?.role ?? name, name);
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center text-xs font-semibold" style={{ ...frame, color: colour, background: "#0b0d11" }}>
+    <span className="nw-face flex items-center justify-center text-sm font-semibold" style={{ ...frame, color: colour, background: "#0b0d11" }}>
       {initials}
     </span>
   );
@@ -115,7 +120,7 @@ function newestTarget(el: HTMLDivElement): number {
   return Math.min(bottom, Math.max(0, last.offsetTop - FADE));
 }
 
-export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chips = true, dev = false, onOpenGallery, compact = false, draft = null, onDraftTaken }: {
+export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chips = true, dev = false, onOpenGallery, onOpenPhone, compact = false, draft = null, onDraftTaken }: {
   view: StateView;
   playerId: string;
   send: (msg: ClientMessage) => void;
@@ -125,6 +130,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   chips: boolean;
   dev?: boolean;
   onOpenGallery: (index: number) => void;
+  onOpenPhone: () => void;
   compact?: boolean;
   draft?: { text: string; seq: number } | null;  // a travel line from the district map's Go
   onDraftTaken?: () => void;
@@ -208,6 +214,17 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     if (atBottom) setUnseen(false);
   }
 
+  const [aloud, setAloud] = useState(() => readFlag(browserStore, READ_KEY, false));
+  const { audio: readerAudio, reading, next: readNext, stop: stopReading, toggle: toggleLine } = useReader(view.log, aloud);
+  const voiced = clips(view.log);
+  function toggleAloud() {
+    writeFlag(browserStore, READ_KEY, !aloud);
+    if (aloud) stopReading();
+    setAloud(!aloud);
+  }
+  const lineProps = (i: number) => ({ "data-reading": reading?.line === i || undefined });
+  const voice = (i: number) => voiced.has(i) && <VoiceButton playing={reading?.line === i} onClick={() => toggleLine(i)} />;
+
   const me = view.characters[playerId];
   const goal = view.active_objectives[0];
   const lastRollIndex = view.log.findLastIndex((l) => ROLL_LINE.test(l));
@@ -232,6 +249,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   function handleSendAction(event: React.FormEvent) {
     event.preventDefault();
     if (!composerText.trim() || sending) return;
+    stopReading();  // the player moves on
     send({ type: "action", text: formatComposerInput(composerMode, composerText) });
     askedAt.current = view.answered;
     errorAt.current = errorSeq;
@@ -245,6 +263,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 
   function sendChip(s: Suggestion) {
     if (sending) return;
+    stopReading();
     send({ type: "action", text: s.text, chip: s.id });
     askedAt.current = view.answered;
     errorAt.current = errorSeq;
@@ -266,10 +285,11 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             {view.suggestions!.map((s) => {
               const tag = chipTag(s);
               return (
-                <button key={s.id} type="button" className="nw-suggestion" title={chipTitle(s)} onClick={() => sendChip(s)}>
+                <button key={s.id} type="button" className="nw-suggestion" title={chipTitle(s)} data-odds={tag ? true : undefined} data-said={s.text.startsWith("“") || undefined}
+                  style={tag ? { "--odds": chanceColour(s.chance!) } as React.CSSProperties : undefined} onClick={() => sendChip(s)}>
                   <span>{s.text}</span>
                   {s.goal && <span className="nw-suggestion-tag" data-difficulty="moderate">Goal</span>}
-                  {tag && <span className="nw-suggestion-tag" data-difficulty={s.difficulty}>{tag}</span>}
+                  {tag && <span className="nw-suggestion-tag nw-odds">{tag}</span>}
                 </button>
               );
             })}
@@ -331,8 +351,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               </figure>
             );
           }
-          const audioMatch = line.match(AUDIO_LINE);
-          if (audioMatch) return <VoiceButton key={i} src={mediaUrl(audioMatch[1])} />;
+          if (AUDIO_LINE.test(line)) return null;  // its button sits on the line it reads
 
           const entry = entries[i];
           if (entry.kind === "own") {
@@ -341,7 +360,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
                 {starts[i] ? <SpeakerAvatar name={me.name} character={me} colour="var(--nw-cyan)" /> : <span className="nw-avatar-gap" />}
                 <div>
                   {starts[i] && <div className="nw-speaker" style={{ color: "var(--nw-cyan)" }}>{me.name}</div>}
-                  <div className="nw-speech" style={{ color: "#c9f6f7" }}>{entry.text}</div>
+                  <div className="nw-speech" style={{ color: "#c9f6f7" }}>{entry.text.replace(/^You say "([\s\S]*)"$/, "“$1”")}</div>
                 </div>
               </div>
             );
@@ -350,11 +369,11 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             const teammate = entry.character !== null;
             const colour = teammate ? "var(--nw-cyan)" : npcColour(entry.name);
             return (
-              <div key={i} className={teammate ? "nw-line-own nw-line-teammate" : "nw-line-npc"}>
-                {starts[i] ? <SpeakerAvatar name={entry.name} character={entry.character} colour={colour} /> : <span className="nw-avatar-gap" />}
+              <div key={i} {...lineProps(i)} className={teammate ? "nw-line-own nw-line-teammate" : "nw-line-npc"}>
+                {starts[i] ? <SpeakerAvatar name={entry.name} character={entry.character} colour={colour} look={view.speakers?.[entry.name.toLowerCase()]} /> : <span className="nw-avatar-gap" />}
                 <div>
                   {starts[i] && <div className="nw-speaker" style={{ color: colour }}>{entry.name}</div>}
-                  <div className="nw-speech" style={{ color: teammate ? "#c9f6f7" : colour }}>{entry.text}</div>
+                  <div className="nw-speech" style={{ color: teammate ? "#c9f6f7" : colour }}><Words text={entry.text} skip={line.length - entry.text.length} reading={reading} line={i} />{voice(i)}</div>
                 </div>
               </div>
             );
@@ -372,10 +391,13 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
           if (entry.kind === "meta" && entry.text.startsWith("[phone: ")) {
             const [who, ...rest] = entry.text.slice("[phone: ".length, -1).split(": ");
             return (
-              <p key={i} className="nw-ooc nw-text-in">
-                <span className="nw-ooc-label">New text from {who}</span>
-                {rest.join(": ")}
-              </p>
+              <button key={i} type="button" className="nw-sms" onClick={onOpenPhone} title="Open your phone">
+                <SpeakerAvatar name={who} colour="var(--nw-gold)" look={view.speakers?.[who.toLowerCase()]} />
+                <span className="nw-sms-body">
+                  <span className="nw-sms-from">{who} <i>text message</i></span>
+                  <span className="nw-sms-bubble">{rest.join(": ")}</span>
+                </span>
+              </button>
             );
           }
           if (entry.kind === "meta" && entry.text.startsWith("[ending: ")) {
@@ -400,7 +422,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             );
           }
           if (entry.kind === "meta") return <p key={i} className="nw-hud text-center text-xs" style={{ color: "#9aa3ad" }}>{entry.text.slice(1, -1)}</p>;
-          return <p key={i} className="nw-line-narrator">{entry.text}</p>;
+          return <p key={i} {...lineProps(i)} className="nw-line-narrator"><Words text={entry.text} reading={reading} line={i} />{voice(i)}</p>;
         })}
         {!sending && <RateTurn view={view} send={send} dev={dev} />}
         {view.pending_chrome_offers?.[playerId] && (
@@ -445,6 +467,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
         {compact && suggestions}
       </div>
 
+      <audio ref={readerAudio} onEnded={readNext} />
       {unseen && (
         <button
           type="button"
@@ -468,6 +491,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             </button>
           ))}
           <button type="button" className="nw-chip" disabled={view.drawing} title="A picture of you, here and now" onClick={() => send({ type: "picture" })}>Photo</button>
+          <button type="button" className="nw-chip" aria-pressed={aloud} title="Read every new line aloud, by itself" onClick={toggleAloud}>Read aloud</button>
           <span className="flex-1" />
           {view.in_combat ? (
             <>
@@ -514,18 +538,16 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 }
 
 
-// A small play button per voiced line: the browser's full audio player between every paragraph broke the scene
-// (playthrough 2026-11-07).
-function VoiceButton({ src }: { src: string }) {
-  const ref = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  return (
-    <div className="nw-voice">
-      <button type="button" aria-label={playing ? "Pause voice" : "Play voice"} onClick={() => {
-        const a = ref.current; if (!a) return;
-        if (a.paused) void a.play(); else a.pause();
-      }}>{playing ? "❚❚" : "▶"}</button>
-      <audio ref={ref} src={src} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
-    </div>
-  );
+// The line as it is read: the word being said is lit. `skip` is the "Name: " the clip's text doesn't show.
+function Words({ text, reading, line, skip = 0 }: { text: string; reading: Reading | null; line: number; skip?: number }) {
+  const at = reading?.line === line ? reading.at : null;
+  if (!at || at.from < skip) return text;
+  const [from, to] = [at.from - skip, at.to - skip];
+  return <>{text.slice(0, from)}<mark className="nw-word">{text.slice(from, to)}</mark>{text.slice(to)}</>;
+}
+
+// A small play button at the end of a voiced line: the browser's full audio player between every paragraph broke the scene
+// (playthrough 2026-11-07), and a row of its own under each line took a third of a phone's screen (2026-12-29).
+function VoiceButton({ playing, onClick }: { playing: boolean; onClick: () => void }) {
+  return <button type="button" className="nw-voice" aria-label={playing ? "Stop reading" : "Read this line aloud"} onClick={onClick}>{playing ? "■" : "▶"}</button>;
 }

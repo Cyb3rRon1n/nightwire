@@ -249,6 +249,7 @@ def test_approve_character_generates_and_broadcasts_a_portrait(tmp_path):
         ws.receive_json()
 
         ws.send_json({"type": "approve_character"})
+        assert ws.receive_json()["sketching"] == "Drawing"
         view = ws.receive_json()
 
     assert generate_calls == [{"model": narrator_client.model, "keep_alive": 0}]
@@ -285,6 +286,7 @@ def test_approve_character_with_reference_photos_forwards_them_to_the_image_back
         ws.receive_json()
 
         ws.send_json({"type": "approve_character", "reference_photos": [photo_url]})
+        assert ws.receive_json()["sketching"] == "Drawing"
         view = ws.receive_json()
 
     assert seen["reference_photos"] == [photo_url]

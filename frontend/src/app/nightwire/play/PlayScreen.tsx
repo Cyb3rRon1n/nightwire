@@ -6,6 +6,7 @@ import type { ClientMessage, StateView } from "@/lib/nightwire/protocol";
 import { browserStore, readFlag, writeFlag } from "@/lib/nightwire/safeStorage";
 import { momentCaption, sceneImages } from "@/lib/nightwire/feed";
 import { totalUnread } from "@/lib/nightwire/phone";
+import { ding } from "@/lib/nightwire/ding";
 import { FeedPanel } from "./FeedPanel";
 import { GalleryOverlay } from "./GalleryOverlay";
 import { Music } from "./Music";
@@ -77,6 +78,17 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
     setDev(!dev);
   }
   const [music, setMusic] = useState(() => readFlag(browserStore, MUSIC_KEY, true));
+  // A new text dings, wherever the player is looking.
+  const texts = Object.values(view.phone.threads).flat().length + unread;
+  const heardTexts = useRef(texts);
+  useEffect(() => {
+    if (music && unread > 0 && texts > heardTexts.current) ding();
+    heardTexts.current = texts;
+  }, [texts, unread, music]);
+  function openPhone() {
+    if (narrow) setTab("phone");
+    else setPhoneOpen(true);
+  }
   function toggleMusic() {
     writeFlag(browserStore, MUSIC_KEY, !music);
     setMusic(!music);
@@ -162,7 +174,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
       {narrow ? (
         <>
           <div className="min-h-0 flex-1">
-            {tab === "feed" && <FeedPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} sceneArt={sceneArt} chips={chips} dev={dev} onOpenGallery={setGalleryIndex} draft={draft} onDraftTaken={() => setDraft(null)} compact />}
+            {tab === "feed" && <FeedPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} sceneArt={sceneArt} chips={chips} dev={dev} onOpenGallery={setGalleryIndex} onOpenPhone={openPhone} draft={draft} onDraftTaken={() => setDraft(null)} compact />}
             {tab === "status" && <StatusPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} />}
             {tab === "world" && <WorldPanel view={view} playerId={playerId} onGo={go} />}
             {tab === "phone" && <PhonePanel view={view} send={send} />}
@@ -184,7 +196,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
         </Panel>
         <Separator className="nw-separator" aria-label="Resize status panel" />
         <Panel id="feed" defaultSize="58" minSize="40">
-          <FeedPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} sceneArt={sceneArt} chips={chips} dev={dev} onOpenGallery={setGalleryIndex} draft={draft} onDraftTaken={() => setDraft(null)} />
+          <FeedPanel view={view} playerId={playerId} send={send} error={error} errorSeq={errorSeq} sceneArt={sceneArt} chips={chips} dev={dev} onOpenGallery={setGalleryIndex} onOpenPhone={openPhone} draft={draft} onDraftTaken={() => setDraft(null)} />
         </Panel>
         <Separator className="nw-separator" aria-label="Resize world panel" />
         <Panel id="world" panelRef={worldRef} defaultSize={RAIL_PX} minSize="14" collapsible collapsedSize={RAIL_PX} onResize={watchCollapsed(setWorldCollapsed)}>

@@ -249,6 +249,27 @@
 .nw-fine summary { cursor: pointer; padding: 8px 0; color: var(--nw-cyan); font-size: .9375rem; }
 .nw-portrait-maker { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 8px; font-size: .9375rem; line-height: 1.5; color: #bdb2cf; }
 .nw-portrait-big { width: min(100%, 320px); border-radius: .375rem; border: 1px solid var(--nw-violet); }
+.nw-crop { display: flex; flex-direction: column; gap: 8px; width: min(100%, 260px); }
+.nw-crop-frame { position: relative; width: 100%; aspect-ratio: 832 / 1216; overflow: hidden; border: 2px solid var(--nw-cyan); border-radius: .375rem; cursor: grab; touch-action: none; }
+.nw-crop-frame:active { cursor: grabbing; }
+.nw-crop-frame:focus-visible { outline: 2px solid var(--nw-violet); outline-offset: 2px; }
+.nw-crop-frame img { position: absolute; max-width: none; height: auto; user-select: none; }
+.nw-crop label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.nw-crop input { flex: 1; accent-color: var(--nw-cyan); }
+.nw-crop small { font-size: .875rem; }
+.nw-drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; width: min(100%, 320px); }
+.nw-drawings p { grid-column: 1 / -1; margin: 0; }
+.nw-drawings button { padding: 0; border: 2px solid var(--nw-border); border-radius: .375rem; overflow: hidden; cursor: pointer; }
+.nw-drawings button[aria-pressed="true"] { border-color: var(--nw-violet); box-shadow: 0 0 0 1px var(--nw-violet); }
+.nw-drawings button:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
+.nw-drawings img { display: block; width: 100%; height: auto; }
+.nw-working { width: min(100%, 320px); display: grid; gap: 8px; }
+.nw-working p { margin: 0; }
+.nw-working b { color: var(--nw-cyan); }
+.nw-working-bar { height: 4px; overflow: hidden; background: rgba(255, 255, 255, .1); border-radius: 2px; }
+.nw-working-bar i { display: block; width: 35%; height: 100%; background: var(--nw-cyan); animation: nw-working 1.6s ease-in-out infinite alternate; }
+@keyframes nw-working { to { transform: translateX(186%); } }
+@media (prefers-reduced-motion: reduce) { .nw-working-bar i { animation: none; } }
 .nw-photo-pick { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--nw-cyan); border-radius: .375rem; color: var(--nw-cyan); font-weight: 600; cursor: pointer; }
 .nw-photo-pick:focus-within { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
 .nw-photo-pick:disabled { opacity: .7; cursor: default; }

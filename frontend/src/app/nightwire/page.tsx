@@ -235,7 +235,7 @@ export default function NightwirePage() {
               <button type="button" onClick={() => setPortraitSkipped(true)} className="nw-btn-primary nw-big">Start playing</button>
               <details className="nw-fine">
                 <summary>Make a portrait first (optional)</summary>
-                <PortraitMaker character={view.characters[playerId] as CharacterSheet} errorSeq={errorSeq} send={send} />
+                <PortraitMaker character={view.characters[playerId] as CharacterSheet} errorSeq={errorSeq} send={send} step={view.sketching} />
               </details>
             </div>
           )}

@@ -29,6 +29,7 @@ from narrator.answers import answer
 from narrator.memory import not_a_stranger, not_the_players, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
+from narrator import craft, speakers
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
@@ -193,7 +194,17 @@ def _speech_and_story(text: str) -> list[tuple[bool, str]]:
     return [(n % 2 == 0, p) for n, p in enumerate(parts)]
 
 
-def _split_prose_from_speech(response) -> None:
+def _last_speaker(session: Session) -> str | None:
+    """Whoever spoke last in this place."""
+    for line in reversed(session.log[-60:]):
+        if line.startswith("[moved: "):
+            return None
+        if not line.startswith("[") and _SPEECH.match(line) and not _is_player_voice(session, who := line.split(": ", 1)[0]):
+            return who
+    return None
+
+
+def _split_prose_from_speech(response, session: Session) -> None:
     """A speech line that opens with stage directions and then a quote: the directions go to the narrator
     (playthrough 2026-11-07: "scarred ganger: The blade is already in his hand... 'You think...'")."""
     out = []
@@ -206,7 +217,14 @@ def _split_prose_from_speech(response) -> None:
             out.append(NarrationSegment(speaker="narrator", text=m["prose"].strip()))
             seg.text = m["said"].strip()
         out.append(seg)
-    response.narration[:] = out
+    # And the other way round: her words inside the story's own paragraph (the owner's game, 2026-12-29).
+    lines, last, before = [], _last_speaker(session), ""
+    for seg in out:
+        parts = speakers.split(seg.text, session, before, last) if seg.speaker == "narrator" else []
+        lines += [NarrationSegment(speaker=who, text=text) for who, text in parts] or [seg]
+        last = next((x.speaker for x in reversed(lines) if x.speaker != "narrator" and not _is_player_voice(session, x.speaker)), last)
+        before = f"{before}\n{seg.text}"
+    response.narration[:] = lines
 
 
 _STORY = {"system", "narration", "story", "scene", "engine", "gm", "game master"}
@@ -245,7 +263,7 @@ def _drop_tool_lines(response) -> None:
 
 # The model writes the face it picked into the words: "smirk You're not the first to ask" (playtest 2026-12-27).
 _MOOD = r"(?:neutral|smile|angry|surprised|sad|smirk)s?"
-_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*{_MOOD}\s+—\s*(?=[a-z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
+_FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|^\s*(?:Smirk|Smile|Neutral)s?\s*[.:,—-]+\s+(?=[\"'‘“]?[A-Z])|^\s*(?i:{_MOOD})\s*[.:,;—-]+\s*(?=[\"'‘“])|^\s*{_MOOD}\s+—\s*(?=[a-z])|^\s*(?i:[\[(]?{_MOOD}[\])]?[\s:.,;—-]*)+$")
 
 
 # In 32 of 183 spoken lines, from ten different people (every saved game, 2026-12-29). Nobody has an appointment.
@@ -306,6 +324,10 @@ def _tidy(response) -> None:
     for seg in response.narration:
         if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
             seg.speaker = "narrator"
+        if seg.speaker != "narrator" and speakers.is_story(seg.text):
+            seg.speaker = "narrator"
+        if seg.speaker != "narrator" and seg.mood:  # "Sad. The one who runs the lanterns...", said with a sad face
+            seg.text = re.sub(rf"^\s*{seg.mood}\s*[.:]\s+(?=\S)", "", seg.text, flags=re.I)
         seg.text = _LOOSE_FACE.sub("", _MOOD_NOTE.sub("", seg.text))
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
@@ -754,6 +776,7 @@ def _build_messages(session: Session, action_text: str, num_ctx: int, voices: st
     voice = _voice_line(session)
     if voice:
         parts.append(voice)
+    parts += [eye for c in session.characters.values() if (eye := craft.line(c))]
     parts.append(present_line(session))
     business = business_line(session)
     if business:
@@ -878,7 +901,8 @@ async def handle_action(
         chip = next((c for c in session.suggestions.get(player_id, []) if c["id"] == message["chip"]), None)
         if chip is None:
             raise ValueError("those options have expired")
-        message = {**message, "text": chip["text"]}
+        said = chip["text"]
+        message = {**message, "text": f'> You say "{said[1:-1]}"' if said.startswith("“") else said}
     action_text = message.get("text")
     if not isinstance(action_text, str) or not action_text.strip():
         raise ValueError("missing 'text' in action message")
@@ -1051,6 +1075,7 @@ def _is_player_voice(session: Session, speaker: str) -> bool:
 async def _log_narration(session, response, store, tts_backend, player_id) -> str:
     """Logs and voices the response's segments; returns the narration text that was kept."""
     texts: list[str] = []
+    prose = " ".join(seg.text for seg in response.narration if seg.speaker == "narrator")
     for i, segment in enumerate(response.narration):
         if not _FACE.sub("", segment.text).strip():  # later cuts can leave the face alone: "Neutral." (test game 2026-12-27)
             continue
@@ -1067,13 +1092,25 @@ async def _log_narration(session, response, store, tts_backend, player_id) -> st
         if segment.speaker != "narrator" and segment.mood:  # the stage portrait's face; readers skip bracket lines
             session.log.append(f"[mood: {segment.mood}]")
         log_index = len(session.log)
-        voice = assign_voice(session, segment.speaker, segment.gender, tts_backend.voices)
+        sure = None if segment.speaker == "narrator" else speakers.gender(session, segment.speaker, prose)
+        voice = assign_voice(session, segment.speaker, sure or segment.gender, tts_backend.voices, sure=bool(sure))
         try:
-            audio_bytes = await tts_backend.synthesize(segment.text, voice)
             relative_path = f"audio/{session.session_id}/{log_index}-{i}.wav"
             output_path = store.directory / relative_path
+            words = None
+            if hasattr(tts_backend, "perform"):
+                part = speakers.cast(segment.speaker)
+                try:
+                    audio_bytes, words = await tts_backend.perform(segment.text, part.get("voice", voice), part.get("speed", 1.0))
+                except ValueError as e:  # an older speech server: the plain voice still reads it
+                    session.log.append(f"[audio note: {e}]")
+                    audio_bytes = await tts_backend.synthesize(segment.text, voice)
+            else:
+                audio_bytes = await tts_backend.synthesize(segment.text, voice)
             output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_bytes(audio_bytes)
+            if words:  # the page lights up each word as it is read
+                output_path.with_suffix(".json").write_text(json.dumps(words))
             session.log.append(f"[audio: {relative_path}]")
         except (ValueError, TypeError, OSError) as e:
             session.log.append(f"[audio error: {e}]")
@@ -1118,6 +1155,8 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
         tool_args["location"] = None
     if tool_args.get("add_objectives"):  # "Daichi Tanabe: the alley" is a note, not something to do (test game 2026-12-27)
         tool_args["add_objectives"] = [o for o in tool_args["add_objectives"] if ":" not in o]
+        if aims.calm(session):  # an evening of looking around isn't handed errands (the owner's game, 2026-12-29)
+            tool_args["add_objectives"] = [o for o in tool_args["add_objectives"] if aims.took_up(o, scene.partition("\n")[0])]
     if tool_args.get("remove_objectives"):
         tool_args["remove_objectives"] = [o for o in tool_args["remove_objectives"] if in_scene(o, scene)]
     if story is not None and tool_args.get("add_inventory"):  # only what the story showed, not what the player claimed
@@ -1256,7 +1295,7 @@ async def _run_turn(
             if quote and cut_at_outcome(response, quote):
                 cut = quote
 
-    _split_prose_from_speech(response)
+    _split_prose_from_speech(response, session)
     _not_for_the_player(response, session)
     _drop_tool_lines(response)
     _tidy(response)
@@ -1269,7 +1308,7 @@ async def _run_turn(
         redo = f"{prompt_text}\n\nEngine: that reply only repeated earlier lines word for word. Say what happens now, in new words."
         retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
-        _split_prose_from_speech(retry)
+        _split_prose_from_speech(retry, session)
         _not_for_the_player(retry, session)
         _drop_tool_lines(retry)
         _tidy(retry)
@@ -1311,7 +1350,7 @@ async def _run_turn(
         redo = f"{prompt_text}\n\nEngine: nobody answered. The one who was asked speaks now, with something they have not said before."
         retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
-        _split_prose_from_speech(retry)
+        _split_prose_from_speech(retry, session)
         _not_for_the_player(retry, session)
         _drop_tool_lines(retry)
         _tidy(retry)
@@ -1618,7 +1657,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     if character is None or player_id in session.pending_rolls or not story:
         return
     try:
-        raw = await suggest(narrator_client, story, session.location, character, session.present)
+        raw = await suggest(narrator_client, story, session.location, character, session.present, session.in_combat)
         scene = "\n".join([*story, session.location or ""])  # where the player stands counts as shown
         # Not the move just made: the test game 2026-12-27 offered "I slip past the curtain" again after it was tapped.
         did = " ".join(re.findall(r"\w+", unwrap(_last_action(session, player_id) or "")[0].lower()))

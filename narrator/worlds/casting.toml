@@ -1,0 +1,58 @@
+# Who sounds like what. Blends of the voice engine's own stock voices (nobody real is copied), picked by measured pitch and
+# each character's card: "voice" is a Kokoro blend, "speed" their pace (1 = normal). Checked by tests/test_casting.py.
+[characters]
+"Mama Sato"          = { voice = "af_nova(2)+bf_emma(1)", speed = 0.94 }       # warm, scolding, older
+"Old Hara"           = { voice = "bm_lewis(2)+am_michael(1)", speed = 0.86 }   # tired, gentle, precise
+"Jun Arakawa"        = { voice = "am_puck(2)+am_liam(1)", speed = 1.12 }       # fast, friendly, counting
+"Saeko Kirigaya"     = { voice = "bf_emma", speed = 0.93 }                     # polite, unhurried
+"Hoshikawa Tadamori" = { voice = "bm_george(1)+bm_lewis(1)", speed = 0.85 }    # soft, formal
+"Hoshikawa Rei"      = { voice = "bf_isabella(1)+af_bella(1)", speed = 0.95 }  # bored, amused
+"Nagi Sumida"        = { voice = "af_nicole(1)+af_heart(2)", speed = 0.88 }    # soft, slow, kind
+"Wataru Ono"         = { voice = "bm_daniel(1)+am_michael(1)", speed = 0.92 }  # tired, courteous
+"Kenji Moro"         = { voice = "am_fenrir(2)+am_eric(1)", speed = 1.12 }     # loud, quick
+"Captain Ide"        = { voice = "bm_daniel", speed = 0.95 }                   # courteous, bureaucratic
+"Mitsu"              = { voice = "af_jessica(1)+af_bella(1)", speed = 1.08 }   # bright, practiced
+"Hachi"              = { voice = "af_heart(1)+jf_alpha(1)", speed = 0.92 }     # station politeness, not quite human
+"Akira Sendo"        = { voice = "am_onyx(1)+am_echo(1)", speed = 0.9 }        # calm, precise
+"Ayame Tsuda"        = { voice = "bf_emma(1)+af_kore(1)", speed = 1.0 }        # sharp, cool
+"Daichi Tanabe"      = { voice = "am_onyx", speed = 0.92 }                     # blunt
+"Goro Bessho"        = { voice = "am_onyx(1)+am_adam(1)", speed = 0.94 }       # gruff
+"Kaede Mori"         = { voice = "af_heart(1)+af_jessica(1)", speed = 1.12 }   # fast, cheerful
+"Mei Lan"            = { voice = "af_bella(2)+af_nicole(1)", speed = 0.92 }    # a different story every night
+"Shinji Okubo"       = { voice = "am_michael(2)+am_echo(1)", speed = 0.93 }    # tired
+"Yuki Shirasagi"     = { voice = "af_sarah(1)+bf_alice(1)", speed = 1.02 }     # timestamps and floor numbers
+"Rin Kageyama"       = { voice = "af_sarah(2)+af_sky(1)", speed = 1.04 }       # quick, quiet
+"Ryo Hanazawa"       = { voice = "am_fenrir(1)+am_puck(1)", speed = 1.06 }     # charming, loud
+"Tomo Kashiwagi"     = { voice = "af_alloy(1)+am_eric(1)", speed = 0.92 }      # quiet, brief, neither man nor woman
+"Asuka Mibu"         = { voice = "af_kore(1)+af_alloy(1)", speed = 0.88 }      # few words, low
+
+# Names the engine reads as English ("Ikb Low", "Hachai"). Its own letters: i = ee, A = ay, I = eye, O = oh.
+[say]
+"Ikebe" = "ikˈAbA"
+"Ōgane" = "OɡˈɑnA"
+"Ogane" = "OɡˈɑnA"
+"Kuze-gumi" = "kˈuzA ɡˈumi"
+"Kuze" = "kˈuzA"
+"Kuroshio" = "kˌʊɹOʃˈiO"
+"Hanabira-chō" = "hˌɑnəbˈiɹə ʧˈO"
+"Tenjō" = "tˈɛnʤO"
+"Saeko" = "sɑˈAkO"
+"Ayame" = "ɑjˈɑmA"
+"Daichi" = "dˈIʧi"
+"Hachi" = "hˈɑʧi"
+"Shinji" = "ʃˈɪnʤi"
+"Kenji" = "kˈɛnʤi"
+"Kaede" = "kɑˈAdA"
+"Rei" = "ɹˈA"
+"Goro" = "ɡˈɔɹO"
+"Akira" = "ɑkˈiɹə"
+"Wataru" = "wətˈɑɹu"
+"Tadamori" = "tˌɑdəmˈɔɹi"
+"Asuka" = "ˈɑskə"
+"Jun" = "ʤˈun"
+"Ide" = "ˈidA"
+"Rin" = "ɹˈin"
+"torite" = "tˈɔɹitA"
+"danchi" = "dˈɑnʧi"
+"Tomoe" = "tˈOmOA"
+"Ume" = "ˈumA"
