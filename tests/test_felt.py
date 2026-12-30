@@ -78,7 +78,8 @@ def test_one_tap_always_leads_to_the_goal():
     assert first_job.step(s, "p", ask, s.location)  # the tap really gets the case
     assert first_job.next_move(s) == "I go to Jun Arakawa's karaoke box to see Jun."
     s.location, s.present = "Jun Arakawa's karaoke box", ["Jun Arakawa"]
-    assert first_job.step(s, "p", first_job.next_move(s), s.location) and first_job.next_move(s) is None
+    assert first_job.step(s, "p", first_job.next_move(s), s.location)
+    assert first_job.next_move(s) == 'I ask Jun Arakawa: "Do you have work for me?"'  # and on to the next one
 
 
 def test_no_price_on_jun_s_case():

@@ -91,3 +91,36 @@ def test_every_mystery_is_solved_by_the_goal_button_alone(event):
         if mysteries.solved(s, event):
             return
     raise AssertionError(seen)
+
+
+def test_with_every_goal_done_there_is_still_a_way_on():
+    from narrator import first_job
+    s = _game()
+    assert first_job.next_move(s, "p1") is None  # nothing done yet: their own first steps
+    promises.note(s, promises.SECOND_STEP, "done")
+    assert first_job.next_move(s, "p1").endswith("to see Jun.")
+    s.present = ["Mama Sato"]
+    step = first_job.next_move(s, "p1")
+    assert step == 'I ask Mama Sato: "Do you have work for me?"' and mysteries.offer(s, step).lead
+    s.in_combat = True
+    assert first_job.next_move(s, "p1") is None
+
+
+async def test_a_question_with_hacked_in_it_is_no_hacking(tmp_path, monkeypatch):
+    s = _game(present=["Mei Lan"])
+    s.events_used["mitsu-glitch"], s.active_objectives = 1, [mysteries._lead("mitsu-glitch")]
+    seen = {}
+
+    async def risky(*a):
+        return True, "hacking"
+
+    async def turn(*a, **kw):
+        seen.update(kw)
+    monkeypatch.setattr(narration, "assess", risky)
+    monkeypatch.setattr(narration, "_run_turn", turn)
+    monkeypatch.setattr(narration, "note_cast", lambda *a, **k: None)
+    args = [s, None, None, None, None, "p1"]
+    await narration.handle_action(*args, {"text": "> I ask Mei Lan who hacked Mitsu's feed."})
+    assert seen["must_roll"] is False and seen["no_roll"] is True and seen["told"].who == "Mei Lan"
+    await narration.handle_action(*args, {"text": "> I hack Mitsu's feed myself."})
+    assert seen["must_roll"] is True
