@@ -34,9 +34,16 @@ _NEEDS = {
     "stealth": r"guard|patrol|watch(?:es|ing)\b|follow|hid(?:e|ing|den)|sneak|camera|crowd|shadow|locked|alarm|tail(?:s|ed|ing)\b",
 }
 _BY_HAND = re.compile(r"\b(?:wrist|arm|elbow|hand|knee|jaw|throat|ankle|punch|kick|shove|tackle|grab|catch)\b", re.I)
-_DANGER = re.compile(r"\b(?:blade|knife|gun|pistol|rifle|weapon|lunges?|swings?|attack(?:s|ing)?|punch(?:es)?|blood|shots?|shoot(?:s|ing)?|"
+_DANGER = re.compile(r"\b(?:blade|knife|gun|pistol|rifle|weapon|lunges?|swings?|attack(?:s|ing)?|punch(?:es)?|shots?|shoot(?:s|ing)?|"
                      r"fight(?:s|ing)?|chas(?:e|es|ing)|ambush|corner(?:s|ed) you|surround(?:s|ed)?)\b", re.I)
 _SPEAKS = re.compile(r"^(?!\s)([A-Za-zÀ-ž][\wÀ-ž' .-]{0,40}): \S")
+
+
+def in_danger(story: list[str], character) -> bool:
+    """What happens decides, not what somebody says: "the last payment is blood" at a quiet bar offered to strike the
+    man's cables (playbook games, 2026-12-30)."""
+    mine = (f"{character.player_id}: ", f"{character.name}: ")
+    return any(_DANGER.search(re.sub(r'[“"][^”"]*[”"]', "", line)) for line in story if line.startswith(mine) or not _SPEAKS.match(line))
 
 
 def allowed_skills(story: list[str], fighting: bool = False) -> list[str]:
@@ -77,7 +84,7 @@ async def suggest(client, story: list[str], place: str | None, character, presen
         told = _normalize("\n".join(story))
         present = [npc.name for npc in kuroshio().npcs if _mentions(npc, told)]
     now = story[-6:]
-    fighting = fighting or bool(_DANGER.search("\n".join(now)))
+    fighting = fighting or in_danger(now, character)
     skills = allowed_skills(now, fighting)
     trained = "".join(f"\n- {s.replace('_', ' ')}: {craft.EYE[s]}" for s in craft.best(character) if s in skills)
     who = _talking_to(story, character)

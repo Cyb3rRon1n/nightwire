@@ -45,7 +45,7 @@ def test_friends_get_buttons_for_the_place_they_are_in_now():
     assert s.suggestions["p2"][0]["text"] == "I approach the vendor."
     s.present = ["Mama Sato"]
     refresh_friends(s, "p0", moved=True)
-    assert [c["text"] for c in s.suggestions["p2"]] == ["I look around.", "I say hello to Mama Sato.", "I go to the Courier depot to see Hachi."]
+    assert [c["text"] for c in s.suggestions["p2"]] == ["I go to the Courier depot to see Hachi.", "I look around.", "I say hello to Mama Sato."]
 
 
 def test_what_the_game_says_itself_is_not_said_twice_in_short():

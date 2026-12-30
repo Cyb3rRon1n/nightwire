@@ -185,6 +185,8 @@
 .nw-plan { position: relative; width: 100%; max-width: 460px; aspect-ratio: 12 / 8; margin: 12px auto; }
 .nw-plan-room { position: absolute; box-sizing: border-box; border: 2px solid var(--nw-frame-cool); background: rgba(11, 13, 17, .88); padding: 4px 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
 .nw-plan-room > small { font: 600 11px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9aa3ad; }
+.nw-plan-room[data-low] { flex-flow: row wrap; align-items: center; column-gap: 10px; }
+.nw-plan-room[data-low] > .nw-plan-spot { margin: 0 0 0 auto; }
 .nw-plan-people { display: flex; flex-wrap: wrap; gap: 4px; }
 .nw-plan-person { min-width: 28px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--nw-cyan); color: #0b0d11; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; }
 .nw-plan-spot { margin-top: auto; padding: 4px 6px; border: 1.5px dashed var(--nw-gold); background: none; color: var(--nw-gold); font-size: 12px; line-height: 1.15; text-align: left; }

@@ -1,0 +1,62 @@
+"""What five live games in a row showed (the test playbook, 2026-12-30)."""
+import pytest
+
+from engine.character import CharacterSheet
+from engine.session import Session
+from narrator import aims, crimescene, mysteries, promises
+from narrator.suggestions import in_danger
+from narrator.world import kuroshio
+from server import narration
+from server.narration import _LOOSE_FACE
+
+
+def _game(**kw):
+    s = Session(session_id="b", location="Ikebe Low", **kw)
+    s.characters["p1"] = CharacterSheet("p1", "Mia", "fixer", "street_kid")
+    return s
+
+
+@pytest.mark.parametrize("line,danger", [
+    ("Wataru Ono: The debts you collect, blood is the last payment. Some are paid in a fight.", False),
+    ("You wipe the blood from your lip.", False),
+    ("The board says “knife fight tonight” in red.", False),
+    ("The ganger lunges with a blade.", True),
+    ("p1: > I punch the biggest man in the room.", True),
+])
+def test_only_what_happens_is_danger(line, danger):
+    assert in_danger([line], _game().characters["p1"]) is danger
+
+
+def test_the_case_in_hand_stands_above_the_offer_of_one():
+    s = _game()
+    ask, lead = aims.aims()["detective"]["goal"], mysteries._lead("paid-rent")
+    s.active_objectives = [ask, lead]
+    assert promises.goals(s)[0] == ask  # nobody gave it to them yet
+    s.offers["paid-rent"] = "Goro Bessho"
+    assert promises.goals(s) == [lead, ask]
+    s.active_objectives.append(promises.FIRST_JOB)
+    assert promises.goals(s)[0] != lead  # Jun's first job stays on top while it runs
+
+
+def test_a_searched_room_leaves_no_button_with_a_friend():
+    s = _game(active_objectives=[mysteries._lead("paid-rent")])
+    s.location = "Harbor danchi"
+    dos = crimescene.options(s)
+    assert dos and not crimescene.over(s, [{"text": dos[0]}])
+    crimescene.tick(s, "p1", dos[0])
+    assert crimescene.over(s, [{"text": dos[0]}])
+
+
+@pytest.mark.parametrize("told,kept", [
+    ("The hand freezes. smirk The sergeant’s laugh is dry.", "The hand freezes. The sergeant’s laugh is dry."),
+    ("Sad eyes.", ""),
+    ("Her chopsticks clink. Smile.", "Her chopsticks clink. "),
+    ("Her sad eyes follow you. A smirk is all you get.", "Her sad eyes follow you. A smirk is all you get."),
+])
+def test_a_face_note_is_not_a_line(told, kept):
+    assert _LOOSE_FACE.sub("", told) == kept
+
+
+def test_goro_is_the_only_mechanic_at_his_workshop():
+    card = next(p.card for p in kuroshio().places if p.name == "Junkyard workshop")
+    assert "Goro Bessho" in card and "The mechanic" not in card

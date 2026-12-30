@@ -91,7 +91,7 @@ card = "The courier depot sits between shipping containers at the Docks: deliver
 name = "Junkyard workshop"
 aliases = ["the junkyard"]
 home = "Kuroshio Docks"
-card = "The junkyard workshop is a scrap yard of stacked containers at the edge of the Docks: robot limbs in piles, a workbench under a welding torch, tools hanging from chains, rain drumming on corrugated roofs. The mechanic lives in a container at the back. Hazard: repossessed chrome turns up here, and the torite come looking. Hook: a scrapped shell keeps rebooting."
+card = "The junkyard workshop is a scrap yard of stacked containers at the edge of the Docks: robot limbs in piles, a workbench under a welding torch, tools hanging from chains, rain drumming on corrugated roofs. Goro Bessho, its only mechanic, lives in a container at the back. Hazard: repossessed chrome turns up here, and the torite come looking. Hook: a scrapped shell keeps rebooting."
 
 [[place]]
 name = "Torite office"

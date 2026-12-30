@@ -8,7 +8,7 @@ export function FloorPlan({ plan, onAct, title, found }: { plan: FloorPlanView; 
       {title && <h2>{title}</h2>}
       <div className="nw-plan">
       {plan.rooms.map((r) => (
-        <div key={r.name} className="nw-plan-room" style={{ left: pct(r.x, 12), top: pct(r.y, 8), width: pct(r.w, 12), height: pct(r.h, 8) }}>
+        <div key={r.name} className="nw-plan-room" data-low={r.h < 3 || undefined} style={{ left: pct(r.x, 12), top: pct(r.y, 8), width: pct(r.w, 12), height: pct(r.h, 8) }}>
           <small>{r.name}</small>
           <div className="nw-plan-people">
             {plan.people.filter((p) => p.room === r.name).map((p) => <span key={p.name} title={p.name} className="nw-plan-person">{p.name.slice(0, 3)}</span>)}
