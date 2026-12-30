@@ -1,0 +1,123 @@
+import io
+
+import pytest
+from PIL import Image
+
+from engine.persistence import JSONFileSessionStore
+from narrator import shot, together
+from server import moments as pictures
+from server.portrait import handle_figure
+from tests.test_moments import _Client, _game, _png
+
+STORY = "The light from a nearby lantern flickers over his glasses. He offers you a cup of tea, the steam curling like smoke."
+
+
+class _Teller(_Client):
+    told = {"other_does": "Mama Sato holds out a cup of tea. She smiles.", "objects": ["cup of tea", "small mirror"], "light": "a nearby lantern"}
+
+    async def judge(self, messages, schema):
+        return self.told
+
+    async def look(self, image, question, schema):
+        return {"people": 2} if "people" in schema["properties"] else await super().look(image, question, schema)
+
+
+async def test_the_story_says_what_is_drawn():
+    s = await shot.describe(_Teller(), "Ruth", "Mama Sato", "I sit down.", STORY)
+    assert s == shot.Shot("sit down", "holds out a cup of tea", ("cup of tea",), "a nearby lantern")  # the mirror was made up
+
+
+@pytest.mark.parametrize("words", ["undresses slowly", "holds a severed hand", "stands over the child"])
+async def test_what_must_not_be_drawn_is_left_out(words):
+    class Bad(_Teller):
+        told = {**_Teller.told, "other_does": words, "objects": [words]}
+    s = await shot.describe(Bad(), "Ruth", None, f"I {words}", words)
+    assert s.player == "looks at the place around them" and not s.objects and not s.other
+    assert not shot.fit("a sheer dress") and shot.fit("long grey raincoat, black jeans")
+
+
+@pytest.mark.parametrize("action,does", [("I crouch down and feed the stray cat.", "crouch down and feed the stray cat"), ('> You say "Evening."', "talks, one hand open"),
+                                         ("I go to Kuroshio Docks.", "stands facing the other person"), ("I walk along the pier with Hachi.", "walk along the pier with Hachi")])
+def test_the_players_own_words_say_what_they_do(action, does):
+    assert shot._acts(action, True) == does
+
+
+class _Composer:
+    wants_tags = True
+
+    def __init__(self, fail=False):
+        self.asked, self.fail, self.edits = [], fail, []
+
+    async def compose(self, images, prompt, finish, negative):
+        self.asked.append((images, prompt, finish, negative))
+        if self.fail:
+            raise RuntimeError("no such model")
+        return _png()
+
+    async def generate_moment(self, prompt, negative, start):
+        self.asked.append("the older way")
+        return _png()
+
+    async def edit(self, images, prompt, size=None, angles=0.0):
+        self.edits.append((prompt, angles))
+        return _png()
+
+    async def finish_figure(self, drawn, prompt):
+        return _png()
+
+
+async def test_the_picture_has_everybodys_own_face_and_the_storys_things(tmp_path):
+    s, client, painter = _game(tmp_path), _Teller(), _Composer()
+    s.present, s.log = ["Mama Sato"], ["p1: I sit down.", STORY, "Mama Sato: Drink."]
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1")
+    images, prompt, finish, negative = painter.asked[0]
+    assert len(images) == 3 and "holds out a cup of tea" in prompt and "copper orange hair" in prompt and "red kimono" in prompt and "izakaya" in prompt
+    assert finish.count("2girls") == 1 and "2girls" not in negative and "cup of tea" in finish
+    assert s.moments[-1]["with"] == "Mama Sato"
+
+
+async def test_a_stranger_is_drawn_from_words_and_a_failure_still_gives_a_picture(tmp_path):
+    s, client, painter = _game(tmp_path), _Teller(), _Composer()
+    s.present, s.people, s.log = ["Tetsu"], {"Tetsu": {"who": "old man in a yellow raincoat"}}, ["p1: I wait.", "The old man in a yellow raincoat holds out a cup of tea."]
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1")
+    assert len(painter.asked[0][0]) == 2 and "old man in a yellow raincoat" in painter.asked[0][1]
+    painter.fail = True
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1")
+    assert painter.asked[-1] == "the older way" and len(s.moments) == 2
+
+
+def test_who_the_story_has_with_you(tmp_path):
+    s = _game(tmp_path)
+    s.present, s.people = ["Hachi", "Tetsu"], {"Tetsu": {"who": "vendor in a neon vest"}}
+    assert together.beside(s, "I look around.", "Rain falls.") is None
+    assert together.beside(s, "I look around.", "Hachi: The tide is high.").name == "Hachi"
+    assert together.beside(s, "I ask the vendor for squid.", "Hachi watches. The vendor nods.").name == "Tetsu"
+
+
+async def test_a_whole_character(tmp_path):
+    s, client, painter, store = _game(tmp_path), _Teller(), _Composer(), JSONFileSessionStore(tmp_path)
+    await handle_figure(s, store, client, painter, "p1", {"outfit": "long grey raincoat; red scarf"})
+    c = s.characters["p1"]
+    assert set(c.figure) == {"of", "outfit", "front", "side", "back"} and c.figure["of"] == c.portrait_path and not s.sketching
+    assert "long grey raincoat" in painter.edits[0][0] and [a for _, a in painter.edits] == [0.0, 0.9, 0.9]
+    await pictures.take(s, store, client, painter, client, "p1")
+    assert "long grey raincoat" in painter.asked[0][1] and "trench coat" not in painter.asked[0][1]
+    wide = Image.open(io.BytesIO(painter.asked[0][0][1]))
+    assert wide.width > Image.open(io.BytesIO(_png())).width  # face and figure side by side
+    with pytest.raises(ValueError, match="street"):
+        await handle_figure(s, store, client, painter, "p1", {"outfit": "lingerie"})
+    c.portrait_path = None
+    with pytest.raises(ValueError, match="portrait first"):
+        await handle_figure(s, store, client, painter, "p1", {})
+
+
+def test_a_grabbed_wrist_is_not_demolitions():
+    from narrator.suggestions import _BY_HAND
+    from narrator.speakers import is_speech
+    assert _BY_HAND.search("I catch his wrist mid-swing") and is_speech("Nobody told me the docks were closed.")
+
+
+def test_what_they_do_comes_before_what_they_wear():
+    asked = shot.prompt(shot.Shot("lean on the railing", "holds a paper umbrella"), "", "pier", ["1girl", "black hair", "long grey raincoat"], ["1boy", "stubble"])
+    assert asked.index("paper umbrella") < asked.index("raincoat") and "a short stubble beard" in asked
+    assert shot._unnamed("lean on the railing next to Hachi", "Hachi") == "lean on the railing next to the other person"

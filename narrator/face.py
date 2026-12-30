@@ -75,6 +75,15 @@ _WEARS = {"solo": "a dark tactical jacket with a high collar", "netrunner": "a s
           "techie": "dark work overalls with tool straps", "fixer": "a sharp dark tailored coat"}
 
 
+def wears(role: str) -> list[str]:
+    """The same clothes as in the sketch, as tags."""
+    return [t.removeprefix("a ") for t in re.split(r" with (?:a )?", _WEARS.get(role, "a dark street jacket"))]
+
+
+def sketch_wear(role: str) -> str:
+    return _WEARS.get(role, "a dark street jacket")
+
+
 def sketch_prompt(role: str, android: bool = False, seen: list[str] | None = None) -> str:
     """For the model that redraws the photo itself. It draws whatever is named: "the same glasses and facial hair" put glasses
     on everybody and stubble on a woman (three invented faces, 2026-12-29), so only what the photo shows is named."""
@@ -146,11 +155,3 @@ async def describe(client, photo: bytes, presentation: str | None = None) -> lis
     if answer["age"] in ("child", "teenager"):
         raise PhotoError("Face photos are for adults only. You can still make a portrait without one.")
     return tags(answer, presentation)
-
-
-_FACE_WORDS = {"hair", "eyes", "eye", "beard", "skin", "bald", "glasses", "eyewear", "mustache", "face", "bangs", "ponytail"}
-
-
-def not_the_face(content: list[str]) -> list[str]:
-    """Clothes and place tags only: the photo decides the face."""
-    return [t for t in content if not _FACE_WORDS & set(t.split())]

@@ -38,6 +38,8 @@ class CharacterSheet:
     aim: str = ""  # what the player wants from the game (narrator/aims.py); "" = no preference
     # What the finished portrait shows, for pictures of them (narrator/moments.py): {path, tags}.
     look: dict = field(default_factory=dict)
+    # Their whole figure, for the player who wants it (server/portrait.py): {of: the portrait it was drawn from, outfit, front, side, back}.
+    figure: dict = field(default_factory=dict)
 
 
 def is_tsukumogami(character: CharacterSheet) -> bool:

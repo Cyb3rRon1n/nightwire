@@ -25,6 +25,7 @@ PORTRAIT_NEGATIVE = (NEGATIVE.replace("flat color, simple background, ", "").rep
                        "(high contrast:1.3), glossy, shiny skin, bright highlights, overexposed, (photorealistic, realistic, 3d, "
                        "photo:1.3), daylight, (neon sign, signboard, bright background, yellow background:1.3), (ringed eyes, @_@, "
                        "glowing eyes:1.3), white hair streak, tattoo")
+_UNMARKED = ", (scar, scratches, facial mark, crack, gem, facepaint:1.3)"
 _BACKDROP_WORDS = {"neon", "sign", "signs", "city", "cityscape", "cyberpunk", "street", "streets", "alley", "rain", "rainy", "fog",
                    "foggy", "lighting", "lights", "background", "backdrop", "atmosphere", "pavement", "mood", "moody", "weather",
                    "urban", "skyline", "building", "buildings", "bloom", "glow", "glowing", "wet"}
@@ -98,6 +99,10 @@ async def resolve(client, kind: str, text: str, character=None, face: list[str] 
     subject = subject_tags(kind, character)
     if face:  # the player's photo (narrator/face.py); a tsukumogami keeps its android look on that face
         subject = face + [t for t in subject if t in ("android", "robot joints")]
+    if face and kind == "portrait":
+        # No stock words on a real person's face: "battle-scarred" and "hand-me-down cyberware" cut the owner's (2026-12-30).
+        from narrator.face import wears
+        return build_prompt(subject, wears(getattr(character, "role", "")), PORTRAIT_STYLE), PORTRAIT_NEGATIVE + _UNMARKED, "photo"
     try:
         tags = await tagify(client, text)
     except Exception:  # any tag-writer failure falls back to the narrator's own words
@@ -105,9 +110,6 @@ async def resolve(client, kind: str, text: str, character=None, face: list[str] 
     negative = PORTRAIT_NEGATIVE if kind == "portrait" else NEGATIVE
     if kind == "portrait":  # framing is bust-up: content tags below the chest would pull it to full body
         tags = [t for t in tags if not _below_chest(t) and t.split()[-1] not in _BACKDROP_WORDS]
-        if face:
-            from narrator.face import not_the_face
-            tags = not_the_face(tags)
         # Scenes are background-only by design, so only a portrait takes the sheet's identity tags.
         identity, identity_negative = character_design(character)
         identity = [t for t in identity if not _below_chest(t)]
