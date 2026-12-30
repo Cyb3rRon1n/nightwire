@@ -9,6 +9,8 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
+from ruleset.attributes import modifier
+from ruleset.skills import SKILLS
 
 _PATH = Path(__file__).parent / "worlds" / "nights.toml"
 MINUTES, STALLED = 20, 3
@@ -22,11 +24,14 @@ def nights() -> dict[str, dict]:
     people, places = {n.name for n in kuroshio().npcs}, {p.name for p in kuroshio().places}
     out = {n["id"]: n for n in tomllib.loads(_PATH.read_text(encoding="utf-8"))["night"]}
     for n in out.values():
-        if any("after" not in e for e in n["endings"].values()) or any(b["at"] and not b.get("scene") for b in n["beat"]):
+        if any("after" not in e for e in n["endings"].values()) or any(b["at"] and not b.get("scene") for b in n["beat"]) or any(set(p["skills"]) - set(SKILLS) for b in n["beat"] for p in b.get("part", [])):
             raise ValueError(f"night {n['id']!r}: an ending without its after, or a beat without its scene")
         if n["sender"] not in people or not {"out", "out_seen", "deal", "sold", "late"} <= set(n["endings"]):
             raise ValueError(f"night {n['id']!r}: unknown sender, or an ending is missing")
         for b in n["beat"]:
+            taps = [(b["act"], o) for o in b.get("options", []) if b.get("act")] + [(p["act"], p["do"]) for p in b.get("part", [])]
+            if any(not re.search(act, tap, re.I) for act, tap in taps):
+                raise ValueError(f"night {n['id']!r}: {b['goal']!r} suggests something it does not accept")
             if b["at"] and b["at"] not in places or not all(k in b["line"].lower() for k in b.get("key", [])):
                 raise ValueError(f"night {n['id']!r}: {b['goal']!r} has an unknown place or misses its key words")
     return out
@@ -67,14 +72,47 @@ def _text(session: Session, who: str, text: str) -> None:
 
 
 def begin(session: Session, night: str) -> None:
-    session.episode = {"id": night, "beat": 0, "used": 0, "moved": 0, "heard": None, "fails": 0, "marks": [], "ending": None}
+    session.episode = {"id": night, "beat": 0, "done": {}, "seen": {}, "used": 0, "moved": 0, "heard": None, "fails": 0, "marks": [], "ending": None}
     session.stretch = 0
     session.active_objectives = [_beat(session)["goal"]]
     _text(session, _night(session)["sender"], _night(session)["hello"])
 
 
-def prepare(session: Session, action: str):
-    """What is said to the player this turn: whoever waits at the place of this beat, or Saeko's thanks."""
+def welcome(session: Session, player_id: str) -> None:
+    """A friend who joins a night already going hears what it is about."""
+    if on(session):
+        n = _night(session)
+        phone.add_contact(session, player_id, n["sender"])
+        phone.post(session, player_id, n["sender"], n["sender"], f"{n['hello']} The others have started.", phone.phone_of(session, player_id)["turn"])
+
+
+def _crew(session: Session) -> set[str]:
+    """Who is really playing: somebody who left the table holds nobody up."""
+    e, n = session.episode, len(session.characters)
+    return {p for p, used in e.get("seen", {}).items() if p in session.characters and e["used"] - used <= 3 * n}
+
+
+def _part(session: Session, action: str) -> dict | None:
+    """The open job of this moment that the action takes on."""
+    e, b = session.episode, _beat(session)
+    if session.location != b["at"] or e["heard"] is None:
+        return None
+    left = [p for p in b.get("part", []) if p["label"] not in e.get("done", {})]
+    return next((p for p in left if p["do"] == action.removeprefix("> ").strip()), None) or next((p for p in left if re.search(p["act"], action, re.I)), None)
+
+
+def _skill(sheet, part: dict, picked: str | None = None) -> str:
+    return picked if picked in part["skills"] else max(
+        part["skills"], key=lambda s: sheet.skills.get(s, 0) + modifier(sheet.attributes.get(SKILLS[s].governing_attribute.value, 10)))
+
+
+def _sold(session: Session, player_id: str) -> bool:
+    """Nobody sells their friends' work alone: two have to want it, or one who plays alone."""
+    return len(_crew(session) | {player_id}) < 2 or len({*session.episode.get("sellers", []), player_id}) > 1
+
+
+def prepare(session: Session, action: str, player_id: str = ""):
+    """What is said to the player this turn: whoever waits at the place of this beat, or the thanks for giving in."""
     from narrator.mysteries import Telling  # lazy: it reads the director, which reads this
     if not on(session):
         return None
@@ -83,7 +121,9 @@ def prepare(session: Session, action: str):
         after = _night(session)["beat"][e["beat"] + 1]
         if not _sells(b, action):
             return None if _tries(session, action) or session.location != after["at"] else _speaks(after)
-        return Telling("", b["who"], f"Engine: the player gives Mr. Ueda up. {b['who']} answers by phone with exactly this: \"{b['sold_line']}\" "
+        if player_id and not _sold(session, player_id):
+            return None
+        return Telling("", b["who"], f"Engine: {b['sold_note']} {b['who']} answers by phone with exactly this: \"{b['sold_line']}\" "
                        "Then stop: do not show the crew arriving.", b["sold_line"], tuple(b["sold_key"]))
     if session.location != b["at"] or e["heard"] is not None:
         return None
@@ -104,6 +144,8 @@ def _sells(beat: dict, action: str) -> bool:
 def _tries(session: Session, action: str) -> bool:
     """The player tries what this moment asks for."""
     e, b = session.episode, _beat(session)
+    if b.get("part"):
+        return _part(session, action) is not None
     if b.get("choice"):
         return bool(re.search(b["deal"], action, re.I)) and not _NOT.search(action)
     return bool(b.get("act")) and session.location == b["at"] and e["heard"] is not None and bool(re.search(b["act"], action, re.I))
@@ -111,23 +153,43 @@ def _tries(session: Session, action: str) -> bool:
 
 def risky(session: Session, action: str) -> str:
     """The skill when this is a moment for the dice, else ""."""
-    return _beat(session)["skill"] if on(session) and _tries(session, action) else ""
+    if not on(session) or not _tries(session, action):
+        return ""
+    return part["skills"][0] if (part := _part(session, action)) else _beat(session)["skill"]
 
 
 def roll(session: Session, sheet, action: str, picked: str | None) -> dict:
     """What they are best at, as on the climb; easier the second time."""
     from narrator import climb
     b = _beat(session)
+    if part := _part(session, action):  # a friend's success opens the way for the next one
+        skill, me = _skill(sheet, part, picked), sheet.player_id
+        helped = any(d["ok"] and d["by"] != me for d in session.episode["done"].values())
+        return {"skill": skill, "attribute": SKILLS[skill].governing_attribute.value, "stakes": "low" if helped else "normal", "text": action}
     if picked not in climb._TALK and b["skill"] not in climb._TALK:
         picked = picked or b["skill"]
     return climb.fit(sheet, action, picked, easier=session.episode["fails"] > 0)
 
 
-def decided(session: Session, action: str, lost: bool) -> str:
+def _across(session: Session, player_id: str, lost: bool) -> tuple[bool, bool]:
+    """Everybody rolls once and the best counts: (is that everybody, did it go wrong)."""
+    did = {**session.episode.get("across", {}), player_id: not lost}
+    again = player_id in session.episode.get("across", {})
+    return again or set(did) >= _crew(session) | {player_id}, not any(did.values())
+
+
+def decided(session: Session, action: str, lost: bool, player_id: str = "") -> str:
     """For the storyteller, with the roll: what the engine is about to say."""
     if not on(session) or not _tries(session, action):
         return ""
     b = _beat(session)
+    if part := _part(session, action):
+        return part["lost" if lost else "win"]
+    if b.get("together") and player_id:
+        everybody, wrong = _across(session, player_id, lost)
+        if not everybody:
+            return b["one_lost" if lost else "one"].format(name=session.characters[player_id].name)
+        lost = wrong
     text = "" if b.get("choice") and not lost else b["refused"] if b.get("choice") else (
         b["win"] if not lost else b["cost"] if session.episode["fails"] + 1 < b["tries"] else b["fail_forward"])
     return text
@@ -152,22 +214,31 @@ def line(session: Session) -> str:
     """For the storyteller, every turn. What the player did that night stays true afterwards."""
     if not on(session):
         return _night(session)["endings"][session.episode["ending"]["id"]]["after"] if session.episode else ""
-    return (f"Tonight's only job: get Mr. Ueda, who can't pay his debt, out of Kuroshio before the first train ({clock_text(session)}). "
-            f"{_beat(session)['now']} Nobody offers other work, and nobody else knows about this.")
+    n, b = _night(session), _beat(session)
+    left = [p["label"].lower() for p in b.get("part", []) if p["label"] not in session.episode.get("done", {})]
+    return (f"Tonight's only job: {n['job']} ({clock_text(session)}). {b['now']} " + (f"Still to do, and not done until a player does it: {', '.join(left)}. " if left else "")
+            + "Nobody offers other work, and nobody else knows about this.")
 
 
 def clock_text(session: Session) -> str:
     left = max(0, _budget(session) - session.episode["used"]) * MINUTES // max(1, len(session.characters))
-    return f"First train in {left // 60} h {left % 60:02d}" if left >= 60 else f"First train in {left} minutes"
+    label = _night(session)["clock"]
+    return f"{label} {left // 60} h {left % 60:02d}" if left >= 60 else f"{label} {left} minutes"
 
 
-def options(session: Session) -> list[str]:
-    """The suggestions of this moment, the way on first."""
+def options(session: Session, player_id: str | None = None) -> list[str]:
+    """The suggestions of this moment, the way on first; among several jobs, what this player is best at first."""
     if not session.episode:
         return []
     if session.episode["ending"]:
         return [_SLEEP] if session.night == 1 else []
-    b = _beat(session)
+    b, sheet = _beat(session), session.characters.get(player_id or "")
+    if b.get("part") and session.location == b["at"] and session.episode["heard"] is not None:
+        left = [p for p in b["part"] if p["label"] not in session.episode["done"]]
+        def fit(p):
+            s = _skill(sheet, p)
+            return -(sheet.skills.get(s, 0) + modifier(sheet.attributes.get(SKILLS[s].governing_attribute.value, 10)))
+        return [p["do"] for p in (sorted(left, key=fit) if sheet else left)]
     if b.get("choice") or session.location == b["at"] and session.episode["heard"] is not None:
         return list(b.get("options", []))
     return [b["go"]]
@@ -177,10 +248,10 @@ def _advance(session: Session) -> None:
     from narrator import promises
     e = session.episode
     promises.finish(session, _beat(session)["goal"], engine=True)
-    e.update(beat=e["beat"] + 1, heard=None, fails=0, moved=e["used"])
+    e.update(beat=e["beat"] + 1, heard=None, fails=0, moved=e["used"], done={}, across={})
     if e["beat"] >= len(_night(session)["beat"]):
         e["beat"] -= 1
-        return _end(session, "out_seen" if "seen" in e["marks"] else "out")
+        return _end(session, "out_seen" if "seen" in e["marks"] or e["marks"].count("loud") > 1 else "out")
     b = _beat(session)
     session.active_objectives.insert(0, b["goal"])
     if b.get("choice"):
@@ -202,13 +273,44 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
         return
     e, b, lost = session.episode, _beat(session), "failure" in outcomes
     e["used"] += 1 + lost
-    if b.get("choice"):
+    e.setdefault("seen", {})[player_id] = e["used"]
+    name = session.characters[player_id].name
+    if part := _part(session, action) if outcomes else None:
+        e["done"][part["label"]] = {"by": player_id, "ok": not lost}
+        e["moved"] = e["used"]
+        felt.say(session, part["lost" if lost else "win"])
+        if lost:
+            e["marks"].append("loud")
+        if len(e["done"]) == len(b["part"]):
+            _advance(session)
+    elif b.get("part"):
+        pass
+    elif b.get("together") and outcomes and _tries(session, action):
+        everybody, wrong = _across(session, player_id, lost)
+        e.setdefault("across", {})[player_id] = not lost
+        e["moved"] = e["used"]
+        if not everybody:
+            felt.say(session, b["one_lost" if lost else "one"].format(name=name))
+        else:
+            felt.say(session, b["fail_forward"] if wrong else b["win"])
+            if wrong:
+                e["marks"].append(b["lose"])
+            _advance(session)
+    elif b.get("choice"):
         if _sells(b, action):
-            return _end(session, "sold")
+            sellers = e.setdefault("sellers", [])
+            if player_id not in sellers:
+                sellers.append(player_id)
+            if _sold(session, player_id):
+                return _end(session, "sold")
+            felt.say(session, b.get("sold_vote", "{name} wants to give in. It takes one more of you.").format(name=name))
+            return
         if _tries(session, action) and outcomes and not lost:
             return _end(session, "deal")
         if _tries(session, action):
             session.log.append(f"[felt: {b['refused']}]")
+        elif len(_crew(session)) > 1 and session.location != _night(session)["beat"][e["beat"] + 1]["at"] and e["used"] - e["moved"] < 2 * len(_crew(session)):
+            return  # friends talk it over first
         _advance(session)
         if session.location == _beat(session)["at"] and not outcomes:  # they went straight to the van, and Tomo has spoken
             _advance(session)
@@ -243,4 +345,6 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
 def view(session: Session) -> dict | None:
     if not session.episode:
         return None
-    return {"title": _night(session)["title"], "clock": "" if session.episode["ending"] else clock_text(session), "ending": session.episode["ending"]}
+    done, open_ = session.episode.get("done", {}), _beat(session).get("part", []) if on(session) and session.episode["heard"] is not None else []
+    board = [{"label": p["label"], "by": session.characters[done[p["label"]]["by"]].name if p["label"] in done and done[p["label"]]["by"] in session.characters else None} for p in open_]
+    return {"title": _night(session)["title"], "parts": board, "clock": "" if session.episode["ending"] else clock_text(session), "ending": session.episode["ending"]}

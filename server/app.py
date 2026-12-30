@@ -16,7 +16,7 @@ from narrator.tts_backend import TTSBackend
 from server.connection_manager import ConnectionManager
 from server import moments as pictures
 from server.dispatch import handle_message
-from server.narration import handle_action, narrate_roll, open_scene, refresh_suggestions, resolve_roll
+from server.narration import handle_action, narrate_roll, open_scene, refresh_friends, refresh_suggestions, resolve_roll
 from server.phone_turns import deliver_due, handle_text
 from server.portrait import handle_approve_character, handle_figure
 from server.status import Monitor
@@ -246,6 +246,7 @@ def create_app(
                             await refresh_suggestions(session, narrator_client, player_id)
                         finally:
                             monitor.end(session, mark)
+                        refresh_friends(session, player_id)
                         if player_id in session.suggestions:
                             store.save(session)
                             await manager.broadcast(session_id, session)

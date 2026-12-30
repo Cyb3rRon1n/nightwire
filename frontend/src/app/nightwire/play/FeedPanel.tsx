@@ -310,6 +310,11 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
         <h1>{view.location ?? "Kuroshio"}</h1>
         {goal && <p className="nw-goal"><b>Goal</b> {goal}</p>}
         {view.episode?.clock && <p className="nw-goal"><b>Clock</b> {view.episode.clock}</p>}
+        {!!view.episode?.parts?.length && (
+          <ul className="nw-jobs" aria-label="Jobs to share">
+            {view.episode.parts.map((p) => <li key={p.label} data-done={p.by ? true : undefined}>{p.by ? "✓" : "○"} {p.label}{p.by && <small> {p.by}</small>}</li>)}
+          </ul>
+        )}
       </div>
 
       <div ref={listRef} onScroll={onScroll} className="nw-feed relative min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-8">

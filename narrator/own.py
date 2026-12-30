@@ -44,7 +44,8 @@ def where(venue: dict) -> str:
 
 def stays(session: Session, place: str) -> bool:
     """The model names the district while the players stand in their own place there: they have not left it."""
-    v = of(session)
+    from narrator import found  # lazy: it reads this
+    v = of(session) or found.of(session)
     return bool(v) and place == v["district"]
 
 

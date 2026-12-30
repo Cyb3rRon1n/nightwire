@@ -21,6 +21,39 @@ function mark(d: MapDistrict): string {
   return d.mood === "calm" ? "" : d.mood;
 }
 
+// One district's own streets: a street that bends, with every known place on it. It grows as the player finds things, and
+// the empty rings are places nobody has been to yet ("draw maps, leave blanks").
+function Streets({ d, onGo }: { d: MapDistrict; onGo: (text: string) => void }) {
+  const spots = d.spots ?? [];
+  const blanks = Math.min(d.blanks ?? 0, 4);
+  const n = spots.length + blanks;
+  if (!n) return <p className="text-sm" style={{ color: "#9aa3ad" }}>Nothing on this street yet. Go and see.</p>;
+  const row = 46, height = n * row + 24;
+  const y = (i: number) => 24 + i * row;
+  const x = (i: number) => (i % 2 ? 40 : 22);
+  return (
+    <div className="nw-streets" style={{ height }}>
+      <svg viewBox={`0 0 300 ${height}`} preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+        <polyline className="nw-streets-road" points={[`30,0`, ...Array.from({ length: n }, (_, i) => `${x(i)},${y(i)}`), `30,${height}`].join(" ")} />
+        {Array.from({ length: n }, (_, i) => (
+          <circle key={i} cx={x(i)} cy={y(i)} r={spots[i]?.here ? 9 : 7} className="nw-streets-dot" data-kind={spots[i]?.kind ?? "blank"} data-here={spots[i]?.here || undefined} />
+        ))}
+      </svg>
+      <ul>
+        {spots.map((s, i) => (
+          <li key={`${s.kind}-${s.name}`} style={{ top: y(i), left: x(i) + 18 }}>
+            {s.go
+              ? <button type="button" className="nw-streets-go" title={`Go to ${s.name}`} onClick={() => onGo(s.go as string)}>{s.name}</button>
+              : <b>{s.name}</b>}
+            <small>{s.here ? "you are here" : s.kind === "found" ? "you found this" : s.kind === "own" ? "yours" : ""}</small>
+          </li>
+        ))}
+        {blanks > 0 && <li style={{ top: y(spots.length), left: x(spots.length) + 18 }}><small>{d.blanks} more to discover here</small></li>}
+      </ul>
+    </div>
+  );
+}
+
 export function CityMap({ map, onGo }: { map: NonNullable<StateView["map"]>; onGo: (text: string) => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const shown = map.districts.find((d) => d.name === picked) ?? map.districts.find((d) => d.here) ?? null;
@@ -63,13 +96,14 @@ export function CityMap({ map, onGo }: { map: NonNullable<StateView["map"]>; onG
               <span role="img" aria-label={`Pressure ${shown.clock.filled} of ${shown.clock.size}`}>Pressure {pips(shown.clock)}</span>
             )}
             {shown.people.length > 0 && <span>People: {shown.people.join(", ")}</span>}
-            {shown.places.length > 0 && <span>Places: {shown.places.join(", ")}</span>}
+            {!shown.spots && shown.places.length > 0 && <span>Places: {shown.places.join(", ")}</span>}
             {shown.go
               ? <button type="button" className="nw-chip self-start" onClick={() => onGo(shown.go as string)}>Go</button>
               : <span style={{ color: "var(--nw-cyan)" }}>You are here</span>}
           </div>
         </section>
       )}
+      {shown?.spots && <Streets d={shown} onGo={onGo} />}
     </figure>
   );
 }

@@ -33,7 +33,7 @@ from narrator import craft, speakers
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import climb, episode, felt, first_job, own
+from narrator import climb, episode, felt, first_job, found, own
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -937,7 +937,7 @@ async def handle_action(
         session.pending_chrome_offers.pop(player_id, None)
     opened = own.opens(session, player_id, action_text) if not unwrap(action_text)[1] else ""
     own.rename(session, player_id, action_text)
-    going = None if opened else own.going(session, player_id, action_text) or destination(action_text)
+    going = None if opened else own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text)
     own_room = home(action_text, character.lifepath) if character is not None and not going and not opened else None
     if own_room and (bed := climb.home(session, player_id)):
         own_room = bed[0]
@@ -1005,7 +1005,7 @@ async def handle_action(
     if skill := episode.risky(session, action_text):
         must_roll, no_roll = True, False
         decider = decider or episode.roll(session, character, action_text, roll_skill)
-    scene = climb.prepare(session, player_id) or episode.prepare(session, action_text)
+    scene = climb.prepare(session, player_id) or episode.prepare(session, action_text, player_id)
     if scene:
         must_roll, no_roll = False, True
     told = scene or (None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival)))
@@ -1563,6 +1563,7 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
     night = c.aim if c.aim in episode.nights() else ""
     c.aim = "" if night else c.aim  # one night, then the game as it always was
     if any(not line.startswith("[") for line in session.log):
+        episode.welcome(session, player_id)
         return
     session.location = session.location or _START.get(c.lifepath, "Ikebe Low")
     start = session.location
@@ -1616,7 +1617,7 @@ async def narrate_roll(
     health_before = session.characters[player_id].health
     lost = rolled["outcome"] == "failure" and rolled.get("skill") in ("melee", "ranged_combat")
     told = mysteries.telling(session, action or "", won=True) if rolled["outcome"] != "failure" else None
-    how = climb.decided(session, player_id, action or "", rolled["outcome"] == "failure") or episode.decided(session, action or "", rolled["outcome"] == "failure")
+    how = climb.decided(session, player_id, action or "", rolled["outcome"] == "failure") or episode.decided(session, action or "", rolled["outcome"] == "failure", player_id)
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=(
@@ -1654,6 +1655,18 @@ async def handle_roll(
 _CHIP_STORY_LINES = 6
 
 
+def _plain_chip(text: str, goal: bool = False) -> dict:
+    return {"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None, "goal": goal}
+
+
+def refresh_friends(session: Session, player_id: str) -> None:
+    """On a night together a friend's turn moves everybody on: "I blind the cameras" stayed on a screen after it was done."""
+    if session.episode and len(session.characters) > 1:
+        for friend in session.characters:
+            if friend != player_id and friend not in session.pending_rolls and (way := episode.options(session, friend)):
+                session.suggestions[friend] = [_plain_chip(text, len(way) == 1) for text in way]
+
+
 async def refresh_suggestions(session: Session, narrator_client: NarratorClient, player_id: str) -> None:
     """The chips for a player's next move (spec 2026-11-18). Never costs a turn: any failure means no chips."""
     session.suggestions.pop(player_id, None)
@@ -1681,9 +1694,8 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
         chips = [*chips[:2], {"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
                               "difficulty": None, "goal": True}]
-    if way := episode.options(session):  # this night's own moments, written; one of the storyteller's beside them when there is room
-        chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None,
-                    "goal": len(way) == 1} for text in way), *chips][:3]
+    if way := episode.options(session, player_id):  # this night's own moments, written; one of the storyteller's beside them when there is room
+        chips = [*(_plain_chip(text, len(way) == 1) for text in way), *chips][:3]
     for item in raw if isinstance(raw, list) else []:
         text = str(item.get("text") or "") if isinstance(item, dict) else str(item)
         if not any(text.startswith(k) for k in kept):  # a turn offered 2 chips, not 3 (phone check 2026-11-19)

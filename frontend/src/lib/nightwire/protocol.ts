@@ -107,7 +107,7 @@ export interface StateView {
   active_objectives: string[]
   promises: { who: string; what: string; ago: number }[]
   // One whole night with a clock and an ending (narrator/episode.py).
-  episode?: { title: string; clock: string; ending: { title: string; text: string } | null } | null
+  episode?: { title: string; clock: string; parts?: { label: string; by: string | null }[]; ending: { title: string; text: string } | null } | null
   // Players who started with nothing (narrator/climb.py).
   climb?: { name: string; rank: string; rung: number; of: number; shaky: boolean; bed: string }[]
   // Places the players own (narrator/own.py).
@@ -295,7 +295,11 @@ export type RecapPanel = {
   text: string; action: string
 }
 
+export type MapSpot = { name: string; kind: "place" | "own" | "found"; here: boolean; go: string | null }
+
 export type MapDistrict = {
+  spots?: MapSpot[]  // its own streets; older servers send none
+  blanks?: number
   name: string
   here: boolean
   mood: string

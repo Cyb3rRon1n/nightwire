@@ -177,6 +177,22 @@
 .nw-map-you { font-weight: 700; color: var(--nw-cyan); }
 .nw-map-card { display: flex; gap: 10px; align-items: flex-start; }
 .nw-map-card img { width: 96px; aspect-ratio: 16 / 10; object-fit: cover; flex-shrink: 0; border: 1.5px solid var(--nw-frame-cool); }
+.nw-jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; }
+.nw-jobs li[data-done] { color: var(--nw-cyan); }
+.nw-streets { position: relative; width: 100%; max-width: 360px; }
+.nw-streets svg { position: absolute; top: 0; left: 0; width: 300px; height: 100%; }
+.nw-streets-road { fill: none; stroke: var(--nw-frame-cool); stroke-width: 6; stroke-linejoin: round; }
+.nw-streets-dot { fill: #0b0d11; stroke: #c9ced6; stroke-width: 2.5; }
+.nw-streets-dot[data-kind="found"] { stroke: var(--nw-gold); }
+.nw-streets-dot[data-kind="own"] { stroke: var(--nw-red); }
+.nw-streets-dot[data-kind="blank"] { stroke: #5a6068; stroke-dasharray: 3 3; }
+.nw-streets-dot[data-here] { fill: var(--nw-cyan); stroke: var(--nw-cyan); }
+.nw-streets ul { list-style: none; margin: 0; padding: 0; }
+.nw-streets li { position: absolute; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.nw-streets li small { color: #9aa3ad; font-size: 12px; }
+.nw-streets-go { min-height: 32px; background: none; border: 0; padding: 2px 4px; color: #e6e9ee; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nw-streets-go:hover { color: var(--nw-cyan); }
+@media (pointer: coarse) { .nw-streets-go { min-height: 44px; } }
 @media (pointer: coarse) { .nw-map-stop { min-height: 44px; justify-content: center; } }
 
 /* Last night (spec 2026-11-24-last-night-recap-design.md) */
