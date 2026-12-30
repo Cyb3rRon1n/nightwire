@@ -7,10 +7,10 @@ canon = ["Takes tea at the same minute every night; the whole tower's staff sche
 soul = ["Made to be the house itself: the man the whole tower keeps time by, holding the debts of a city that must never see him waver.", "He has not left the tower in years. The stillness passes for command; beneath it is an old man's fear of outside.", "He wants one thing that is wholly his and will outlast him. He says nothing of it, and prunes the black pine.", "How it shows: thin frame held upright, small shears in dry fingers over the bonsai, eyes eased only there, hands otherwise folded away in his sleeves.", "Figures go to ash the moment he has read them; even at the top, anything written can be used to take from him."]
 soul_play = "Hides his fear of going outside and wants one lasting thing that is wholly his. Speaks softly and formally, never says a number aloud, burns written figures, and only relaxes while pruning his black pine bonsai."
 soul_secret = ["He has not left his tower in years and rules through proxies and audits.", "He is afraid of the outside.", "Everything in his penthouse except the bonsai is leased to the keiretsu."]
-tags = "white hair, hair slicked back, mustache, narrowed eyes, calm expression, old man, wrinkled skin, pale skin, thin, black haori, high collar haori, gold led trim, neural port, hakama, japanese clothes, family crest, hands in sleeves, cane, round eyewear"
+tags = "white hair, hair slicked back, mustache, white chin beard, red tinted round glasses, narrowed eyes, calm expression, old man, wrinkled skin, pale skin, thin, black haori, high collar haori, thin gold trim, neural port, hakama, japanese clothes, family crest, hands in sleeves, cane, round eyewear"
 required = ["white hair", "hair slicked back", "mustache", "round eyewear", "red-tinted eyewear", "red eyes"]
 held = ["cane", "hands in sleeves"]
-negative = "tattoo, tattoos, body markings"
+negative = "glowing trim, led trim, neon trim, tattoo, tattoos, body markings"
 status = "approved"
 seed = 100355588
 palette = ["#020203", "#0b161f", "#132532", "#303235", "#68453b", "#c1cac2"]
@@ -19,12 +19,12 @@ main_reference = "design-data/hoshikawa-tadamori/main-reference.png"
 expressions = ["neutral/Neutral: face stone-still, red eyes half-lidded with the irises showing behind the small red lenses, mouth closed", "smile,smirk/Pruning: red eyes lowered almost shut, only a sliver of the red irises showing behind the small red lenses, gaze dropped, eyebrows smooth and level, eye corners eased", "angry/Displeased: chin lowered, white eyebrows pulled low and hard, red eyes narrowed and glaring up from under them behind the small red lenses, mouth pressed thin", "surprised/Judging: head and face kept perfectly still and facing forward, only both red irises slid hard into the same corner of the eyes behind the small red lenses, one white eyebrow lifted a fraction", "sad/Old and tired: heavy upper eyelids half closed over the red irises, which still show behind the small red lenses, inner ends of the eyebrows lifted only slightly, mouth closed, level and still, a weary look", "/Softness: eyebrows relaxed and level, upper lids eased so the red eyes look warm, the irises showing behind the small red lenses, crow's feet creasing the pale skin beside the thin rims, mouth closed and almost still with only a trace of lift at the corners under the moustache, chin lowered a little"]
 expression_tell = "the face hardly moves at all; everything is in the eyes behind the red lenses"
 expression_never = ["grin", "laughing", "shouting", "teeth", "open mouth"]
-identity = ["white hair slicked straight back", "thin white mustache, with a small wisp of white beard on the chin", "small round gold-rimmed glasses with red-tinted lenses, red eyes behind them", "very old, deeply wrinkled, extremely pale skin", "thin frail frame, short stature"]
+identity = ["white hair slicked straight back", "thin white mustache, with a small wisp of white beard on the chin", "small round red-tinted glasses with thin dark rims, almost rimless, red eyes behind them", "very old, deeply wrinkled, extremely pale skin", "thin frail frame, short stature"]
 appearance = "1boy, old man, white hair, short hair, hair slicked back, mustache, goatee, red eyes, round eyewear, red-tinted eyewear, wrinkled skin, pale skin, thin, short"
 
 [wardrobe.signature]
-text = "Black high-collared haori with gold LED trim and family crest over hakama; cane. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
-tags = "black haori, high collar haori, gold led trim, family crest, hakama, japanese clothes, red undershirt"
+text = "Black high-collared haori with thin gold trim and gold crest emblems over hakama; cane. The original night look from the kept library stills: for local stills, not filter-safe for paid video."
+tags = "black haori, high collar haori, thin gold trim, gold crest emblems, family crest, hakama, japanese clothes, red undershirt"
 props = ["cane"]
 
 [wardrobe.work]
