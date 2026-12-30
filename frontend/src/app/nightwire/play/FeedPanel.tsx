@@ -466,9 +466,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               )}
               <button type="button" onClick={() => combat({ type: "end_combat" })} disabled={combatActionPending} className="nw-chip" style={{ borderColor: "var(--nw-red)", color: "#ff8a80" }}>End combat</button>
             </>
-          ) : (
-            <button type="button" onClick={() => combat({ type: "roll_initiative" })} disabled={combatActionPending} className="nw-chip" title="Take turns: everyone rolls to see who goes first" aria-label="Start a fight">{compact ? "Fight" : "Start a fight"}</button>
-          )}
+          ) : null}
         </div>
         <div className="flex items-end gap-2">
           <span aria-hidden="true" className="nw-prompt">&gt;</span>

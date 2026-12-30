@@ -1120,6 +1120,15 @@ def _apply_tool(session, response, player_id, allow_roll, roll_skill: str | None
         session.log.append(f"[tool error: {e}]")
 
 
+async def _again(client: NarratorClient, messages: list[dict], first):
+    """Ask once more for something better. If that reply is cut off or never comes, the first one stands: a whole turn was
+    lost over a redo (test night 2026-12-29). Not for refusals: there the first reply must never be shown."""
+    try:
+        return await client.respond(messages)
+    except (ValueError, httpx.HTTPError, ConnectionError, ollama.ResponseError):
+        return first
+
+
 async def _run_turn(
     session: Session,
     narrator_client: NarratorClient,
@@ -1163,13 +1172,13 @@ async def _run_turn(
         session.pending_world_events[:0] = shown_events
         retry_prompt = f"{prompt_text}\n\nEngine: you resolved it without a roll. Narrate only the set-up and call request_roll."
         messages = _build_messages(session, retry_prompt, narrator_client.num_ctx, voices)
-        response = await narrator_client.respond(messages)
+        response = await _again(narrator_client, messages, response)
         del session.pending_world_events[:len(shown_events)]
     elif refusal is None and no_roll and response.tool == "request_roll":
         # Plainly not risky but the narrator asked for a roll (live: "what's good tonight?" -> Persuasion): redo once.
         session.pending_world_events[:0] = shown_events
         messages = _build_messages(session, f"{prompt_text}\n\n{NO_ROLL}", narrator_client.num_ctx, voices)
-        response = await narrator_client.respond(messages)
+        response = await _again(narrator_client, messages, response)
         del session.pending_world_events[:len(shown_events)]
         if response.tool == "request_roll":  # the check said plain: no roll, whatever the narrator wants (playthrough)
             response.tool_call = _NoTool()
@@ -1193,7 +1202,7 @@ async def _run_turn(
             redo = (f"{prompt_text}\n\nEngine: the player is still at {session.location} and did not leave. {gone}"
                     "Answer the action here, with who and what is here.")
             session.log.append(f"[stay redo: {', '.join(absent) or moved}]")
-            response = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+            response = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
             del session.pending_world_events[:len(shown_events)]
 
     opening = _opening(response)
@@ -1202,7 +1211,7 @@ async def _run_turn(
         session.pending_world_events[:0] = shown_events
         redo = (f"{prompt_text}\n\nEngine: don't open with \"{opening}...\" - that opening was already used. "
                 "Start with what the action causes.")
-        response = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+        response = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
         if _opening(response) in _recent_openings(session):
             _drop_opening(response)
@@ -1216,7 +1225,7 @@ async def _run_turn(
         if quote:
             session.pending_world_events[:0] = shown_events
             redo = f"{prompt_text}\n\n{outcome_redo(quote)}"
-            retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+            retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
             del session.pending_world_events[:len(shown_events)]
             if retry.tool == "request_roll" or rolling:   # a redo that drops the roll keeps the first set-up
                 response = retry
@@ -1235,7 +1244,7 @@ async def _run_turn(
         # keeping this turn's tool decision; a second all-repeat stands.
         session.pending_world_events[:0] = shown_events
         redo = f"{prompt_text}\n\nEngine: that reply only repeated earlier lines word for word. Say what happens now, in new words."
-        retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+        retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
         _split_prose_from_speech(retry)
         _not_for_the_player(retry, session)
@@ -1275,7 +1284,7 @@ async def _run_turn(
         # Live check 2026-12-28: "Who was at this crane tonight?" and Hachi only stood there. Redo once for the answer.
         session.pending_world_events[:0] = shown_events
         redo = f"{prompt_text}\n\nEngine: nobody answered. The one who was asked speaks now, with something they have not said before."
-        retry = await narrator_client.respond(_build_messages(session, redo, narrator_client.num_ctx, voices))
+        retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
         _split_prose_from_speech(retry)
         _not_for_the_player(retry, session)

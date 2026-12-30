@@ -81,10 +81,13 @@ _TALK = ("persuasion", "intimidation", "streetwise", "performance")
 def roll(session: Session, player_id: str, action: str, picked: str | None) -> dict:
     """The deciding roll, held like a suggestion's own. Their way of doing it, or whatever they talk best with: a fighter with
     no Presence met 10% twice in a row (test game 2026-12-29). A second try is easier, because they are known now."""
-    sheet, fails = session.characters[player_id], session.climbs[player_id]["fails"]
+    return fit(session.characters[player_id], action, picked, easier=session.climbs[player_id]["fails"] > 0)
+
+
+def fit(sheet, action: str, picked: str | None, easier: bool = False) -> dict:
     skill = picked if picked in SKILLS and picked not in _TALK else max(
         _TALK, key=lambda s: sheet.skills.get(s, 0) + modifier(sheet.attributes.get(SKILLS[s].governing_attribute.value, 10)))
-    return {"skill": skill, "attribute": SKILLS[skill].governing_attribute.value, "stakes": "low" if fails else "normal", "text": action}
+    return {"skill": skill, "attribute": SKILLS[skill].governing_attribute.value, "stakes": "low" if easier else "normal", "text": action}
 
 
 def line(session: Session) -> str:

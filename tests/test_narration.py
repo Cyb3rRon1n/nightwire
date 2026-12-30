@@ -2461,3 +2461,11 @@ async def test_going_home_ends_the_last_scene(tmp_path):
     await _call(session, client, "p1", {"text": "I go home and sleep."}, tmp_path, tts_backend=FakeTTSBackend())
     from narrator.movement import HOMES
     assert session.location == HOMES[session.characters["p1"].lifepath] and "Hachi" not in session.present
+
+
+async def test_a_cut_off_redo_keeps_the_first_reply():
+    class Cut:
+        async def respond(self, messages):
+            raise ValueError("model returned invalid structured output")
+    from server.narration import _again
+    assert await _again(Cut(), [], "first") == "first"
