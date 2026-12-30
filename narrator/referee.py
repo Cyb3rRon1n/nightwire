@@ -491,6 +491,7 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
     # A shared meal or a kindness with one person there: small, and never past friendly (engine/phone.py).
     close = [k for n in session.present if (k := phone.phone_of(session, player_id)["contacts"].get(n))]
     if (verdict.get("human_moment", "none") != "none" and len(close) == 1
+            and any(close[0]["name"].split()[0] in l for l in session.log[-10:] if not l.startswith("["))  # Daichi "trusts you more" while the player only typed a text
             and not any(verdict.get(f) for f in _TRUST_FIELDS)
             and not any('"outcome": "failure"' in l for l in session.log[-14:] if l.startswith("[roll: "))  # "a good moment" with Saeko, just after she said no
             and (turn := phone.phone_of(session, player_id)["turn"]) - close[0].get("warmed", -9) >= 6):  # not on every bowl of noodles

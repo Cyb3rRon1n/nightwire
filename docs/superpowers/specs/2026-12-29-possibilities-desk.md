@@ -33,3 +33,18 @@ why players quit is not measured anywhere found. Our own test players decide.
 4. **More lives**: courier or driver, home and people, organiser, fixer, street medic.
 
 Not now: a picture-stage layout, map-first play, a city shared between games, generations.
+
+## The test night, played (2026-12-29)
+"Before the First Train", on the workstation, `qwen3:8b`. One full play and one played in two parts, the second part twice.
+Endings reached: A Face They Know, One Page Less, The Empty Seat. Not reached: By the Week (the deal; its roll was lost), First Train.
+
+| | One night | Normal play |
+|---|---|---|
+| Length | 7-9 actions | open |
+| Knows where to go | always | with the Goal suggestion |
+| Choices change the end | yes, three different ends seen | small results, no end |
+| Freedom | narrower: one job | anything |
+| Written words | every key moment | first job, climb, mysteries |
+
+Weak: some turns are one written line with no scene around it; the storyteller exaggerated danger until `episode.tame`.
+These were scripted plays, so they say nothing about fun. Recommendation: offer it beside normal play, not instead of it.
