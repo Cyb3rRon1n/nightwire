@@ -88,7 +88,7 @@ key = ["crane", "hachi"]
 
 [[truth]]
 event = "three-horns"
-about = ["body", "horn", "horns", "water", "drowned", "shell", "ticket machine", "corpse"]
+about = ["body", "horn", "horns", "water", "drowned", "shell", "ticket machine", "corpse", "hiding"]
 truth = "Nobody died. The body is an empty rented shell: the old ticket machine that wore it walked out and hides in Goro Bessho's junkyard."
 find = "a rented shell floating face down, no wounds, the back of its neck open and nothing inside"
 [[truth.says]]

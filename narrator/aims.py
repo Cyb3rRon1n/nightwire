@@ -9,7 +9,7 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
-from narrator import climb, episode, found, own, promises
+from narrator import climb, crimescene, episode, found, own, promises
 from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
@@ -102,7 +102,7 @@ def hear(session: Session, player_id: str, action: str) -> None:
 def line(session: Session) -> str:
     """For the storyteller."""
     wants = " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
-    return " ".join(x for x in ("" if episode.on(session) else wants, climb.line(session), own.line(session), found.line(session), episode.line(session)) if x)
+    return " ".join(x for x in ("" if episode.on(session) else wants, climb.line(session), own.line(session), found.line(session), crimescene.line(session), episode.line(session)) if x)
 
 
 def next_task(session: Session, who: str) -> dict | None:

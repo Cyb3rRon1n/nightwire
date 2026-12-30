@@ -72,3 +72,36 @@ def test_the_player_is_there_before_a_word_is_told(action, name):
     ("I say I already paid.", "Wataru: You're lying. I have the book here.", True), ("I bluff the guard.", "He laughs.", True), ("I order noodles.", "She smiles.", False)])
 def test_the_truth_is_no_lie(action, said, caught):
     assert _caught(action, said) is caught
+
+
+def test_a_case_is_closed_by_its_answer_and_the_storyteller_knows_the_scene():
+    from narrator import aims, promises
+    s = _game(1)
+    goal = s.active_objectives[0]
+    promises.finish(s, goal)
+    assert goal in s.active_objectives and "tarp" in aims.line(s)
+    s.clues = {"three-horns": ["Goro Bessho"]}
+    promises.finish(s, goal)
+    assert goal not in s.active_objectives and "tarp" not in aims.line(s)
+
+
+async def test_looking_on_the_pier_is_not_walking_to_hachis_pier_and_mei_lan_keeps_her_name(tmp_path):
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client
+    s = _game(1)
+    await _call(s, _scripted_client([_say("Bo looks around.")]), "p0", {"text": "I follow the wet marks on the pier."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert s.location == "Kuroshio Docks" and "The wet marks" in s.searched["three-horns"] and any("four small wheels" in x for x in s.log)
+    s = _game(1)
+    s.location, s.active_objectives = "Club stage", []
+    offer = next(o for o in mysteries.truths()["three-horns"]["offers"] if o["who"] == "Mei Lan")
+    s.present = ["Mei Lan"]
+    s.events_used = {e: 1 for e in mysteries.truths() if e != "three-horns"}
+    told = mysteries.offer(s, 'I ask Mei Lan: "Do you have work for us?"')
+    assert told and told.line == offer["line"]
+    await _call(s, _scripted_client([_say(offer["line"], speaker="singer")]), "p0", {"text": 'I ask Mei Lan: "Do you have work for us?"'}, tmp_path, tts_backend=FakeTTSBackend())
+    assert any(x.startswith("Mei Lan: Three horns") for x in s.log) and not any(x.startswith("singer:") for x in s.log)
+
+
+def test_a_quote_that_was_never_opened():
+    from server.narration import _speech_and_story
+    assert _speech_and_story("The set’s not ready yet.' She glances at the curtain.") == [(True, "The set’s not ready yet."), (False, "She glances at the curtain.")]
+    assert _speech_and_story("That's the dockers' problem. She knows.") == []
