@@ -234,7 +234,7 @@ _CHILD_FIRST = re.compile(r"^(?:Ah[.…,]*\s*)?Child,\s*")
 _CHILD_AFTER = re.compile(r",\s*child(?=[.?!,…])")
 
 
-_TOOL_LINE = re.compile(r"^\s*(?:" + "|".join(TOOL_REGISTRY) + r")\b\s*[:(]")
+_TOOL_LINE = re.compile(r"^\s*(?:" + "|".join(TOOL_REGISTRY) + r")\b\s*[:(]", re.I)
 
 
 def _drop_tool_lines(response) -> None:
@@ -971,7 +971,8 @@ async def handle_action(
         must_roll, no_roll = False, True  # their own counter is no gamble
     decider = chip if chip is not None and chip["skill"] else None
     if climb.risky(session, player_id, action_text):
-        must_roll, no_roll, decider = True, False, climb.roll(session, player_id, action_text, roll_skill)
+        must_roll, no_roll = True, False
+        decider = decider or climb.roll(session, player_id, action_text, roll_skill)  # a suggestion rolls what it promised
     elif climb.tries(session, player_id, action_text):
         must_roll, no_roll = False, True
     scene = climb.prepare(session, player_id)
