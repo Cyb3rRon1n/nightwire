@@ -119,6 +119,22 @@ def home(session: Session, player_id: str) -> tuple[str, str] | None:
     return (now[1]["home"], now[1]["bed"]) if now else None
 
 
+def _result(c: dict, t: dict, lost: bool) -> str:
+    return t["won"] if not lost else t["slip"] if c["fails"] < 1 else t["vouched"]
+
+
+LEADS_TO = ("Engine: this is how it goes, and the player reads it right after your words: \"{}\" Write only the moment that leads up to it, "
+            "in two or three sentences. Don't repeat it, don't contradict it, and nothing else is decided.")
+
+
+def decided(session: Session, player_id: str, action: str, lost: bool) -> str:
+    """For the storyteller, with the roll: Saeko refused in its words and tore the page in the engine's (test games 2026-12-29)."""
+    if not risky(session, player_id, action):
+        return ""
+    c, _, t = _of(session, player_id)
+    return LEADS_TO.format(_result(c, t, lost))
+
+
 def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> None:
     """End of the player's turn. A lost try shakes their standing; a second one still gets there, with somebody's help."""
     from narrator import felt, promises  # lazy: both read the first job, which reads aims
@@ -128,12 +144,11 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     if t.get("skill") and not outcomes:
         return
     lost = bool(t.get("skill")) and "failure" in outcomes
+    felt.say(session, _result(c, t, lost))
     c["fails"] += lost
     if lost and c["fails"] < 2:
         c["shaky"] = True
-        felt.say(session, t["slip"])
         return
-    felt.say(session, t["vouched"] if lost else t["won"])
     c.update(rung=c["rung"] + 1, shaky=lost, heard=False, fails=0)
     promises.finish(session, t["goal"], engine=True)
     if any((now := _of(session, p)) and now[2] is t for p in session.climbs if p != player_id):

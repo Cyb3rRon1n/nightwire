@@ -1531,13 +1531,14 @@ async def narrate_roll(
     health_before = session.characters[player_id].health
     lost = rolled["outcome"] == "failure" and rolled.get("skill") in ("melee", "ranged_combat")
     told = mysteries.telling(session, action or "", won=True) if rolled["outcome"] != "failure" else None
+    how = climb.decided(session, player_id, action or "", rolled["outcome"] == "failure")
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
         prompt_text=(
             f"Roll result for {rolled['name']}: {_OUTCOME_TEXT[rolled['outcome']]} on "
             f"{rolled['reason']}.{tried} Narrate what happens now, true to that result: start with the "
             f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]}{' They get hit: show the blow land.' if lost else ''} No new roll this turn."
-            + (f"\n\n{told.note}" if told else "")
+            + (f"\n\n{told.note}" if told else "") + (f"\n\n{how}" if how else "")
         ),
         actor_line=None, allow_roll=False, told=told,
         # The prompt is the engine's instruction; the referee judges what the player chose to do.
