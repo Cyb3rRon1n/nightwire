@@ -65,7 +65,7 @@ def places_in(text: str | None) -> set[str]:
     return {name for key, name in _keys() if _named(key, t, raw, True)}
 
 
-_CARRY = re.compile(r"(?:^\W*(?:(?:i|we)\s+)?|\band\s+(?:then\s+)?(?:i\s+)?)(?:carry|bring|take|haul|deliver)\b[^.!?]{0,40}?\bto\s+(.+)")
+_CARRY = re.compile(r"(?:^\W*(?:(?:i|we)\s+)?|\band\s+(?:then\s+)?(?:i\s+)?)(?:carry|bring|take|haul|deliver)\b(?:[^.!?]|\bmr\.){0,40}?\bto\s+(.+)")
 
 
 def destination(action: str) -> str | None:

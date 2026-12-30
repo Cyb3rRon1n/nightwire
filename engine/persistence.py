@@ -110,6 +110,7 @@ class JSONFileSessionStore:
             tasks_done=data.get("tasks_done", []),
             offers=data.get("offers", {}),
             venues=data.get("venues", {}),
+            episode=data.get("episode", {}),
             climbs=data.get("climbs", {}),
             moments=data.get("moments", []),
             goal_turns=data.get("goal_turns", {}),

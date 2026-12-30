@@ -1,0 +1,100 @@
+# One whole night with a job, a clock and an ending (owner's yes 2026-12-29, docs/superpowers/specs/2026-12-29-possibilities-desk.md).
+# Only runs where the server is started with NIGHTWIRE_NIGHT=<id>. turns: each is about 20 minutes on the night's clock.
+# A beat: at = where it happens. who + line + key = what is said on arrival. act = what gets past it (with skill, a roll);
+# without act, hearing the line is enough. lose = the mark left when it goes wrong; the story goes on either way.
+# options = the suggestions there. now = what the storyteller knows. nudge = Tomo's text when nothing moves.
+
+[[night]]
+id = "first-train"
+title = "Before the First Train"
+turns = 15
+sender = "Tomo Kashiwagi"
+hello = "You don't know me. No names. There's a cook in the Stacked block, room 412. Can't pay. The repo crew knocks at the first train. I have a van and one empty seat. I can't go up, they know my face. They don't know yours. Bring him to me."
+
+[[night.beat]]
+goal = "Find the cook in room 412 of the Stacked block"
+at = "Stacked block"
+go = "I go to the Stacked block and knock on room 412."
+now = "Mr. Ueda, an old cook, waits alone in room 412 of the Stacked block with one packed bag."
+who = "Mr. Ueda"
+line = "I'm not leaving without my knives. Thirty years, those knives. I pawned them at the pachinko back room to pay for one more week. Get them, and I'll go anywhere."
+key = ["knives"]
+nudge = "Clock's running. Stacked block, room 412. He'll open if you knock twice."
+
+[[night.beat]]
+goal = "Get Mr. Ueda's knives back from the Pachinko back room"
+at = "Pachinko back room"
+go = "I go to the Pachinko back room."
+now = "Mr. Ueda waits in room 412. His knives, in a blue cloth roll, are with the pawnbroker in the Pachinko back room in Hanabira-chō."
+who = "the pawnbroker"
+line = "The blue roll? Good steel. A cook cried on my table for those. They're not for sale tonight. But I get bored, and I like a good story. Or a good reason."
+key = ["blue roll"]
+act = '\b(?:tell|talk|ask|trade|offer|swap|persuade|convince|beg|steal|take|grab|slip|sneak|swipe|distract|bet|play|gamble|threaten|buy|pay|give|hack|lie|say|explain|fight|punch)\w*\b'
+skill = "persuasion"
+tries = 2
+cost = "The pawnbroker is not moved. It is getting late."
+win = "The blue roll is in your hands. Thirty years of knives."
+fail_forward = "The pawnbroker pushes the blue roll across the table. \"Take them. You owe me one, and I collect.\""
+lose = "owing"
+gives = "Mr. Ueda's knives"
+options = ["I tell the pawnbroker who the knives belong to.", "I bet the pawnbroker one game for the blue roll.", "I slip the blue roll into my coat while the machines ring."]
+nudge = "Still no cook in my van. Pachinko back room, Hanabira-chō. The man who keeps the pawned things."
+
+[[night.beat]]
+goal = "Get Mr. Ueda out past Daichi at the Stacked block"
+at = "Stacked block"
+go = "I go back to the Stacked block with the knives."
+now = "Daichi Tanabe sits on the stairs of the Stacked block, below room 412, feeding a stray cat. He is there early to see that Mr. Ueda stays in."
+who = "Daichi Tanabe"
+line = "Four-twelve's not going anywhere tonight. I sit here till the first train, then the polite ones come up. Don't make me stand. The cat just got comfortable."
+key = ["first train"]
+act = '\b(?:tell|talk|ask|offer|persuade|convince|beg|steal|slip|sneak|climb|distract|lure|threaten|give|feed|hack|lie|say|explain|fight|punch|hit|push|run|lead|hide|cut|pay|show|sit)\w*\b'
+skill = "stealth"
+tries = 1
+win = "Mr. Ueda comes down in his socks, the blue roll under his arm. Nobody shouts."
+fail_forward = "Mr. Ueda gets out over the roof. Below, Daichi is already on the phone, describing your face."
+lose = "seen"
+options = ["I lead Mr. Ueda out over the roof while the cat eats.", "I sit down by Daichi and ask what happened to his real arm.", "I kill the lights in the stairwell and we run."]
+nudge = "Two hours of dark left, if that. How is he not out of that building?"
+
+[[night.beat]]
+goal = "Decide: Saeko wants to know where Mr. Ueda is"
+at = ""
+choice = true
+now = "Mr. Ueda walks beside the player with one bag and his knives, through back alleys. Saeko Kirigaya of the repo crew has just texted, asking the player to give him up. He has not seen the text."
+who = "Saeko Kirigaya"
+line = "Good evening. I am so sorry for the hour. You are standing next to a man who owes four years. Tell me the street, and I tear out a page with your name on it. I would not think less of you."
+sell = '\b(?:tell|give|send|text|sell|answer|write)\b[^.?!]*\b(?:street|where|address|location|him|ueda|van|cook)\b'
+sold_line = "Thank you. I am sorry it had to be you. Your page is gone. Please don't wait to watch."
+sold_key = ["page is gone"]
+deal = '\b(?:deal|bargain|more time|month|weeks?|instead|terms|offer|convince|persuade|plead|negotiate|let him (?:stay|work|pay))\b'
+skill = "persuasion"
+refused = "Saeko: \"I am sorry. That is not mine to give.\" The crew is on the street now."
+options = ["I put the phone away and take Mr. Ueda to the Off-ramp garage.", "I ask Saeko for a deal: he stays, he cooks, he pays by the week.", "I tell Saeko the street where Mr. Ueda is."]
+nudge = "Engine's warm. Whatever she's offering you, she's offering it to everybody."
+
+[[night.beat]]
+goal = "Bring Mr. Ueda to Tomo's van at the Off-ramp garage"
+at = "Off-ramp garage"
+go = "I take Mr. Ueda to the Off-ramp garage."
+now = "Mr. Ueda walks beside the player with one bag and his knives. Tomo Kashiwagi waits in an unmarked grey van, lights off, at the Off-ramp garage under The Loop."
+who = "Tomo Kashiwagi"
+line = "That's him? Good. Bag on the floor, head down. You did this right. I won't say thank you, because I was never here."
+key = ["never here"]
+nudge = "Off-ramp garage. Lights off. I leave with him or without him."
+
+[night.endings.out]
+title = "The Empty Seat"
+text = "The grey van rolls out under the first train and nobody turns their head. At the last corner a hand comes up in the back window, holding a blue cloth roll. In room 412 the repo crew finds one bowl, washed, and a note: closed until further notice. Somewhere outside the city, somebody is about to eat very well."
+[night.endings.out_seen]
+title = "A Face They Know"
+text = "The van gets through with its lights off and Mr. Ueda flat on the floor, laughing for the first time in a year. He is out. But on the stairs of the Stacked block a man with a chrome arm is describing you, slowly, to someone who writes it down. You gave away a seat tonight, and your own quiet with it."
+[night.endings.deal]
+title = "By the Week"
+text = "The first train passes and nobody knocks. Saeko waits at the foot of the stairs with a new page, already filled in, and Mr. Ueda signs it with a hand that smells of ginger. He will cook, he will pay, he will stay. By evening there is a lamp over a doorway in Ikebe Low, and a bowl on the counter that nobody is allowed to charge you for."
+[night.endings.sold]
+title = "One Page Less"
+text = "They are very polite. Mr. Ueda doesn't shout. He only looks at the phone in your hand, and then at you, and gives you the blue roll to hold because they won't let him keep it. The first train goes over. Your page is gone, as promised. The knives are still sharp."
+[night.endings.late]
+title = "First Train"
+text = "The rails begin to hum before you are ready. Three knocks, two floors up, and a voice that is so sorry for the hour. Across the city a grey van waits ten minutes longer than it should, then leaves with an empty seat. Tomo sends one message: next time, run."

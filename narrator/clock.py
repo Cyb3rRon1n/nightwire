@@ -106,6 +106,9 @@ def _next(session: Session) -> None:
 
 def tick(session: Session) -> None:
     """End of a player's turn: every TURNS turns, and each ride to another district, moves the night on one stretch."""
+    from narrator import episode  # lazy: it reads the world
+    if episode.on(session):  # that night keeps its own time
+        return
     now, here = _rounds(session), _district(session)
     if session.stretch_start is None:  # a save from before the clock starts its stretch now, not 3 turns ago
         session.stretch_start = now
