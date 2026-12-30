@@ -10,7 +10,7 @@ from narrator.place_art import district_art, location_art
 from narrator.world import _where, kuroshio
 
 MAX_PANELS, MIN_PANELS, RUN_MAX = 12, 3, 3  # RUN_MAX: the least a scene may hold
-_SENTENCE = re.compile(r"(?<=[.!?…])\s+")
+_SENTENCE = re.compile(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+")
 _NIGHT = re.compile(r"^\[clock: (?:slept; )?night (\d+)")
 _SPEECH = re.compile(r"^([^:\[\]]{1,40}):\s+(.+)$")
 _SCORES = (("[promise: ", 3), ("[promise kept: ", 3), ("[promise broken: ", 3),

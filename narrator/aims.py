@@ -50,7 +50,7 @@ def at_ease(session: Session, text: str) -> str:
     text = episode.tame(session, text)
     if not calm(session):
         return text
-    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _UNEASY.search(s)) or text  # a stale line beats an empty turn
+    return " ".join(s for s in re.split(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text) if not _UNEASY.search(s)) or text  # a stale line beats an empty turn
 
 
 def of(session: Session, player_id: str) -> dict | None:

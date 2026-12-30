@@ -118,7 +118,7 @@ def told_right(session: Session, handover: str, segments: list[tuple[str, str]])
         if speaker == who:
             continue
         if speaker == "narrator":
-            text = " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not wrong.search(s))
+            text = " ".join(s for s in re.split(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text) if not wrong.search(s))
         if text.strip():
             out.append((speaker, text))
     if line := missing(handover, " ".join(t for _, t in out)):
@@ -176,7 +176,7 @@ def no_price(on: str | bool, speaker: str, text: str) -> str:
     """Hachi asked a new player for 500 thousand yen for the case they were only fetching (test 2026-12-29)."""
     if not on or speaker not in (_HACHI, _JUN):
         return text
-    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text)
+    return " ".join(s for s in re.split(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text)
                     if not _PRICE.search(s) and not _NOT_MINE.search(s) and not (speaker == _HACHI and re.search(r"\byen\b", s, re.I)))
 
 
