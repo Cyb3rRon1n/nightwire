@@ -3,12 +3,14 @@
 # A beat: at = where it happens. who + line + key = what is said on arrival. act = what gets past it (with skill, a roll);
 # without act, hearing the line is enough. lose = the mark left when it goes wrong; the story goes on either way.
 # scene = shown before the line when the storyteller showed nothing. after (endings) = what stays true from then on.
+# never = what the storyteller may not claim that night: only the engine decides it.
 # options = the suggestions there. now = what the storyteller knows. nudge = Tomo's text when nothing moves.
 
 [[night]]
 id = "first-train"
 title = "Before the First Train"
 turns = 15
+never = '\b(?:knives|blue roll|roll of knives) (?:are|is|were|was|have been|has been)(?: already| long)? (?:gone|sold|lost|melted|destroyed)\b'
 sender = "Tomo Kashiwagi"
 hello = "You don't know me. No names. There's a cook in the Stacked block, room 412. Can't pay. The repo crew knocks at the first train. I have a van and one empty seat. I can't go up, they know my face. They don't know yours. Bring him to me."
 

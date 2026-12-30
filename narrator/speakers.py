@@ -142,6 +142,14 @@ _ROOM = re.compile(r"^(?:The|A|An)\s+(?:\w+\s+){0,2}?(?:lanterns?|lights?|neon|r
                    r"(?:\s+\w+){0,2}?\s+(?:flickers?|dies|dims?|fades?|hums?|falls?|settles?|drifts?|hangs?|sputters?|stretch(?:es)?|glows?|creaks?|thickens?|swells?|goes|is left|buzz(?:es)?)\b")
 
 
+_BODY = re.compile(r"^(?:(?:He|She|They|(?:The|A|An)\s+[\w -]{2,45}?)\s+(?:\w+ly\s+)?(?:tilts?|leans?|nods?|shrugs?|smiles?|grins?|smirks?|glances?|pauses?|sighs?|frowns?|blinks?|"
+                   r"exhales?|chuckles?|squints?|straightens?|gestures?|(?:shakes?|lowers?|raises?|turns?|lifts?|folds?|crosses|narrows?|wipes?|taps?)\s+(?:his|her|their)|watch(?:es)? you)\b"
+                   r"|(?:His|Her|Their)\s+(?:voice (?:is|drops?|softens?)|(?:eyes?|gaze) (?:narrows?|flicks?|flickers?|softens?|drifts?)))")
+
+
 def is_story(text: str) -> bool:
-    """"woman in kimono: The lantern above flickers once more, then dies.": the room, put in somebody's mouth."""
+    """"woman in kimono: The lantern above flickers once more, then dies.": the room, put in somebody's mouth. Or what
+    they do: "pawnbroker: He tilts his head." (live, 2026-12-29)."""
+    if _BODY.match(text):
+        return not re.search(r"\b(?:I|me|my|we|us|our)\b|[?\"“]", text, re.I)
     return bool(_ROOM.match(text)) and not re.search(r"\b(?:I|me|my|we|us|our|you|your)\b|[?\"“]", text, re.I)

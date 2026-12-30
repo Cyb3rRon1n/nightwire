@@ -139,9 +139,13 @@ _DOOM = re.compile(r"\b(?:you (?:won['’]t|will not|can['’]?t|cannot) make it
 
 def tame(session: Session, text: str) -> str:
     """Only the engine knows the time and the ending: "you won't make it", with two hours left (test night 2026-12-29)."""
-    if not on(session) or not _DOOM.search(text) or text == _beat(session)["line"]:
+    if not on(session) or text == _beat(session)["line"]:
         return text
-    return " ".join(s for s in re.split(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text) if not _DOOM.search(s)) or text
+    # "The knives are gone, and the story is yours to carry", on the roll that won them (live, 2026-12-29).
+    wrong = re.compile(f"{_DOOM.pattern}|{_night(session)['never']}", re.I)
+    if not wrong.search(text):
+        return text
+    return " ".join(s for s in re.split(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text) if not wrong.search(s)) or text
 
 
 def line(session: Session) -> str:

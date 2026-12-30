@@ -225,3 +225,10 @@ def test_nobody_is_offered_the_other_ones_words():
     scene = "fisherman: I come for the eel. You're the first new face in weeks. What's your name?"
     chips = check_chips([_plain("“I'm Mika. You're the first new face in weeks.”"), _tagged("“What do you fish for, really?”", "persuasion")], _rin(), [], scene)
     assert [c["text"] for c in chips] == [LOOK_AROUND, "“What do you fish for, really?”"]
+
+
+def test_a_caught_wrist_is_no_gunshot():
+    chips = check_chips([_tagged("I twist and catch his wrist mid-swing.", "ranged_combat")], _rin(), [], "")
+    assert [c["skill"] for c in chips if c["skill"]] == ["melee"]
+    chips = check_chips([_tagged("I draw and fire at the lamp.", "ranged_combat")], _rin(), [], "")
+    assert [c["skill"] for c in chips if c["skill"]] == ["ranged_combat"]

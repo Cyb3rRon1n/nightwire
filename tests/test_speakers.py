@@ -93,3 +93,12 @@ def test_only_what_the_player_took_up_becomes_an_errand():
     assert not took_up("Ask Mama Sato about the eel", "I go to Mama Sato's izakaya and sit at the counter.")
     assert not took_up("Look for the man in a trench coat", "I go to Hanabira-chō and look around.")
     assert took_up("Find Hoshikawa family to light lanterns", "I ask about the lanterns and who runs them.")
+
+
+def test_what_somebody_does_is_story_and_what_they_say_is_speech():
+    from narrator.speakers import is_story
+    from server.narration import _speech_and_story
+    assert is_story("He tilts his head.") and is_story("A man with a soot-stained apron leans over, watching you. His voice is a rasp of smoke.")
+    assert not is_story("He runs the docks. Ask him.") and not is_story("She smiles at me every night.") and not is_story("The knives stay here.")
+    assert _speech_and_story("He tilts his head. \"Or maybe you're the one who'll cry.\"") == [(False, "He tilts his head."), (True, "Or maybe you're the one who'll cry.")]
+    assert _speech_and_story("You're early.\" She glances at you. \"The tide is high.")[0] == (True, "You're early.")
