@@ -82,3 +82,11 @@ def test_two_friends_who_want_different_things(s):
     assert first_job.next_move(s, "p2") not in ladder
     from server.views import build_view
     assert not set(build_view(s, "p2")["active_objectives"]) & climb.goals()
+
+
+def test_the_storyteller_is_told_what_the_game_decided(s):
+    _tap(s), _tap(s), _tap(s)
+    said = first_job.next_move(s)
+    assert "leaves the page" in climb.decided(s, "p1", said, True) and "torn down" in climb.decided(s, "p1", said, False)
+    _tap(s, "failure")
+    assert "Not this one" in climb.decided(s, "p1", said, True) and climb.decided(s, "p1", "I wave.", True) == ""
