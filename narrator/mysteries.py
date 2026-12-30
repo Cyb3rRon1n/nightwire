@@ -191,6 +191,10 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
     if question and about is None and who and _OPEN_QUESTION.search(action):
         about = next((e for e in used if _lead(e) in session.active_objectives
                       and any(s["who"] == who for s in known[e]["says"]) and who not in session.clues.get(e, [])), None)
+    if question and about is None and who:  # "what was on the paper" got a list of names, for a timetable (live, 2026-12-30)
+        words = {w for w in re.findall(r"[a-z]{5,}", text) if w not in _normalize(who)} - {"about", "again", "would", "could", "there", "their", "really", "think"}
+        about = next((e for e in used if solved(session, e) and any(s["who"] == who and s.get("solves") for s in known[e]["says"])
+                      and words & set(re.findall(r"[a-z]{5,}", _normalize(" ".join([known[e]["truth"], *(s["line"] for s in known[e]["says"])]))))), None)
     if about is None:
         return None
     t = known[about]
@@ -211,7 +215,7 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
         return Telling(about, who, f"Engine: {who} knows this and says it now, in their own voice, keeping every name in it: "
                        f"\"{mine['line']}\" No riddles.", mine["line"], tuple(mine["key"]), bool(mine.get("solves")))
     if mine and mine.get("solves"):
-        return Telling(about, who, f"Engine: {who} already told the player the truth: \"{mine['line']}\" They stand by it, in few new words.")
+        return Telling(about, who, f"Engine: {who} already told the player the truth: \"{mine['line']}\" The whole of it: {t['truth']} They answer from that alone, in few new words, and add no new fact.")
     other = next((s["who"] for s in t["says"] if s["who"] not in (who, STRANGER, *told)), None)
     if other is None:
         return None
