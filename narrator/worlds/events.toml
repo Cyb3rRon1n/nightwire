@@ -71,6 +71,33 @@ text = "A paper lantern drifts down the sealed tunnel with no one carrying it."
 lead = "Follow the lantern down the Yomi Line tunnel"
 where = ["Yomi Line"]
 
+# Four quiet ones by the game lead, 2026-12-30: most districts had a single event, so every new game opened the same way.
+# Each comes from a hook already on the place's card, or from a tie (ties.toml).
+
+[[event]]
+id = "ringing-phone"
+text = "Under the expressway an old phone starts ringing among the offerings at the Low-city shrine. Nobody touches it. It rings until it stops, and then it rings again."
+lead = "Find out who keeps calling the phone at the Low-city shrine"
+where = ["Ikebe Low"]
+
+[[event]]
+id = "paid-rent"
+text = "On the third floor of the Harbor danchi a light comes on in a flat whose tenant died last year. On the board downstairs, his rent is marked as paid."
+lead = "Find out who pays the dead man's rent at the Harbor danchi"
+where = ["Kuroshio Docks"]
+
+[[event]]
+id = "full-glass"
+text = "At the club, one seat by the stage stays empty behind a full glass, though people stand three deep at the bar. The staff walk around it without looking."
+lead = "Find out who the empty seat at the Club stage is kept for"
+where = ["Hanabira-chō"]
+
+[[event]]
+id = "missing-floor"
+text = "A lift opens on a floor that isn't on its buttons: grey carpet, one lamp, one chair by a window. The doors close again before anyone inside says a word."
+lead = "Find out who uses the floor that isn't on the buttons in Tenjō Heights"
+where = ["Tenjō Heights"]
+
 [[event]]
 id = "photo-text"
 text = "Your phone buzzes: an unknown number, a single photo of the place you were an hour ago."

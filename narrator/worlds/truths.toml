@@ -310,3 +310,79 @@ who = "Shinji Okubo"
 line = "Off the record? Twelve guard shells, no papers. Ide bills Ōgane for them and keeps them. That box is his own private army."
 key = ["shells", "army"]
 solves = true
+
+[[truth]]
+event = "ringing-phone"
+about = ["phone", "ringing", "rings", "calling", "caller", "offering", "voicemail"]
+truth = "The phone belonged to a noodle cook's late wife. He still pays for her number and calls every night at closing time, to hear her say she can't come to the phone."
+find = "on the cracked screen, the same caller every night at closing time, saved under the name Home"
+[[truth.says]]
+who = "Wataru Ono"
+line = "The caller is saved as Home. It rings at closing time, every night. I don't answer. Old Hara patched that man's hands. He would know him."
+key = ["home", "hara"]
+[[truth.says]]
+who = "Old Hara"
+line = "He cooks noodles two streets down. It was his wife's phone. He calls to hear her say she can't come to the phone. Let it ring."
+key = ["wife"]
+solves = true
+[[truth.offers]]
+who = "Mama Sato"
+line = "That phone at the shrine keeps ringing, child. Who calls the dead every night? Find out, gently. Start with Wataru Ono."
+key = ["phone", "wataru"]
+
+[[truth]]
+event = "paid-rent"
+about = ["rent", "flat", "tenant", "dead man", "third floor"]
+truth = "The whole third floor pays the dead man's rent together, Shinji Okubo too. His daughter works on the ships and hasn't been told yet, and they want her to have a door to come home to."
+find = "a tin behind the pipes by his door, with coins from eleven flats and a list of who gave what"
+[[truth.says]]
+who = "Hachi"
+line = "The rent is paid in coins. Eleven people put them in a tin on the third floor. One of them is Shinji Okubo. Please ask him."
+key = ["tin", "shinji"]
+[[truth.says]]
+who = "Shinji Okubo"
+line = "Off the record? We all pay it, the whole floor. His daughter is out on the ships and nobody has told her yet. She should have a door to come home to."
+key = ["daughter"]
+solves = true
+[[truth.offers]]
+who = "Goro Bessho"
+line = "Man in the Harbor danchi died last year. Rent's still paid. I fix machines, and this isn't one. Find out who pays. Start with Hachi."
+key = ["rent", "hachi"]
+
+[[truth]]
+event = "full-glass"
+about = ["seat", "glass", "empty chair", "reserved"]
+truth = "Mei Lan keeps the seat for Mitsu, whom she taught to sing and who stopped calling once she was famous. She pays for the glass herself, every night."
+find = "under the glass, a paper coaster with a line of music in two different hands"
+[[truth.says]]
+who = "Ayame Tsuda"
+line = "That seat costs more than my booth, and nobody has ever sat in it. Mei Lan pays for the glass herself. Ask her, and ask kindly."
+key = ["mei"]
+[[truth.says]]
+who = "Mei Lan"
+line = "It's for Mitsu. I taught her to breathe before I taught her to sing. She stopped calling. The glass is so she knows she still can."
+key = ["mitsu"]
+solves = true
+[[truth.offers]]
+who = "Jun Arakawa"
+line = "One seat at the club is always empty with a full glass on it. Somebody pays for that. I like to know who pays for things. Start with Ayame Tsuda."
+key = ["seat", "ayame"]
+
+[[truth]]
+event = "missing-floor"
+about = ["floor", "lift", "elevator", "buttons", "chair"]
+truth = "Hoshikawa Rei had the floor taken off the plans. It is the one place in the tower without a camera, and she goes there to sit for ten minutes and be nobody's daughter."
+find = "no cameras, one worn chair turned to the window, and a cup with lipstick on the rim, still warm"
+[[truth.says]]
+who = "Yuki Shirasagi"
+line = "23:10. Lift two stops between floors 61 and 62. Ten minutes, every night. It is in no report of mine. Direct your question to Hoshikawa Rei."
+key = ["hoshikawa rei"]
+[[truth.says]]
+who = "Hoshikawa Rei"
+line = "It's mine. No camera, no name on the door. Ten minutes a day I'm nobody's daughter. Now you know, so please forget it nicely."
+key = ["nobody's daughter"]
+solves = true
+[[truth.offers]]
+who = "Ayame Tsuda"
+line = "There is a floor in Tenjō Heights that isn't on the buttons. I dislike not knowing whose. Start with Yuki Shirasagi. Bring me a name."
+key = ["floor", "yuki"]

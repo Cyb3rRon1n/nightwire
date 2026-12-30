@@ -80,7 +80,7 @@ class Session:
     # Mysteries (narrator/mysteries.py): director event id -> who has told the players what they know about it.
     clues: dict[str, list[str]] = field(default_factory=dict)
     seen: list[str] = field(default_factory=list)  # districts the players have been to
-    last_point: int = -99  # the turn the storyteller last gave a skill point (narrator/tools.py)
+    last_point: int = 0  # the turn the storyteller last gave a skill point (narrator/tools.py)
     tasks_done: list[str] = field(default_factory=list)  # orders carried out (narrator/aims.py)
     episode: dict = field(default_factory=dict)  # one whole night with an ending (narrator/episode.py)
     climbs: dict[str, dict] = field(default_factory=dict)  # standing in the city, per player who started with nothing (narrator/climb.py)

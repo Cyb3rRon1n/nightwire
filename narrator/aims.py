@@ -14,7 +14,7 @@ from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
 _NO_THE = {"Kuroshio Docks", "Security command"}
-_ORDERS = re.compile(r"\b(?:orders?|report(?:ing)? (?:for duty|in|back)|assignments?|next (?:job|mission|task)|something worth|who needs (?:help|somebody|someone|me|a hand))\b", re.I)
+_ORDERS = re.compile(r"\b(?:orders?|report(?:ing)? (?:for duty|in|back)|assignments?|next (?:job|mission|task)|something worth|who (?:else )?needs (?:help|somebody|someone|me|a hand))\b", re.I)
 
 
 @cache
@@ -209,6 +209,7 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
             if "failure" in outcomes or t.get("sneaky") and not outcomes:
                 continue
             promises.finish(session, t["goal"], engine=True)
+            session.active_objectives = [o for o in session.active_objectives if not promises.copies(o, t["goal"])]
             session.tasks_done.append(t["goal"])
             felt.trust(session, player_id, phone.add_contact(session, player_id, a["sender"]), 1, "the work was done well")
             felt.say(session, f"To {a['sender']}, {felt.you(session, player_id)} {'are' if felt.you(session, player_id) == 'you' else 'is'} now {t['rank']}.")

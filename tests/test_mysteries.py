@@ -116,7 +116,7 @@ def test_jun_wants_his_case_first_and_others_point_to_jun():
     s.active_objectives = [mysteries.promises.FIRST_JOB]
     told = mysteries.offer(s, 'I ask Jun: "What other jobs do you have?"')
     assert "case" in told.line and mysteries.spoken(s, told, [("Jun Arakawa", told.line)]) and not s.offers
-    assert "Jun Arakawa" in _asks_for_work("Goro Bessho")[1].line
+    assert "Jun Arakawa" in _asks_for_work("Kaede Mori")[1].line
     assert _asks_for_work("Mama Sato", "Heard anything interesting?")[1].event == "ikebe-blackout"
 
 

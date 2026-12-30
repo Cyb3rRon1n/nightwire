@@ -154,6 +154,7 @@ def test_update_world_adds_and_removes_objectives():
 
 def test_apply_character_update_grants_skill_points():
     session = _session_with_character()
+    session.log = ["p1: > I look around."] * 10
     result = execute_tool(session, "apply_character_update", {
         "player_id": "p1", "skill_points_delta": 2,
     })

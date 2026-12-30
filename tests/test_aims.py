@@ -177,6 +177,20 @@ def test_saying_it_in_play_chooses_it(said, aim):
 def test_the_storyteller_gives_points_one_at_a_time():
     from narrator.tools import ApplyCharacterUpdate, _execute_apply_character_update
     s = _game(None)
+    s.log = ["p1: > I look around."] * 10
     for _ in range(3):
         _execute_apply_character_update(s, ApplyCharacterUpdate(player_id="p1", skill_points_delta=2))
     assert s.characters["p1"].unspent_skill_points == 1
+
+
+def test_the_storytellers_copy_of_a_job_goes_with_the_job():
+    s = _game("healer", location="Harbor danchi")
+    task = aims.aims()["healer"]["task"][0]
+    s.active_objectives = [task["goal"], "Check the burned hand on the third floor", "Ask Goro about the wedge"]
+    aims.tick(s, "p1", task["do"], [])
+    assert "Check the burned hand on the third floor" not in s.active_objectives and "Ask Goro about the wedge" in s.active_objectives
+    s.active_objectives = [task["goal"]]
+    promises.add_lead(s, "Wrap the burned hand")
+    promises.add_lead(s, "Talk to Goro at the Harbor danchi")
+    assert s.active_objectives == [task["goal"], "Talk to Goro at the Harbor danchi"]
+    assert aims.wants_orders("I go back to Old Hara and ask who else needs help.")
