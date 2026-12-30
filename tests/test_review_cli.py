@@ -1,6 +1,14 @@
 import json
 
+import pytest
+
 from tools.review.__main__ import main
+
+
+@pytest.fixture(autouse=True)
+def _no_live_sessions(tmp_path, monkeypatch):
+    """Keep live game sessions (pulled from the server) out of the build, or their lore cards leak into these tests."""
+    monkeypatch.setenv("NIGHTWIRE_SESSIONS_DIR", str(tmp_path / "no-sessions"))
 
 
 def _png() -> bytes:
