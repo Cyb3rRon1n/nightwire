@@ -80,7 +80,7 @@ def hear(session: Session, player_id: str, action: str) -> None:
     """Said in the story: "I am a detective." It changes what comes their way from now on."""
     c = session.characters.get(player_id)
     new = next((k for k, a in aims().items() if any(p.search(action) for p in a["says"])), None)
-    if c is None or new is None or new == c.aim:
+    if c is None or new is None or new == c.aim or episode.on(session):  # one job that night
         return
     old, c.aim = aims().get(c.aim), new
     if old and not any(o.aim == old["id"] for o in session.characters.values()):  # "I quit the army", and its orders went on (test game 2026-12-29)

@@ -80,13 +80,43 @@ def test_nothing_else_competes_and_it_is_kept(s, tmp_path):
     assert store.load("a").episode == s.episode
 
 
-def test_it_is_off_unless_the_server_asks_for_it(monkeypatch):
-    monkeypatch.delenv("NIGHTWIRE_NIGHT", raising=False)
-    assert episode.tonight() == ""
-    monkeypatch.setenv("NIGHTWIRE_NIGHT", "first-train")
-    assert episode.tonight() == "first-train"
+def test_a_plain_game_has_no_night():
     plain = Session(session_id="b")
-    assert not episode.on(plain) and episode.view(plain) is None and episode.options(plain) == []
+    assert not episode.on(plain) and episode.view(plain) is None and episode.options(plain) == [] and episode.line(plain) == ""
+
+
+@pytest.mark.asyncio
+async def test_picked_at_the_start_it_runs_and_the_city_goes_on_after(tmp_path):
+    from narrator import aims, clock
+    from server import narration as n
+    from server.dispatch import handle_message
+    s, store = Session(session_id="a"), JSONFileSessionStore(tmp_path)
+    handle_message(s, {"type": "join", "character": {"player_id": "p1", "name": "Rin", "role": "solo", "lifepath": "nomad", "aim": "first-train"}}, "p1")
+
+    class Down:
+        async def respond(self, messages):
+            raise ValueError("no storyteller in this test")
+    await n.open_scene(s, Down(), store, None, None, "p1")
+    assert episode.on(s) and s.characters["p1"].aim == "" and not any("Jun" in line for line in s.log)
+    aims.hear(s, "p1", "I am a detective.")
+    assert s.active_objectives == [episode._beat(s)["goal"]]
+    episode._end(s, "deal")
+    assert "never pays" in aims.line(s)
+    clock.sleep(s, "p1")
+    assert s.night == 2
+
+
+async def test_a_bare_line_gets_a_room_around_it_and_jun_calls_the_evening_after(s, tmp_path):
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client
+    line = episode._beat(s)["line"]
+    await _call(s, _scripted_client([_say(line, speaker="Mr. Ueda")]), "p1", {"text": episode.options(s)[0]}, tmp_path, tts_backend=FakeTTSBackend())
+    told = [x for x in s.log if "412 opens" in x or line in x]
+    assert len(told) == 2 and "412 opens" in told[0]
+    episode._end(s, "out")
+    s.night = 2
+    for _ in range(2):
+        await _call(s, _scripted_client([_say("Rain falls on the tin roofs.")]), "p1", {"text": "I look at the rain."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert sum(x.startswith("[phone: Jun Arakawa") for x in s.log) == 1 and promises.FIRST_JOB in s.active_objectives
 
 
 def test_only_the_engine_knows_the_time_and_the_ending():

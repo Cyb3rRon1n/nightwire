@@ -1,8 +1,7 @@
 """One whole night: a job, a clock everybody can see, a few written moments and an ending. The owner's yes, 2026-12-29: an open-ended
 AI story "never came to a conclusion" (arXiv 2510.09874), so the engine keeps the shape and the storyteller fills it. Data in
-worlds/nights.toml; only on where the server runs with NIGHTWIRE_NIGHT. No model calls."""
+worlds/nights.toml; picked beside the other starts on the character screen. No model calls."""
 
-import os
 import re
 import tomllib
 from functools import cache
@@ -23,6 +22,8 @@ def nights() -> dict[str, dict]:
     people, places = {n.name for n in kuroshio().npcs}, {p.name for p in kuroshio().places}
     out = {n["id"]: n for n in tomllib.loads(_PATH.read_text(encoding="utf-8"))["night"]}
     for n in out.values():
+        if any("after" not in e for e in n["endings"].values()) or any(b["at"] and not b.get("scene") for b in n["beat"]):
+            raise ValueError(f"night {n['id']!r}: an ending without its after, or a beat without its scene")
         if n["sender"] not in people or not {"out", "out_seen", "deal", "sold", "late"} <= set(n["endings"]):
             raise ValueError(f"night {n['id']!r}: unknown sender, or an ending is missing")
         for b in n["beat"]:
@@ -34,12 +35,6 @@ def nights() -> dict[str, dict]:
 @cache
 def goals() -> frozenset[str]:
     return frozenset(b["goal"] for n in nights().values() for b in n["beat"])
-
-
-def tonight() -> str:
-    """The night this server plays, if any."""
-    name = os.environ.get("NIGHTWIRE_NIGHT", "")
-    return name if name in nights() else ""
 
 
 def on(session: Session) -> bool:
@@ -93,7 +88,7 @@ def prepare(session: Session, action: str):
 def _speaks(b: dict):
     from narrator.mysteries import Telling
     return Telling("", b["who"], f"Engine: {b['who']} is here and says exactly this to the player: \"{b['line']}\" Show the place and "
-                   "the person first. Nothing is decided yet.", b["line"], tuple(b["key"]), last=True)
+                   "the person first. Nothing is decided yet.", b["line"], tuple(b["key"]), last=True, scene=b["scene"])
 
 
 def _sells(beat: dict, action: str) -> bool:
@@ -144,9 +139,9 @@ def tame(session: Session, text: str) -> str:
 
 
 def line(session: Session) -> str:
-    """For the storyteller, every turn."""
+    """For the storyteller, every turn. What the player did that night stays true afterwards."""
     if not on(session):
-        return ""
+        return _night(session)["endings"][session.episode["ending"]["id"]]["after"] if session.episode else ""
     return (f"Tonight's only job: get Mr. Ueda, who can't pay his debt, out of Kuroshio before the first train ({clock_text(session)}). "
             f"{_beat(session)['now']} Nobody offers other work, and nobody else knows about this.")
 

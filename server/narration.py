@@ -1336,7 +1336,8 @@ async def _run_turn(
         mysteries.record(session, told)
     if told and told.last:  # the knives lay on the table right after he said they were pawned (night test 2026-12-29)
         at = next((i for i, seg in enumerate(response.narration) if seg.speaker != "narrator" or _copies(seg.text, told.line)), len(response.narration))
-        response.narration[:] = [*response.narration[:at], NarrationSegment(speaker=told.who, text=told.line)]
+        shown = response.narration[:at] or ([NarrationSegment(speaker="narrator", text=told.scene)] if told.scene else [])  # his one line, and no room around it
+        response.narration[:] = [*shown, NarrationSegment(speaker=told.who, text=told.line)]
     for seg in response.narration:
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
@@ -1385,6 +1386,9 @@ async def _run_turn(
     if narration_text and (actor_line is not None or referee_action):
         director.tick(session, player_id, health_before)
         episode.tick(session, player_id, referee_action or "", [r.get("outcome", "") for r in director._rolls_this_turn(session)])
+        if session.night > 1 and session.episode.get("ending") and not session.episode.get("after"):  # the evening after: the city goes on
+            session.episode["after"] = True
+            _offer_first_job(session, player_id)
         aims.tick(session, player_id, referee_action or "", [r.get("outcome", "") for r in director._rolls_this_turn(session)])
     ratings.maybe_checkin(session)
 
@@ -1510,9 +1514,11 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
     """A new character's first scene, so the game never starts on an empty screen (playthrough 2026-11-07): an
     arrival in their lifepath's district, then Jun's first job by text, which becomes the first objective. Players
     who join a game already under way just join the scene."""
+    c = session.characters[player_id]
+    night = c.aim if c.aim in episode.nights() else ""
+    c.aim = "" if night else c.aim  # one night, then the game as it always was
     if any(not line.startswith("[") for line in session.log):
         return
-    c = session.characters[player_id]
     session.location = session.location or _START.get(c.lifepath, "Ikebe Low")
     start = session.location
     prompt = (f"Engine: opening scene. {c.name}, a {c.lifepath} {c.role}, is in {session.location} at night. In about "
@@ -1529,12 +1535,17 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
                            "and the smell of grilled squid drifts past. Nobody here knows your name yet. Your phone buzzes.")
     # An opening's own errand ("Meet someone at the Loop") and move would compete with the first job (live, 2026-12-29).
     session.location, session.active_objectives = start, []
-    if tonight := episode.tonight():
-        episode.begin(session, tonight)
+    if night:
+        episode.begin(session, night)
         return
     if c.aim:  # they said what they came for: no courier job on top
         aims.hello(session, player_id)
         return
+    _offer_first_job(session, player_id)
+
+
+def _offer_first_job(session: Session, player_id: str) -> None:
+    c = session.characters[player_id]
     add_contact(session, player_id, "Jun Arakawa", "fixer")
     post(session, player_id, "Jun Arakawa", "Jun Arakawa", _FIRST_JOB.format(first=c.name.split()[0]),
          phone_of(session, player_id)["turn"])
