@@ -90,3 +90,12 @@ def test_the_storyteller_is_told_what_the_game_decided(s):
     assert "leaves the page" in climb.decided(s, "p1", said, True) and "torn down" in climb.decided(s, "p1", said, False)
     _tap(s, "failure")
     assert "Not this one" in climb.decided(s, "p1", said, True) and climb.decided(s, "p1", "I wave.", True) == ""
+
+
+def test_the_result_is_read_once():
+    from types import SimpleNamespace as N
+    from server.narration import _drop_decided
+    text = "Somebody laughs behind a fan. Your glass is not filled again."
+    r = N(narration=[N(speaker="narrator", text="The host waits. Your glass is not filled again.")])
+    _drop_decided(r, text)
+    assert r.narration[0].text == "The host waits."
