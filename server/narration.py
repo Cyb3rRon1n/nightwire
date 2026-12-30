@@ -260,6 +260,7 @@ _STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*
 _LONG_SHADOWS = re.compile(r",?\s*casting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
+_MOOD_NOTE = re.compile(r"^\W*Mood:\s*\w+[.,;]?\s*", re.I)  # "Okiku: Mood: sad. You think..." (test game 2026-12-29)
 _LOOSE_FACE = re.compile(r"(?:(?<=[.!?] )|^)(?:Smirk|Neutral)(?:\.\s*|\s+(?=(?:You|I|We)\b))")  # "A risk is taken. Smirk."
 _FACE_WORD = re.compile(r"\s*(Smile|Smirk),\s+")  # "Smile, child. You're late.", said with a smile (live test 2026-12-28)
 _SMILE_CHILD = re.compile(r"\s*(?:Smile|Smirk), child[.,!]?\s+")  # she copied it from her own last line, whatever her mood
@@ -305,7 +306,7 @@ def _tidy(response) -> None:
     for seg in response.narration:
         if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
             seg.speaker = "narrator"
-        seg.text = _LOOSE_FACE.sub("", seg.text)
+        seg.text = _LOOSE_FACE.sub("", _MOOD_NOTE.sub("", seg.text))
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE.sub("", seg.text)
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
@@ -882,6 +883,12 @@ async def handle_action(
         return
     if player_id in session.pending_rolls:
         raise ValueError("roll first")
+    arrival = ""
+    if chip is not None and (back := aims.back_to(session, player_id, action_text)):
+        arrival = f"\n\nEngine: {character.name} has left {session.location} and is at {back} now. Start there; the last scene is over."
+        session.location = back
+        session.log.append(f"[moved: {back} (action)]")
+        session.pending_chrome_offers.pop(player_id, None)
     opened = own.opens(session, player_id, action_text) if not unwrap(action_text)[1] else ""
     own.rename(session, player_id, action_text)
     going = None if opened else own.going(session, player_id, action_text) or destination(action_text)
@@ -912,7 +919,6 @@ async def handle_action(
             session.log.append(f"[torite: {event}]")
             _saeko_text(session, player_id, character, event)
     # The engine moves the player before the narrator runs, so a narrator timeout can't lose the move (soak run 5).
-    arrival = ""
     if going and going != session.location:
         if session.location:  # the playtest's narrator went on with the scene the player had just left
             arrival = f"\n\nEngine: you have left {session.location} and arrive at {going} now. Start there; the last scene is over."
@@ -1576,7 +1582,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None}
                for text in own.options(session)), *chips][:3]
     kept = [c["text"] for c in chips]
-    step = first_job.next_move(session)
+    step = first_job.next_move(session, player_id)
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
         chips = [*chips[:2], {"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
                               "difficulty": None, "goal": True}]

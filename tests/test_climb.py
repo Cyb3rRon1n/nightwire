@@ -4,7 +4,7 @@ import pytest
 from engine.character import CharacterSheet
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import aims, cinema, climb, first_job
+from narrator import aims, cinema, climb, first_job, own
 from narrator.movement import destination
 
 
@@ -69,3 +69,16 @@ def test_the_deciding_roll_fits_the_player_and_gets_easier(s):
     assert climb.roll(s, "p1", "I grab the page.", "athletics")["skill"] == "athletics"
     s.climbs["p1"]["fails"] = 1
     assert climb.roll(s, "p1", "I say no.", None)["stakes"] == "low"
+
+
+def test_two_friends_who_want_different_things(s):
+    s.characters["p2"] = CharacterSheet("p2", "Ben Oda", "techie", "nomad", aim="own", portrait_path="x.png")
+    aims.hello(s, "p2")
+    _tap(s)  # at Mama Sato's: "carry the crates in"
+    crates = first_job.next_move(s, "p1")
+    assert own.opens(s, "p2", "I open a repair stall in Ikebe Low.") and s.location != "Mama Sato's izakaya"
+    assert aims.back_to(s, "p1", crates) == "Mama Sato's izakaya" and aims.back_to(s, "p2", crates) is None
+    ladder = {r["test"].get(k) for r in climb.ladder()[:-1] for k in ("go", "do")}
+    assert first_job.next_move(s, "p2") not in ladder
+    from server.views import build_view
+    assert not set(build_view(s, "p2")["active_objectives"]) & climb.goals()

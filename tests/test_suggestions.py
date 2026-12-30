@@ -11,6 +11,9 @@ def _rin(**kw):
     return CharacterSheet(player_id="p1", name="Rin", role="netrunner", lifepath="streetkid", **kw)
 
 
+_GOOD = {"skills": {"hacking": 3}, "attributes": {"tech": 14}}
+
+
 def _tagged(text, skill, attribute="presence", stakes="normal"):
     return {"text": text, "skill": skill, "attribute": attribute, "stakes": stakes}
 
@@ -22,7 +25,7 @@ def _plain(text):
 def test_a_good_set_keeps_one_plain_and_two_tagged_with_real_chances():
     chips = check_chips([_plain("I ask Mama Sato about the collector."),
                          _tagged("I talk the doorman down.", "persuasion"),
-                         _tagged("I slice the door lock.", "hacking", "tech", "high")], _rin(), [])
+                         _tagged("I slice the door lock.", "hacking", "tech", "high")], _rin(**_GOOD), [])
     assert [c["text"] for c in chips] == ["I ask Mama Sato about the collector.", "I talk the doorman down.",
                                          "I slice the door lock."]
     assert chips[0]["skill"] is None
@@ -108,8 +111,12 @@ def test_without_a_scene_nothing_is_dropped_for_names():
 def test_chips_are_fair_bets_no_extreme_and_one_hard_at_most():
     # Chips soak 2026-11-18: 4 of 9 tagged chips were Extreme, 4 Hard.
     chips = check_chips([_plain("I wait."), _tagged("I hack the panel.", "hacking", "tech", "extreme"),
-                         _tagged("I talk my way in.", "persuasion", "presence", "high")], _rin(), [])
+                         _tagged("I talk my way in.", "persuasion", "presence", "high")], _rin(**_GOOD), [])
     assert [c["difficulty"] for c in chips[1:]] == ["hard", "moderate"]
+
+
+def test_nobody_is_offered_a_hopeless_try():
+    assert check_chips([_tagged("I hack the panel.", "hacking", "tech", "high")], _rin(), [])[1]["difficulty"] == "moderate"
 
 
 def test_two_risky_chips_never_test_the_same_skill():

@@ -6,7 +6,7 @@ from engine.chrome import usable_overclocks
 from engine.phone import unread
 from engine.session import Session
 from engine.turns import current_turn, is_players_turn
-from narrator import citymap, climb, clock, clocks, gossip, hook, music, places, promises, recap
+from narrator import aims, citymap, climb, clock, clocks, gossip, hook, music, places, promises, recap
 from narrator.cast import _player_turns
 from narrator.place_art import location_art
 from narrator.tools import roll_chance
@@ -68,7 +68,7 @@ def build_view(session: Session, viewer_id: str) -> dict:
         # Approved art for the current place, shown behind the conversation until a scene image arrives.
         "location_art": location_art(session.location),
         "scene_mood": session.scene_mood,
-        "active_objectives": promises.goals(session),
+        "active_objectives": [g for g in promises.goals(session) if g not in aims.not_mine(session, viewer_id)],
         "promises": [{"who": p["who"], "what": p["what"], "ago": _turns_ago(session, p["turn"])} for p in session.promises],
         "can_rate": session.last_turn is not None,
         "last_rating": session.last_rating,
