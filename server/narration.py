@@ -330,6 +330,25 @@ _RECENT_LINES = 40
 _COPIED_MAX = 60
 
 
+def _copies(text: str, line: str) -> bool:
+    """Five words in a row from it."""
+    runs = lambda s: {tuple(w[n:n + 5]) for w in [_words(s)] for n in range(len(w) - 4)}  # noqa: E731
+    return bool(runs(text) & runs(line))
+
+
+def _drop_decided(response, decided: str) -> None:
+    """The game says this itself, right after: Nell read her glass was not filled again twice (test game 2026-12-29)."""
+    kept = [(seg, " ".join(x for x in _SENTENCE.split(seg.text) if not _copies(x, decided))) for seg in response.narration]
+    if any(text.strip() for _, text in kept):  # all of it copied: the game keeps quiet instead (narrator/climb.py)
+        for seg, text in kept:
+            seg.text = text
+        response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
+
+
+def _said_before(session: Session, who: str, line: str) -> bool:
+    return any(_copies(line, l) for l in session.log[-60:] if l.startswith(f"{who}: "))
+
+
 def _drop_repeated_lines(response, session: Session) -> bool:
     """Drops reply lines (prose or speech) that copy a recent story line word for word (playthrough 2026-11-07:
     Old Hara's whole speech before and after the roll, a ganger's threat across 4 turns). Keeps at least one line."""
@@ -1143,7 +1162,7 @@ async def _run_turn(
     must_roll: bool = False,
     no_roll: bool = False,
     roll_skill: str | None = None,
-    chip_roll: dict | None = None, handover: str = "", told: "mysteries.Telling | None" = None,
+    chip_roll: dict | None = None, decided: str = "", handover: str = "", told: "mysteries.Telling | None" = None,
 ) -> None:
     # Events are shown once, but only dropped after the narrator actually
     # responded; events queued during the turn survive to the next one.
@@ -1268,15 +1287,17 @@ async def _run_turn(
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     if referee_action and not re.search(r"\b(?:go|walk|head|return|travel|come back|run)\b", referee_action, re.I):
         _already_here(response, session)
-    if spoke and ANSWER not in prompt_text and referee_action and not _someone_speaks(response):
+    if decided:
+        _drop_decided(response, decided)
+    if spoke and not decided and ANSWER not in prompt_text and referee_action and not _someone_speaks(response):
         # Their only line was an old one and went: they still say something, in new words.
-        if line := await answer(narrator_client, session, spoke[0], referee_action):
+        if (line := await answer(narrator_client, session, spoke[0], referee_action)) and not _said_before(session, spoke[0], line):
             response.narration.append(NarrationSegment(speaker=spoke[0], text=line))
             _tidy(response)
             session.log.append(f"[answered: {spoke[0]}]")
     if ANSWER in prompt_text and not _someone_speaks(response):
         who = asked(session, referee_action or "", going=False)
-        if who in session.present and (line := await answer(narrator_client, session, who, referee_action or "")):
+        if who in session.present and (line := await answer(narrator_client, session, who, referee_action or "")) and not _said_before(session, who, line):
             response.narration.append(NarrationSegment(speaker=who, text=line))
             _tidy(response)
             session.log.append(f"[answered: {who}]")
@@ -1310,7 +1331,7 @@ async def _run_turn(
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
     if told and told.last:  # the knives lay on the table right after he said they were pawned (night test 2026-12-29)
-        at = next((i for i, seg in enumerate(response.narration) if seg.speaker != "narrator"), len(response.narration))
+        at = next((i for i, seg in enumerate(response.narration) if seg.speaker != "narrator" or _copies(seg.text, told.line)), len(response.narration))
         response.narration[:] = [*response.narration[:at], NarrationSegment(speaker=told.who, text=told.line)]
     for seg in response.narration:
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
@@ -1538,9 +1559,9 @@ async def narrate_roll(
             f"Roll result for {rolled['name']}: {_OUTCOME_TEXT[rolled['outcome']]} on "
             f"{rolled['reason']}.{tried} Narrate what happens now, true to that result: start with the "
             f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]}{' They get hit: show the blow land.' if lost else ''} No new roll this turn."
-            + (f"\n\n{told.note}" if told else "") + (f"\n\n{how}" if how else "")
+            + (f"\n\n{told.note}" if told else "") + (f"\n\n{climb.LEADS_TO.format(how)}" if how else "")
         ),
-        actor_line=None, allow_roll=False, told=told,
+        decided=how, actor_line=None, allow_roll=False, told=told,
         # The prompt is the engine's instruction; the referee judges what the player chose to do.
         referee_action=action or rolled["reason"],
     )
