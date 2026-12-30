@@ -320,6 +320,12 @@ def solved(session: Session, event: str) -> bool:
     return SEEN in told or any(s.get("solves") and s["who"] in told for s in truths().get(event, {"says": []})["says"])
 
 
+def open_case(session: Session, goal: str) -> bool:
+    """Closed by its answer only: a case was done after the first look at the body, and another in the very turn it was handed out
+    (live, 2026-12-30). "Ask at the shrine who..." is done once somebody there has said what they know."""
+    return any(_lead(e) == goal and not solved(session, e) and not (session.clues.get(e) and re.match(r"(?:ask|talk)\b", goal, re.I)) for e in truths())
+
+
 def close_solved(session: Session) -> None:
     """The crane jammed again after its answer was known, and its goal stayed open for good (live, 2026-12-28)."""
     for event in session.clues:

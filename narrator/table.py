@@ -15,7 +15,7 @@ def _friends(session: Session, player_id: str) -> list[str]:
 
 _ALONE = re.compile(r"\b(?:do(?:n['’]?t| not)|never) (?:want|feel like|wish) (?:to )?(?:talk|speak|talking|speaking|see|meet|company)(?:ing)?\b(?: (?:to|with) (?:any|every|some|people)\w*| any\w*| people)?(?=\W*(?:$|[.,;!]|tonight|now|right now|and\b))|"
                     r"\b(?:want|like|need|prefer) to be (?:left )?alone\b|\b(?:sit|stay|stand|walk|be) alone\b|\bleave me alone\b|\bkeep(?:ing)? to myself\b|\bavoid(?:ing)? (?:people|every(?:body|one)|any(?:body|one))\b", re.I)
-_REACHES_OUT = re.compile(r"[\"“?]|\b(?:ask|say|tell|talk|speak|greet|call|text|thank|wave|join|meet|help|visit|order|buy|fight|attack|follow (?:him|her|them)|sit (?:down )?(?:with|next to))\b", re.I)
+_REACHES_OUT = re.compile(r"[\"“?]|\b(?:ask|say|tell|talk|speak|greet|call|text|thank|wave|join|meet|help|visit|approach (?!the (?:door|edge|water|window|railing|cat))|order|buy|fight|attack|follow (?:him|her|them)|sit (?:down )?(?:with|next to))\b", re.I)
 
 
 def reaches_out(text: str) -> bool:
@@ -39,19 +39,35 @@ def leave_be(session: Session, narration: list) -> None:
     """Nobody walks up: speech goes, and so do sentences about whoever spoke or stood near, while something is left to read."""
     near = {n for n in (*session.present, *(seg.speaker for seg in narration)) if n != "narrator"}
     names = "|".join(re.escape(w) for n in near for w in {n, n.split()[0]} if len(w) > 2)
-    kept = []
+    kept, cut = [], False
     for seg in narration:
         if seg.speaker == "narrator":
-            text = " ".join(s for s in _SENTENCE.split(seg.text.strip()) if not (names and re.search(rf"\b(?:{names})\b", s, re.I)))
-            if text:
-                kept.append((seg, text))
+            out = []
+            for s in _SENTENCE.split(seg.text.strip()):
+                # "No one sees you. No one follows." is the note read out; "He doesn't look up" is about somebody just cut.
+                cut = bool(names and re.search(rf"\b(?:{names})\b", s, re.I)) or cut and bool(_THEN.match(s))
+                if not cut and not re.match(r"(?:No one|Nobody)\b", s):
+                    out.append(s)
+            if out:
+                kept.append((seg, " ".join(out)))
     if kept:
         for seg, text in kept:
             seg.text = text
         narration[:] = [seg for seg, _ in kept]
+    elif told := [seg for seg in narration if seg.speaker == "narrator"]:
+        narration[:] = told
 
 
-ALONE = ("\n\nEngine: the player wants to be left alone. Nobody walks up, speaks to them, follows them or watches them. Tell what they do, "
+def left_behind(session: Session, action: str, narration: list) -> None:
+    """The saké seller of the last platform sold on in the izakaya (live, 2026-12-30): a walk-on stays where they were."""
+    from narrator.speakers import known
+    before = [m[1].lower() for line in session.log[-25:] if (m := re.match(r"([^\[:]{2,40}): ", line))]
+    gone = [seg for seg in narration if seg.speaker != "narrator" and seg.speaker.lower() in before and not known(seg.speaker) and seg.speaker.lower() not in action.lower()]
+    if gone and len(gone) < len(narration):
+        narration[:] = [seg for seg in narration if seg not in gone]
+
+
+ALONE = ("\n\nEngine: the player wants to be left alone. They are the only person in this scene; do not point that out. Tell what they do, "
          "the weather, the light, and one small quiet thing worth noticing. No danger and no hook.")
 
 
