@@ -95,6 +95,12 @@ def options(session: Session, player_id: str | None = None) -> list[str]:
     return [*left[turn:], *left[:turn]]
 
 
+def over(session: Session, chips: list[dict]) -> bool:
+    """Buttons of a room nobody is looking around in any more: "I look at the letters" after the case was closed (live, 2026-12-30)."""
+    dos = {s["do"] for c in scenes().values() for s in c["spot"]}
+    return not _here(session) and any(c.get("text") in dos for c in chips)
+
+
 def view(session: Session) -> dict | None:
     c = _here(session)
     if not c:

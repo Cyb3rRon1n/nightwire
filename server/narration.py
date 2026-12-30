@@ -953,7 +953,7 @@ async def handle_action(
     gone = not handover and first_job.speaks_of_case(session, action_text)
     if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text) and not episode.risky(session, action_text, player_id):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
-        needs = possible.Needs() if speech else await possible.check(narrator_client, session, player_id, typed,
+        needs = possible.Needs() if speech or looking else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
         if needs.missing:  # answered like a rules question: no turn spent, and nothing for the narrator to play along with
             session.log.append(f"[not possible: {' '.join(needs.missing)}]")
@@ -1383,7 +1383,9 @@ async def _run_turn(
         # The narrator dodged again: the asked person says it in the words written for them.
         if not told.who and not told.exact:  # what is really there replaces the guess: "You find it in the scrap. The berth is empty."
             response.narration.clear()
-        elif told.lead or not told.event:  # Jun made up a job of his own first (test game 2026-12-29)
+        elif told.lead:  # an invented mechanic handed out Goro's job in his own workshop (live, 2026-12-30)
+            response.narration[:] = [seg for seg in response.narration if seg.speaker == "narrator" or (seg.speaker != told.who and speakers.known(seg.speaker))]
+        elif not told.event:  # Jun made up a job of his own first (test game 2026-12-29)
             response.narration[:] = [seg for seg in response.narration if seg.speaker != told.who]
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
@@ -1685,7 +1687,7 @@ def refresh_friends(session: Session, player_id: str, moved: bool = False) -> No
             session.suggestions[friend] = [_plain_chip(text, len(way) == 1) for text in way]
         elif look := crimescene.options(session, friend)[:3]:
             session.suggestions[friend] = [_plain_chip(text) for text in look]
-        elif moved and friend in session.suggestions:
+        elif friend in session.suggestions and (moved or crimescene.over(session, session.suggestions[friend])):
             hello = [_plain_chip(f"I say hello to {who}.") for who in session.present[:1]]
             session.suggestions[friend] = [_plain_chip("I look around."), *hello, *(c for c in session.suggestions[friend] if c.get("goal"))][:3]
 

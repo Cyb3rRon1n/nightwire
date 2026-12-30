@@ -225,8 +225,22 @@ def echoes(session: Session, goal: str) -> bool:
     if re.match(r"(?:ask|talk|speak|meet|see)\b", goal, re.I):
         return False
     words = set(re.findall(r"[a-z]{4,}", _normalize(re.split(r"\s(?:at|in|on)\s", goal)[0]))) - {"find", "look", "search", "investigate", "check", "about", "what", "with"}
-    return bool(words) and any(_lead(e) in session.active_objectives and goal != _lead(e) and words <= set(re.findall(r"[a-z]{4,}", _normalize(o["line"])))
-                               for e, t in truths().items() for o in t.get("offers", []))
+    if not words:
+        return False
+    def heard(lines) -> bool:
+        return any(words <= set(re.findall(r"[a-z]{4,}", _normalize(f"{l['who']} {l['line']}"))) for l in lines)
+    return any(heard(t.get("offers", [])) if _lead(e) in session.active_objectives and goal != _lead(e)
+               else solved(session, e) and heard(t["says"]) for e, t in truths().items())  # "Find Shinji's daughter", of a case just answered (live, 2026-12-30)
+
+
+def _step_of(event: str, goal: str) -> bool:
+    """"Talk to Hachi about who pays the rent" stayed after the rent was explained (live, 2026-12-30)."""
+    t = truths()[event]
+    if not re.match(r"(?:ask|talk|speak)\b", goal, re.I) or promises.held(goal):
+        return False
+    people = " ".join(l["who"] for l in (*t["says"], *t.get("offers", [])))
+    about = promises._goal_words(goal) - promises._goal_words(people) - {"ask", "talk", "speak"}
+    return len(about) >= 2 and about <= promises._goal_words(_lead(event))
 
 
 def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str]]) -> bool:
@@ -234,7 +248,7 @@ def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str
     if told is None or not told.line:
         return True
     # Goro only said "You never heard that from me", and the answer was a ticket machine somewhere in the story (live, 2026-12-30).
-    heard = " ".join(text for who, text in segments if not (told.who and told.solves) or who == told.who)
+    heard = " ".join(text for who, text in segments if not (told.who and (told.solves or told.lead)) or who == told.who)
     if not (all(_said(heard, [k]) for k in told.key) if told.lead else _said(heard, told.key)):
         return False
     record(session, told)
@@ -282,7 +296,7 @@ def close_solved(session: Session) -> None:
     for event in session.clues:
         if solved(session, event):
             _thanked(session, event)
-            for step in [o for o in session.active_objectives if o != _lead(event) and _in_lines(o, truths()[event]["says"])]:
+            for step in [o for o in session.active_objectives if o != _lead(event) and (_in_lines(o, truths()[event]["says"]) or _step_of(event, o))]:
                 promises.finish(session, step)  # "Ask Ryo Hanazawa what he sold her", with the answer known
             if (lead := _lead(event)) in session.active_objectives:
                 promises.finish(session, lead)
