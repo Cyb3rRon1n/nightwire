@@ -1,5 +1,6 @@
 import json
 
+from engine.character import CharacterSheet
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
 from narrator import director, promises
@@ -144,3 +145,12 @@ def test_tick_moves_pressure_clocks_and_the_prompt_shows_shown_ones_here():
     assert "Pressure: Ōgane crackdown on the Docks is stirring." in _build_messages(s, "I walk on.", 8192)[-1]["content"]
     s.clocks["ogane-docks"]["filled"], s.clocks["container"]["filled"] = 0, 2
     assert "Pressure:" not in _build_messages(s, "I walk on.", 8192)[-1]["content"]
+
+
+def test_two_games_do_not_open_the_same_way():
+    first = set()
+    for n in range(12):
+        s = Session(session_id=f"game-{n}", location="Kuroshio Docks")
+        s.characters["p1"] = CharacterSheet("p1", "Noa", "techie", "nomad")
+        first.add(director.pick(s, "p1")["id"])
+    assert first == {"crane-jam", "three-horns", "paid-rent"}

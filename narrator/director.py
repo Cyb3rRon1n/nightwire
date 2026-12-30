@@ -4,6 +4,7 @@ See docs/superpowers/specs/2026-11-22-director-design.md (Left 4 Dead's AI Direc
 
 import json
 import tomllib
+import zlib
 from functools import cache
 from pathlib import Path
 
@@ -60,7 +61,8 @@ def _met(session: Session, player_id: str, need: str) -> bool:
 
 def pick(session: Session, player_id: str) -> dict | None:
     """Conditions met, not used in the last 40 turns; this district before anywhere, tied to the player before
-    generic, then the one used longest ago (never used first)."""
+    generic, then the one used longest ago (never used first), then each game its own order: 12 of 20 games opened on the
+    jammed crane, the first in the file (saved games, 2026-12-30)."""
     from narrator import mysteries  # lazy: mysteries reads the events from here
     now = _player_turns(session)
     district = _where(kuroshio(), session.location)[1]
@@ -75,7 +77,7 @@ def pick(session: Session, player_id: str) -> dict | None:
         return None
     # Someone the player met coming back counts as local: it is about them (emerging characters spec).
     return min(ok, key=lambda e: (not (e.get("where") or "people" in e.get("needs", [])), not e.get("needs"),
-                                  session.events_used.get(e["id"], -1)))
+                                  session.events_used.get(e["id"], -1), zlib.crc32(f"{session.session_id}/{e['id']}".encode())))
 
 
 def fire(session: Session, event: dict) -> None:
