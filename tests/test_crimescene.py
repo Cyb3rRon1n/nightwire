@@ -169,3 +169,14 @@ def test_an_answered_case_leaves_no_goals_and_no_buttons_behind():
     assert mysteries.echoes(s, "Find Shinji's daughter on the ships") and not mysteries.echoes(s, "Find the missing cat")
     refresh_friends(s, "p0")
     assert s.suggestions["p1"][0]["text"] == "I look around."
+
+
+async def test_a_bent_answer_does_not_close_a_case(tmp_path):
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client
+    s = _game(1)
+    s.location, s.present, s.active_objectives = "Low-city shrine", ["Wataru Ono"], [mysteries._lead("train-settlement")]
+    s.cast_location, s.events_used = s.location, {"train-settlement": 1}
+    bent = "The Asahina kept Nishio for the Yomi Line. He never came back."
+    await _call(s, _scripted_client([_say(bent, speaker="Wataru Ono")]), "p0", {"text": "I ask Wataru Ono about the clerk on the train."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert any("He was bringing us a paper" in x for x in s.log) and not any(bent[:20] in x for x in s.log if not x.startswith("["))
+    assert mysteries.echoes(s, "Ask Wataru Ono about Nishio") and not mysteries.echoes(s, "Ask Wataru Ono about the lanterns")

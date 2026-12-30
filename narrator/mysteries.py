@@ -222,6 +222,8 @@ def telling(session: Session, action: str, *, going: bool = False, won: bool = F
 
 def echoes(session: Session, goal: str) -> bool:
     """"Find three horns at Kuroshio Docks" stood beside the job it was heard in (live, 2026-12-30). Asking somebody is a real step."""
+    if any(solved(session, e) and _step_of(e, goal) for e in session.clues):
+        return True
     if re.match(r"(?:ask|talk|speak|meet|see)\b", goal, re.I):
         return False
     words = set(re.findall(r"[a-z]{4,}", _normalize(re.split(r"\s(?:at|in|on)\s", goal)[0]))) - {"find", "look", "search", "investigate", "check", "about", "what", "with"}
@@ -240,7 +242,8 @@ def _step_of(event: str, goal: str) -> bool:
         return False
     people = " ".join(l["who"] for l in (*t["says"], *t.get("offers", [])))
     about = promises._goal_words(goal) - promises._goal_words(people) - {"ask", "talk", "speak"}
-    return len(about) >= 2 and about <= promises._goal_words(_lead(event))
+    answer = " ".join(l["line"] for l in t["says"])
+    return bool(about) and about <= promises._goal_words(f"{_lead(event)} {answer}")
 
 
 def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str]]) -> bool:
@@ -249,6 +252,10 @@ def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str
         return True
     # Goro only said "You never heard that from me", and the answer was a ticket machine somewhere in the story (live, 2026-12-30).
     heard = " ".join(text for who, text in segments if not (told.who and (told.solves or told.lead)) or who == told.who)
+    if told.solves:  # "The Asahina kept Nishio for the Yomi Line" had the name in it and closed the case with a wrong answer (live, 2026-12-30)
+        want = set(re.findall(r"[a-z]{4,}", _normalize(told.line)))
+        if len(want & set(re.findall(r"[a-z]{4,}", _normalize(heard)))) < 0.6 * len(want):
+            return False
     if not (all(_said(heard, [k]) for k in told.key) if told.lead else _said(heard, told.key)):
         return False
     record(session, told)

@@ -171,6 +171,7 @@ def check_chips(raw, character, recent_stakes: list[str], scene: str = "") -> li
         if not isinstance(item, dict):
             continue
         text = re.sub(r"^I\s*(?:\.{2,}|…)\s*", "I ", str(item.get("text") or "").replace("_", " ").strip())
+        text = re.sub(r"^I I\b", "I", text)  # "I I see the phone." (live, 2026-12-30)
         if text.startswith("“"):  # spoken words stay whole when they are short
             parts = _ENDS.split(text[1:-1].strip())
             text = f"“{' '.join(parts[:2]) if len(' '.join(parts[:2]).split()) <= _MAX_WORDS else parts[0]}”" if parts[0] else ""

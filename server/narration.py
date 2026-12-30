@@ -1385,7 +1385,7 @@ async def _run_turn(
             response.narration.clear()
         elif told.lead:  # an invented mechanic handed out Goro's job in his own workshop (live, 2026-12-30)
             response.narration[:] = [seg for seg in response.narration if seg.speaker == "narrator" or (seg.speaker != told.who and speakers.known(seg.speaker))]
-        elif not told.event:  # Jun made up a job of his own first (test game 2026-12-29)
+        elif told.solves or not told.event:  # Jun made up a job of his own first (test game 2026-12-29)
             response.narration[:] = [seg for seg in response.narration if seg.speaker != told.who]
         response.narration.append(NarrationSegment(speaker=told.who or "narrator", text=told.line))
         mysteries.record(session, told)
@@ -1689,7 +1689,7 @@ def refresh_friends(session: Session, player_id: str, moved: bool = False) -> No
             session.suggestions[friend] = [_plain_chip(text) for text in look]
         elif friend in session.suggestions and (moved or crimescene.over(session, session.suggestions[friend])):
             hello = [_plain_chip(f"I say hello to {who}.") for who in session.present[:1]]
-            session.suggestions[friend] = [_plain_chip("I look around."), *hello, *(c for c in session.suggestions[friend] if c.get("goal"))][:3]
+            session.suggestions[friend] = [_plain_chip("I look around."), *(hello or [_plain_chip("I listen to what people here are saying.")]), *(c for c in session.suggestions[friend] if c.get("goal"))][:3]
 
 
 async def refresh_suggestions(session: Session, narrator_client: NarratorClient, player_id: str) -> None:
