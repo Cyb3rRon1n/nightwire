@@ -11,7 +11,7 @@ from pathlib import Path
 from engine.session import Session
 from narrator import clock, clocks, director, promises
 from narrator.cast import _player_turns
-from narrator.movement import home_district
+from narrator.movement import home_district, known_place
 from narrator.risk import asks
 from narrator.world import _mentions, _normalize, kuroshio
 
@@ -324,6 +324,33 @@ def open_case(session: Session, goal: str) -> bool:
     """Closed by its answer only: a case was done after the first look at the body, and another in the very turn it was handed out
     (live, 2026-12-30). "Ask at the shrine who..." is done once somebody there has said what they know."""
     return any(_lead(e) == goal and not solved(session, e) and not (session.clues.get(e) and re.match(r"(?:ask|talk)\b", goal, re.I)) for e in truths())
+
+
+def next_step(session: Session, goal: str) -> str | None:
+    """Mia stood in the right room with nobody to ask on her buttons (beginner replay, 2026-12-30): whoever here knows something
+    is asked, else the player goes to whoever does. None while the place itself comes first, or a room is left to look around in."""
+    from narrator import crimescene  # lazy: it reads this
+    event = next((e for e in truths() if _lead(e) == goal), None)
+    if event is None or solved(session, event):
+        return None
+    told, place, here = session.clues.get(event, []), known_place(goal), session.location or ""
+    room = crimescene.scenes().get(event)
+    if room and len(session.searched.get(event, {})) < room["enough"]:
+        return None
+    left = sorted((s for s in truths()[event]["says"] if s["who"] not in told and s["who"] != STRANGER), key=lambda s: bool(s.get("solves")))
+    who = next((s["who"] for s in left if s["who"] in session.present or _place(session, s["who"]) == here), None)
+    if who is None and all(_place(session, s["who"]).startswith("somewhere") for s in left):
+        who = STRANGER if any(s["who"] == STRANGER for s in truths()[event]["says"]) and STRANGER not in told else None
+    if who:
+        m = re.search(r"\b(?:who|whose|what|which|where|why|about)\b.*", goal)
+        ask = m[0] if m else "about " + goal.split(" ", 1)[1]
+        ask = re.sub(r" from the stranger in the doorway| before Ōgane does", "", ask)
+        return f"I ask {who} {re.sub(r'\bis following you\b', 'is following me', ask)}."
+    if not told and place and place not in (here, home_district(here)):
+        return None
+    if left and (at := known_place(_place(session, left[0]["who"]))) and at != here:
+        return f"I go to {at} to see {left[0]['who']}."
+    return None
 
 
 def close_solved(session: Session) -> None:

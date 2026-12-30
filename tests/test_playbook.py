@@ -60,3 +60,34 @@ def test_a_face_note_is_not_a_line(told, kept):
 def test_goro_is_the_only_mechanic_at_his_workshop():
     card = next(p.card for p in kuroshio().places if p.name == "Junkyard workshop")
     assert "Goro Bessho" in card and "The mechanic" not in card
+
+
+def test_a_comparison_is_no_danger():
+    assert not in_danger(["Her voice is cool, sharp as a blade.", "It cuts like a knife."], _game().characters["p1"])
+    assert in_danger(["He pulls a knife, quick as a cat."], _game().characters["p1"])
+
+
+@pytest.mark.parametrize("event", sorted(mysteries.truths()))
+def test_every_mystery_is_solved_by_the_goal_button_alone(event):
+    from narrator import clock, first_job
+    from narrator.movement import destination, home_district, known_place
+    s, goal = _game(), mysteries._lead(event)
+    s.active_objectives, s.events_used[event] = [goal], 1
+    for do in (d["do"] for d in crimescene.scenes().get(event, {}).get("spot", [])):
+        s.searched.setdefault(event, {})[do] = "p1"
+    seen = []
+    for _ in range(9):
+        step = first_job.next_move(s, "p1")
+        assert step and step not in seen, (seen, step)
+        seen.append(step)
+        if step.startswith("I go to "):
+            s.location = known_place(destination(step) or step[8:])
+            s.present = [n.name for n in kuroshio().npcs if (clock.where(s, n.name) or n.home) == s.location]
+            continue
+        assert destination(step) is None  # asking is not walking off
+        told = mysteries.telling(s, step)
+        assert told and told.event == event, step
+        s.clues.setdefault(event, []).append(told.who)
+        if mysteries.solved(s, event):
+            return
+    raise AssertionError(seen)
