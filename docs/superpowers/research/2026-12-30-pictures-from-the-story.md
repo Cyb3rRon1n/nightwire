@@ -28,3 +28,16 @@ The owner's note: the picture of their character with Captain Ide did not look l
 | House style at full strength, 0.35, over a photo sketch | same face, cleaner line; the scratches came from stock words, now gone |
 
 A scene took 100 to 137 seconds here with the slow local storyteller. A full character (front, side, back) took 140 seconds.
+
+## A portrait without a photo (same day, found by playing the live game)
+"1other, tactical armor" drew three masked soldiers with no face, and the whole-character step then stopped. Nothing to recognise means nothing to keep the same.
+
+| Tried | Result |
+|---|---|
+| Face words and "no mask" | nearly black: the dark style had nothing to paint over |
+| A lighter style | everything flooded blue |
+| Plain light first, then the style | orange faces on white |
+| A blurred head and shoulders in the right colours, painted over at 0.82 | right mood, flat drawing |
+| The same, then the edit model for detail, then the house style | clear faces, three different people |
+
+The three are different people on purpose, so there is something to pick. About four minutes for all three.

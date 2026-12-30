@@ -68,7 +68,7 @@ function Cropper({ photo, crop, onChange }: { photo: Photo; crop: Crop; onChange
 }
 
 // Seconds go up on their own, so a slow step never looks frozen.
-function Working({ step, photo, whole }: { step: string; photo: boolean; whole: boolean }) {
+function Working({ step }: { step: string }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -79,7 +79,7 @@ function Working({ step, photo, whole }: { step: string; photo: boolean; whole: 
     <div className="nw-working">
       <p role="status"><b>{step}…</b></p>
       <div className="nw-working-bar" aria-hidden="true"><i /></div>
-      <p>{seconds} seconds so far. {whole ? "All three take about three minutes" : photo ? "All three take about three minutes" : "All three take about a minute"}, and each one shows up here as soon as it is done.</p>
+      <p>{seconds} seconds so far. All three take three to four minutes, and each one shows up here as soon as it is done.</p>
     </div>
   );
 }
@@ -128,7 +128,7 @@ export function PortraitMaker({ character, errorSeq, send, step }: {
 
   return (
     <div className="nw-portrait-maker">
-      {busy && <Working step={step ?? "Getting the drawing tools ready"} photo={!!photo} whole={!!step?.startsWith("Your whole")} />}
+      {busy && <Working step={step ?? "Getting the drawing tools ready"} />}
       {portrait && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={mediaUrl(portrait)} alt={`Portrait of ${character.name}`} className="nw-portrait-big" />

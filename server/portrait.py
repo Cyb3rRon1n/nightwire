@@ -10,7 +10,7 @@ from engine.persistence import JSONFileSessionStore
 from engine.session import Session
 from narrator import moments, shot
 from narrator.client import NarratorClient
-from narrator.face import describe, sketch_prompt, sketch_wear
+from narrator.face import UNHIDDEN, base, describe, sketch_prompt, sketch_wear, stranger_prompt, strangers
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import QUALITY, resolve
 
@@ -112,8 +112,16 @@ async def handle_approve_character(
 
     try:
         await _draw(session, store, narrator_client, image_backend, player_id, character, reference_photos, tts_backend, say, stop)
+    except Exception:
+        session.sketching.pop(player_id, None)
+        if show:
+            await show()  # or the page says "1 of 3" for ever (live, 2026-12-30)
+        raise
     finally:
         session.sketching.pop(player_id, None)
+
+
+FIRST_STRENGTH = 0.82  # over a blurred base: less stays blurred, more loses its colours (tests 2026-12-30)
 
 
 async def _draw(session, store, narrator_client, image_backend, player_id, character, reference_photos, tts_backend, say, stop) -> None:
@@ -124,7 +132,8 @@ async def _draw(session, store, narrator_client, image_backend, player_id, chara
             await say("Looking at your photo: hair, eyes, glasses")
             photo = base64.b64decode(reference_photos[0].partition(",")[2])
             face = await describe(narrator_client, photo, character.presentation)
-        description, negative, _source = await resolve(narrator_client, "portrait", description, character, face)
+        faces = [face] * TAKES if face else strangers(character.presentation, TAKES)
+        description, negative, _source = await resolve(narrator_client, "portrait", description, character, faces[0])
         session.log.append(f"[portrait prompt{' from a photo' if face else ''}: {description}]")
     # Best-effort VRAM headroom (NoobAI peaks near 8 GB): same as narration's image block.
     try:
@@ -148,6 +157,16 @@ async def _draw(session, store, narrator_client, image_backend, player_id, chara
                 extra = {"sketch": await image_backend.sketch(photo, sketch_prompt(character.role, is_tsukumogami(character), face))}
             except Exception as e:  # noqa: BLE001 - a weaker likeness beats no portrait
                 session.log.append(f"[portrait note: no sketch, {type(e).__name__}: {str(e)[:120]}]")
+        elif hasattr(image_backend, "sketch"):
+            await say(f"Drawing {n + 1} of {TAKES}: imagining a face")
+            description, negative, _source = await resolve(narrator_client, "portrait", "", character, faces[n])
+            drawn = await image_backend.generate_portrait(description, negative=negative + UNHIDDEN, sketch=base(faces[n]), strength=FIRST_STRENGTH)
+            extra = {"sketch": drawn}
+            await say(f"Drawing {n + 1} of {TAKES}: adding detail")
+            try:
+                extra = {"sketch": await image_backend.sketch(drawn, stranger_prompt(faces[n], character.role, is_tsukumogami(character)))}
+            except Exception as e:  # noqa: BLE001 - a plainer portrait beats none
+                session.log.append(f"[portrait note: no detail, {type(e).__name__}: {str(e)[:120]}]")
         await say(f"Drawing {n + 1} of {TAKES}: painting")
         last = n == TAKES - 1
         keep = not last and "sketch" not in extra  # the next sketch needs the room
@@ -215,6 +234,11 @@ async def handle_figure(session: Session, store: JSONFileSessionStore, narrator_
             turned = await image_backend.edit([front], f"<sks> {view} eye-level shot. Same character, same clothes, hair and colours, plain dark teal background.", None, 0.9)
             figure[name] = _save(store, session, player_id, name, turned)
             character.figure = dict(figure)
+    except Exception:
+        session.sketching.pop(player_id, None)
+        if show:
+            await show()  # or the page says "1 of 3" for ever (live, 2026-12-30)
+        raise
     finally:
         session.sketching.pop(player_id, None)
 

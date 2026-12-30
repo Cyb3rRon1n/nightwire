@@ -102,12 +102,12 @@ async def test_tag_backend_portrait_uses_presentation_subject(tmp_path):
             seen["tagged"] = True
             return {"tags": ["bomber jacket", "short hair", "cyberarm", "neon", "rain", "smirk"]}
         async def unload(self):
-            assert seen.get("tagged")
             seen["unloaded_after_prompt"] = "prompt" not in seen
     session = Session(session_id="s1")
     session.characters["p1"] = CharacterSheet(player_id="p1", name="Rook", role="solo", lifepath="streetkid", presentation="masculine")
     await handle_approve_character(session, JSONFileSessionStore(tmp_path), _Client(), _Img(), "p1", {})
-    assert seen["prompt"].startswith("masterpiece") and ", 1boy, solo" in seen["prompt"] and "cyberarm" in seen["prompt"]
+    assert seen["prompt"].startswith("masterpiece") and ", 1boy, solo" in seen["prompt"] and "high collar" in seen["prompt"]
+    assert "tagged" not in seen  # an invented face needs no words from the storyteller (2026-12-30)
     assert seen["negative"] and seen["unloaded_after_prompt"] is True
 
 
@@ -135,12 +135,12 @@ async def _portrait_with_tts(tmp_path, tts):
     return order
 
 
-async def test_portrait_unloads_tts_after_tagging_before_generate(tmp_path):
+async def test_portrait_unloads_the_storyteller_and_voice_before_drawing(tmp_path):
     class _Tts:
         def __init__(self, order): self.order = order
         async def unload(self): self.order.append("tts_unload")
     order = await _portrait_with_tts(tmp_path, _Tts)
-    assert order == ["tag", "narrator_unload", "tts_unload", *["generate"] * 3]
+    assert order == ["narrator_unload", "tts_unload", *["generate"] * 3]
 
 
 async def test_portrait_survives_failing_tts_unload(tmp_path):

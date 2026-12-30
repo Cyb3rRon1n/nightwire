@@ -87,7 +87,10 @@ def look_tags(answer: dict, character: CharacterSheet) -> list[str]:
 async def look(client, character: CharacterSheet, portrait: bytes) -> list[str]:
     """What the finished portrait shows, read once for each portrait."""
     if character.look.get("path") != character.portrait_path:
-        tags = look_tags(await client.look(portrait, _LOOK_QUESTION, _LOOK_SCHEMA), character)
+        try:
+            tags = look_tags(await client.look(portrait, _LOOK_QUESTION, _LOOK_SCHEMA), character)
+        except ValueError:  # it had no words for a masked face, and the whole drawing stopped (live, 2026-12-30): the portrait itself is enough
+            return look_tags({}, character)
         character.look = {"path": character.portrait_path, "tags": tags}
     return character.look["tags"]
 
