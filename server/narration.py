@@ -1229,6 +1229,8 @@ async def _run_turn(
     shown_events = list(session.pending_world_events)
     if referee_action:
         prompt_text += table.note(session, player_id)
+        by_themselves = told is None and not handover and not must_roll and not session.in_combat and table.alone(session, player_id, referee_action)
+        prompt_text += table.ALONE if by_themselves else ""
     refresh_cast(session, referee_action or prompt_text)  # the action may already have moved the player
     voices = voice_block(session, prompt_text)
     messages = _build_messages(session, prompt_text, narrator_client.num_ctx, voices)
@@ -1331,6 +1333,8 @@ async def _run_turn(
                 response.narration[:] = [first]
     if referee_action:
         table.keep_to_turn(session, player_id, referee_action, response.narration)
+        if by_themselves:
+            table.leave_be(session, response.narration)
     _drop_echo(response, referee_action)
     _drop_refrains(response, session)
     for seg in response.narration:
@@ -1706,6 +1710,8 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         did = " ".join(re.findall(r"\w+", unwrap(_last_action(session, player_id) or "")[0].lower()))
         raw = [c for c in raw or [] if not (isinstance(c, dict) and did.count(" ") >= 3 and
                                             " ".join(re.findall(r"\w+", str(c.get("text")).lower())).startswith(did))]
+        if table.alone(session, player_id):
+            raw = [c for c in raw if not table.reaches_out(str(c.get("text") if isinstance(c, dict) else c))]
         raw = [c for c in raw if not first_job.speaks_of_case(session, str(c.get("text") if isinstance(c, dict) else c))]
         raw = [{**c, "text": not_the_players(session, str(c.get("text") or ""))} if isinstance(c, dict) else c for c in raw]
         chips = check_chips(raw, character, session.recent_stakes, scene)

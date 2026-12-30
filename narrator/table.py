@@ -13,6 +13,48 @@ def _friends(session: Session, player_id: str) -> list[str]:
     return [c.name for p, c in session.characters.items() if p != player_id]
 
 
+_ALONE = re.compile(r"\b(?:do(?:n['’]?t| not)|never) (?:want|feel like|wish) (?:to )?(?:talk|speak|talking|speaking|see|meet|company)(?:ing)?\b(?: (?:to|with) (?:any|every|some|people)\w*| any\w*| people)?(?=\W*(?:$|[.,;!]|tonight|now|right now|and\b))|"
+                    r"\b(?:want|like|need|prefer) to be (?:left )?alone\b|\b(?:sit|stay|stand|walk|be) alone\b|\bleave me alone\b|\bkeep(?:ing)? to myself\b|\bavoid(?:ing)? (?:people|every(?:body|one)|any(?:body|one))\b", re.I)
+_REACHES_OUT = re.compile(r"[\"“?]|\b(?:ask|say|tell|talk|speak|greet|call|text|thank|wave|join|meet|help|visit|order|buy|fight|attack|follow (?:him|her|them)|sit (?:down )?(?:with|next to))\b", re.I)
+
+
+def reaches_out(text: str) -> bool:
+    from narrator.world import _mentions, _normalize, kuroshio
+    return bool(_REACHES_OUT.search(text)) or any(_mentions(n, _normalize(text)) for n in kuroshio().npcs)
+
+
+def alone(session: Session, player_id: str, action: str = "") -> bool:
+    """ "I don't want to talk to anybody", and a skewer seller followed the shy poet for five turns (live, 2026-12-30). Holds until the
+    player turns to somebody."""
+    mine = [line.split(": ", 1)[1] for line in session.log if line.startswith(f"{player_id}: ")]
+    for said in [action, *reversed(mine[-8:])]:
+        if _ALONE.search(said):
+            return True
+        if said and reaches_out(said.removeprefix("> ")):
+            return False
+    return False
+
+
+def leave_be(session: Session, narration: list) -> None:
+    """Nobody walks up: speech goes, and so do sentences about whoever spoke or stood near, while something is left to read."""
+    near = {n for n in (*session.present, *(seg.speaker for seg in narration)) if n != "narrator"}
+    names = "|".join(re.escape(w) for n in near for w in {n, n.split()[0]} if len(w) > 2)
+    kept = []
+    for seg in narration:
+        if seg.speaker == "narrator":
+            text = " ".join(s for s in _SENTENCE.split(seg.text.strip()) if not (names and re.search(rf"\b(?:{names})\b", s, re.I)))
+            if text:
+                kept.append((seg, text))
+    if kept:
+        for seg, text in kept:
+            seg.text = text
+        narration[:] = [seg for seg, _ in kept]
+
+
+ALONE = ("\n\nEngine: the player wants to be left alone. Nobody walks up, speaks to them, follows them or watches them. Tell what they do, "
+         "the weather, the light, and one small quiet thing worth noticing. No danger and no hook.")
+
+
 def note(session: Session, player_id: str) -> str:
     """For the storyteller."""
     friends = _friends(session, player_id)

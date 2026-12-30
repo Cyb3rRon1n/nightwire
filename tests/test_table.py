@@ -58,3 +58,44 @@ def test_a_note_about_a_face_is_not_read_out_but_a_greeting_is():
     from server.narration import _FACE_NOTE
     assert _FACE_NOTE.sub("", "Smirk, warm and knowing. Sit.") == "Sit."
     assert _FACE_NOTE.sub("", "Smile, stranger. No money.") == "Smile, stranger. No money."
+
+
+def test_somebody_who_wants_to_be_alone_is_left_alone():
+    s = _game()
+    assert table.alone(s, "p0", "I don't want to talk to anybody. I find a quiet corner and watch the rain.")
+    s.log = ["p0: > I don't want to talk to anybody. I find a quiet corner.", "Rain.", "p0: > I write a poem about the rain."]
+    assert table.alone(s, "p0", "I feed a stray cat.") and not table.alone(s, "p1", "I feed a stray cat.")
+    assert not table.alone(s, "p0", "I ask the vendor for skewers.") and not table.alone(s, "p0", "I go to Mama Sato's izakaya.")
+    s.log.append('p0: > I say hello to the vendor.')
+    assert not table.alone(s, "p0", "I sit down.")
+    assert not table.alone(_game(), "p0", "I don't want to talk to Jun Arakawa about it.") and not table.alone(_game(), "p0", "I don't see anybody.")
+
+
+def test_the_one_who_walks_up_anyway_is_cut():
+    s = _game()
+    s.present = ["Tomoe"]
+    text = [Seg(speaker="narrator", text="The rain falls in slow lines. Tomoe watches, eyes narrowing."), Seg(speaker="Tomoe", text="You're feeding me.")]
+    table.leave_be(s, text)
+    assert [(t.speaker, t.text) for t in text] == [("narrator", "The rain falls in slow lines.")]
+    only = [Seg(speaker="Tomoe", text="Skewers!")]
+    table.leave_be(s, only)
+    assert only
+
+
+def test_a_misspelled_known_name_is_not_a_new_person_and_a_promise_is_no_goal():
+    from narrator import people, promises
+    s = _game()
+    assert people.has_a_name(s, "Watar, the shrine keeper") and not people.has_a_name(s, "Quiet vendor with a cart")
+    assert promises._THREAT.search("Tomoe will show where it's hiding")
+
+
+def test_whoever_gave_the_job_hears_the_answer():
+    from narrator import mysteries
+    s = _game()
+    s.location, s.present, s.events_used = "Mama Sato's izakaya", ["Mama Sato"], {"ikebe-blackout": 1}
+    tell = "I go back and tell Mama Sato what I found out."
+    assert mysteries.report(s, tell) is None
+    s.clues = {"ikebe-blackout": ["Wataru Ono", "Nagi Sumida"]}
+    told = mysteries.telling(s, tell, going=True)
+    assert told.who == "Mama Sato" and "welded" in told.note and not told.line
+    assert mysteries.echoes(s, "Tell Mama Sato about the hatch")
