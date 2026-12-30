@@ -132,7 +132,7 @@ def decided(session: Session, player_id: str, action: str, lost: bool) -> str:
     if not risky(session, player_id, action):
         return ""
     c, _, t = _of(session, player_id)
-    return LEADS_TO.format(_result(c, t, lost))
+    return _result(c, t, lost)
 
 
 def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> None:
@@ -144,13 +144,17 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     if t.get("skill") and not outcomes:
         return
     lost = bool(t.get("skill")) and "failure" in outcomes
-    felt.say(session, _result(c, t, lost))
+    words = lambda x: re.findall(r"[a-z]+", x.lower())  # noqa: E731 - whatever quotes it used
+    if not any(" ".join(words(_result(c, t, lost))) in " ".join(words(l)) for l in session.log[-12:] if not l.startswith("[")):  # unless the storyteller just used those words
+        felt.say(session, _result(c, t, lost))
     c["fails"] += lost
     if lost and c["fails"] < 2:
         c["shaky"] = True
         return
     c.update(rung=c["rung"] + 1, shaky=lost, heard=False, fails=0)
     promises.finish(session, t["goal"], engine=True)
+    # Nor what the story made of it: "Stand up for the people at the Harbor danchi" stayed open after they had (test game 2026-12-29).
+    session.active_objectives = [o for o in session.active_objectives if promises.held(o) or t["at"] not in o]
     if any((now := _of(session, p)) and now[2] is t for p in session.climbs if p != player_id):
         session.active_objectives.append(t["goal"])  # a friend still has it before them
     rung, who = ladder()[c["rung"]], felt.you(session, player_id)

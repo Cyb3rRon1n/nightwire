@@ -1,4 +1,5 @@
 import random
+from difflib import get_close_matches
 from collections.abc import Callable
 from typing import Literal
 
@@ -122,6 +123,10 @@ def _execute_request_roll(session: Session, tool: RequestRoll) -> dict:
 
 
 def _execute_apply_character_update(session: Session, tool: ApplyCharacterUpdate) -> dict:
+    # "oonna" for oona, "Ada" for ada (test games 2026-12-29): what happened to them was lost.
+    if tool.player_id not in session.characters:
+        meant = [p for p, c in session.characters.items() if get_close_matches(tool.player_id.lower(), (p.lower(), c.name.lower()), cutoff=0.75)]
+        tool = tool.model_copy(update={"player_id": meant[0]}) if len(meant) == 1 else tool
     if tool.player_id not in session.characters:
         raise ValueError(f"unknown player_id: {tool.player_id!r}")
     character = session.characters[tool.player_id]
