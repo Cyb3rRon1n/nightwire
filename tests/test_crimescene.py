@@ -135,3 +135,37 @@ def test_a_job_leaves_no_echo_in_the_goals():
     s = _game(1)
     assert mysteries.echoes(s, "Find three horns at Kuroshio Docks") and not mysteries.echoes(s, "Ask Hachi about the body")
     assert not mysteries.echoes(s, s.active_objectives[0]) and not mysteries.echoes(s, "Find the missing cat")
+
+
+async def test_opening_a_letter_that_lies_there_is_never_refused(tmp_path):
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client
+    s = _game(1)
+    s.location, s.active_objectives = "Harbor danchi", [mysteries._lead("paid-rent")]
+    await _call(s, _scripted_client([_say("Rain ticks on the rail.")]), "p0", {"text": "I open one of the letters on the table."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert "The letters" in s.searched["paid-rent"] and not any(x.startswith("[not possible") for x in s.log)
+
+
+async def test_goro_is_at_his_bench_and_hands_out_his_own_job(tmp_path):
+    from narrator import cast
+    from tests.test_narration import FakeTTSBackend, _call, _say, _scripted_client
+    s = _game(1)
+    s.location, s.active_objectives = "Junkyard workshop", []
+    cast.refresh(s, "I look around.")
+    assert "Goro Bessho" in s.present
+    s.events_used = {e: 1 for e in mysteries.truths() if e != "paid-rent"}
+    await _call(s, _scripted_client([_say("Go talk to Hachi, she knows who pays the rent.", speaker="mechanic")]), "p0", {"text": 'I ask Goro Bessho: "Do you have work for us?"'}, tmp_path, tts_backend=FakeTTSBackend())
+    assert any(x.startswith("Goro Bessho: Man in the Harbor danchi") for x in s.log) and not any(x.startswith("mechanic:") for x in s.log)
+
+
+def test_an_answered_case_leaves_no_goals_and_no_buttons_behind():
+    from server.narration import refresh_friends
+    s = _game(2)
+    s.location = "Harbor danchi"
+    s.active_objectives = [mysteries._lead("paid-rent"), "Talk to Hachi about who pays the rent", "Ask Hachi about the crane"]
+    s.suggestions = {"p1": [{"text": "I look at the letters on the table."}]}
+    s.clues = {"paid-rent": ["Shinji Okubo"]}
+    mysteries.close_solved(s)
+    assert s.active_objectives == ["Ask Hachi about the crane"]
+    assert mysteries.echoes(s, "Find Shinji's daughter on the ships") and not mysteries.echoes(s, "Find the missing cat")
+    refresh_friends(s, "p0")
+    assert s.suggestions["p1"][0]["text"] == "I look around."

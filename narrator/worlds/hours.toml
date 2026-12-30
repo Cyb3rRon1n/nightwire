@@ -21,6 +21,12 @@
 [where."Mei Lan"]
 "evening" = "Club stage"               # her sets; between them she sells what she hears
 "last train" = "Club stage"
+[where."Goro Bessho"]                # he lives in a container at the back; an invented "mechanic" stood in for him (live, 2026-12-30)
+"evening" = "Junkyard workshop"
+"last train" = "Junkyard workshop"
+"shutters down" = "Junkyard workshop"
+"small hours" = "Junkyard workshop"
+"first train" = "Junkyard workshop"
 [where."Hachi"]
 "evening" = "Courier depot"            # courier jobs; the pier at the other hours
 "last train" = "Courier depot"
