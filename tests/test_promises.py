@@ -227,3 +227,16 @@ def test_a_narration_line_that_is_only_a_name_does_not_crash_the_referee():
     s = _session()
     s.present = ["Mama Sato"]
     ground(s, {"promise_made": "Mama Sato: find Kenta"}, "I head inside.", "Mama Sato\nMama Sato: Find Kenta.")
+
+
+def test_asking_somebody_finishes_the_goal_of_asking_them():
+    from engine.session import Session
+    s = Session(session_id="t")
+    s.active_objectives = ["See all seven districts of Kuroshio", "Ask Captain Ide about the last ship", "Talk to Jun Arakawa", "Talk to Wataru Ono for answers"]
+    ide = "He nods.\nCaptain Ide: It left at midnight."
+    assert promises.asked(s, "> I hand Captain Ide a cup of coffee and ask about the last ship.", ide) == "Ask Captain Ide about the last ship"
+    assert promises.asked(s, "> I ask Captain Ide how he is.", ide) == ""
+    assert promises.asked(s, "> I ask Captain Ide about the last ship.", "He says nothing.") == ""
+    assert promises.asked(s, '> I ask Jun: "What other jobs do you have?"', "Jun Arakawa: Plenty.") == "Talk to Jun Arakawa"
+    assert promises.asked(s, "> I look for Jun.", "Jun Arakawa: Plenty.") == ""
+    assert promises.asked(s, '> I ask Wataru: "Can I help?"', "Wataru Ono: No.") == "Talk to Wataru Ono for answers"
