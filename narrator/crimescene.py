@@ -14,12 +14,11 @@ _PATH = Path(__file__).parent / "worlds" / "crimescenes.toml"
 @cache
 def scenes() -> dict[str, dict]:
     from narrator import mysteries
-    from narrator.world import kuroshio
-    places = {p.name for p in (*kuroshio().places, *kuroshio().districts)}
+    from narrator.movement import known_place
     out = {}
     for c in tomllib.loads(_PATH.read_text(encoding="utf-8"))["scene"]:
         rooms = {r["name"] for r in c["rooms"]}
-        if c["event"] not in mysteries.truths() or not mysteries._lead(c["event"]) or c["at"] not in places or c["from"] not in rooms:
+        if c["event"] not in mysteries.truths() or not mysteries._lead(c["event"]) or any(known_place(a) != a for a in c["at"]) or c["from"] not in rooms:
             raise ValueError(f"crime scene {c['event']!r}: unknown mystery, place or room")
         if not 3 <= c["enough"] <= len(c["spot"]):
             raise ValueError(f"crime scene {c['event']!r}: needs three finds to be enough")
@@ -34,7 +33,7 @@ def _here(session: Session) -> dict | None:
     from narrator import episode, mysteries
     if episode.on(session) or session.in_combat:
         return None
-    return next((c for e, c in scenes().items() if session.location == c["at"] and not mysteries.solved(session, e)
+    return next((c for e, c in scenes().items() if session.location in c["at"] and not mysteries.solved(session, e)
                  and (mysteries._lead(e) in session.active_objectives or session.searched.get(e))), None)
 
 
@@ -50,6 +49,23 @@ def _spot(session: Session, action: str) -> dict | None:
     said = re.sub(r'["“][^"”]*["”]', " ", action.removeprefix("> ")).strip()
     left = _left(session, c) if c else []
     return next((s for s in left if s["do"] == said), None) or (next((s for s in left if re.search(s["act"], said, re.I)), None) if _LOOKS.search(said) else None)
+
+
+def looks(session: Session, action: str) -> bool:
+    """ "I follow the wet marks on the pier" is looking, not walking to Hachi's pier (live, 2026-12-30: it closed the scene)."""
+    return _spot(session, action) is not None
+
+
+def open_case(session: Session, goal: str) -> bool:
+    """A case with a scene is closed by its answer, not by the first look at the body (live, 2026-12-30)."""
+    from narrator import mysteries
+    return any(mysteries._lead(e) == goal and not mysteries.solved(session, e) for e in scenes())
+
+
+def line(session: Session) -> str:
+    """For the storyteller, while they are there."""
+    c = _here(session)
+    return f"In plain sight here: {c['intro']} What a closer look shows is only told when a player looks." if c else ""
 
 
 def prepare(session: Session, action: str):

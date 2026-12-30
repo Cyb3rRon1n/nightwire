@@ -1,11 +1,12 @@
 # Rooms seen from above, for looking around in (owner, 2026-12-30: "like its an investigation of crime scene"). One per mystery.
-# event = the truth in truths.toml. at = where it opens, once its goal is in the player's list. rooms = zones on a 12 x 8 board, from = where
+# event = the truth in truths.toml. intro = what anybody sees on arriving. at = where it opens, once its goal is in the player's list. rooms = zones on a 12 x 8 board, from = where
 # everybody comes in. spot: do = the button, act = other words for it, find = what is there (never behind a roll), key = words that must be told.
 # enough = this many finds and the game puts them together (sum) and points on (next). Any of them will do: three clues, no dead end.
 
 [[scene]]
 event = "three-horns"
-at = "Kuroshio Docks"
+at = ["Kuroshio Docks", "Hachi's pier"]
+intro = "Somebody has been pulled out of the water and lies under a tarp at the water's edge. Wet marks cross the pier, the fish shed stands open, and past it is the gate to the yard. The dockworkers keep their distance."
 title = "The body at the water's edge"
 from = "Pier"
 enough = 3

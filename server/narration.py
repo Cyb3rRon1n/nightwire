@@ -184,6 +184,8 @@ def _speech_and_story(text: str) -> list[tuple[bool, str]]:
     if m := re.match(r"^['‘](.+[.!?])['’]\s+([A-Z][^'‘’]*[.!?])$|^['‘](.+?[.!?])['’]\s+((?:He|She|They)\b.+[.!?])$", t):
         said, story = (g for g in m.groups() if g)
         return [(True, said), (False, story)]
+    if m := re.match(r"^([A-Z][^\"“”]*?[.!?,])['’]\s+((?:He|She|They)\s[a-z](?:(?!\s['‘][A-Z]).)+)$", t, re.S):  # it never opened the quote (live, 2026-12-30)
+        return [(True, m[1]), (False, m[2])]
     parts = [p.strip() for p in re.split(r'["“”]', t)]
     if parts[0] == "":  # it opened with a quote mark
         parts = parts[1:]
@@ -938,12 +940,13 @@ async def handle_action(
         session.pending_chrome_offers.pop(player_id, None)
     opened = own.opens(session, player_id, action_text) if not unwrap(action_text)[1] else ""
     own.rename(session, player_id, action_text)
-    going = None if opened else own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
-    own_room = home(action_text, character.lifepath) if character is not None and not going and not opened else None
+    looking = crimescene.looks(session, action_text)
+    going = None if opened or looking else own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
+    own_room = home(action_text, character.lifepath) if character is not None and not going and not opened and not looking else None
     if own_room and (bed := climb.home(session, player_id)):
         own_room = bed[0]
-    going = going or own_room or (None if opened else visit(action_text, session.location))
-    if not going and not opened and not unwrap(action_text)[1]:
+    going = going or own_room or (None if opened or looking else visit(action_text, session.location))
+    if not going and not opened and not looking and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
@@ -1373,6 +1376,9 @@ async def _run_turn(
 
     if referee_action:
         await _own_words(response, session, narrator_client, referee_action, told.who if told else "")
+    for seg in response.narration if told and told.who and told.line else []:  # "singer" gave Mei Lan's job, and became Rika (live, 2026-12-30)
+        if seg.speaker not in ("narrator", told.who) and _copies(seg.text, told.line):
+            seg.speaker = told.who
     if not mysteries.spoken(session, told, [(s.speaker, s.text) for s in response.narration]):
         # The narrator dodged again: the asked person says it in the words written for them.
         if not told.who:  # what is really there replaces the guess: "You find it in the scrap. The berth is empty."
