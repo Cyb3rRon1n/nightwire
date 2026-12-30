@@ -72,7 +72,7 @@ def prepare(session: Session, action: str):
     from narrator.mysteries import Telling
     if not (s := _spot(session, action)):
         return None
-    return Telling("", "", f"Engine: the player looks closer and finds this: \"{s['find']}\" Tell it plainly, all of it. Explain nothing and nobody comes in.", s["find"], tuple(s["key"]))
+    return Telling("", "", f"Engine: the player looks closer and finds this: \"{s['find']}\" Tell it plainly, all of it. Explain nothing and nobody comes in.", s["find"], tuple(s["key"]), exact=True)
 
 
 def tick(session: Session, player_id: str, action: str) -> None:

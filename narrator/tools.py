@@ -172,8 +172,9 @@ def _execute_update_world(session: Session, tool: UpdateWorld) -> dict:
         session.location = place
     if tool.scene_mood is not None:
         session.scene_mood = tool.scene_mood
+    from narrator import mysteries  # lazy: it reads the director, which reads this
     for objective in tool.add_objectives:
-        if promises._THREAT.search(objective):
+        if promises._THREAT.search(objective) or mysteries.echoes(session, objective):
             continue  # "She leans back in her chair" was a goal (test game 2026-12-29)
         if objective not in session.active_objectives and not promises.already(session, objective):
             session.active_objectives.append(objective)
