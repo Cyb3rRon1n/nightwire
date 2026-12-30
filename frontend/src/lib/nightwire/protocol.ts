@@ -104,6 +104,8 @@ export interface StateView {
   scene_mood: string | null
   active_objectives: string[]
   promises: { who: string; what: string; ago: number }[]
+  // One whole night with a clock and an ending (narrator/episode.py).
+  episode?: { title: string; clock: string; ending: { title: string; text: string } | null } | null
   // Players who started with nothing (narrator/climb.py).
   climb?: { name: string; rank: string; rung: number; of: number; shaky: boolean; bed: string }[]
   // Places the players own (narrator/own.py).

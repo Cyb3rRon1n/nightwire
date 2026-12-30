@@ -16,6 +16,7 @@ from ruleset.cyberware import CHROME
 from ruleset.gear import starting_gear
 from ruleset.lifepaths import LIFEPATHS
 from narrator.aims import aims
+from narrator.episode import nights
 from ruleset.roles import ROLES
 from ruleset.skills import SKILLS
 
@@ -72,7 +73,7 @@ def handle_message(session: Session, message: dict, player_id: str) -> None:
         presentation = character_data.get("presentation")
         if presentation is not None and (not isinstance(presentation, str) or presentation not in _PRESENTATIONS):
             raise ValueError("presentation must be feminine, masculine or androgynous")
-        if character_data.setdefault("aim", "") not in ("", *aims()):
+        if character_data.setdefault("aim", "") not in ("", *aims(), *nights()):
             raise ValueError("pick what you feel like doing from the list")
         _validate_and_finalize_attributes(character_data)
         _validate_and_finalize_skills(character_data)

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
-from narrator import climb, own, promises
+from narrator import climb, episode, own, promises
 from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
@@ -47,6 +47,7 @@ _UNEASY = re.compile(r"\bnot supposed to be (?:up |down )?here\b|\btrespass|\b(?
 
 def at_ease(session: Session, text: str) -> str:
     """Nobody sends a sightseer away: guards and auditors did it four times in two test games (2026-12-29)."""
+    text = episode.tame(session, text)
     if not calm(session):
         return text
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _UNEASY.search(s)) or text  # a stale line beats an empty turn
@@ -79,7 +80,7 @@ def hear(session: Session, player_id: str, action: str) -> None:
     """Said in the story: "I am a detective." It changes what comes their way from now on."""
     c = session.characters.get(player_id)
     new = next((k for k, a in aims().items() if any(p.search(action) for p in a["says"])), None)
-    if c is None or new is None or new == c.aim:
+    if c is None or new is None or new == c.aim or episode.on(session):  # one job that night
         return
     old, c.aim = aims().get(c.aim), new
     if old and not any(o.aim == old["id"] for o in session.characters.values()):  # "I quit the army", and its orders went on (test game 2026-12-29)
@@ -94,7 +95,7 @@ def hear(session: Session, player_id: str, action: str) -> None:
 def line(session: Session) -> str:
     """For the storyteller."""
     wants = " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
-    return " ".join(x for x in (wants, climb.line(session), own.line(session)) if x)
+    return " ".join(x for x in ("" if episode.on(session) else wants, climb.line(session), own.line(session), episode.line(session)) if x)
 
 
 def next_task(session: Session, who: str) -> dict | None:

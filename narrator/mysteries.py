@@ -37,6 +37,7 @@ class Telling:
     solves: bool = False
     lead: str = ""  # a job: the goal it gives
     last: bool = False  # nothing after it: the scene stops on their words
+    scene: str = ""  # shown before the line when the storyteller showed nothing
 
 
 @cache

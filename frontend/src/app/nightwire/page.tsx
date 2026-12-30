@@ -36,9 +36,10 @@ const ROLES: Array<{ value: string; label: string; description: string; primaryA
   { value: "fixer", label: "Fixer", description: "The talker. Makes deals, knows people, gets out of trouble with words.", primaryAttribute: "presence" },
 ];
 
-// Mirrors narrator/worlds/aims.toml.
+// Mirrors narrator/worlds/aims.toml, and nights.toml for the one with an ending.
 const AIMS: Array<{ value: string; label: string; description: string }> = [
   { value: "", label: "Surprise me", description: "Start with a small courier job and see where the night goes." },
+  { value: "first-train", label: "One night with an ending", description: "A whole story in one sitting: get an old cook out of the city before the first train." },
   { value: "explore", label: "See the city", description: "Wander, look around, meet people. Nobody chases you with work." },
   { value: "detective", label: "Solve cases", description: "Ask questions, follow clues, find out what really happened." },
   { value: "soldier", label: "Serve in a unit", description: "Orders, patrols, a captain, and a rank to earn." },

@@ -289,6 +289,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
       <div className={(backdrop ? "nw-scene-title" : `nw-scene-title nw-scene-title-plain${compact && sceneArt && art ? " nw-scene-title-over" : ""}`) + (onStage && backdrop ? " nw-scene-title-staged" : onStage && compact ? " nw-scene-title-beside" : "")}>
         <h1>{view.location ?? "Kuroshio"}</h1>
         {goal && <p className="nw-goal"><b>Goal</b> {goal}</p>}
+        {view.episode?.clock && <p className="nw-goal"><b>Clock</b> {view.episode.clock}</p>}
       </div>
 
       <div ref={listRef} onScroll={onScroll} className="nw-feed relative min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-8">
@@ -375,6 +376,16 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
                 <span className="nw-ooc-label">New text from {who}</span>
                 {rest.join(": ")}
               </p>
+            );
+          }
+          if (entry.kind === "meta" && entry.text.startsWith("[ending: ")) {
+            const [title, text] = entry.text.slice("[ending: ".length, -1).split(" | ");
+            return (
+              <section key={i} className="nw-ending" aria-label="The end of the night">
+                <small>{view.episode?.title}</small>
+                <h2>{title}</h2>
+                <p>{text}</p>
+              </section>
             );
           }
           if (entry.kind === "meta" && entry.text.startsWith("[felt: ")) {

@@ -48,3 +48,7 @@ Endings reached: A Face They Know, One Page Less, The Empty Seat. Not reached: B
 
 Weak: some turns are one written line with no scene around it; the storyteller exaggerated danger until `episode.tame`.
 These were scripted plays, so they say nothing about fun. Recommendation: offer it beside normal play, not instead of it.
+
+**Owner, 2026-12-29: "go with what you think".** It is now the start "One night with an ending" beside the others. Each arrival
+has a written room for when the storyteller shows none; each ending leaves one fact that stays true; the evening after, Jun calls
+with the usual first job and the game goes on.
