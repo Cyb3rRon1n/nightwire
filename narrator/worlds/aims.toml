@@ -19,7 +19,7 @@ goal = "See all seven districts of Kuroshio"
 id = "detective"
 label = "Solve cases"
 description = "Ask questions, follow clues, find out what really happened."
-says = ['\bi(?: am|.m) an? (?:private )?(?:detective|investigator|private eye|sleuth)\b', '\bi want to (?:be an? (?:private )?(?:detective|investigator)|solve (?:a |some )?(?:cases?|crimes?|myster\w+))\b', '\blook for a (?:case|mystery) to solve\b']
+says = ['\bi(?: am|.m) an? (?:private )?(?:detective|investigator|private eye|sleuth|reporter|journalist)\b', '\bi want to (?:be an? (?:private )?(?:detective|investigator)|solve (?:a |some )?(?:cases?|crimes?|myster\w+))\b', '\blook for a (?:case|mystery) to solve\b', '\blook for a story\b']
 steer = "plays a detective. Give them something they can notice: a detail that doesn't fit, a time, a name, somebody who looks away. People answer questions with facts or refuse plainly."
 sender = "Shinji Okubo"
 hello = "{first}. Okubo, precinct at the docks. I hear you ask good questions. I have more cases than hours, and some my captain would rather I lost. Come by Kuroshio Docks and ask me for one. Off the record."
@@ -103,6 +103,42 @@ act = '\b(?:steal|take|grab|lift|sneak|pick|search|copy|hack|swipe|pocket|slip|b
 loot = '\b(?:card|key|pocket|badge|it)\b'
 sneaky = true
 rank = "the best thief in Kuroshio"
+
+[[aim]]
+id = "healer"
+label = "Help people"
+description = "Patch people up, sit with them, make the city a little kinder."
+says = ['\bi(?: am|.m) an? (?:medic|doctor|nurse|healer|paramedic|volunteer)\b', '\bi (?:just |only )?want to (?:help (?:sick |poor |hurt |other )?(?:people|others|the (?:sick|poor|hurt|homeless))|heal|be an? (?:medic|doctor|nurse|healer))\b', '\blook for (?:somebody|someone|people|anyone) who(?: is|.s| are)? (?:hurt|sick|ill|injured|needs? help)\b']
+steer = "is here to help people. The hurt ones have a name, a job and something they would rather talk about. Care works: say what gets better. Thanks are small and real, and nobody turns a patient into a delivery job."
+sender = "Old Hara"
+hello = "{first}. Hara. I fix what people can't afford to have fixed, behind a curtain in Ikebe Low. My hands are steady, but there are only two of them. If you meant what you said about helping, come by and ask me who needs somebody tonight."
+goal = "Ask Old Hara who needs help tonight"
+ask = "I ask Old Hara: \"Who needs help tonight?\""
+
+[[aim.task]]
+line = "Harbor danchi, third floor. A crane driver with a burned hand who tells everybody it's nothing. Clean it, wrap it, and let him talk about something else."
+key = ["harbor danchi"]
+goal = "Look after the crane driver's burned hand at the Harbor danchi"
+do = "I clean the burned hand and wrap it."
+at = "Harbor danchi"
+act = '\b(?:clean|wrap|bandage|treat|patch|wash|cool|dress|heal|tend|help|care|look after)\w*\b'
+rank = "a pair of steady hands"
+[[aim.task]]
+line = "Somebody sleeps behind the foxes at the Low-city shrine, with a fever and too much pride for a clinic. Bring something warm, and stay until they stop shivering."
+key = ["low-city shrine"]
+goal = "Sit with whoever has the fever at the Low-city shrine"
+do = "I give them something warm and sit with them until the fever drops."
+at = "Low-city shrine"
+act = '\b(?:give|bring|sit|stay|cover|warm|feed|comfort|treat|help|care|tend|look after)\w*\b'
+rank = "somebody people send their neighbours to"
+[[aim.task]]
+line = "A loader at Kuroshio Docks. Her rented arm locked up in the middle of a shift, because a payment was late. I can't walk that far any more. Free the hand gently, and tell her it wasn't her fault."
+key = ["kuroshio docks"]
+goal = "Free the loader's locked arm at Kuroshio Docks"
+do = "I work the locked arm loose, slowly, and tell her it wasn't her fault."
+at = "Kuroshio Docks"
+act = '\b(?:free|loosen|unlock|open|fix|repair|work|release|treat|help|ease|massage|patch)\w*\b'
+rank = "the medic of the Low City, and they mean it"
 
 [[aim]]
 id = "own"

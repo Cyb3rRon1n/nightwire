@@ -58,7 +58,7 @@ def build_system_prompt() -> str:
         "deltas from a d20-style game - a fight should plausibly end in a handful of hits. "
         "Advancement is rare and milestone-scale - only when the party clears a major "
         "objective or survives a defining fight, never for routine success. When it's "
-        "earned, set apply_character_update's skill_points_delta to 1-2, or "
+        "earned, set apply_character_update's skill_points_delta to 1, or "
         "attribute_points_delta to 1 (never more); a whole campaign hands out only a few. "
         "You may also call remember_npc to record a durable fact about a named NPC - use it "
         "rarely, only for facts likely to matter again: a name, a promise made, a debt owed, "
