@@ -1388,6 +1388,8 @@ async def _run_turn(
     for seg in response.narration:
         seg.text = aims.at_ease(session, seg.text)
         seg.text = _not_late(seg.text if seg.speaker != "narrator" else _LATE_QUOTED.sub("", seg.text))
+    if told is None:
+        mysteries.honest(session, response.narration)
     promises.set_cold_aside(session)
     if handover:
         response.narration[:] = [NarrationSegment(speaker=who, text=text)

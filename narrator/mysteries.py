@@ -230,6 +230,36 @@ def spoken(session: Session, told: Telling | None, segments: list[tuple[str, str
     return True
 
 
+def _blamed(name: str, said: str) -> bool:
+    """"X did it", "it was X" or "X. He's the one who...": any mention was too much (6 of 7 hits in 460 saved lines were harmless)."""
+    return bool(re.search(rf"\bit (?:was|is|s) {name}\b|\b{name}\b(?:\W+\w+){{0,3}}?\W+(?:cut|jammed|hacked|did (?:it|this|that)|(?:is|was|s) (?:the one (?:who|that)|behind (?:it|this|that)))\b|"
+                          rf"\b{name}\W+(?:he|she|they)\W*(?:is|was|s|re|are|were)? the one (?:who|that)\b", said))
+
+
+def honest(session: Session, segments: list) -> None:
+    """Asked about something else, Wataru blamed Daichi for the power cut he knows Asahina caused, and it became a goal (live,
+    2026-12-30). Somebody who names a wrong person for an open mystery says what they really know, or that they don't."""
+    for event, t in truths().items():
+        if _lead(event) not in session.active_objectives or solved(session, event):
+            continue
+        fine = _normalize(" ".join([t["truth"], _lead(event), *(f"{s['who']} {s['line']}" for s in (*t["says"], *t.get("offers", [])))]))
+        for seg in segments:
+            said = _normalize(seg.text)
+            if seg.speaker == "narrator" or not any(re.search(rf"\b{re.escape(_normalize(w))}\b", said) for w in t["about"]):
+                continue
+            wrong = [n.name for n in kuroshio().npcs if n.name != seg.speaker and any(_blamed(re.escape(_normalize(k)), said) for k in (n.name, *n.aliases)) and _normalize(n.name) not in fine]
+            if not wrong:
+                continue
+            mine = next((s for s in t["says"] if s["who"] == seg.speaker), None)
+            session.log.append(f"[wrong name: {seg.speaker} blamed {wrong[0]} for {event}]")
+            if mine and seg.speaker not in session.clues.get(event, []):
+                seg.text = mine["line"]
+                record(session, Telling(event, seg.speaker, "", mine["line"], tuple(mine["key"]), bool(mine.get("solves"))))
+            else:
+                knows = next((s["who"] for s in t["says"] if s["who"] not in (seg.speaker, STRANGER)), None)
+                seg.text = "I don't know who." + (f" {knows} might." if knows else "")
+
+
 def solved(session: Session, event: str) -> bool:
     """Somebody who knows the whole answer has told it."""
     told = session.clues.get(event, [])

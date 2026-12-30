@@ -145,3 +145,17 @@ def test_a_job_is_one_goal_and_its_steps_go_when_it_is_solved():
 def test_the_narrator_quoting_a_late_greeting_loses_it_too():
     from server.narration import _LATE_QUOTED
     assert _LATE_QUOTED.sub("", "'You’re late. Your pick.' He taps the screen.") == "'Your pick.' He taps the screen."
+
+
+def test_nobody_blames_the_wrong_person_for_an_open_mystery():
+    from narrator.client import NarrationSegment
+    lead = "Ask at the Low-city shrine who cut Ikebe Low's power"
+    s = Session(session_id="m", location="Low-city shrine", present=["Wataru Ono"], active_objectives=[lead])
+    s.events_used["ikebe-blackout"] = 1
+    said = [NarrationSegment(speaker="Wataru Ono", text="Ask Daichi Tanabe. He's the one who cut the lights.")]
+    mysteries.honest(s, said)
+    assert "Asahina" in said[0].text and s.clues["ikebe-blackout"] == ["Wataru Ono"]
+    said = [NarrationSegment(speaker="Jun Arakawa", text="The lights? Daichi Tanabe did it."), NarrationSegment(speaker="Jun Arakawa", text="Daichi Tanabe likes these lights."),
+            NarrationSegment(speaker="Jun Arakawa", text="It was Nagi Sumida who saw the lights go.")]
+    mysteries.honest(s, said)
+    assert said[0].text.startswith("I don't know who.") and "Daichi" in said[1].text and "Nagi" in said[2].text

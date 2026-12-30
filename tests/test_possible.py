@@ -168,3 +168,14 @@ async def test_only_an_item_the_story_showed_is_gained(tmp_path):
     await _call(s, client, "p1", {"text": "I take the gold bar."}, tmp_path, tts_backend=FakeTTSBackend())
     assert s.characters["p1"].inventory == ["data shard"]
     assert any(l.startswith("[not possible: gold bar never") for l in s.log)
+
+
+def test_letting_it_ring_is_not_reaching_for_a_ring():
+    from engine.character import CharacterSheet
+    from engine.session import Session
+    from narrator.possible import sort_out
+    s = Session(session_id="r")
+    s.characters["p1"] = CharacterSheet("p1", "Noa", "techie", "nomad")
+    def missing(action): return sort_out(s, "p1", action, [{"quote": action, "thing": "ring", "kind": "carried", "everyday": False}]).missing
+    assert not missing("I go back to the shrine and let it ring.")
+    assert missing("I give her the ring.")
