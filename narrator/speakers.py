@@ -153,6 +153,27 @@ def not_from_a_player(text: str, session: Session, before: str = "", last: str |
     return " ".join(out.split()) if out != text else text
 
 
+def she_or_he(text: str, session: Session) -> str:
+    """"Hachi's got a job for you. But he's got a price." (4 of 100 games, 2026-12-31). Only when the last person named before it is
+    one of the city's own, and only he, him and his: "her" could be either."""
+    names = {n.name: n.name.split() for n in kuroshio().npcs}
+    others = "|".join(re.escape(c.name.split()[0]) for c in session.characters.values())
+    out, sex = [], None
+    for part in re.split(r"(\b[\w'’-]+\b)", text):
+        word = re.sub(r"['’]s$", "", part)
+        if word[:1].isupper() and (who := next((n for n, w in names.items() if word in w and word not in ("Mama", "Old", "Captain")), None)):
+            sex = _known().get(who)
+        elif others and re.fullmatch(others, word) or re.fullmatch(rf"(?:{_WOMAN}|{_MAN}|{_ANYONE}|who|somebody|someone|nephew)", word, re.I):
+            sex = None
+        elif sex == "female" and (m := re.fullmatch(r"(he|him|his)(['’](?:s|ll|d))?", part, re.I)):
+            new = {"he": "she", "him": "her", "his": "her"}[m[1].lower()]
+            part = (new.capitalize() if m[1][0].isupper() else new) + (m[2] or "")
+        elif sex == "male" and (m := re.fullmatch(r"(she)(['’](?:s|ll|d))?", part, re.I)):
+            part = ("He" if m[1][0].isupper() else "he") + (m[2] or "")
+        out.append(part)
+    return re.sub(r"\b([Ss]he['’]s not the (?:kind|sort)) of man\b", r"\1", "".join(out))
+
+
 def is_speech(text: str) -> bool:
     """"You don't even know what you're asking for. And I don't have time for stories.", logged as story (live, 2026-12-29).
     The story itself never says I."""

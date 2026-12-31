@@ -128,3 +128,11 @@ def test_no_words_are_put_in_a_players_mouth():
     assert not_from_a_player(text, _s()) == "The panel flickers. The hum goes on."
     assert not_from_a_player(text, _s("Hachi")) == text  # it may be hers
     assert not_from_a_player("'I will take it,' Kar says.", _s("Hachi")) == ""
+
+
+def test_hachi_is_she_in_everybodys_mouth():
+    from narrator.speakers import she_or_he
+    assert she_or_he("Hachi’s got a job for you. But he’s got a price.", _s()) == "Hachi’s got a job for you. But she’s got a price."
+    assert she_or_he("Hachi’s waiting. And he’s not the kind of man who likes to wait.", _s()) == "Hachi’s waiting. And she’s not the kind who likes to wait."
+    for right in ("Hachi’s got the details. But you’ll need Wataru Ono. He answers the phone.", "Hachi saw a man. He ran.", "Ask Jun. He knows."):
+        assert she_or_he(right, _s()) == right

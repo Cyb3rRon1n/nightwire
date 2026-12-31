@@ -657,6 +657,25 @@ _PLAIN = set("a an the and or but of to in into on at for from with as is are wa
              "their i i'm me my want know step sit stand edge here there waiting moment what do have".split())
 
 
+_SIMILE = re.compile(r"(?P<lead>\s*[—,]\s*|\s+)like an? (?P<of>(?:[\w'’-]+ ){0,2}?[\w'’-]+)(?= (?:in|of|that|who|waiting|wrapped|on|at|with|to|from|it|you|about|against|beneath|under|left)\b|[,.;—!?]|$)(?P<rest>[^,.;—!?]*(?:, or [^,.;—!?]*)?)")
+_IS_LIKE = re.compile(r"\b(?:feels?|looks?|sounds?|smells?|seems?|tastes?|is|are|was|were|more|less|just|not|it|nothing|something|much)$", re.I)
+
+
+def _drop_similes(response, session: Session) -> None:
+    """"Like a heartbeat", 38 times in a hundred games and four times in one evening (2026-12-31): a comparison is used once a game."""
+    key = lambda m: m["of"].lower().split()[-1]  # noqa: E731
+    used = {key(m) for l in session.log if not l.startswith("[") and not _SPEECH.match(l) for m in _SIMILE.finditer(l)}
+
+    def once(m: re.Match) -> str:
+        if key(m) in used and not _IS_LIKE.search(m.string[:m.start()]):
+            return ""
+        used.add(key(m))
+        return m[0]
+    for seg in response.narration:
+        if seg.speaker == "narrator":
+            seg.text = _SIMILE.sub(once, seg.text)
+
+
 def _drop_refrains(response, session: Session) -> None:
     """Sentences built on a phrase the story has worn out. "The truth is waiting. The debt is still owed. The weight of
     the city." fed on itself for six turns (live, 2026-12-29): the storyteller copies what it reads. Four words in a row
@@ -1436,8 +1455,9 @@ async def _run_turn(
             spoke = []
     _drop_echo(response, referee_action)
     _drop_refrains(response, session)
+    _drop_similes(response, session)
     for seg in response.narration:
-        seg.text = their_own(session, seg.speaker, seg.text) if seg.speaker != "narrator" else not_the_players(session, seg.text)
+        seg.text = (seg.text if _is_player_voice(session, seg.speaker) else speakers.she_or_he(their_own(session, seg.speaker, seg.text), session)) if seg.speaker != "narrator" else not_the_players(session, seg.text)
     for seg in response.narration if referee_action else []:  # a line lost here is asked for again below
         if seg.speaker != "narrator":
             seg.text = not_a_stranger(session, seg.speaker, seg.text)
