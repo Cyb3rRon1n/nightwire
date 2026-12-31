@@ -474,3 +474,30 @@ def test_a_comparison_is_used_once():
                                    NarrationSegment(speaker="narrator", text="The hum grows louder, like a heartbeat waiting to wake.")])
     _drop_similes(r, s)
     assert [x.text for x in r.narration] == ["The light pulses, steady and red. It sounds like a heartbeat. Rain falls like a curtain.", "The hum grows louder."]
+
+
+def _said(*pairs):
+    return SimpleNamespace(narration=[NarrationSegment(speaker=w, text=t) for w, t in pairs], tool=None)
+
+
+def test_the_one_who_was_asked_answers():
+    from server.narration import _left_unsaid
+    s = _s()
+    s.present = ["Wataru Ono", "Fumi"]
+    assert _left_unsaid(s, "> I ask Wataru Ono if he is hungry.", _said(("narrator", "Lanterns sway."), ("Fumi", "I had a late shift."))) == "Wataru Ono"
+    assert _left_unsaid(s, "> I ask Wataru Ono if he is hungry.", _said(("Wataru Ono", "No."))) is None
+    s.present = ["Mei Lan"]
+    assert _left_unsaid(s, "> I walk her home and say goodnight.", _said(("narrator", "She stops. Then she turns to you, her voice low and edged with something like regret."))) == "Mei Lan"
+    assert _left_unsaid(s, "> I walk her home.", _said(("narrator", "She stops. Rain falls."))) is None
+
+
+def test_a_name_is_not_said_twice_and_prose_is_nobodys_line():
+    from server.narration import _tidy
+    r = _said(("Wataru Ono", "I can tell you who lights them: Kenji Moro."), ("Wataru Ono", "Kenji Moro."))
+    _tidy(r)
+    assert len(r.narration) == 1
+    r = _said(("Wataru Ono", "The bell tolls once. You step closer, and the hum grows louder."))
+    _tidy(r)
+    assert r.narration[0].speaker == "narrator"
+    from narrator.speakers import is_speech
+    assert is_speech("That’s not for you.") and is_speech("But if you’re here, maybe you’ll take the message.") and not is_speech("It’s not the last.")

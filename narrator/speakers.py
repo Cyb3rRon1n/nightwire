@@ -182,9 +182,15 @@ def she_or_he(text: str, session: Session) -> str:
     return re.sub(r"\b([Ss]he['’]s not the (?:kind|sort)) of man\b", r"\1", "".join(out))
 
 
+_TO_YOU = re.compile(r"(?:That['’]s not (?:a|for|your)\b|But if you['’]re\b|When you['’]re ready\b|\w+['’]s not going to like\b|The \w+['’]s (?:not yours|broken)\b)")
+_THEIR_STEPS = re.compile(r"\bYou step (?:closer|back|into|inside|through)\b")
+
+
 def is_speech(text: str) -> bool:
     """"You don't even know what you're asking for. And I don't have time for stories.", logged as story (live, 2026-12-29).
-    The story itself never says I."""
+    The story itself never says I. Nor "That's not for you." (live, 2026-12-31)."""
+    if len(text.split()) <= 14 and _TO_YOU.match(text):
+        return True
     return bool(re.search(r"\bI\b|\b(?:my|me)\b", text)) and not re.search(r"[\"“”]|(?:^|\s)['‘]\w", text) and "You say" not in text
 
 
@@ -200,6 +206,8 @@ _BODY = re.compile(r"^(?:(?:He|She|They|(?:The|A|An)\s+[\w -]{2,45}?)\s+(?:\w+ly
 def is_story(text: str) -> bool:
     """"woman in kimono: The lantern above flickers once more, then dies.": the room, put in somebody's mouth. Or what
     they do: "pawnbroker: He tilts his head." (live, 2026-12-29)."""
+    if _THEIR_STEPS.search(text) and not re.search(r"\b(?:I|me|my|we)\b|[?]", text):
+        return True  # "Wataru Ono: The shrine's bell tolls once. You step closer, and the hum grows louder." (live, 2026-12-31)
     if _BODY.match(text):
         return not re.search(r"\b(?:I|me|my|we|us|our)\b|[?\"“]", text, re.I)
     return bool(_ROOM.match(text)) and not re.search(r"\b(?:I|me|my|we|us|our|you|your)\b|[?\"“]", text, re.I)

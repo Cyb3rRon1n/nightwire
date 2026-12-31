@@ -43,3 +43,17 @@ def test_a_stuck_newcomer_gets_the_goal_or_their_pockets_at_once(text, kind):
     s.characters["p1"] = CharacterSheet("p1", "Sam", "fixer", "streetkid", inventory=["phone", "folding knife"])
     answer = quick_answer(s, "p1", text)
     assert {None: answer is None, "goal": "Pick up Jun's case" in str(answer), "pockets": "phone, folding knife" in str(answer)}[kind]
+
+
+def test_a_detective_gets_their_notes():
+    from engine.character import CharacterSheet
+    from engine.session import Session
+    from narrator import mysteries
+    from narrator.ooc import quick_answer
+    s = Session(session_id="t", location="Low-city shrine", active_objectives=["Find Kenji Moro"], characters={"p": CharacterSheet("p", "Kit", "solo", "nomad")})
+    assert "Find Kenji Moro" in quick_answer(s, "p", "> I write down what I know so far.") and "Nobody has told you" in quick_answer(s, "p", "> What do I know?")
+    event, truth = next((e, t) for e, t in mysteries.truths().items() if t["says"])
+    s.clues = {event: [truth["says"][0]["who"]]}
+    seen = quick_answer(s, "p", "> I check my notes.")
+    assert truth["says"][0]["line"] in seen and not any(x["line"] in seen for x in truth["says"][1:] if x["who"] != truth["says"][0]["who"])
+    assert quick_answer(s, "p", "> I write down his number.") is None
