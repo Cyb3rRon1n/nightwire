@@ -95,6 +95,7 @@ def on_stage(name: str, text: str) -> bool:
     """They do something here, not only get talked about: "the only person who knows is Wataru Ono" had him drawn on the roof ladder
     (live, 2026-12-31), and "the last time you saw Hachi" put her in a bedroom."""
     words = name.split()
+    text = re.sub(r"\bis waiting for it\b", "", text)  # "Jun is waiting for it" put him on Hachi's pier (live, 2026-12-31)
     who = "|".join(re.escape(w) for w in dict.fromkeys((name, words[0] if words[0] not in ("Mama", "Old", "Captain", "Mei") else name, words[-1])))
     return bool(re.search(rf"\b(?:{who})(?:(?:['’]s)?\s+(?:\w+\s+){{0,2}}?{_BODY}\b|(?:,[^,.!?]{{2,60}},)?\s+(?:\w+ly\s+)?(?!is\b|was\b|has\b|had\b|knows\b|wants\b|needs\b|says\b|owes\b|works\b)[a-z]+s\b"
                           rf"|(?:,[^,.!?]{{2,60}},)?\s+(?:is|has)\s+(?:here|there|already|\w+ing|\w+ed|at|by|behind|beside|in)\b|,\s+(?:who|her|his|their|\w+ing|the \w+, \w+ing|leans|stands|sits|looks|nods|steps|watches)\b|\s+(?:pushe[ds]|handed|slid|gave|set|left|poured|put)\b)"

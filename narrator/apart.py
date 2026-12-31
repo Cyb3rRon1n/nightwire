@@ -12,7 +12,7 @@ from narrator import episode
 _QUOTES = re.compile(r"[\"“][^\"”]*[\"”]")
 _ALONE = re.compile(r"\b(?:alone|by myself|on my own|without (?:them|him|her|the others?|anybody|anyone|{names}))\b|\bI leave (?:{names}|them|the others) (?:here|behind|there)\b", re.I)
 _STAY = re.compile(r"^\W*I(?:['’]ll| will|['’]m| am)?\s+(?:just\s+)?(?:stay(?:ing)?|remain(?:ing)?|keep sitting|wait(?:ing)?)\s+(?:right\s+|back\s+|put\b)?(?:here|behind|where I am|at the|in the|on the|with|and\b)?|^\W*I (?:don['’]?t|do not) (?:go|come|follow)\b", re.I)
-_BACK = r"\bI\s+(?:\w+ly\s+)?(?:(?:go|goes|head|walk|run|come|return|hurry|get|ride)\b[^.!?]{{0,30}}?\bto|(?:re)?join|find|meet(?: up with)?|catch up with|look for|follow)\s+(?P<who>{names}|them|the others?|my friends?)\b(?!['’]s)"
+_BACK = r"\bI\s+(?:\w+ly\s+)?(?:(?:go|goes|head|walk|run|come|return|hurry|get|ride)\b[^.!?]{{0,50}}?\bto(?:\s+(?:find|meet|join|see))?|(?:re)?join|find|meet(?: up with)?|catch up with|look for|follow)\s+(?P<who>{names}|them|the others?|my friends?)\b(?!['’]s)"
 
 
 def _others(session: Session, player_id: str) -> list[str]:
@@ -67,12 +67,21 @@ def join(session: Session, player_id: str, action: str) -> str | None:
     return spot["place"] if spot and spot["place"] != session.location else None
 
 
+def meet(session: Session) -> None:
+    """Whoever a friend is with stays there when somebody joins them: Hachi was gone when Kit came to the pier (live, 2026-12-31)."""
+    for spot in session.apart.values():
+        if spot["place"] == session.location:
+            session.present = list(dict.fromkeys([*session.present, *spot["present"]]))
+
+
 def settle(session: Session, player_id: str, stood: dict, action: str = "") -> None:
     """After the turn: who is where now. Friends go along unless somebody says otherwise."""
     others = _others(session, player_id)
     if not others or player_id not in session.characters:
         session.apart, session.left_place = {}, None
         return
+    if session.location != stood["place"]:
+        meet(session)
     here, moved = _spot(session), session.location != stood["place"]
     alone = bool(stood["place"]) and not episode.on(session) and bool(re.search(_ALONE.pattern.format(names=_names(session, player_id)), _QUOTES.sub(" ", action), re.I))
     if moved and not session.apart:

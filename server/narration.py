@@ -1130,6 +1130,9 @@ async def handle_action(
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += apart.note(session, player_id, cut)
+    if rejoin:
+        aside += f"\n\nEngine: {character.name} finds their friend here, where the friend's scene was going on. Show them meeting in one sentence."
+        cut = ""  # the scene left behind needs no title
     if cut:
         session.log.append(cut)
     aside += table.still_failed(session, player_id) if not going and not trade and not handover else ""
@@ -1355,7 +1358,10 @@ async def _run_turn(
         prompt_text += table.note(session, player_id)
         by_themselves = told is None and not handover and not must_roll and not session.in_combat and table.alone(session, player_id, referee_action)
         prompt_text += table.ALONE if by_themselves else ""
+    came = session.location != session.cast_location
     refresh_cast(session, referee_action or prompt_text)  # the action may already have moved the player
+    if came:
+        apart.meet(session)
     voices = voice_block(session, prompt_text)
     messages = _build_messages(session, prompt_text, narrator_client.num_ctx, voices)
     prompt_used = messages[0]["content"]  # what a rating of this turn is saved with (redos only add an engine note)
