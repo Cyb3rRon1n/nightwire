@@ -56,7 +56,7 @@ def already(session: Session, lead: str) -> bool:
     return bool(head) and any(len(head & _goal_words(o)) >= 0.75 * len(head) for o in session.active_objectives)
 
 
-_THREAT = re.compile(r"^(?:pay up|walk away|leave now|get out|back off|come back|she|he|they|it|you|i|an?|the)\b|^\S+ (?:warns|says|steps|leans|looks|waits|wants|tells|asks|offers|knows|will|shows|leads|follows)\b", re.I)  # "Pay up, or walk away" was a goal (live, 2026-12-29)
+_THREAT = re.compile(r"^(?:pay up|walk away|leave now|get out|back off|come back|she|he|they|it|you|i|an?|the)\b|^\S+ (?:nods|warn(?:s|ed)|sa(?:ys|id)|told|steps|leans|looks|waits|wants|tells|asks|offers|knows|will|shows|leads|follows)\b|^\S+['’]s looking\b", re.I)  # "Pay up, or walk away" was a goal (live, 2026-12-29)
 
 
 def copies(lead: str, task: str) -> bool:

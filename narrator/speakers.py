@@ -121,6 +121,9 @@ def split(text: str, session: Session, before: str = "", last: str | None = None
             if speaker is None and not pronoun and not tag and (heard or not lead.strip()):  # "'Hey, new face.' A woman in the corner booth leans forward": named after her words
                 speaker = heard and heard["thing"] and heard["thing"].lower() or next(
                     (n for _, n in _people_in(re.split(r"(?<=[.!?])\s", after.strip())[0], session, players)), "stranger" if heard else None)
+            if speaker is None and not lead.strip() and (m2 := re.match(r"\s*(He|She)\b", after)):  # "'Records go missing.' He tilts his head": the one he or she here
+                here = [n for n in session.present if gender(session, n) == ("female" if m2[1] == "She" else "male")]
+                speaker = here[0] if len(here) == 1 else None
             speaker = speaker or last
             if speaker is None:
                 return []
@@ -184,6 +187,14 @@ def she_or_he(text: str, session: Session) -> str:
 
 _TO_YOU = re.compile(r"(?:That['’]s not (?:a|for|your)\b|But if you['’]re\b|When you['’]re ready\b|\w+['’]s not going to like\b|The \w+['’]s (?:not yours|broken)\b)")
 _THEIR_STEPS = re.compile(r"\bYou step (?:closer|back|into|inside|through)\b")
+
+
+def calls_player(session: Session, text: str) -> bool:
+    """"You'll find it in the alley, Mia." is said to Mia, not told about her. Only for somebody who plays alone: friends are told by name."""
+    if len(session.characters) != 1 or re.search(r"[\"“”]|(?:^|\s)['‘]\w", text):
+        return False
+    name = re.escape(next(iter(session.characters.values())).name.split()[0])
+    return bool(re.search(rf", {name}[.!?]", text)) and bool(re.search(r"\byou\b|\byour\b|\byou['’]", text, re.I))
 
 
 def is_speech(text: str) -> bool:

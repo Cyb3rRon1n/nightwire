@@ -501,3 +501,30 @@ def test_a_name_is_not_said_twice_and_prose_is_nobodys_line():
     assert r.narration[0].speaker == "narrator"
     from narrator.speakers import is_speech
     assert is_speech("That’s not for you.") and is_speech("But if you’re here, maybe you’ll take the message.") and not is_speech("It’s not the last.")
+
+
+def test_words_said_to_the_player_get_a_mouth():
+    from server.narration import _split_prose_from_speech, _tidy
+    s = _s()
+    first = next(iter(s.characters.values())).name.split()[0]
+    s.present = ["Wataru Ono"]
+    r = _said(("narrator", f"You’ll find it in the alley, {first}. The ghosts don’t like strangers."))
+    _split_prose_from_speech(r, s)
+    assert r.narration[0].speaker == "Wataru Ono"
+    r = _said(("narrator", "'Records go missing. Old paper, damp walls. Terrible shame.' He tilts his head, the cables catching the light."))
+    _split_prose_from_speech(r, s)
+    assert [x.speaker for x in r.narration] == ["Wataru Ono", "narrator"]
+    r = _said(("narrator", "He says nothing about the cables, but his silence is a lead."))
+    _tidy(r)
+    assert r.narration[0].text == "He says nothing about the cables."
+
+
+def test_what_somebody_did_is_no_goal():
+    from narrator.promises import _THREAT
+    assert all(_THREAT.search(g) for g in ("Daichi nods, understanding passes", "Hachi said to come at dusk", "The Kuze-gumi’s looking for a case", "Tomoe warned about rats"))
+    assert not any(_THREAT.search(g) for g in ("Ask Hachi about the case", "Find out who said it", "Tell Jun the truth"))
+
+
+def test_no_mirror_in_a_picture():
+    from narrator.shot import _SCENERY, _seen
+    assert _SCENERY.search("old mirror") and _seen("looks in the mirror", "She looks in the mirror.") == "" and _seen("sips her tea", "She sips her tea.")

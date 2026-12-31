@@ -58,6 +58,8 @@ def _told(thing: str, story: str) -> bool:
 
 def _seen(does: str, story: str) -> str:
     """What the other person does, if any word of it is the story's: Goro folded "a paper map", the example in the question (live, 2026-12-31)."""
+    if re.search(r"\b(?:mirrors?|reflections?)\b", does, re.I):
+        return ""  # a mirror made three of Mei Lan (live, 2026-12-31)
     words = [w[:5] for w in re.findall(r"[a-zà-ž]{3,}", does.lower()) if w not in _SMALL and w not in ("out", "one", "two", "you", "into", "toward", "towards")]
     return does if any(re.search(rf"\b{re.escape(w)}", story.lower()) for w in words) else ""
 
@@ -164,7 +166,7 @@ _LENS = "This is what the viewer sees with their own eyes: no part of the viewer
 
 
 _SCENERY = re.compile(r"\b(?:floors?|walls?|ceiling|street|road|ground|sky|sea|water|air|room|counter|city|buildings?|rain|smoke|fog|mist|shadows?|lights?|glow|smell|people|crowd|"
-                      r"crew|(?:wo)?m[ae]n|torii|gates?|statues?|cranes?|containers?|signs?|screens?|doors?|windows?|cigarettes?|rings?|necklaces?|coats?|jackets?|hair|eyes?|ears?|lens|lenses|arms?|hands?|fingers?)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
+                      r"crew|(?:wo)?m[ae]n|torii|gates?|statues?|mirrors?|reflections?|photos?|photographs?|portraits?|posters?|paintings?|cranes?|containers?|signs?|screens?|doors?|windows?|cigarettes?|rings?|necklaces?|coats?|jackets?|hair|eyes?|ears?|lens|lenses|arms?|hands?|fingers?)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
 
 
 def handles(shot: Shot) -> bool:
