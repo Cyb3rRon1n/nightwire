@@ -246,15 +246,26 @@ _COUNT = {"type": "object", "properties": {"people": {"type": "integer", "minimu
           "additionalProperties": False}
 
 
-async def both_there(client, picture: bytes) -> bool:
-    """The game's own eyes have the last word: outlines alone took a red wall for Mama Sato. Unsure counts as yes."""
+_STANDING = "How many people are standing in this picture? Count people seen from behind too."
+HEADS = ("How many different people's heads are in this picture? Count heads seen from behind too. "
+         "Hands alone are not a person.")  # through the player's eyes: their own two hands were counted as somebody (2026-12-31)
+
+
+async def people(client, picture: bytes, question: str = _STANDING) -> int | None:
+    """How many the game's own eyes count, or None when they can't say."""
     try:
         from PIL import Image
         small = io.BytesIO()
         im = Image.open(io.BytesIO(picture)).convert("RGB")
         im.thumbnail((768, 768))
         im.save(small, "JPEG", quality=88)
-        answer = await client.look(small.getvalue(), "How many people are standing in this picture? Count people seen from behind too.", _COUNT)
-        return int(answer.get("people", 2)) >= 2
+        answer = await client.look(small.getvalue(), question, _COUNT)
+        return int(answer["people"])
     except Exception:  # noqa: BLE001 - only a check
-        return True
+        return None
+
+
+async def both_there(client, picture: bytes) -> bool:
+    """The game's own eyes have the last word: outlines alone took a red wall for Mama Sato. Unsure counts as yes."""
+    seen = await people(client, picture)
+    return seen is None or seen >= 2

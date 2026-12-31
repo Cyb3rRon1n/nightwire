@@ -107,7 +107,7 @@ def test_when_the_game_takes_one_by_itself(tmp_path):
     assert not moments.due(s, "p1", moments.mark(s))
     assert moments.due(s, "p1", ("Kuroshio Docks", 0, []))  # a place with no picture yet
     s.characters["p1"].portrait_path = None
-    assert not moments.due(s, "p1", ("Kuroshio Docks", 0, []))
+    assert moments.due(s, "p1", ("Kuroshio Docks", 0, []))  # through their own eyes nobody needs a portrait
 
 
 @pytest.mark.parametrize("portrait,fail,says", [(False, False, "Make your portrait first"), (True, True, "That didn't work")])

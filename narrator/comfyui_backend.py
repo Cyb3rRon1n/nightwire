@@ -391,14 +391,14 @@ class ComfyUIBackend:
             raise ValueError("This game can't take pictures.")
         return await self._generate(prompt, *_NOOBAI_SCENE_SIZE, "nightwire_moment", negative, start_image)
 
-    async def compose(self, pictures: list[bytes], prompt: str, finish: str, negative: str) -> bytes:
+    async def compose(self, pictures: list[bytes], prompt: str, finish: str, negative: str, size: tuple[int, int] = _NOOBAI_SCENE_SIZE) -> bytes:
         """A scene from pictures: the place, the player, the other person (narrator/shot.py). The edit model keeps faces and does what the
         story says; the anime model then paints lightly over it, or the shadows stay hard and black (tests 2026-12-30)."""
         if not self.wants_tags:
             raise ValueError("This game can't take pictures.")
         place, *people = pictures
-        drawn = await self.edit([_fitted(place, _NOOBAI_SCENE_SIZE), *people], prompt)  # drawn onto the place itself, not onto noise
-        return await self._generate(finish, *_NOOBAI_SCENE_SIZE, "nightwire_moment", negative, drawn, strength=COMPOSE_FINISH)
+        drawn = await self.edit([_fitted(place, size), *people], prompt)  # drawn onto the place itself, not onto noise
+        return await self._generate(finish, *size, "nightwire_moment", negative, drawn, strength=COMPOSE_FINISH)
 
     async def finish_figure(self, drawn: bytes, prompt: str) -> bytes:
         """The house style over a full figure (server/portrait.py)."""

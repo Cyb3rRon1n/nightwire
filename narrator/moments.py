@@ -131,6 +131,11 @@ def prompt(person: list[str], pose_name: str, place_words: str) -> str:
     return ", ".join([QUALITY, *person, posed, STYLE, place_words])
 
 
+def pov_negative(place_words: str) -> str:
+    """Through the player's own eyes the other person looks at us, and stands behind their own counter."""
+    return negative(place_words).replace("looking at viewer, ", "").replace("(bartender, behind counter:1.4), ", "") + ", midriff, navel, from behind, over shoulder"
+
+
 def negative(place_words: str) -> str:
     if "sea" in place_words or "water" in place_words:  # the player stood in the sea off Hachi's pier, twice
         return "(standing in water, wading, in water, submerged legs:1.4), " + MOMENT_NEGATIVE
@@ -170,7 +175,7 @@ def mark(session: Session) -> tuple:
 def due(session: Session, player_id: str, before: tuple) -> bool:
     """A moment worth keeping: a goal just finished, or a place this player has no picture of yet."""
     character = session.characters.get(player_id)
-    if character is None or not character.portrait_path or player_id in session.pending_rolls or session.in_combat:
+    if character is None or player_id in session.pending_rolls or session.in_combat:
         return False
     if session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
         return False

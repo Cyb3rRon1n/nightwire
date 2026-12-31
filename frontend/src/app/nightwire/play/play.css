@@ -49,6 +49,11 @@
 .nw-moment button { display: block; width: 100%; padding: 0; border: 1.5px solid var(--nw-frame-cool); background: none; cursor: zoom-in; }
 .nw-moment img { display: block; width: 100%; aspect-ratio: 1216 / 832; object-fit: cover; }
 .nw-moment-caption { margin-top: 6px; font: 14px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .06em; color: #9aa3ad; }
+/* Through the player's own eyes: wide, and leaning in a little, as a person does. */
+.nw-eyes { margin: 14px 0; max-width: min(100%, 860px); }
+.nw-eyes button { overflow: hidden; border: 0; }
+.nw-eyes img { aspect-ratio: 1344 / 768; animation: nw-lean 9s cubic-bezier(.2, 0, .2, 1) both; }
+@keyframes nw-lean { from { transform: scale(1.07) translateY(1.2%); } to { transform: none; } }
 /* A big moment: widescreen, the camera drifting down from the sky to the people. */
 .nw-cinema { margin: 18px 0; max-width: min(100%, 860px); }
 .nw-cinema button { position: relative; overflow: hidden; border: 0; border-block: 14px solid #000; background: #000; }
@@ -58,7 +63,7 @@
 .nw-cinema-title i { display: block; margin-top: 2px; font-size: 15px; font-style: normal; color: #c3cad3; }
 @keyframes nw-camera { from { object-position: 50% 0%; transform: scale(1.12); } to { object-position: 50% 72%; transform: scale(1); } }
 @keyframes nw-title { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .nw-cinema img, .nw-cinema-title { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nw-cinema img, .nw-cinema-title, .nw-eyes img { animation: none; } }
 .nw-typing { display: flex; align-items: center; gap: 6px; font: 13px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .16em; color: #9aa3ad; }
 .nw-typing span { margin-right: 4px; }
 .nw-typing i { width: 6px; height: 6px; background: var(--nw-prose); animation: nw-pulse 1.2s infinite; }

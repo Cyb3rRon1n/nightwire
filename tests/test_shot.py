@@ -20,7 +20,7 @@ class _Teller(_Client):
         return self.told
 
     async def look(self, image, question, schema):
-        return {"people": 2} if "people" in schema["properties"] else await super().look(image, question, schema)
+        return {"people": 1 if "heads" in question else 2} if "people" in schema["properties"] else await super().look(image, question, schema)
 
 
 async def test_the_story_says_what_is_drawn():
@@ -49,7 +49,7 @@ class _Composer:
     def __init__(self, fail=False):
         self.asked, self.fail, self.edits = [], fail, []
 
-    async def compose(self, images, prompt, finish, negative):
+    async def compose(self, images, prompt, finish, negative, size=None):
         self.asked.append((images, prompt, finish, negative))
         if self.fail:
             raise RuntimeError("no such model")
@@ -183,3 +183,38 @@ def test_one_cup_goes_from_hand_to_hand():
     assert _shared("hand the other person a paper cup of hot coffee and ask", "takes the cup with a nod, his fingers brushing the rim") == "cup"
     assert _shared("sits at the counter with a cup", "wipes a cup") == ""
     assert _shared("hands over a note", "stands still, arms crossed") == ""
+
+
+async def test_the_game_shows_what_the_players_own_eyes_see(tmp_path):
+    s, client, painter, store = _game(tmp_path), _Teller(), _Composer(), JSONFileSessionStore(tmp_path)
+    s.present, s.log = ["Mama Sato"], ["p1: I sit down.", STORY, "Mama Sato: Drink."]
+    await pictures.take(s, store, client, painter, client, "p1", eyes=True)
+    images, prompt, finish, negative = painter.asked[0]
+    assert len(images) == 2 and "own eyes" in prompt and "red kimono" in prompt and "copper orange hair" not in prompt + finish  # nobody's own face
+    assert "looking at viewer" in finish and "looking at viewer" not in negative and "2girls" not in finish
+    assert s.moments[-1]["with"] == "Mama Sato"
+    assert s.moments[-1]["eyes"]
+    s.characters["p1"].portrait_path = None  # nobody needs a portrait for this
+    s.present, s.log = [], ["p1: I open the old tin.", "Coins."]
+    await pictures.take(s, store, client, painter, client, "p1", eyes=True)
+    assert "two hands in dark gloves" in painter.asked[1][1] and "pov hands" in painter.asked[1][2] and len(s.moments) == 2
+    painter.fail = True
+    await pictures.take(s, store, client, painter, client, "p1", eyes=True)
+    assert len(s.moments) == 2 and "the older way" not in painter.asked
+
+
+async def test_one_person_twice_is_drawn_again_and_then_left_out(tmp_path):
+    class Two(_Teller):
+        async def look(self, image, question, schema):
+            return {"people": 2 if "heads" in question else 1} if "people" in schema["properties"] else await super().look(image, question, schema)
+    s, client, painter = _game(tmp_path), Two(), _Composer()
+    s.characters["p1"].portrait_path = None
+    s.present, s.log = ["Mama Sato"], ["p1: I sit down.", STORY, "Mama Sato: Drink."]
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1", eyes=True)
+    assert len(painter.asked) == 2 and not s.moments
+
+
+def test_talk_shows_no_hands_and_hands_are_the_players_own():
+    assert not shot.handles(shot.Shot("talks, one hand open")) and shot.handles(shot.Shot("open the old tin"))
+    assert shot.own_hands(["1girl", "(dark skin:1.2)", "(brown trench coat:1.2)"]) == "two hands with dark skin, sleeves of a brown trench coat"
+    assert "android" in shot.own_hands(["1other", "android", "robot joints"])
