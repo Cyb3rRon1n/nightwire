@@ -56,6 +56,19 @@ def _told(thing: str, story: str) -> bool:
     return bool(words) and words[-1] in story.lower()
 
 
+def _seen(does: str, story: str) -> str:
+    """What the other person does, if any word of it is the story's: Goro folded "a paper map", the example in the question (live, 2026-12-31)."""
+    words = [w[:5] for w in re.findall(r"[a-zà-ž]{3,}", does.lower()) if w not in _SMALL and w not in ("out", "one", "two", "you", "into", "toward", "towards")]
+    return does if any(re.search(rf"\b{re.escape(w)}", story.lower()) for w in words) else ""
+
+
+def _written(other: str, story: str) -> str:
+    """The story's own words for it: "Goro Bessho sits hunched over a workbench, his hands..." """
+    names = "|".join(re.escape(n) for n in (other, *other.split()) if len(n) > 2)
+    does = [m for m in re.findall(rf"\b(?:{names})\s+([a-z]+s\b[^.,;:!?—\n]*)", story) if not re.match(r"(?:is|was|has|says|asks|knows|seems|looks up)\b", m)]
+    return _clean(does[-1], (other, *other.split()))[:110] if does else ""
+
+
 _TALKS = re.compile(r"^(?:you )?(?:say|ask|tell|answer|reply|thank|warn|promise|question|greet|talk|speak|explain|persuade|convince|press|confront)\b", re.I)
 _GOES = re.compile(r"^(?:go|head|walk|travel|move|return|leave|come|look around|wait|listen|look)\b(?!.*\b(?:with|beside|along|over|behind)\b)", re.I)
 
@@ -82,7 +95,7 @@ async def describe(client, player: str, other: str | None, action: str, story: s
                                  {"role": "user", "content": f"{said}\n{player} did: {action}\nStory:\n{story[-1400:]}"}], _SCHEMA)
     objects = [_clean(o, ()) for o in answer.get("objects") or []]
     light = _clean(answer.get("light"), ())
-    return Shot(_unnamed(_acts(action, bool(other)), other), (_clean(answer.get("other_does"), names) or "stands facing the other person") if other else "",
+    return Shot(_unnamed(_acts(action, bool(other)), other), (_seen(_clean(answer.get("other_does"), names), story) or _written(other, story) or "stands facing the other person") if other else "",
                 tuple(o for o in objects if o and _told(o, f"{action} {story}")), light if light and any(_told(w, story) for w in light.split()) else "")
 
 
@@ -105,8 +118,8 @@ def looks(tags: list[str]) -> str:
     return f"{who} with {', '.join({'tan': 'tan skin', 'stubble': 'a short stubble beard'}.get(t, t) for t in seen[:_LOOKS])}" if seen else who
 
 
-_GIVES = re.compile(r"\b(?:hand|give|pass|offer|slide|push|hold out)(?:e?s|ing)?\b", re.I)
-_SMALL = {"the", "and", "with", "his", "her", "their", "them", "other", "person", "over", "from", "nod", "hand", "hands", "fingers"}
+_GIVES = re.compile(r"\b(?:give|pass|offer|slide|push|hold out)(?:e?s|ing)?\b|\bhand(?:s|ing)?(?= (?:the|an?|him|her|them|over|out|you|\w+ [A-Z]?\w* ?(?:the|an?))\b)", re.I)
+_SMALL = {"the", "and", "with", "his", "her", "their", "them", "other", "person", "over", "from", "nod", "hand", "hands", "fingers", "stand", "stands", "facing", "takes", "take"}
 
 
 def _shared(giver: str, taker: str) -> str:
@@ -134,8 +147,8 @@ def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: l
                     f"{near} Their eyes are on what they do or on each other. Nobody else is there.")
         if thing := _shared(shot.player, shot.other):
             text.append(f"There is exactly one {thing} in the picture: both their hands are on that same {thing}, between them. Nobody holds a second {thing}.")
-        text.append(f"On the left is the {looks(player)} from image 2, {same}.")
-        text.append(f"On the right is the {looks(other)} from image 3, {same}." if other_seen and isinstance(other, list) else f"On the right is {other}.")
+        text.append(f"On the left is the {looks(player)} from image 2, {same}, wearing the clothes of image 2.")  # they wore each other's jackets (live, 2026-12-31)
+        text.append(f"On the right is the {looks(other)} from image 3, {same}, wearing the clothes of image 3." if other_seen and isinstance(other, list) else f"On the right is {other}.")
     if shot.objects:
         text.append(f"Clearly visible: {', '.join(shot.objects)}.")
     if shot.light or light:
