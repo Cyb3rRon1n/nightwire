@@ -32,3 +32,10 @@ def test_the_camera_moves_and_stays_in_the_place():
     art = moments.place("Low-city shrine")[1]
     views = {film.plate(art, n) for n in range(5)}
     assert len(views) == 5 and all(Image.open(io.BytesIO(v)).size == film.WIDE for v in views)
+
+
+def test_only_the_dark_pier_is_lifted():
+    from PIL import ImageStat
+    mean = lambda b: ImageStat.Stat(Image.open(io.BytesIO(b)).convert("L")).mean[0]  # noqa: E731
+    assert 20 < mean(film.plate(moments.place("Hachi's pier")[1], 2, True)) < 40
+    assert film.DIM <= 28

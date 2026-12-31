@@ -363,10 +363,10 @@ def _tidy(response) -> None:
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
         if seg.speaker != "narrator":
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
-        if len(_words(rest := _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text))) >= 3:
-            seg.text = rest
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
+        if len(_words(rest := _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text))) >= 3:
+            seg.text = rest
         seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)
         if seg.speaker != "narrator" and (face := _SMILE_CHILD.match(seg.text) or _FACE_WORD.match(seg.text)) and (
                 face.re is _SMILE_CHILD or seg.mood == face[1].lower()):

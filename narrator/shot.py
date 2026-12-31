@@ -160,11 +160,11 @@ def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: l
 _HANDLES = re.compile(r"\b(?:picks? up|hold|holds|open|opens|take|takes|grab|grabs|lift|lifts|read|reads|drink|drinks|sip|sips|eat|eats|pour|pours|give|gives|hand|hands|pass|"
                       r"passes|show|shows|touch|touches|push|pushes|pull|pulls|turn|turns|unfold|unfolds|count|counts|write|writes|repair|repairs|fix|fixes|slide|slides|feed|feeds)\b", re.I)
 # Close, with something near the lens: what the eyes of somebody in the scene see, not a stage seen from the stalls.
-_LENS = "This is what the viewer sees with their own eyes: no part of the viewer is in the picture but what is named here, no shoulder, no back of a head. A frame from an anime feature film, deep soft shadows, one strong light from the side."
+_LENS = "This is what the viewer sees with their own eyes: no part of the viewer is in the picture but what is named here, no shoulder, no back of a head. A frame from an anime feature film, deep soft shadows, soft light from one side."
 
 
 _SCENERY = re.compile(r"\b(?:floors?|walls?|ceiling|street|road|ground|sky|sea|water|air|room|counter|city|buildings?|rain|smoke|fog|mist|shadows?|lights?|glow|smell|people|crowd|"
-                      r"crew|(?:wo)?m[ae]n)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
+                      r"crew|(?:wo)?m[ae]n|signs?|screens?|doors?|windows?|cigarettes?|rings?|necklaces?|coats?|jackets?|hair|eyes?|hands?|fingers?)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
 
 
 def handles(shot: Shot) -> bool:
@@ -182,8 +182,18 @@ def own_hands(tags: list[str]) -> str:
     return f"two hands{' with ' + ('tan skin' if skin == 'tan' else skin) if skin else ' in dark gloves'}, sleeves of a {coat}"
 
 
+# Whoever has high heels on their list was drawn head to foot, small and far off; whoever hasn't, close (seven people, 2026-12-31).
+_BELOW = re.compile(r"\b(?:heels?|shoes|boots|sneakers|sandals|geta|trousers|pants|jeans|shorts|skirt|stockings|tights|socks|leggings|legs?|slit|full body|cowboy shot|tall)\b", re.I)
+
+
+def above(tags: list[str]) -> list[str]:
+    """What a close shot shows of them."""
+    return [t for t in tags if not _BELOW.search(t)]
+
+
 def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", other_seen: bool = True, own: str = "two hands in dark gloves") -> str:
     """The scene through the player's own eyes (owner 2026-12-31). Image 1 is the place as the camera sees it (film.plate), image 2 the other person."""
+    other = above(other) if isinstance(other, list) else other
     text = [f"Edit image 1 and keep it: the same place, colours, darkness and light stay exactly where they are, the buildings and things behind stay those of image 1, and what is soft stays soft ({place_words}). {_LENS}"]
     hands, mine = handles(shot), f"the viewer's own {own}"
     things = [o for o in shot.objects if not _SCENERY.search(o)]
@@ -191,7 +201,10 @@ def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", o
         them = _who(other) if isinstance(other, list) else "person"
         counter = "behind the wooden counter, across from us" if "counter" in place_words else "right in front of us, an arm's length away"
         who = f"the {looks(other)} from image 2, exactly the same face, age, hairstyle, skin colour and clothes as there" if other_seen and isinstance(other, list) else f"{other}"
-        text.append(f"Add exactly one person, only once, {counter}: {who}. The {them} does this: {shot.other}. Close shot from the chest up with some room above the head, a little to one side, clothes closed to the waist, face lit by the light of the place, "
+        # "Stands" drew Ayame head to foot in a spotlight, small and far off (live, 2026-12-31).
+        does = re.sub(r"^stands facing the other person$", "listens to us, leaning in a little", shot.other)
+        does = re.sub(r"^stands(?: still)?(?:, | )?", "", does) or "listens to us"
+        text.append(f"Add exactly one person, only once, {counter}: {who}. The {them} does this: {does}. Close shot from the chest up with some room above the head, a little to one side, clothes closed to the waist, face lit by the light of the place, "
                     f"eyes on us. The rest of the picture is the empty place: nobody else, no second {them}.")
         if hands:
             text.append(f"At the bottom edge, close to us and slightly out of focus: {mine}, reaching into the picture; we do this: {shot.player}.")
@@ -210,7 +223,7 @@ def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", o
 
 
 def pov_finish(other: list[str], shot: Shot, style: str, place_words: str) -> list[str]:
-    seen = [_kind(other), "solo", *(t for t in other if t not in ("1girl", "1boy", "1other", "solo")), "pov, close-up, upper body, looking at viewer"] if other else \
+    seen = [_kind(other), "solo", *(t for t in above(other) if t not in ("1girl", "1boy", "1other", "solo")), "pov, close-up, upper body, looking at viewer"] if other else \
         ["pov, pov hands, holding" if handles(shot) else "no humans, scenery"]
     return [*seen, *shot.objects, "depth of field, blurry background, film still, volumetric lighting", style, place_words]
 

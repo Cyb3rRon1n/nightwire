@@ -238,3 +238,9 @@ def test_hands_behind_a_back_give_nothing():
     assert shot._shared("stands facing the other person", "stands by the shrine entrance, hands clasped behind his back") == ""
     assert shot._shared("hand the other person a warm can of coffee", "takes the can with his left hand") == "can"
     assert shot._shared("hand Old Hara a warm can", "nods at the can") == "can"
+
+
+def test_somebody_near_is_not_drawn_head_to_foot():
+    said = shot.pov(shot.Shot("talks, one hand open", "stands facing the other person", ("cigarette", "neon sign")), "", "street", ["1girl", "red hair", "black high heels"])
+    assert "heels" not in said and "does this: stands" not in said and "leaning in" in said and "cigarette" not in said and "neon sign" not in said
+    assert "does this: arms crossed." in shot.pov(shot.Shot("talks, one hand open", "stands, arms crossed"), "", "street", ["1girl", "red hair"])

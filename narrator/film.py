@@ -6,9 +6,11 @@ What anime studios do in their photography stage and film compositors at the end
 everything. Pillow only: the game server has no numpy."""
 
 import io
+import math
 from functools import cache
 
 WIDE = (1344, 768)
+DIM = 28  # a place darker than this is lifted a little (0-255): only Hachi's pier, 18; the others are 28 to 57
 WARM, COOL = 0.42, 0.18  # how far the light of the place colours people: lanterns warm a face, but as much teal or green looks ill
 
 
@@ -26,15 +28,19 @@ def _png(im) -> bytes:
 def plate(art: bytes, turn: int = 0, near: bool = False) -> bytes:
     """The place as a camera sees it from where the player stands. The whole painting behind everybody, every time, is a stage set: near
     somebody the camera is closer and the background soft, and each picture looks at another part of the place."""
-    from PIL import ImageFilter, ImageOps
+    from PIL import ImageFilter, ImageOps, ImageStat
     im = _open(art)
     share = 0.66 if near else 0.88
     w, h = im.width * share, im.width * share * WIDE[1] / WIDE[0]
     if h > im.height * share:
         w, h = w * im.height * share / h, im.height * share
     x = (im.width - w) * (0.5, 0.15, 0.85, 0.35, 0.65)[turn % 5]
-    y = (im.height - h) * (0.55 if near else 0.7)
+    y = (im.height - h) * (0.35 if near else 0.7)  # near somebody no floor is seen: where there was floor, there were feet on it
     im = ImageOps.fit(im.crop((round(x), round(y), round(x + w), round(y + h))), WIDE)
+    light = ImageStat.Stat(im.convert("L")).mean[0]
+    if light < DIM:  # Hachi's pier at night: a person in front of nothing
+        g = max(0.72, math.log(DIM / 255) / math.log(max(light, 1) / 255))
+        im = im.point(lambda v: round(255 * (v / 255) ** g))
     return _png(im.filter(ImageFilter.GaussianBlur(5)) if near else im)
 
 
