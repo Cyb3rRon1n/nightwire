@@ -96,3 +96,19 @@ def test_mama_sato_asks_for_a_name_when_there_is_none():
     assert "needs a real name" in s.log[-1] and own.options(s)
     own.rename(s, "p1", "I call it Rain Bowl.")
     assert s.venues["p1"]["name"] == "Rain Bowl"
+
+
+def test_setting_up_your_stall_takes_you_to_it():  # Kit cooked all night in Mama Sato's bar (live, 2026-12-31)
+    s = _game()
+    own.opens(s, "p1", "I open a small noodle stall here.")
+    home, s.location = s.location, "Mama Sato's izakaya"
+    assert own.going(s, "p1", "I set up my stall and cook the first bowl.") == home
+    assert own.going(s, "p1", "I ask Mama Sato what my stall needs.") is None
+
+
+def test_who_do_i_pay_gets_a_plain_answer():
+    s = _game()
+    own.opens(s, "p1", "I open a small noodle stall here.")
+    own.tick(s, "p1", [])
+    assert "Kuze-gumi" in own.serves(s, "p1", "I ask who I have to pay to sell food here.") and s.venues["p1"]["coming"] is None
+    assert "first customer" in own.serves(s, "p1", "I serve the first customer.")

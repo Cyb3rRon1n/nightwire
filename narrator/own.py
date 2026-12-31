@@ -23,6 +23,9 @@ _NAME = re.compile(r"(?:\bcalled|\bnamed|\b(?:call|name|rename)\s+(?:it|(?:my|th
 _BACK = re.compile(r"\b(?:go|goes|head|walk|return|get|run|ride|hurry|come)\b[^.!?]{0,30}?\b(?:to|for|back|into|inside)\b", re.I)
 _SERVES = re.compile(r"\b(?:serv|sell|cook|pour|brew|mix|mak|fix|repair|cut|patch|treat|teach|train|welcom|greet|offer|hand|open)(?:e|es|s|ing)?\b", re.I)
 
+_WORKS = re.compile(r"^\W*(?:i|we)\s+(?:then\s+)?(?:set up|open(?: up)?|clean|sweep|close(?: up)?|work (?:at|in|behind)|cook (?:at|in)|sell (?:[\w'’-]+\s+){0,3}(?:at|from)|stand (?:at|in|behind))\b", re.I)
+_MAY_I = re.compile(r"\b(?:who|whom|how much|do i|must i|have to|need to|need a|allowed)\b[^.!]*\b(?:pay|rent|permit|licen[cs]e|permission|allow(?:s|ed)?|envelope)\b|\b(?:permit|licen[cs]e|protection money)\b", re.I)
+
 
 def _said(action: str) -> str:
     """Without what is only spoken."""
@@ -87,14 +90,20 @@ def rename(session: Session, player_id: str, action: str) -> None:
         session.location = where(v)
 
 
+def _mine(v: dict) -> str:
+    return rf"\bmy (?:own )?(?:[\w'’-]+ )?(?:{re.escape(v['kind'])}|{re.escape(v['kind'].split()[-1])}|place|shop|business)\b"
+
+
 def going(session: Session, player_id: str, action: str) -> str | None:
     """ "I go back to my stall", "I head to Theo's Noodles". Your own first, then a friend's by its name."""
     said = _said(action)
+    if (v := session.venues.get(player_id)) and _WORKS.search(said) and re.search(_mine(v), said, re.I):
+        return where(v)  # "I set up my stall and cook the first bowl", said in Mama Sato's bar: they stayed there all night (live, 2026-12-31)
     move = _BACK.search(said)
     if not move:
         return None
-    v, tail = session.venues.get(player_id), said[move.start():]
-    if v and re.search(rf"\bmy (?:own )?(?:[\w'’-]+ )?(?:{re.escape(v['kind'])}|{re.escape(v['kind'].split()[-1])}|place|shop|business)\b", tail, re.I):
+    tail = said[move.start():]
+    if v and re.search(_mine(v), tail, re.I):
         return where(v)
     return next((where(o) for o in session.venues.values() if o["name"].lower().replace("’", "'") in tail.lower().replace("’", "'")), None)
 
@@ -109,9 +118,14 @@ def _next_guest(session: Session, venue: dict) -> str | None:
 def serves(session: Session, player_id: str, action: str) -> str:
     """Work behind their own counter: who comes in. Returns the note for the storyteller, or ""."""
     v = session.venues.get(player_id)
-    if not v or v["new"] or session.location != where(v) or session.in_combat or not _SERVES.search(_said(action)):
+    if not v or v["new"] or session.location != where(v) or session.in_combat:
         return ""
     c = session.characters[player_id]
+    if _MAY_I.search(action):  # "I ask who I have to pay to sell food here" got "make it smell like home" (live, 2026-12-31)
+        return (f"Engine: somebody who works on this street answers {c.name} plainly: no permit, no rent for a spot this small. Once a month the Kuze-gumi "
+                "send a polite man who collects an envelope from every door, and he leaves new places alone until they have regulars. Nobody asks for money tonight.")
+    if not _SERVES.search(_said(action)):
+        return ""
     if not v["served"]:
         v["coming"] = "somebody"
         return (f"Engine: the first customer ever comes into {v['name']}: a stranger from the street, tired, no name given. {c.name} serves them. Show "
