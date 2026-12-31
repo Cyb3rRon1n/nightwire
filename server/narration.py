@@ -1,3 +1,4 @@
+import copy
 import json
 import random
 import re
@@ -275,12 +276,14 @@ _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|
 _YOURE_LATE = re.compile(r"^\s*(?:[\w ]{1,20}[.,]\s+)?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]\s+(?=\S)", re.I)
 _LATE_ONLY = re.compile(r"(?:[\w ]{1,20}, )?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]", re.I)
 _LATE_QUOTED = re.compile(r"(?<=['\"‘“])you['’]re late[.!]\s+(?=\w)", re.I)  # the narrator quoting it
+# In 54 of 2,601 lines, from everybody in the city (every saved game, 2026-12-31): "You're not the first to sit here. But you're the first to listen."
+_NOT_THE_FIRST = re.compile(r"(?:^|(?<=[.!?…] ))(?:you['’]re|you are) not the (?:first|only)\b[^.!?…]*[.!?…]+(?:\s+(?:but |just )?(?:you['’]re|you['’]ll be|you are) (?:just )?the (?:first|only|one)\b[^.!?…]*[.!?…]+)?\s*(?:but (\w))?", re.I)
 # The game never asks a player's gender: "You're just a boy with a broken nose" (live, 2026-12-29).
 _BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\s+)(?:boy|girl)\b(?=[^\w'’-])", re.I)
 # A place card read out to the player, its notes included (live, 2026-12-29).
 _STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*[.!?]?")
 # In every opening of five new games (2026-12-29).
-_LONG_SHADOWS = re.compile(r",?\s*casting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
+_LONG_SHADOWS = re.compile(r"(?:,\s*(?:their|its|his|her|the) (?:\w+ ){1,3}?|,?\s*)casting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
 _MOOD_NOTE = re.compile(r"^\W*Mood:\s*\w+[.,;]?\s*", re.I)  # "Okiku: Mood: sad. You think..." (test game 2026-12-29)
@@ -324,9 +327,26 @@ def _drop_echo(response, action: str | None) -> None:
 _HOUSE_AS_MONEY = re.compile(r"\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty) [ōo]gane\b(?! (?:guards?|patrols?|officers?|men|cops?|trucks?|vans?|drones?))", re.I)
 
 
+# "Hachi: The tide's gone out.' Her status light flickers" (live, 2026-12-31): the voice read the description aloud.
+_RUNS_ON = re.compile(r"((?:[^'‘’\"“”]|(?<=\w)['’](?=\w))+[.!?…,])['’”\"]\s+((?:She|He|They|Her|His|Their|The)\b.+)", re.S)
+
+
+def _split_run_on(response) -> None:
+    out = []
+    for seg in response.narration:
+        if seg.speaker != "narrator" and (m := _RUNS_ON.fullmatch(seg.text.strip())):
+            rest = copy.copy(seg)
+            seg.text, rest.speaker, rest.text = m[1], "narrator", m[2]
+            out += [seg, rest]
+        else:
+            out.append(seg)
+    response.narration[:] = out
+
+
 def _tidy(response) -> None:
     """Markdown emphasis shows as asterisks in the feed; "child" is Mama Sato's word, and the prompt rule alone
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
+    _split_run_on(response)
     for seg in response.narration:
         if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
             seg.speaker = "narrator"
@@ -341,6 +361,8 @@ def _tidy(response) -> None:
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
         if seg.speaker != "narrator":
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
+        if len(_words(rest := _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text))) >= 3:
+            seg.text = rest
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
         seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)

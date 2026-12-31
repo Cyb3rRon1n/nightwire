@@ -150,6 +150,10 @@ _HANDLES = re.compile(r"\b(?:picks? up|hold|holds|open|opens|take|takes|grab|gra
 _LENS = "This is what the viewer sees with their own eyes: no part of the viewer is in the picture but what is named here, no shoulder, no back of a head. A frame from an anime feature film, deep soft shadows, one strong light from the side."
 
 
+_SCENERY = re.compile(r"\b(?:floors?|walls?|ceiling|street|road|ground|sky|sea|water|air|room|counter|city|buildings?|rain|smoke|fog|mist|shadows?|lights?|glow|smell|people|crowd|"
+                      r"crew|(?:wo)?m[ae]n)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
+
+
 def handles(shot: Shot) -> bool:
     """The player's hands do something with a thing, so their own eyes see them. "talks, one hand open" is only talk."""
     return not shot.player.startswith("talks,") and bool(_HANDLES.search(shot.player))
@@ -169,6 +173,7 @@ def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", o
     """The scene through the player's own eyes (owner 2026-12-31). Image 1 is the place as the camera sees it (film.plate), image 2 the other person."""
     text = [f"Edit image 1 and keep it: the same place, colours, darkness and light stay exactly where they are, the buildings and things behind stay those of image 1, and what is soft stays soft ({place_words}). {_LENS}"]
     hands, mine = handles(shot), f"the viewer's own {own}"
+    things = [o for o in shot.objects if not _SCENERY.search(o)]
     if other:
         them = _who(other) if isinstance(other, list) else "person"
         counter = "behind the wooden counter, across from us" if "counter" in place_words else "right in front of us, an arm's length away"
@@ -177,12 +182,12 @@ def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", o
                     f"eyes on us. The rest of the picture is the empty place: nobody else, no second {them}.")
         if hands:
             text.append(f"At the bottom edge, close to us and slightly out of focus: {mine}, reaching into the picture; we do this: {shot.player}.")
-        elif shot.objects:
-            text.append(f"At the bottom edge, close to us and out of focus: {shot.objects[0]}.")
+        elif things:
+            text.append(f"At the bottom edge, close to us and out of focus: {things[0]}.")
     elif hands:
         text.append(f"In the foreground, close and sharp: {mine}, coming in from the bottom edge; we do this: {shot.player}. Nobody else is there.")
-    elif shot.objects:
-        text.append(f"In the foreground, close and sharp: {shot.objects[0]}. {'Further back: ' + ', '.join(shot.objects[1:]) + '. ' if shot.objects[1:] else ''}Nobody is in the picture.")
+    elif things:
+        text.append(f"In the foreground, close and sharp: {things[0]}. {'Further back: ' + ', '.join(things[1:]) + '. ' if things[1:] else ''}Nobody is in the picture.")
     else:
         text.append("In the near foreground the dark edge of a doorway, out of focus, as we step in. Nobody is in the picture.")
     if shot.light or light:

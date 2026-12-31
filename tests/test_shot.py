@@ -218,3 +218,9 @@ def test_talk_shows_no_hands_and_hands_are_the_players_own():
     assert not shot.handles(shot.Shot("talks, one hand open")) and shot.handles(shot.Shot("open the old tin"))
     assert shot.own_hands(["1girl", "(dark skin:1.2)", "(brown trench coat:1.2)"]) == "two hands with dark skin, sleeves of a brown trench coat"
     assert "android" in shot.own_hands(["1other", "android", "robot joints"])
+
+
+def test_only_a_thing_stands_close_to_the_eyes():
+    near = shot.pov(shot.Shot("talks, one hand open", "smiles", ("wooden floor", "steaming bowl")), "", "wooden counter", ["1girl", "grey hair"])
+    assert "out of focus: steaming bowl" in near and "wooden floor" not in near
+    assert "doorway" in shot.pov(shot.Shot("looks at the place around them", "", ("neon light",)), "", "street")

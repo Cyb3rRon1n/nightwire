@@ -3,6 +3,7 @@
 person's own card. Replaces redoing the scene, so it is quicker too."""
 
 from engine.session import Session
+from narrator import people
 from narrator.memory import knows, not_a_stranger, their_own
 from narrator.souls import play
 from narrator.ties import ties_line
@@ -19,14 +20,16 @@ _RULES = ("You are {name}, a person in a cyberpunk city. {card}\n{ties}\nWhat go
 async def answer(client, session: Session, who: str, action: str) -> str:
     """Their line, or "" when they aren't someone we know or the model fails."""
     npc = next((n for n in kuroshio().npcs if n.name == who), None)
-    if npc is None:
+    met = session.people.get(who)
+    if npc is None and met is None:
         return ""
+    card = npc.card if npc else f"You are {met['who']}. On your mind tonight: {people.mind(session, who)}. You know no secrets."
     known = "; ".join(knows(session, who)[-4:])[:500]
     known = f"You know the one in front of you well enough. You remember: {known}. Never ask their name or treat them as new.\n" if known else ""
     recent = "\n".join(l for l in session.log if not l.startswith("["))[-600:]
     try:
         got = await client.judge([
-            {"role": "system", "content": _RULES.format(name=who, known=known, card=npc.card, soul=play(who) or "nothing you would tell", ties=ties_line(session, action) or "", place=session.location or "home")},
+            {"role": "system", "content": _RULES.format(name=who, known=known, card=card, soul=play(who) or "nothing you would tell", ties=ties_line(session, action) or "", place=session.location or "home")},
             {"role": "user", "content": f"Just before:\n{recent}\n\nNow: {action}"}], _SCHEMA)
         text = " ".join(str(got.get("answer", "")).split()).strip('"“” ')
     except Exception:  # noqa: BLE001 - the redo is still there

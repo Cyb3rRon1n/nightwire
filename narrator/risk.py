@@ -41,6 +41,10 @@ ANSWER = ("Engine: this is a plain question. Whoever is asked answers it out lou
           "they won't tell, they say plainly what they want for it. No riddles.")
 
 
+# A flat stone over the water rolled ranged combat (live, 2026-12-31).
+_PLAY = re.compile(r"^(?!.*\b(?:at|guards?|gang\w*|windows?|cameras?|drones?|head|face|man|woman)\b)(?=.*\b(?:throw|toss|skip|skim|kick|flick)\b).*\b(?:stones?|pebbles?|coins?|cans?|crumbs|bread)\b", re.I | re.S)
+
+
 def asks(action_text: str) -> bool:
     return bool(_ASKS.search(action_text))
 
@@ -50,6 +54,8 @@ async def assess(client, action_text: str) -> tuple[bool | None, str | None]:
     check failed or claimed risk without a real quote - the engine then neither forces nor blocks a roll). skill is
     the skill the attempt tests when risky; the narrator sees the scene but kept picking the wrong one (dry run
     2026-11-06: "I kill everyone in the bar" rolled Stealth), so this pick wins."""
+    if _PLAY.search(action_text):
+        return False, None
     try:
         answer = await client.judge([{"role": "system", "content": _SYSTEM}, {"role": "user", "content":
                                      f"Action: {action_text}\nQuestion: {_QUESTION}\nSkill: {_SKILL_QUESTION}"}], SCHEMA)
