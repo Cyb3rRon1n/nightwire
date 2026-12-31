@@ -45,6 +45,10 @@ ANSWER = ("Engine: this is a plain question. Whoever is asked answers it out lou
 _PLAY = re.compile(r"^(?!.*\b(?:at|guards?|gang\w*|windows?|cameras?|drones?|head|face|man|woman)\b)(?=.*\b(?:throw|toss|skip|skim|kick|flick)\b).*\b(?:stones?|pebbles?|coins?|cans?|crumbs|bread)\b", re.I | re.S)
 
 
+# "I hit him again." was called safe, twice in two games: the man stood there and nothing was decided (live, 2026-12-31).
+_BLOW = re.compile(r"(?:^\W*|\bI |\band )(?:\w+ly )?(hit|punch|kick|stab|shoot|slap|tackle|attack|headbutt|strike)\s+(?:him|her|them|the (?:\w+ )?(?:man|woman|guard|guy|ganger|enforcer|thug|bouncer|officer))\b(?! up\b)", re.I)
+
+
 def asks(action_text: str) -> bool:
     return bool(_ASKS.search(action_text))
 
@@ -56,6 +60,8 @@ async def assess(client, action_text: str) -> tuple[bool | None, str | None]:
     2026-11-06: "I kill everyone in the bar" rolled Stealth), so this pick wins."""
     if _PLAY.search(action_text):
         return False, None
+    if m := _BLOW.search(re.sub(r'["“][^"”]*["”]', " ", action_text)):
+        return True, "ranged_combat" if m[1].lower() == "shoot" else "melee"
     try:
         answer = await client.judge([{"role": "system", "content": _SYSTEM}, {"role": "user", "content":
                                      f"Action: {action_text}\nQuestion: {_QUESTION}\nSkill: {_SKILL_QUESTION}"}], SCHEMA)

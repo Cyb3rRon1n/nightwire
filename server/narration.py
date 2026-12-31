@@ -1556,6 +1556,8 @@ async def _run_turn(
             _tidy(response)
             session.log.append(f"[answered: {came[0]}]")
     _drop_repeated_senses(response, session)
+    if len(response.narration) > 1:  # "Something waiting." was all that was left of a paragraph (live, 2026-12-31)
+        response.narration[:] = [seg for seg in response.narration if seg.speaker != "narrator" or len(seg.text.split()) > 2] or response.narration
     response.narration[:] = [seg for _, seg in keep_away_keepers(session, [(s.speaker, s) for s in response.narration])]
     if not any(seg.text.strip() for seg in response.narration):
         session.log.append(f"[empty reply: tool {response.tool}]")  # soak 2026-11-19 turn 2: cause not yet seen

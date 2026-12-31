@@ -90,6 +90,9 @@ def _unnamed(text: str, other: str | None) -> str:
     return re.sub(rf"\b(?:{'|'.join(re.escape(n) for n in (other, *other.split()) if len(n) > 2)})\b", "the other person", text) if other else text
 
 
+_PET = re.compile(r"\b(cat|kitten|dog|puppy|crow)\b(?!['’-]|\s+(?:statue|mask|ears?|sign|logo|charm|figure|food|walk))", re.I)
+
+
 async def describe(client, player: str, other: str | None, action: str, story: str) -> Shot:
     names = tuple(dict.fromkeys(w for n in (player, other or "") for w in (n, *n.split()) if len(w) > 2))
     said = f"The player is {player}. " + (f"The other person is {other}." if other else "Nobody else is in the picture.")
@@ -97,6 +100,8 @@ async def describe(client, player: str, other: str | None, action: str, story: s
                                  {"role": "user", "content": f"{said}\n{player} did: {action}\nStory:\n{story[-1400:]}"}], _SCHEMA)
     objects = [_clean(o, ()) for o in answer.get("objects") or []]
     light = _clean(answer.get("light"), ())
+    if pet := _PET.search(f"{action} {story}"):  # she asked who else fed the cat, and the picture had a curtain (live, 2026-12-31)
+        objects = [f"a small {pet[1].lower()}", *(o for o in objects if not _PET.search(o))]
     return Shot(_unnamed(_acts(action, bool(other)), other), (_seen(_clean(answer.get("other_does"), names), story) or _written(other, story) or "stands facing the other person") if other else "",
                 tuple(o for o in objects if o and _told(o, f"{action} {story}")), light if light and any(_told(w, story) for w in light.split()) else "")
 
@@ -166,7 +171,7 @@ _LENS = "This is what the viewer sees with their own eyes: no part of the viewer
 
 
 _SCENERY = re.compile(r"\b(?:floors?|walls?|ceiling|street|road|ground|sky|sea|water|air|room|counter|city|buildings?|rain|smoke|fog|mist|shadows?|lights?|glow|smell|people|crowd|"
-                      r"crew|(?:wo)?m[ae]n|torii|gates?|statues?|mirrors?|reflections?|photos?|photographs?|portraits?|posters?|paintings?|cranes?|containers?|signs?|screens?|doors?|windows?|cigarettes?|rings?|necklaces?|coats?|jackets?|hair|eyes?|ears?|lens|lenses|arms?|hands?|fingers?)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
+                      r"crew|(?:wo)?m[ae]n|torii|gates?|statues?|mirrors?|curtains?|noren|reflections?|photos?|photographs?|portraits?|posters?|paintings?|cranes?|containers?|signs?|screens?|doors?|windows?|cigarettes?|rings?|necklaces?|coats?|jackets?|hair|eyes?|ears?|lens|lenses|arms?|hands?|fingers?)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
 
 
 def handles(shot: Shot) -> bool:
@@ -210,6 +215,8 @@ def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", o
                     f"eyes on us. The rest of the picture is the empty place: nobody else, no second {them}.")
         if hands:
             text.append(f"At the bottom edge, close to us and slightly out of focus: {mine}, reaching into the picture; we do this: {shot.player}.")
+        elif things and _PET.search(things[0]):
+            text.append(f"At the bottom edge, close to us and sharp: {things[0]}, looking up.")
         elif things:
             text.append(f"At the bottom edge, close to us and out of focus: {things[0]}.")
     elif hands:

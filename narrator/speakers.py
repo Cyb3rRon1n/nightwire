@@ -217,6 +217,8 @@ _BODY = re.compile(r"^(?:(?:He|She|They|(?:The|A|An)\s+[\w -]{2,45}?)\s+(?:\w+ly
 def is_story(text: str) -> bool:
     """"woman in kimono: The lantern above flickers once more, then dies.": the room, put in somebody's mouth. Or what
     they do: "pawnbroker: He tilts his head." (live, 2026-12-29)."""
+    if re.match(r"(?:A (?:smile|pause|look|nod|sigh|laugh|beat|glance|grin|smirk)|The kind that doesn['’]t reach)\b", text) and not re.search(r"\b(?:I|me|my|we)\b|[?]", text):
+        return True  # "Mei Lan: A smile, soft and fleeting, as if she knows you're watching." (live, 2026-12-31)
     if _THEIR_STEPS.search(text) and not re.search(r"\b(?:I|me|my|we)\b|[?]", text):
         return True  # "Wataru Ono: The shrine's bell tolls once. You step closer, and the hum grows louder." (live, 2026-12-31)
     if _BODY.match(text):

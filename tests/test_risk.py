@@ -75,3 +75,12 @@ def test_a_quote_from_the_first_sentence_cuts_from_where_it_ends():
     r = _response("You keep low behind the crates. The guard never looks up as you slip by.")
     assert cut_at_outcome(r, "You keep low behind the crates. The guard never looks up as you slip by.") is True
     assert r.narration[0].text == "You keep low behind the crates."
+
+
+def test_a_blow_is_always_a_gamble():
+    import asyncio
+    from narrator.risk import assess
+    assert asyncio.run(assess(None, "> I hit him again.")) == (True, "melee")
+    assert asyncio.run(assess(None, "> I shoot the guard.")) == (True, "ranged_combat")
+    from narrator.risk import _BLOW
+    assert not any(_BLOW.search(t) for t in ("I hit the road.", "I kick over a trash can.", "I ask who hit him.", "I hit them up for work."))
