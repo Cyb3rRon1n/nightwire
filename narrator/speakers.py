@@ -14,7 +14,7 @@ from narrator.world import _mentions, _normalize, kuroshio
 _WOMAN = r"woman|girl|lady|waitress|hostess|grandmother|granny|mother|sister|daughter|auntie|aunt|nun|madam|seamstress|actress|geisha|miko|queen|wife"
 _MAN = r"man|boy|guy|waiter|grandfather|grandpa|father|brother|son|uncle|monk|salaryman|gentleman|priest|king|husband|bouncer"
 _ANYONE = (r"guard|vendor|cook|chef|bartender|driver|officer|clerk|auditor|courier|ganger|thug|dealer|fixer|doctor|nurse|kid|teenager|stranger|figure|"
-           r"runner|worker|mechanic|merchant|keeper|owner|attendant|android|soldier|agent|enforcer|collector|drunk|customer|singer|dancer|barber|fisher(?:man|woman)?|sailor")
+           r"runner|worker|mechanic|merchant|keeper|owner|attendant|android|soldier|agent|enforcer|collector|drunk|customer|singer|dancer|barber|member|fisher(?:man|woman)?|sailor")
 _PERSON = re.compile(rf"\b(?:the|a|an|another|one)\s+((?:[\w-]+\s+){{0,3}}?(?:{_WOMAN}|{_MAN}|{_ANYONE}))\b((?:\s+(?:in|with|behind|at|by)\s+(?:the|a|an|her|his|their)?\s*[\w-]+(?:\s+(?:coat|suit|jacket|apron|hoodie|mask|dress|kimono|hat|scar|arm|eyes?))?)?)", re.I)
 _SAYS = r"(?:says?|asks?|whispers?|murmurs?|mutters?|adds?|repl(?:y|ies)|answers?|calls?(?: out)?|shouts?|laughs?|continues?|warns?|sighs?|breathes?|growls?|snaps?)"
 _NOT_SPEECH = re.compile(r"(?:\b(?:signs?|screens?|labels?|posters?|billboards?|letters?|notes?|messages?|text|words?|banners?|displays?|stickers?|graffiti|neon|menu|reads?|reading|written|says?|called|named|titled)\b[^.!?]*|\b[Yy]ou (?:say|ask|whisper|call|answer|tell|shout|murmur)\b[^.!?]*)$")
@@ -59,7 +59,8 @@ def gender(session: Session, speaker: str, story: str = "") -> str | None:
 
 
 def _label(m: re.Match) -> str:
-    return re.sub(r"\b(?:in|with|behind|at|by) (?:the|a|an) ", lambda x: x[0].split()[0] + " ", " ".join((m[1] + m[2]).split()))
+    said = re.sub(r"\b(?:in|with|behind|at|by) (?:the|a|an) ", lambda x: x[0].split()[0] + " ", " ".join((m[1] + m[2]).split()))
+    return re.sub(r"^speaker is an? | (?:in|with|behind|at|by) \w+-\w+$", "", said)  # "woman in neon-lit"
 
 
 def _same(a: str, b: str) -> bool:
@@ -81,6 +82,10 @@ _QUOTE = re.compile(r"(?:(?<=\s)|^)(?P<open>['‘\"“])(?P<said>(?=[A-Z0-9…Ō
 _TAG = re.compile(rf"^\s*(?:(?:[Tt]he|[Aa]n?)\s+[\w -]{{2,40}}?|[Ss]he|[Hh]e|[Tt]hey|(?!You\b|I\b)[A-Z][\w' -]{{1,30}}?)\s+{_SAYS}\s*(?P<end>[.,:;]|$)\s*")
 _TAG_BEFORE = re.compile(rf"(?:^|(?<=[.!?]\s))(?:(?:[Tt]he|[Aa]n?)\s+[\w -]{{2,40}}?|[Ss]he|[Hh]e|[Tt]hey|(?!You\b|I\b)[A-Z][\w' -]{{1,30}}?)\s+{_SAYS}\s*[,:]\s*$")
 
+# "She leans in, voice low, and says, 'Wataru Ono.'": her words, though "says" stands right before them (live, 2026-12-31).
+_SAYS_LATE = re.compile(rf"(?:^|(?<=[.!?]\s))(?!You\b)[A-Z](?:(?!\b(?:signs?|screens?|labels?|posters?|letters?|notes?|messages?|text|banners?|displays?|graffiti|neon|menu|you)\b)[^.!?])*,\s+(?:and\s+)?{_SAYS},?\s*$")
+_A_VOICE = re.compile(r"\b(?:(?:a|another|the)\s+(?:[\w-]+,?\s+){0,3}voice|somebody|someone|(?P<thing>drone|machine|crane|robot|terminal|intercom|speaker)['’]s\s+voice)\b[^.!?]*[.!?,:]?\s*$", re.I)
+
 
 def split(text: str, session: Session, before: str = "", last: str | None = None) -> list[tuple[str, str]]:
     """[(speaker or "narrator", text)] for a paragraph of story with somebody's words in it; [] when it is story alone or it
@@ -91,7 +96,7 @@ def split(text: str, session: Session, before: str = "", last: str | None = None
     for m in _QUOTE.finditer(text):
         said, lead = m["said"].strip(), text[at:m.start()]
         joined = out and out[-1][0] != "narrator" and not lead.strip()
-        if not joined and (len(said.split()) < 3 or _NOT_SPEECH.search(lead.rstrip(" ,:")) and not _TAG_BEFORE.search(lead)):
+        if not joined and (len(said.split()) < 3 or _NOT_SPEECH.search(lead.rstrip(" ,:")) and not _TAG_BEFORE.search(lead) and not _SAYS_LATE.search(lead)):
             return []
         after = text[m.end():]
         tag = _TAG.match(after)
@@ -103,7 +108,12 @@ def split(text: str, session: Session, before: str = "", last: str | None = None
             pronoun = "female" if re.search(r"\b[Ss]he\b", tag[0] if tag else lead) else "male" if re.search(r"\b[Hh]e\b", tag[0] if tag else lead) else None
             if pronoun:
                 who = [n for n in who if gender(session, n) in (None, pronoun)] or ([last] if last and gender(session, last) in (None, pronoun) else [])
-            speaker = who[-1] if who else last
+            speaker = who[-1] if who else None
+            heard = _A_VOICE.search(lead)
+            if speaker is None and not pronoun and not tag and (heard or not lead.strip()):  # "'Hey, new face.' A woman in the corner booth leans forward": named after her words
+                speaker = heard and heard["thing"] and heard["thing"].lower() or next(
+                    (n for _, n in _people_in(re.split(r"(?<=[.!?])\s", after.strip())[0], session, players)), "stranger" if heard else None)
+            speaker = speaker or last
             if speaker is None:
                 return []
             if last and _same(speaker, last):
