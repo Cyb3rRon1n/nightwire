@@ -317,7 +317,7 @@ def test_place_location_puts_place_then_its_district_then_a_resident():
 
     cards = select_cards(world, session, "I look around.", budget_chars=10_000)
 
-    assert cards == ["Lantern Alley is narrow.", "Ikebe Low is old alleys.", "Wataru Ono keeps the shrine."]
+    assert cards == ["Lantern Alley is narrow.", "Ikebe Low is old alleys.", "Wataru Ono (he/him) keeps the shrine."]
 
 
 def test_mentioned_place_loads_its_card():
@@ -371,7 +371,7 @@ def test_an_approved_designs_canon_rides_on_its_npc_card():
 
     cards = select_cards(world, Session(session_id="s"), "I ask Sato about it.", budget_chars=10_000)
 
-    assert cards == ["Mama Sato runs an izakaya. Known: Burns one page of her tab book every New Year."]
+    assert cards == ["Mama Sato (she/her) runs an izakaya. Known: Burns one page of her tab book every New Year."]
 
 
 def test_canon_stops_before_its_cap_and_skips_a_fact_too_long_to_fit():
