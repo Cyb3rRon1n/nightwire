@@ -1075,8 +1075,12 @@ async def handle_action(
     scene = climb.prepare(session, player_id) or episode.prepare(session, action_text, player_id) or crimescene.prepare(session, action_text)
     if scene:
         must_roll, no_roll = False, True
-    told = scene or (None if must_roll or handover or trade else mysteries.telling(session, action_text, going=bool(arrival)))
-    if told is None and not handover and not trade and not (chip and chip["skill"]) and (
+    if friend := table.spoken_to(session, player_id, action_text):
+        must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
+    aside = table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
+    aside += table.still_failed(session, player_id) if not going and not trade and not handover else ""
+    told = scene or (None if must_roll or handover or trade or friend else mysteries.telling(session, action_text, going=bool(arrival)))
+    if told is None and not friend and not handover and not trade and not (chip and chip["skill"]) and (
             told := mysteries.offer(session, action_text, going=bool(arrival))):
         must_roll, no_roll = False, True  # asking for work is no gamble: a thief lost the roll and got no job (test game 2026-12-29)
     if told:
@@ -1084,7 +1088,7 @@ async def handle_action(
     song = bool(_SING.search(action_text)) and ("Mei Lan" in session.present or bool(re.search(r"\bmei\b", action_text, re.I)))
     if song:
         must_roll, no_roll = False, True
-    elif not told and not must_roll and not handover and not trade and asks(action_text):
+    elif not told and not friend and not must_roll and not handover and not trade and asks(action_text):
         arrival += f"\n\n{ANSWER}"
     care = felt.wants_care(session, player_id, action_text, session.location)
     if care:
@@ -1095,7 +1099,7 @@ async def handle_action(
                     "this turn: the words of the song are added after yours.")
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id,
-        prompt_text=f"{action_text}{arrival}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}",
+        prompt_text=f"{action_text}{arrival}{aside}\n\n{RISK_INSTRUCTION}" if must_roll else f"{action_text}{arrival}{aside}",
         actor_line=f"{player_id}: {action_text}", allow_roll=True, referee_action=action_text, must_roll=must_roll,
         no_roll=no_roll, roll_skill=roll_skill, chip_roll=decider if must_roll else None,
         handover=handover, told=told,
@@ -1402,6 +1406,9 @@ async def _run_turn(
             table.left_behind(session, referee_action, response.narration)
         if by_themselves:
             table.leave_be(session, response.narration)
+        if friend := table.spoken_to(session, player_id, referee_action):
+            table.only_the_room(session, player_id, friend, response.narration)
+            spoke = []
     _drop_echo(response, referee_action)
     _drop_refrains(response, session)
     for seg in response.narration:

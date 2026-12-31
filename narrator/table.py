@@ -84,6 +84,44 @@ def _named(names: list[str]) -> str:
     return "|".join(re.escape(n) for full in names for n in dict.fromkeys((full, full.split()[0])))
 
 
+def spoken_to(session: Session, player_id: str, action: str) -> str | None:
+    """The other player this is said to. "I ask Kit why they came to this city", and Mama Sato answered for Kit (two players, 2026-12-31)."""
+    friends = _friends(session, player_id)
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    m = friends and re.search(rf"\b(?:ask|tell|answer|warn|thank|(?:say|talk|speak|whisper|reply|explain|admit|confess|promise|apologi[sz]e)\b[^.!?]{{0,30}}?\b(?:to|with))\s+(?P<who>{_named(friends)})\b", said, re.I)
+    return next((f for f in friends if m["who"].lower() in (f.lower(), f.split()[0].lower())), None) if m else None
+
+
+def between_players(session: Session, player_id: str, friend: str) -> str:
+    me = session.characters[player_id].name
+    return (f"\n\nEngine: {me} says this to {friend}, who is played by another person and answers in their own turn. Nobody else answers, comments or "
+            f"interrupts. Two or three sentences: how {me} says it, and one thing the room does around the two of them. Then stop.")
+
+
+def only_the_room(session: Session, player_id: str, friend: str, narration: list) -> None:
+    """The others keep quiet while two players talk."""
+    story = [seg for seg in narration if seg.speaker == "narrator"]
+    if story:
+        narration[:] = story
+    elif narration:
+        narration[0].speaker, narration[0].text = "narrator", f"{session.characters[player_id].name.split()[0]} looks at {friend.split()[0]}. The room goes on around them."
+        del narration[1:]
+
+
+def still_failed(session: Session, player_id: str) -> str:
+    """She fell off the fire escape and looked for a bed on the roof the turn after (live, 2026-12-31)."""
+    if player_id not in session.characters:
+        return ""
+    name = session.characters[player_id].name
+    for n in range(len(session.log) - 1, -1, -1):
+        if session.log[n].startswith(f"{player_id}: "):
+            lost = any(re.match(rf"{re.escape(name)} rolls (?:Athletics|Stealth)\b.*\ba (?:critical )?failure\b", l) for l in session.log[n:])
+            tried = session.log[n].split(": ", 1)[1].removeprefix("> ").strip()
+            return (f"\n\nEngine: {name}'s last try (\"{tried[:120]}\") failed and stays failed: they are not where it would have brought them. "
+                    "What they do now starts from where they ended up.") if lost else ""
+    return ""
+
+
 def keep_to_turn(session: Session, player_id: str, action: str, narration: list) -> None:
     friends = _friends(session, player_id)
     if not friends or player_id not in session.characters:
