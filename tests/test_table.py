@@ -152,3 +152,15 @@ def test_a_failed_climb_stays_failed():
     assert "climb the fire escape" in table.still_failed(s, "p0") and table.still_failed(s, "p1") == ""
     s.log += ["p0: > I stand up.", "It hurts."]
     assert table.still_failed(s, "p0") == ""
+
+
+def test_nobody_guesses_what_a_player_is():
+    s = _game()
+    s.present = ["Wataru Ono"]
+    text = [Seg(speaker="narrator", text="Kit leans close, her voice low. She points at the lanterns. The keeper bows. She waits. His cables hum.")]
+    table.no_guessed_gender(s, text)
+    assert text[0].text == "Kit leans close, their voice low. Kit points at the lanterns. The keeper bows. She waits. His cables hum."
+    s.present = ["Hachi"]
+    text[0].text = "Kit looks at Hachi, her coat dark."
+    table.no_guessed_gender(s, text)
+    assert text[0].text == "Kit looks at Hachi, her coat dark."

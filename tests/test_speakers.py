@@ -136,3 +136,10 @@ def test_hachi_is_she_in_everybodys_mouth():
     assert she_or_he("Hachi’s waiting. And he’s not the kind of man who likes to wait.", _s()) == "Hachi’s waiting. And she’s not the kind who likes to wait."
     for right in ("Hachi’s got the details. But you’ll need Wataru Ono. He answers the phone.", "Hachi saw a man. He ran.", "Ask Jun. He knows."):
         assert she_or_he(right, _s()) == right
+
+
+def test_notes_are_no_part_of_a_name():
+    from narrator.speakers import whole_name
+    s = _s()
+    s.present = ["Daisuke"]
+    assert whole_name(s, "Dais, male, smirk") == "Daisuke" and whole_name(s, "Mama Sato") == "Mama Sato" and whole_name(s, "man, old") == "man, old"

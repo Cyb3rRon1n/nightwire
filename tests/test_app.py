@@ -120,7 +120,7 @@ def test_join_with_a_character_id_not_matching_the_url_is_rejected(tmp_path):
 
 def test_two_connections_to_the_same_session_share_state(tmp_path):
     client = _client(tmp_path)
-    with client.websocket_connect("/ws/s1/p1") as ws1, client.websocket_connect("/ws/s1/p2") as ws2:
+    with client, client.websocket_connect("/ws/s1/p1") as ws1, client.websocket_connect("/ws/s1/p2") as ws2:
         ws1.send_json({
             "type": "join",
             "character": {"player_id": "p1", "name": "Rook", "role": "solo", "lifepath": "streetkid"},

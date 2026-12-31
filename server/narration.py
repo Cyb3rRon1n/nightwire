@@ -30,11 +30,11 @@ from narrator.answers import answer
 from narrator.memory import not_a_stranger, not_the_players, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
-from narrator import craft, people, speakers
+from narrator import craft, people, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import climb, crimescene, episode, felt, first_job, found, own, table
+from narrator import apart, climb, crimescene, episode, felt, first_job, found, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -1013,6 +1013,14 @@ async def handle_action(
     if len(action_text) > 1000:
         raise ValueError("action text too long")
     character = session.characters.get(player_id)
+    if chip is None and not is_ooc(action_text):
+        typed, speech = unwrap(action_text)
+        plain = await tongue.english(narrator_client, typed) if tongue.foreign(typed) else typed if speech else tongue.spell_out(typed)
+        if plain != typed:
+            session.log.append(f"[in plain words: {typed.strip()}]")
+            action_text = action_text.replace(typed, plain, 1)
+    cut = apart.enter(session, player_id, unwrap(action_text)[0])
+    stood = {"place": session.location, "present": list(session.present)}
     if character is not None and first_job.decline(session, player_id, action_text) and re.match(r"\W*(?:I )?(?:text|message|call|phone)\b", action_text, re.I):
         return  # said by phone, and Jun has answered
     if character is not None and chip is None and not is_ooc(action_text):
@@ -1039,7 +1047,8 @@ async def handle_action(
     opened = own.opens(session, player_id, action_text) if not unwrap(action_text)[1] else ""
     own.rename(session, player_id, action_text)
     looking = crimescene.looks(session, action_text)
-    going = None if opened or looking else own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
+    rejoin = apart.join(session, player_id, action_text)
+    going = None if opened or looking else rejoin or own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
     crossing = None if going or opened or looking else ferry(action_text, session.location)
     going = going or crossing
     own_room = home(action_text, character.lifepath) if character is not None and not going and not opened and not looking else None
@@ -1120,6 +1129,9 @@ async def handle_action(
     if friend := table.spoken_to(session, player_id, action_text):
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
+    aside += apart.note(session, player_id, cut)
+    if cut:
+        session.log.append(cut)
     aside += table.still_failed(session, player_id) if not going and not trade and not handover else ""
     told = scene or (None if must_roll or handover or trade or friend else mysteries.telling(session, action_text, going=bool(arrival)))
     if told is None and not friend and not handover and not trade and not (chip and chip["skill"]) and (
@@ -1153,6 +1165,7 @@ async def handle_action(
     if song:
         felt.sing(session)
     felt.beaten(session, player_id)
+    apart.settle(session, player_id, stood, action_text)
 
 
 # Role words that mark an unnamed extra (playthrough 2026-11-07: "scarred ganger" became a phone contact).
@@ -1417,6 +1430,8 @@ async def _run_turn(
             if quote and cut_at_outcome(response, quote):
                 cut = quote
 
+    for seg in response.narration:
+        seg.speaker = speakers.whole_name(session, seg.speaker)
     _split_prose_from_speech(response, session)
     _not_for_the_player(response, session)
     _drop_tool_lines(response)
@@ -1450,6 +1465,7 @@ async def _run_turn(
             table.left_behind(session, referee_action, response.narration)
         if by_themselves:
             table.leave_be(session, response.narration)
+        table.no_guessed_gender(session, response.narration)
         if friend := table.spoken_to(session, player_id, referee_action):
             table.only_the_room(session, player_id, friend, response.narration)
             spoke = []
@@ -1767,6 +1783,9 @@ async def narrate_roll(
     player_id: str,
     rolled: dict,
 ) -> None:
+    if cut := apart.enter(session, player_id):
+        session.log.append(cut)
+    stood = {"place": session.location, "present": list(session.present)}
     # Soak run 5: resolutions re-described the place instead of resolving the punch, then asked for another roll.
     action = _last_action(session, player_id)
     tried = f" They tried: {action}." if action else ""
@@ -1781,7 +1800,7 @@ async def narrate_roll(
             f"Roll result for {rolled['name']}: {_OUTCOME_TEXT[rolled['outcome']]} on "
             f"{rolled['reason']}.{tried} Narrate what happens now, true to that result: start with the "
             f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]}{' They get hit: show the blow land.' if lost else ''} No new roll this turn."
-            + (f"\n\n{told.note}" if told else "") + (f"\n\n{climb.LEADS_TO.format(how)}" if how else "")
+            + apart.note(session, player_id, cut) + (f"\n\n{told.note}" if told else "") + (f"\n\n{climb.LEADS_TO.format(how)}" if how else "")
         ),
         decided=how, actor_line=None, allow_roll=False, told=told,
         unhurt=not session.in_combat and rolled.get("skill") in ("persuasion", "streetwise", "deduction", "performance"),
@@ -1790,6 +1809,7 @@ async def narrate_roll(
     )
     felt.fight_lost(session, player_id, rolled, health_before)
     felt.beaten(session, player_id)
+    apart.settle(session, player_id, stood)
 
 
 def _last_action(session: Session, player_id: str) -> str | None:
@@ -1821,7 +1841,7 @@ def refresh_friends(session: Session, player_id: str, moved: bool = False) -> No
     """A friend's turn can move everybody on: "I blind the cameras" stayed on a screen after it was done, and "I approach the
     vendor" long after they had left the vendor's street (live with three players, 2026-12-30)."""
     for friend in session.characters:
-        if friend == player_id or friend in session.pending_rolls:
+        if friend == player_id or friend in session.pending_rolls or session.apart:
             continue
         if way := episode.options(session, friend):
             session.suggestions[friend] = [_plain_chip(text, len(way) == 1) for text in way]

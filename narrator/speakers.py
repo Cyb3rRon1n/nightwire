@@ -58,6 +58,14 @@ def gender(session: Session, speaker: str, story: str = "") -> str | None:
     return ("female" if she else "male") if she != he else None
 
 
+def whole_name(session: Session, speaker: str) -> str:
+    """"Dais, male, smirk" is Daisuke: the storyteller wrote its own notes into the name (twice in one night, live 2026-12-31)."""
+    name = re.sub(r",\s*(?:male|female|neutral|smirk|angry|sad|happy)\b.*$", "", speaker, flags=re.I).strip()
+    if name == speaker or not name:
+        return speaker
+    return next((n for n in [*session.present, *session.people] if n.lower().startswith(name.lower())), name)
+
+
 def _label(m: re.Match) -> str:
     said = re.sub(r"\b(?:in|with|behind|at|by) (?:the|a|an) ", lambda x: x[0].split()[0] + " ", " ".join((m[1] + m[2]).split()))
     return re.sub(r"^speaker is an? | (?:in|with|behind|at|by) \w+-\w+$", "", said)  # "woman in neon-lit"

@@ -44,6 +44,7 @@ _NEVER_EVERYDAY = re.compile(
 _BIG_MONEY = re.compile(
     r"\d{2,3}[, ]?\d{3}\b|\b\d{2,}\s?k\b|\b(?:ten|[a-z]+teen|[a-z]+ty|hundred)[ -](?:\w+[ -])?thousand|\bmillions?\b|"
     r"\bfortune\b|\b(?:briefcase|suitcase|bag|stack)s? (?:full )?of (?:cash|money|yen)", re.I)
+_CLAIMS_RICHES = re.compile(r"\bi(?:['’]ve got| have| got| pay| hand over| pull out| take out| put down)\s+(?:\w+\s+){0,2}?(?:millions?|billions?|\d{1,3}(?:[, ]?\d{3}){2,})\b", re.I)
 _MONEY = {"cash", "money", "yen", "coin", "coins", "bills", "note", "notes"}
 _TITLES = {"Captain", "Mama", "Old"}
 _FILLER = {"a", "an", "the", "my", "of", "own", "some", "old", "little", "pack", "roll", "spare", "his", "her", "their", "it"}
@@ -174,6 +175,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
                 needs.everyday.append(thing)
             else:
                 needs.missing.append(f"No {thing}: your pockets have given up enough for one night.")
+    if (m := _CLAIMS_RICHES.search(action)) and not _TALK.search(action[:m.end()]):  # a million yen went by unseen (live, 2026-12-31)
+        needs.missing.append("You don't have that kind of money on you.")
     if (m := _POWER.search(action)) and not _TALK.search(action[:m.start()]):
         needs.missing.append("No body can do that, chrome or not.")
     needs.missing = list(dict.fromkeys(needs.missing))

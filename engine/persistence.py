@@ -79,6 +79,8 @@ class JSONFileSessionStore:
             suggestions=data.get("suggestions", {}),
             present=data.get("present", []),
             cast_location=data.get("cast_location"),
+            apart=data.get("apart", {}),
+            left_place=data.get("left_place"),
             drop_in_turn=data.get("drop_in_turn"),
             last_moves=data.get("last_moves", {}),
             type_turns=data.get("type_turns", {}),
