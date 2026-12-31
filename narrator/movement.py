@@ -99,9 +99,14 @@ _HOME = re.compile(r"\b(?:go|goes|head|walk|return|get|run|ride|drive|leave|set 
                    r"(?:home\b(?!\s+of\b)|my (?:own )?(?:home|room|place|flat|apartment|pod|bed)\b)", re.I)
 
 
+# "I carry Mochi home in my jacket" ended in the izakaya (live, 2026-12-31). A person brought home goes to theirs.
+_BRINGS_HOME = re.compile(r"\bI\s+(?:carry|bring|take)\s+(?!him\b|her\b|them\b|(?:the|a|an|this|that) (?:\w+ )?(?:man|woman|guy|stranger|drunk)\b)[^.!?,]{1,30}?\s+(?:back )?home\b", re.I)
+
+
 def home(action: str, lifepath: str) -> str | None:
     """The player's own place, when the action goes there."""
-    return HOMES.get(lifepath) if _HOME.search(re.sub(r'["“][^"”]*["”]', " ", action)) else None
+    said = re.sub(r'["“][^"”]*["”]', " ", action)
+    return HOMES.get(lifepath) if _HOME.search(said) or _BRINGS_HOME.search(said) and not any(_normalize(n.name).split()[-1] in _normalize(said).split() or _normalize(n.name).split()[0] in _normalize(said).split() for n in kuroshio().npcs) else None
 
 
 # "I ask Old Hara", "I talk to Mama Sato": addressing someone who runs a place, from somewhere else.

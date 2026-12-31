@@ -528,3 +528,16 @@ def test_what_somebody_did_is_no_goal():
 def test_no_mirror_in_a_picture():
     from narrator.shot import _SCENERY, _seen
     assert _SCENERY.search("old mirror") and _seen("looks in the mirror", "She looks in the mirror.") == "" and _seen("sips her tea", "She sips her tea.")
+
+
+def test_a_cat_comes_home_and_into_the_picture():
+    from narrator.movement import home
+    from narrator.shot import Shot, _PET, pov
+    assert home("> I carry Mochi home in my jacket.", "nomad") and not home("> I take her home.", "nomad") and not home("> I bring Jun home.", "nomad")
+    assert _PET.search("feeds the stray cat") and not _PET.search("a cat mask") and not _PET.search("the cat’s sign")
+    assert "a small cat, looking up" in pov(Shot("", "listens", ("a small cat",)), "", "alley", "vendor", False)
+
+
+def test_a_smile_is_not_a_line():
+    from narrator.speakers import is_story
+    assert is_story("A smile, soft and fleeting, as if she knows you’re watching. Her voice lingers.") and not is_story("A smile? I don’t do those.")
