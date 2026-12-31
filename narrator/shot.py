@@ -171,7 +171,7 @@ _LENS = "This is what the viewer sees with their own eyes: no part of the viewer
 
 
 _SCENERY = re.compile(r"\b(?:floors?|walls?|ceiling|street|road|ground|sky|sea|water|air|room|counter|city|buildings?|rain|smoke|fog|mist|shadows?|lights?|glow|smell|people|crowd|"
-                      r"crew|(?:wo)?m[ae]n|torii|gates?|statues?|mirrors?|curtains?|noren|reflections?|photos?|photographs?|portraits?|posters?|paintings?|cranes?|containers?|signs?|screens?|doors?|windows?|cigarettes?|rings?|necklaces?|coats?|jackets?|hair|eyes?|ears?|lens|lenses|arms?|hands?|fingers?)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
+                      r"crew|(?:wo)?m[ae]n|torii|gates?|statues?|mirrors?|cables?|wires?|curtains?|noren|reflections?|photos?|photographs?|portraits?|posters?|paintings?|cranes?|containers?|signs?|screens?|doors?|windows?|cigarettes?|rings?|necklaces?|coats?|jackets?|hair|eyes?|ears?|lens|lenses|arms?|hands?|fingers?)$", re.I)  # planks of "wooden floor" lay across Mama Sato's counter (live, 2026-12-31)
 
 
 def handles(shot: Shot) -> bool:

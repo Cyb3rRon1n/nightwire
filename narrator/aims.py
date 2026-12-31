@@ -13,14 +13,14 @@ from narrator import climb, crimescene, episode, found, own, promises
 from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
-_NO_THE = {"Kuroshio Docks", "Security command"}
+_NO_THE = {"Kuroshio Docks", "Security command", "Mama Sato's izakaya"}
 _ORDERS = re.compile(r"\b(?:(?<!i )(?<!and )(?<!we )orders?(?! (?:a|an|the|some|two|three|another|food|tea|noodles|ramen)\b)|report(?:ing)? (?:for duty|in|back)|assignments?|next (?:job|mission|task)|something worth|who (?:else )?needs (?:help|somebody|someone|me|a hand))\b", re.I)
 
 
 @cache
 def aims() -> dict[str, dict]:
     world = kuroshio()
-    people, places = {n.name for n in world.npcs}, {p.name for p in (*world.places, *world.districts)}
+    people, places = {n.name for n in world.npcs}, {p.name for p in (*world.places, *world.districts)} | {"Mama Sato's izakaya"}
     out = {}
     for a in tomllib.loads(_PATH.read_text(encoding="utf-8"))["aim"]:
         if a["sender"] not in people:
@@ -107,7 +107,7 @@ def line(session: Session) -> str:
 
 def next_task(session: Session, who: str) -> dict | None:
     """The work this person hands out now, to whoever asks: the first one not done yet."""
-    tasks = next((a.get("task", []) for a in aims().values() if a["sender"] == who), [])
+    tasks = [t for a in aims().values() if a["sender"] == who for t in a.get("task", [])]
     return next((t for t in tasks if t["goal"] not in session.tasks_done), None)
 
 
