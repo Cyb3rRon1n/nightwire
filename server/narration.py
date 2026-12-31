@@ -287,7 +287,7 @@ _LATE_QUOTED = re.compile(r"(?<=['\"‘“])you['’]re late[.!]\s+(?=\w)", re.I
 # "I walk up to the first person I see and ask" got no answer: nobody with a name was there (beginner game, 2026-12-31).
 _SOMEBODY = re.compile(r"\b(?:first|next|nearest|closest|some|any|a|an) (?:person|passer-?by|stranger|local|man|woman|kid|worker|vendor)\b|\b(?:someone|somebody|anyone|anybody|a passer-?by)\b", re.I)
 # In 54 of 2,601 lines, from everybody in the city (every saved game, 2026-12-31): "You're not the first to sit here. But you're the first to listen."
-_NOT_THE_FIRST = re.compile(r"(?:^|(?<=[.!?…] ))(?:you['’]re|you are) not the (?:first|only)\b[^.!?…]*[.!?…]+(?:\s+(?:but |just )?(?:you['’]re|you['’]ll be|you are) (?:just )?the (?:first|only|one)\b[^.!?…]*[.!?…]+)?\s*(?:but (\w))?", re.I)
+_NOT_THE_FIRST = re.compile(r"(?:^|(?<=[.!?…] ))(?:[A-Z]\w+, )?(?:you['’]re|you are) not the (?:first|only)\b[^.!?…]*[.!?…]+(?:\s+(?:but |just )?(?:you['’]re|you['’]ll be|you are) (?:just )?the (?:first|only|one)\b[^.!?…]*[.!?…]+)?\s*(?:but (\w))?", re.I)
 # The game never asks a player's gender: "You're just a boy with a broken nose" (live, 2026-12-29).
 _BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\s+)(?:boy|girl)\b(?=[^\w'’-])", re.I)
 # A place card read out to the player, its notes included (live, 2026-12-29).
@@ -349,6 +349,21 @@ _TELLS_ON_HER = re.compile(r"\b(?:Hachi|[Ss]he|[Hh]er)\b[^.!?]*\b(?:android|robo
                            r"\b(?:android|machine|robot)\b[^.!?]*\bpretending to be\b|\bpretending to be human\b|(?:Hachi|[Ss]he)(?:['’]s| is) (?:an? )?(?:android|machine|robot)\b")
 
 
+_GAME_TALK = re.compile(r"\b(?:better|good|bad|lucky|your|next|that) (?:dice )?roll\b|\b(?:skill check|hit points|difficulty class|saving throw)\b", re.I)
+_GOT_THERE = re.compile(r"\b(?:reach(?:es)?|makes? it to|pulls? (?:yourself|themselves|herself|himself) (?:up )?(?:onto|over)|(?:is|are|stands?) (?:now )?(?:at|on)) the (?:top|roof(?:top)?|ledge|summit)\b")
+
+
+def _not_there_yet(response, name: str) -> None:
+    """"You reach the top, and the world falls away." Then the dice: a fall; and "You reach the top" once more after it (live, 2026-12-31)."""
+    for seg in response.narration:
+        if seg.speaker == "narrator" and _GOT_THERE.search(seg.text):
+            seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not (re.match(rf"(?:You|{re.escape(name)}|They|She|He)\b", s) and _GOT_THERE.search(s) and "almost" not in s))
+    left = [seg for seg in response.narration if seg.text.strip()]
+    if not left and response.narration:
+        response.narration[0].text = "The way up is still ahead, wet and steep."
+    response.narration[:] = left or response.narration[:1]
+
+
 def _split_run_on(response) -> None:
     out = []
     for seg in response.narration:
@@ -386,6 +401,8 @@ def _tidy(response) -> None:
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
         if seg.speaker == "narrator" and _TELLS_ON_HER.search(seg.text):  # "A machine, but pretending to be something else." (live, 2026-12-31)
             seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _TELLS_ON_HER.search(s))
+        if seg.speaker != "narrator" and _GAME_TALK.search(seg.text):  # "And a better roll next time." (live, 2026-12-31)
+            seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _GAME_TALK.search(s))
         if seg.speaker == "Hachi":
             seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _WHAT_SHE_IS.search(s))
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
@@ -1406,6 +1423,8 @@ async def _run_turn(
             if first:
                 first.text = _SENTENCE.split(first.text.strip())[0]
                 response.narration[:] = [first]
+    if allow_roll and refusal is None and (response.tool == "request_roll" or rolling) or "failed and stays failed" in prompt_text:
+        _not_there_yet(response, session.characters[player_id].name if player_id in session.characters else "You")
     if referee_action:
         table.keep_to_turn(session, player_id, referee_action, response.narration)
         if "you have left" in prompt_text or "has left" in prompt_text:
