@@ -162,3 +162,26 @@ def test_nobody_is_told_they_are_not_the_first(text, left):
     r = SimpleNamespace(narration=[SimpleNamespace(speaker="Tomoe", text=text, mood=None)])
     _tidy(r)
     assert r.narration[0].text.strip() == left
+
+
+def _said(speaker, text):
+    from types import SimpleNamespace
+    r = SimpleNamespace(narration=[SimpleNamespace(speaker=speaker, text=text, mood=None)])
+    narration._tidy(r)
+    return [(s.speaker, s.text.strip()) for s in r.narration]
+
+
+def test_slips_from_the_first_game_in_first_person():
+    assert _said("Hachi", "The tide’s gone out.' Her status light flickers.") == [("Hachi", "The tide’s gone out."), ("narrator", "Her status light flickers.")]
+    assert _said("Hachi", "The tide’s gone out. It's late.") == [("Hachi", "The tide’s gone out. It's late.")]
+    assert _said("narrator", "The cranes loom like silent sentinels, their lights casting long shadows over the water.") == [("narrator", "The cranes loom like silent sentinels.")]
+
+
+@pytest.mark.parametrize("does,rolls", [("I pick up a flat stone and throw it over the water.", False), ("I throw a stone at the guard.", True), ("I kick the guard's stone head.", True)])
+async def test_a_stone_over_the_water_is_no_fight(does, rolls):
+    from narrator import risk
+
+    class C:
+        async def judge(self, messages, schema):
+            return {"risky": True, "risky_quote": does, "skill": "ranged_combat"}
+    assert (await risk.assess(C(), does))[0] is rolls
