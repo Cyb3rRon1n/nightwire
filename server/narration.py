@@ -233,8 +233,9 @@ def _split_prose_from_speech(response, session: Session) -> None:
         parts = speakers.split(seg.text, session, before, last) if seg.speaker == "narrator" else []
         if seg.speaker == "narrator" and not parts:
             seg.text = speakers.not_from_a_player(seg.text, session, before, last)
-        if seg.speaker == "narrator" and not parts and last and speakers.is_speech(seg.text):
-            parts = [(last, seg.text)]
+        who = last or (session.present[0] if len(session.present) == 1 else None)
+        if seg.speaker == "narrator" and not parts and who and (speakers.is_speech(seg.text) or speakers.calls_player(session, seg.text)):
+            parts = [(who, seg.text)]
         lines += [NarrationSegment(speaker=who, text=text) for who, text in parts] or [seg]
         last = next((x.speaker for x in reversed(lines) if x.speaker != "narrator" and not _is_player_voice(session, x.speaker)), last)
         before = f"{before}\n{seg.text}"
@@ -349,6 +350,7 @@ _TELLS_ON_HER = re.compile(r"\b(?:Hachi|[Ss]he|[Hh]er)\b[^.!?]*\b(?:android|robo
                            r"\b(?:android|machine|robot)\b[^.!?]*\bpretending to be\b|\bpretending to be human\b|(?:Hachi|[Ss]he)(?:['’]s| is) (?:an? )?(?:android|machine|robot)\b")
 
 
+_IS_A_LEAD = re.compile(r",? (?:but|and) (?:his|her|their|the) silence is a lead\b", re.I)  # a rule read out, twice in one evening (live, 2026-12-31)
 _GAME_TALK = re.compile(r"\b(?:better|good|bad|lucky|your|next|that) (?:dice )?roll\b|\b(?:skill check|hit points|difficulty class|saving throw)\b", re.I)
 _GOT_THERE = re.compile(r"\b(?:reach(?:es)?|makes? it to|pulls? (?:yourself|themselves|herself|himself) (?:up )?(?:onto|over)|(?:is|are|stands?) (?:now )?(?:at|on)) the (?:top|roof(?:top)?|ledge|summit)\b")
 
@@ -405,6 +407,7 @@ def _tidy(response) -> None:
             seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _TELLS_ON_HER.search(s))
         if seg.speaker != "narrator" and _GAME_TALK.search(seg.text):  # "And a better roll next time." (live, 2026-12-31)
             seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _GAME_TALK.search(s))
+        seg.text = _IS_A_LEAD.sub("", seg.text)
         if seg.speaker == "Hachi":
             seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _WHAT_SHE_IS.search(s))
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):

@@ -49,6 +49,8 @@ async def answer(client, session: Session, who: str, action: str) -> str:
         text = only_words(text.removeprefix(f"{who}:").strip(), action)
     except Exception:  # noqa: BLE001 - the redo is still there
         return ""
+    if re.search(r"[.!?]\s+[\"“]", text):  # 'You hit him again. ... "You don't get to leave here, Tetsu."': a scene, no answer (live, 2026-12-31)
+        return ""
     # "There is no train. You'll have to pay extra for the delay." five turns running: the last line was right there to copy
     # (test game 2026-12-29).
     if text and any(text.lower() in l.lower() for l in [l for l in session.log if not l.startswith("[")][-12:]):

@@ -17,6 +17,7 @@ from narrator.image_prompt import NEGATIVE, QUALITY
 from narrator.place_art import ART_DIR, district_art, location_art
 
 EVERY = 5  # player turns between pictures the game takes by itself
+FIRST, LONG = 3, 8  # turns without one before it takes one anyway: the first, and the ones after
 STYLE = ("anime screenshot, anime coloring, soft cel shading, (thin lineart:1.2), soft edges, dim lighting, (dark:1.2), "
          "cyberpunk, night, cinematic composition, detailed background, faint rim light, (natural skin tone:1.1)")
 MOMENT_NEGATIVE = ("(blue skin, cyan skin, teal skin:1.4), " + NEGATIVE.replace("flat color, simple background, ", "").replace(", limited palette", "")
@@ -182,4 +183,7 @@ def due(session: Session, player_id: str, before: tuple) -> bool:
     location, _, last = before
     finished = session.journal[-1:] != last and any(j["kind"] == "done" and j["turn"] >= _player_turns(session) - 1 for j in session.journal[-3:])
     arrived = session.location != location and all(m["place"] != session.location for m in session.moments if m["player"] == player_id)
-    return bool(finished or (arrived and session.location))
+    # Somebody who stays on one street got no picture in five turns, a fight among them (two games, live 2026-12-31).
+    since = _player_turns(session) - (session.moments[-1]["turn"] if session.moments else 0)
+    a_while = since >= (LONG if session.moments else FIRST)
+    return bool(session.location and (finished or arrived or a_while))

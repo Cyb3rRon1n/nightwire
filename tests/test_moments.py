@@ -233,3 +233,16 @@ async def test_a_late_big_moment_shows_where_it_happened(tmp_path):
     await pictures.take(s, store, client, painter, client, "p1", Scene("A promise kept", "tea", "soft warm light", (255, 170, 90)), then)
     assert s.moments[0]["place"] == "Mama Sato's izakaya" and s.moments[0]["night"] == then.night and "izakaya" in painter.calls[0][0]
     assert s.log[-1].startswith("[moment: ") and not then.moments
+
+
+def test_somebody_who_stays_in_one_place_gets_pictures_too(tmp_path):
+    s = _game(tmp_path)
+    s.log, s.moments = ["p1: I look around."] * 2, []
+    assert not moments.due(s, "p1", moments.mark(s))
+    s.log.append("p1: I feed a stray cat.")
+    assert moments.due(s, "p1", moments.mark(s))
+    s.moments = [{"path": "x", "player": "p1", "place": s.location, "night": 1, "turn": 3}]
+    s.log += ["p1: I wait."] * 7
+    assert not moments.due(s, "p1", moments.mark(s))
+    s.log.append("p1: I wait.")
+    assert moments.due(s, "p1", moments.mark(s))
