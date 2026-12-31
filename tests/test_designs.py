@@ -247,3 +247,13 @@ def test_expression_entries_need_label_words_and_unique_labels():
 def test_expressions_are_for_characters_only():
     with pytest.raises(ValueError):
         validate(_loc(expressions=HACHI))
+
+
+def test_negative_for_lifts_outfit_words():
+    from narrator.designs import Design, WardrobeState, negative_for
+    d = Design(name="x", kind="character", source="s", tags="t", negative="bracelet, (knit jacket:1.3), sweater, hat",
+               wardrobe={"off": WardrobeState(text="cardigan", tags="cardigan", lift=["sweater", "knit jacket"]),
+                         "work": WardrobeState(text="jacket", tags="jacket")})
+    assert [t.strip() for t in negative_for(d, "off").split(",")] == ["bracelet", "hat"]
+    assert negative_for(d, "work") == d.negative
+    assert negative_for(d, None) == d.negative

@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from narrator.designs import load_designs, parse_expression
+from narrator.designs import load_designs, negative_for, parse_expression
 from tools.image_gate import required_for
 from tools.review import where
 
@@ -181,7 +181,7 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
     if "colours" in sees:
         w = d.wardrobe.get(state)
         out += ["", "Colour words: " + (d.appearance or d.tags) + (", " + w.tags if w else ""),
-                "Forbidden colours and things: " + (d.negative or "none listed")]
+                "Forbidden colours and things: " + (negative_for(d, state) or "none listed")]
     if "locked" in sees:
         out += ["", "Locked details (must show wherever that part of the body is visible):",
                 *[f"- {x}" for x in _locked(d, state) or ["none listed"]]]

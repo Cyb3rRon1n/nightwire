@@ -31,6 +31,7 @@ class WardrobeState:
     text: str  # prose outfit description
     tags: str  # prompt tags for the outfit
     props: list[str] = field(default_factory=list)
+    lift: list[str] = field(default_factory=list)  # character negative words this outfit IS (a knit cardigan lifts "sweater")
 
 
 @dataclass
@@ -167,7 +168,19 @@ def save_design(d: Design, path: Path) -> None:
         lines += ["", f"[wardrobe.{state}]", f"text = {_toml_value(w.text)}", f"tags = {_toml_value(w.tags)}"]
         if w.props:
             lines.append(f"props = {_toml_value(w.props)}")
+        if w.lift:
+            lines.append(f"lift = {_toml_value(w.lift)}")
     path.write_text("\n".join(lines) + "\n")
+
+
+def negative_for(d: Design, state: str | None) -> str:
+    """The character negative minus the words the outfit lifts: "sweater" guards the jacket, not the cardigan."""
+    w = d.wardrobe.get(state) if state else None
+    if not w or not w.lift:
+        return d.negative
+    lifted = {x.strip().lower() for x in w.lift}
+    keep = [t for t in d.negative.split(",") if t.strip().strip("()").split(":")[0].strip().lower() not in lifted]
+    return ",".join(keep).strip()
 
 
 def load_design(path: Path) -> Design:
