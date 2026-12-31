@@ -5,6 +5,7 @@ Shadow of Mordor's Nemesis). See docs/superpowers/specs/2026-11-22-emerging-char
 import random
 import re
 import tomllib
+import zlib
 from functools import cache
 from pathlib import Path
 
@@ -19,6 +20,20 @@ _WHO_MAX, _WHAT_MAX = 40, 80
 _GENERIC = {"with", "that", "this", "from", "into", "their", "them", "person", "people", "someone", "guy", "woman",
             "young", "old", "man", "street", "stranger", "hand", "hands", "face", "coat", "jacket", "kid", "girl", "boy",
             "worker", "vendor", "driver", "local", "tall", "short", "thin", "burned", "scarred", "drunk", "angry"}
+
+
+# What an invented person has on their mind. With nothing in their heads they spoke in fog: "You owe the debt of the dead" (beginner game,
+# 2026-12-30). Small, true things, that a player can ask about or help with and that promise no secret.
+_MINDS = ("their shift starts in an hour and they have not slept", "the rent went up again and they are two weeks behind", "their brother is late home from the late shift",
+          "their left hand's chrome is slow in the cold and the clinic is dear", "they lost a good umbrella and suspect the noodle stall", "they are saving for a train ticket out and keep spending it",
+          "their boss pays in meal tickets this month", "the lift in their building has been broken since autumn", "they won a little at pachinko and want to tell somebody",
+          "their neighbour's fan rattles all night", "they cook better than this place and know it", "a repo crew stood on their stairs yesterday, for somebody else",
+          "they fix radios and are waiting for one part", "their daughter passed an exam and nobody at work asked", "they missed the last train and are killing time", "their knee says there is more rain coming")
+
+
+def mind(session: Session, name: str) -> str:
+    """One each, the same whenever they are met."""
+    return _MINDS[zlib.crc32(f"{session.session_id} {name}".encode()) % len(_MINDS)]
 
 
 @cache

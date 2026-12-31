@@ -275,6 +275,8 @@ _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|
 _YOURE_LATE = re.compile(r"^\s*(?:[\w ]{1,20}[.,]\s+)?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]\s+(?=\S)", re.I)
 _LATE_ONLY = re.compile(r"(?:[\w ]{1,20}, )?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]", re.I)
 _LATE_QUOTED = re.compile(r"(?<=['\"‘“])you['’]re late[.!]\s+(?=\w)", re.I)  # the narrator quoting it
+# In 54 of 2,601 lines, from everybody in the city (every saved game, 2026-12-31): "You're not the first to sit here. But you're the first to listen."
+_NOT_THE_FIRST = re.compile(r"(?:^|(?<=[.!?…] ))(?:you['’]re|you are) not the (?:first|only)\b[^.!?…]*[.!?…]+(?:\s+(?:but |just )?(?:you['’]re|you['’]ll be|you are) (?:just )?the (?:first|only|one)\b[^.!?…]*[.!?…]+)?\s*(?:but (\w))?", re.I)
 # The game never asks a player's gender: "You're just a boy with a broken nose" (live, 2026-12-29).
 _BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\s+)(?:boy|girl)\b(?=[^\w'’-])", re.I)
 # A place card read out to the player, its notes included (live, 2026-12-29).
@@ -341,6 +343,8 @@ def _tidy(response) -> None:
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
         if seg.speaker != "narrator":
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
+        if len(_words(rest := _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text))) >= 3:
+            seg.text = rest
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
         seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)

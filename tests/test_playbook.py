@@ -124,3 +124,41 @@ async def test_a_question_with_hacked_in_it_is_no_hacking(tmp_path, monkeypatch)
     assert seen["must_roll"] is False and seen["no_roll"] is True and seen["told"].who == "Mei Lan"
     await narration.handle_action(*args, {"text": "> I hack Mitsu's feed myself."})
     assert seen["must_roll"] is True
+
+
+def test_a_stranger_has_something_plain_on_their_mind():
+    from narrator import people, voices
+    s = Session("g")
+    s.people["Tomoe"] = {"who": "kid in a hoodie", "what": "gave a chip", "district": "Ikebe Low", "place": "", "turn": 1, "weight": 1, "returned": None}
+    s.present = ["Tomoe"]
+    block = voices.voice_block(s, "What debt do I owe?")
+    assert people.mind(s, "Tomoe") in block and people.mind(s, "Tomoe") == people.mind(s, "Tomoe")
+    assert people.mind(s, "Tomoe") not in s.voice_lines  # not a line to cut when they say it
+
+
+async def test_a_stranger_answers_a_plain_question():
+    from narrator import people
+    from narrator.answers import answer
+    s, asked = Session("g"), []
+    s.people["Tomoe"] = {"who": "kid in a hoodie", "what": "gave a chip", "district": "Ikebe Low", "place": "", "turn": 1, "weight": 1, "returned": None}
+
+    class C:
+        async def judge(self, messages, schema):
+            asked.append(messages[0]["content"])
+            return {"answer": "The rent. It went up again."}
+    assert await answer(C(), s, "Tomoe", "What is wrong?") == "The rent. It went up again."
+    assert people.mind(s, "Tomoe") in asked[0] and "kid in a hoodie" in asked[0] and await answer(C(), s, "Nobody", "Hm?") == ""
+
+
+@pytest.mark.parametrize("text,left", [
+    ("You’re not the first to sit here. But you’re the first to listen. The noodles are cold.", "The noodles are cold."),
+    ("Sit down, both of you. You're not the only one with ears.", "Sit down, both of you."),
+    ("You're not the first to ask.", "You're not the first to ask."),
+    ("Kid. You're not the only one with dreams. But dreams don't pay the rent.", "Kid. Dreams don't pay the rent."),
+    ("She was not the first to leave the bar.", "She was not the first to leave the bar.")])
+def test_nobody_is_told_they_are_not_the_first(text, left):
+    from types import SimpleNamespace
+    from server.narration import _tidy
+    r = SimpleNamespace(narration=[SimpleNamespace(speaker="Tomoe", text=text, mood=None)])
+    _tidy(r)
+    assert r.narration[0].text.strip() == left

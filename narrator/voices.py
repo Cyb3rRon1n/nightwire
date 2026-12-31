@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from engine.session import Session
+from narrator.people import mind
 from narrator.world import World, _normalize, kuroshio
 
 HEADER = "Voices this turn (how they sound; never repeat these lines word for word):"
@@ -123,6 +124,8 @@ def voice_block(session: Session, action_text: str) -> str:
         entries.append(f'{who} sounds like: "{text}"' if text else f"{who}, in their own words")
         if text:
             shown.append(text)
+    for name in [n for n in session.present if n in session.people][:_MAX_CHARACTERS]:
+        entries.append(f"- {name} talks plainly, about real things. On their mind tonight: {mind(session, name)}")
     session.voice_lines = shown
     return "\n".join([HEADER, *entries]) if entries else ""
 
