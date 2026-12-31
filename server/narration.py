@@ -19,7 +19,7 @@ from engine.session import Session
 from narrator.client import NarrationSegment, NarratorClient, _NoTool
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
-from narrator.movement import destination, home, known_place, places_in, seek, visit, wanders
+from narrator.movement import FERRY_NOTE, destination, ferry, home, known_place, places_in, seek, visit, wanders
 from narrator.place_art import district_art, location_art
 from narrator.referee import run_referee
 from narrator.suggestions import LOOK_AROUND, check_chips, suggest
@@ -208,10 +208,16 @@ def _last_speaker(session: Session) -> str | None:
     return None
 
 
+_PHONE_COPY = re.compile(r"\bYour phone (?:lights up|buzzes|pings|vibrates)[.:]\s+[A-Z][\w ]{1,24}:\s*(?:[\"“'‘].*?(?:[\"”]|[.!?…]['’](?=\s|$)|$)|$)\s*", re.S)
+
+
 def _split_prose_from_speech(response, session: Session) -> None:
     """A speech line that opens with stage directions and then a quote: the directions go to the narrator
     (playthrough 2026-11-07: "scarred ganger: The blade is already in his hand... 'You think...'")."""
     out = []
+    for seg in response.narration:  # the engine writes the phone; copied, Tomoe read Jun's message aloud and Jun was drawn there (live, 2026-12-31)
+        seg.text = _PHONE_COPY.sub("", seg.text).strip()
+    response.narration[:] = [seg for seg in response.narration if seg.text] or response.narration
     for seg in response.narration:
         if seg.speaker != "narrator" and (parts := _speech_and_story(seg.text)):
             out += [NarrationSegment(speaker=seg.speaker if said else "narrator", text=text) for said, text in parts]
@@ -992,6 +998,8 @@ async def handle_action(
     own.rename(session, player_id, action_text)
     looking = crimescene.looks(session, action_text)
     going = None if opened or looking else own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
+    crossing = None if going or opened or looking else ferry(action_text, session.location)
+    going = going or crossing
     own_room = home(action_text, character.lifepath) if character is not None and not going and not opened and not looking else None
     if own_room and (bed := climb.home(session, player_id)):
         own_room = bed[0]
@@ -1025,6 +1033,8 @@ async def handle_action(
         if own_room:
             place = bed[1] if (bed := climb.home(session, player_id)) else f"their own small room in the {going}: a bed, a few things of their own, the city outside"
             arrival += (f"\n\nEngine: this is where {character.name} sleeps: {place}. They are alone; nobody else speaks. Show one small thing that is theirs.")
+        if crossing:
+            arrival += f"\n\n{FERRY_NOTE}"
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
         session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind
