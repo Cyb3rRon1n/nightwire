@@ -411,3 +411,11 @@ def test_hachi_never_says_what_she_is():
     r = SimpleNamespace(narration=[NarrationSegment(speaker="Hachi", text="I need to get out of this shell before Ōgane notices I’m not human. I'm not a morning person. Mind the gap.")])
     _tidy(r)
     assert r.narration[0].text == "I'm not a morning person. Mind the gap."
+
+
+def test_a_copied_phone_message_is_cut():
+    from server.narration import _split_prose_from_speech
+    s = _s(present=["Tomoe"])
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="Rain on the ledge. Your phone lights up. Jun: \"The rent's due tomorrow.\" The city hums.")])
+    _split_prose_from_speech(r, s)
+    assert " ".join(x.text for x in r.narration) == "Rain on the ledge. The city hums."

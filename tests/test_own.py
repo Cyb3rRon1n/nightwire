@@ -123,6 +123,13 @@ def test_a_guest_has_a_name_and_something_to_say():
     own.tick(s, "p1", [])
     own.serves(s, "p1", "I serve the next customer.")
     who, ask = own.guest(s, "p1")
-    assert who == s.venues["p1"]["coming"] and "ordinary" in ask
+    assert who == s.venues["p1"]["coming"] and "ordinary" in ask and who in s.present
     s.location = "Ikebe Low"
     assert own.guest(s, "p1") is None
+
+
+def test_the_ferry_goes_somewhere():
+    from narrator.movement import ferry
+    assert ferry("I take the ferry to wherever it goes.", "Ikebe Low") == "Kuroshio Docks"
+    assert ferry("I get on an old boat.", "Kuroshio Docks") == known_place("Hachi's pier")
+    assert ferry("I take the boat keys.", None) is None and ferry("I look at the ferry.", "Ikebe Low") is None

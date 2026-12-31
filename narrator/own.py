@@ -136,6 +136,8 @@ def serves(session: Session, player_id: str, action: str) -> str:
         return (f"Engine: a busy hour at {v['name']}. {old}, a regular, sits in the usual spot and tells {c.name} one new small thing about the "
                 "day. Nobody offers work or threatens.") if old else ""
     v["coming"] = guest
+    if guest not in session.present:  # they do come in: "Hachi is not here and can't speak" made every regular silent (live, 2026-12-31)
+        session.present.append(guest)
     return (f"Engine: {guest} comes into {v['name']} for the first time, as a customer, off duty. {c.name} serves them. {guest} says one short true "
             "thing about their own day, in their own voice, and means to come back. Nobody offers work or threatens.")
 
