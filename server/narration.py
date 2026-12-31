@@ -342,7 +342,12 @@ def _split_run_on(response) -> None:
             out += [seg, rest]
         else:
             out.append(seg)
-    response.narration[:] = out
+    for n, seg in enumerate(out):  # 'A good broth,' / his voice low. / 'I'll take one.' (live, 2026-12-31)
+        if seg.speaker != "narrator" and seg.text.rstrip().endswith(","):
+            seg.text = seg.text.rstrip()[:-1] + "."
+            if n + 1 < len(out) and out[n + 1].speaker == "narrator" and re.fullmatch(r"\s*[a-z][^.!?]{0,50}[.!?]?\s*", out[n + 1].text):
+                out[n + 1].text = ""
+    response.narration[:] = [seg for seg in out if seg.text.strip()] or out
 
 
 def _tidy(response) -> None:
@@ -365,7 +370,8 @@ def _tidy(response) -> None:
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
-        if len(_words(rest := _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text))) >= 3:
+        rest = _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text)
+        if len(_words(rest)) >= 3 or seg.speaker != "narrator" and not rest.strip() and len(response.narration) > 1:  # nothing else said: no answer, asked again
             seg.text = rest
         seg.text = _HOUSE_AS_MONEY.sub(r"\1 thousand yen", seg.text)
         if seg.speaker != "narrator" and (face := _SMILE_CHILD.match(seg.text) or _FACE_WORD.match(seg.text)) and (
@@ -400,6 +406,9 @@ def _drop_decided(response, decided: str) -> None:
 
 def _said_before(session: Session, who: str, line: str) -> bool:
     return any(_copies(line, l) for l in session.log[-60:] if l.startswith(f"{who}: "))
+
+
+_QUOTE_SHUTS = re.compile(r"[.!?…,]['’\"”](?=\s|$)")
 
 
 def _drop_repeated_lines(response, session: Session) -> bool:
@@ -497,13 +506,21 @@ def _drop_repeated_lines(response, session: Session) -> bool:
         tags = _tags(sentences)
         tagged = {k: key for (i, j), key in tags.items() if key in keys for k in range(i, j + 1)}  # sentence -> its row
         keys.update(tags.values())
+        in_quote = False
         for n, sentence in enumerate(sentences):
+            if in_quote:  # its first half was a sample line and went: "I tell them: soon.'" was left lying in the story (live, 2026-12-31)
+                shut = _QUOTE_SHUTS.search(sentence)
+                in_quote, sentence = not shut, sentence[shut.end():].strip() if shut else ""
+                if not sentence:
+                    continue
             words = _words(_LOOSE_START.sub("", sentence))  # "And the price is always the same" is the same line
             if n in tagged or " ".join(words) in keys or _runs(_words(sentence)) & runs:
                 if " ".join(words) in sample_keys or _runs(words) & sample_runs:
                     cut_samples.append(sentence)
                 elif tagged.get(n) in sample_tags and tagged[n] not in cut_samples:
                     cut_samples.append(tagged[n])
+                in_quote = bool(re.search(r"(?:^|\s)['‘\"“]\w", sentence)) and not _QUOTE_SHUTS.search(sentence) and any(
+                    _QUOTE_SHUTS.search(s) for s in sentences[n + 1:])
                 continue
             kept.append(sentence)
             remember(sentence)

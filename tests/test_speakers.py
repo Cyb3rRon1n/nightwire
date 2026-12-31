@@ -102,3 +102,21 @@ def test_what_somebody_does_is_story_and_what_they_say_is_speech():
     assert not is_story("He runs the docks. Ask him.") and not is_story("She smiles at me every night.") and not is_story("The knives stay here.")
     assert _speech_and_story("He tilts his head. \"Or maybe you're the one who'll cry.\"") == [(False, "He tilts his head."), (True, "Or maybe you're the one who'll cry.")]
     assert _speech_and_story("You're early.\" She glances at you. \"The tide is high.")[0] == (True, "You're early.")
+
+
+@pytest.mark.parametrize("text, who", [  # twelve beginner games, 2026-12-31
+    ("A voice cuts through the noise. 'That’s not yours to open, stranger.'", "stranger"),
+    ("A voice cuts through the noise. 'That one is not yours.' A woman in a raincoat steps into view.", "woman in raincoat"),
+    ("'Hey, new face, what is the deal?' A woman in a neon-lit corner booth leans forward.", "woman"),
+    ("The patrol drone’s voice cuts through the din: 'Crane 7-B is offline. Proceed to checkpoint.'", "drone"),
+    ("The gang member leans in. His voice is a growl. 'This is not your street, friend.' The bartender looks away.", "gang member"),
+])
+def test_a_voice_nobody_named_still_gets_its_own_line(text, who):
+    said = [w for w, _ in split(text, _s()) if w != "narrator"]
+    assert said == [who]
+
+
+def test_leaning_in_and_saying_is_speech_and_a_sign_is_not():
+    s = _s("Mama Sato")
+    assert ("Mama Sato", "Wataru Ono. He knows who did it.") in split("Mama Sato turns to you. She leans in, voice low, and says, 'Wataru Ono. He knows who did it.'", s)
+    assert split("The sign above the door, half dead, says, 'No chrome past this point.'", s) == []

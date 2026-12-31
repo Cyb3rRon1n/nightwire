@@ -6,6 +6,7 @@ from engine.character import CharacterSheet
 from engine.session import Session
 from narrator import director, memory, mysteries
 from narrator.tools import execute_tool
+from narrator.client import NarrationSegment
 from server.narration import _tidy
 
 
@@ -379,3 +380,27 @@ def test_a_misspelt_player_is_still_them_and_a_guard_is_not():
     assert s.characters["oona"].health == 90
     with pytest.raises(ValueError):
         _execute_apply_character_update(s, ApplyCharacterUpdate(player_id="guard", health_delta=-10))
+
+
+def test_a_line_cut_at_its_comma_reads_as_one():
+    from server.narration import _tidy
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="man in raincoat", text="A good broth,"), NarrationSegment(speaker="narrator", text="his voice low."),
+                                   NarrationSegment(speaker="man in raincoat", text="I’ll take one.")])
+    _tidy(r)
+    assert [(x.speaker, x.text) for x in r.narration] == [("man in raincoat", "A good broth."), ("man in raincoat", "I’ll take one.")]
+
+
+def test_only_the_stock_phrase_is_no_answer():
+    from server.narration import _tidy
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="The broth steams."),
+                                   NarrationSegment(speaker="Tetsu", text="You’re not the first to start a stall here, but you’re the first to make it smell like home.")])
+    _tidy(r)
+    assert [x.speaker for x in r.narration] == ["narrator"]
+
+
+def test_a_sample_line_goes_with_the_rest_of_its_quote():
+    from server.narration import _drop_repeated_lines
+    s = Session(session_id="s", voice_lines=["Passengers still ask me when the doors will open."])
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="She leans back. Then she says: 'Passengers still ask me when the doors will open. I tell them: soon.' The tide turns.")])
+    _drop_repeated_lines(r, s)
+    assert [x.text for x in r.narration] == ["She leans back. The tide turns."]
