@@ -1857,7 +1857,7 @@ def test_locals_line_names_everyone_who_lives_in_the_district():
     from narrator.world import kuroshio, locals_line
     session = _session_with_character(); session.location = "Mama Sato's izakaya, Ikebe Low"
     line = locals_line(kuroshio(), session)
-    assert line.startswith("Locals in Ikebe Low: ") and "Old Hara is an off-the-books chrome-ya" in line
+    assert line.startswith("Locals in Ikebe Low: ") and "Old Hara (he/him) is an off-the-books chrome-ya" in line
 
 
 def test_new_images_only_where_no_approved_art_and_at_most_every_six_turns():

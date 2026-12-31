@@ -30,7 +30,7 @@ from narrator.answers import answer
 from narrator.memory import not_a_stranger, not_the_players, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
-from narrator import craft, speakers
+from narrator import craft, people, speakers
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
@@ -276,6 +276,8 @@ _FACE = re.compile(rf"^\s*[\[(]?{_MOOD}[\])]?[\s:.,;—-]+(?=[\"'‘“]?[A-Z])|
 _YOURE_LATE = re.compile(r"^\s*(?:[\w ]{1,20}[.,]\s+)?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]\s+(?=\S)", re.I)
 _LATE_ONLY = re.compile(r"(?:[\w ]{1,20}, )?you['’]re (?:late|early)(?: again)?(?:, [\w ]{1,20})?[.!]", re.I)
 _LATE_QUOTED = re.compile(r"(?<=['\"‘“])you['’]re late[.!]\s+(?=\w)", re.I)  # the narrator quoting it
+# "I walk up to the first person I see and ask" got no answer: nobody with a name was there (beginner game, 2026-12-31).
+_SOMEBODY = re.compile(r"\b(?:first|next|nearest|closest|some|any|a|an) (?:person|passer-?by|stranger|local|man|woman|kid|worker|vendor)\b|\b(?:someone|somebody|anyone|anybody|a passer-?by)\b", re.I)
 # In 54 of 2,601 lines, from everybody in the city (every saved game, 2026-12-31): "You're not the first to sit here. But you're the first to listen."
 _NOT_THE_FIRST = re.compile(r"(?:^|(?<=[.!?…] ))(?:you['’]re|you are) not the (?:first|only)\b[^.!?…]*[.!?…]+(?:\s+(?:but |just )?(?:you['’]re|you['’]ll be|you are) (?:just )?the (?:first|only|one)\b[^.!?…]*[.!?…]+)?\s*(?:but (\w))?", re.I)
 # The game never asks a player's gender: "You're just a boy with a broken nose" (live, 2026-12-29).
@@ -283,7 +285,7 @@ _BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\
 # A place card read out to the player, its notes included (live, 2026-12-29).
 _STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*[.!?]?")
 # In every opening of five new games (2026-12-29).
-_LONG_SHADOWS = re.compile(r"(?:,\s*(?:their|its|his|her|the) (?:\w+ ){1,3}?|,?\s*)casting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
+_LONG_SHADOWS = re.compile(r"(?:,\s*(?:their|its|his|her|the) (?:\w+ ){1,3}?|,?\s*)\bcasting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
 _MOOD_NOTE = re.compile(r"^\W*Mood:\s*\w+[.,;]?\s*", re.I)  # "Okiku: Mood: sad. You think..." (test game 2026-12-29)
@@ -1387,10 +1389,13 @@ async def _run_turn(
             response.narration.append(NarrationSegment(speaker=who, text=line))
             _tidy(response)
             session.log.append(f"[answered: {who}]")
-    if ANSWER in prompt_text and session.present and not _someone_speaks(response):
+    if ANSWER in prompt_text and (session.present or _SOMEBODY.search(referee_action or "")) and not _someone_speaks(response):
         # Live check 2026-12-28: "Who was at this crane tonight?" and Hachi only stood there. Redo once for the answer.
         session.pending_world_events[:0] = shown_events
         redo = f"{prompt_text}\n\nEngine: nobody answered. The one who was asked speaks now, with something they have not said before."
+        if _SOMEBODY.search(referee_action or ""):
+            redo += (" It is an ordinary person of the street, called by what they look like (\"woman with a red umbrella\"), nobody with a name. "
+                     f"They answer plainly. On their mind tonight: {people.mind(session, referee_action)}.")
         retry = await _again(narrator_client, _build_messages(session, redo, narrator_client.num_ctx, voices), response)
         del session.pending_world_events[:len(shown_events)]
         _split_prose_from_speech(retry, session)

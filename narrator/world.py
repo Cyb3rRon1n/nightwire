@@ -127,6 +127,13 @@ def kuroshio() -> World:
     return replace(world, canon=_npc_canon(world))
 
 
+def _card(entry: WorldEntry) -> str:
+    """ "Rin Kageyama (she/her) is a netrunner": without it she was "a man in a faded hoodie" on a player's first screen (live, 2026-12-31)."""
+    from narrator.speakers import _known  # lazy: it reads this
+    said = {"female": "she/her", "male": "he/him"}.get(_known().get(entry.name, ""))
+    return entry.card if not said or f"({said})" in entry.card else entry.card.replace(entry.name, f"{entry.name} ({said})", 1)
+
+
 def card_text(world: World, entry: WorldEntry) -> str:
     """The entry's card plus, for an NPC with an approved design, as many canon facts as fit in _MAX_CANON_CHARS
     (in the order written; a fact too long to fit is skipped)."""
@@ -135,7 +142,7 @@ def card_text(world: World, entry: WorldEntry) -> str:
         fact = fact.strip().rstrip(".") + "."  # design canon is written without full stops
         if len(" ".join(facts + [fact])) <= _MAX_CANON_CHARS:
             facts.append(fact)
-    return f"{entry.card} Known: {' '.join(facts)}" if facts else entry.card
+    return f"{_card(entry)} Known: {' '.join(facts)}" if facts else _card(entry)
 
 
 def _mentions(entry: WorldEntry, normalized_text: str) -> bool:
@@ -229,4 +236,4 @@ def locals_line(world: World, session: Session) -> str:
     debt signs)."""
     _, district = _where(world, session.location)
     people = [n for n in world.npcs if district and n.home == district.name]
-    return f"Locals in {district.name}: " + " ".join(_FIRST.match(n.card)[0].strip() for n in people) if people else ""
+    return f"Locals in {district.name}: " + " ".join(_FIRST.match(_card(n))[0].strip() for n in people) if people else ""

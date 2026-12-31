@@ -185,3 +185,40 @@ async def test_a_stone_over_the_water_is_no_fight(does, rolls):
         async def judge(self, messages, schema):
             return {"risky": True, "risky_quote": does, "skill": "ranged_combat"}
     assert (await risk.assess(C(), does))[0] is rolls
+
+
+async def test_a_full_card_is_asked_again(monkeypatch):
+    import ollama
+    from narrator import client
+    c, asked = client.NarratorClient(), []
+
+    async def chat(**kw):
+        asked.append(kw)
+        if len(asked) < 2:
+            raise ollama.ResponseError("CUDA error: out of memory", 500)
+        return {"message": {"content": "ok"}}
+
+    async def no_wait(_):
+        pass
+    monkeypatch.setattr(c._client, "chat", chat)
+    monkeypatch.setattr(client.asyncio, "sleep", no_wait)
+    assert (await c._ask(model="m"))["message"]["content"] == "ok" and len(asked) == 2
+
+    async def gone(**kw):
+        asked.append(kw)
+        raise ollama.ResponseError("model not found", 404)
+    monkeypatch.setattr(c._client, "chat", gone)
+    with pytest.raises(ollama.ResponseError):
+        await c._ask(model="m")
+    assert len(asked) == 3  # another fault is not repeated
+
+
+def test_the_storyteller_reads_who_is_she():
+    from narrator.world import card_text
+    cards = {n.name: card_text(kuroshio(), n) for n in kuroshio().npcs}
+    assert "Rin Kageyama (she/her)" in cards["Rin Kageyama"] and cards["Hachi"].count("she/her") == 1 and "(he/him)" in cards["Goro Bessho"]
+
+
+@pytest.mark.parametrize("does,somebody", [("I walk up to the first person I see and ask: \"What is wrong?\"", True), ("I ask someone where the clinic is.", True), ("I ask Hachi about the case.", False)])
+def test_somebody_on_the_street_can_be_asked(does, somebody):
+    assert bool(narration._SOMEBODY.search(does)) is somebody

@@ -192,7 +192,7 @@ class NarratorClient:
         # trades a little narrative prose variety for a lot more consistency
         # on this specific structured decision.
         kwargs = {"think": self.think} if self.think is not None else {}
-        return await self._client.chat(
+        return await self._ask(
             model=model,
             messages=messages,
             format=format,
@@ -203,7 +203,7 @@ class NarratorClient:
         )
 
     async def _default_judge(self, *, model: str, messages: list[dict], format: dict) -> dict:
-        return await self._client.chat(
+        return await self._ask(
             model=model, messages=messages, format=format, think=False,
             options={"temperature": 0, "num_predict": 320, "num_ctx": self.num_ctx},
         )
@@ -212,9 +212,20 @@ class NarratorClient:
         response = await self._judge_fn(model=self.model, messages=messages, format=schema)
         return json.loads(response["message"]["content"])
 
+    async def _ask(self, **kw):
+        """The picture tool lets go of the card a moment after it says so: one game in twenty opened on the plain stand-in because
+        the storyteller found it full (105 saved games, 2026-12-31). Wait and ask again."""
+        for pause in (3, 8, None):
+            try:
+                return await self._client.chat(**kw)
+            except ollama.ResponseError as e:
+                if pause is None or not re.search(r"out of memory|CUDA|cudaMalloc|process has terminated", str(e)):
+                    raise
+                await asyncio.sleep(pause)
+
     async def look(self, image: bytes, question: str, schema: dict) -> dict:
         """One question about a picture (narrator/face.py), answered by a small vision model that leaves the card at once."""
-        response = await self._client.chat(
+        response = await self._ask(
             model=os.environ.get("NIGHTWIRE_VISION_MODEL", "qwen3-vl:4b"), format=schema, think=False, keep_alive=0,
             messages=[{"role": "user", "content": question, "images": [image]}],
             options={"temperature": 0, "num_predict": 800, "num_ctx": 4096},
@@ -224,7 +235,7 @@ class NarratorClient:
         return json.loads(message["content"] or message.get("thinking") or "")
 
     async def _default_summarize(self, *, model: str, messages: list[dict]) -> dict:
-        return await self._client.chat(
+        return await self._ask(
             model=model,
             messages=messages,
             think=False,
