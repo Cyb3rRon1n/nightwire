@@ -404,3 +404,10 @@ def test_a_sample_line_goes_with_the_rest_of_its_quote():
     r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="She leans back. Then she says: 'Passengers still ask me when the doors will open. I tell them: soon.' The tide turns.")])
     _drop_repeated_lines(r, s)
     assert [x.text for x in r.narration] == ["She leans back. The tide turns."]
+
+
+def test_hachi_never_says_what_she_is():
+    from server.narration import _tidy
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="Hachi", text="I need to get out of this shell before Ōgane notices I’m not human. I'm not a morning person. Mind the gap.")])
+    _tidy(r)
+    assert r.narration[0].text == "I'm not a morning person. Mind the gap."

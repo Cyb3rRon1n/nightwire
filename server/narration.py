@@ -225,12 +225,14 @@ def _split_prose_from_speech(response, session: Session) -> None:
     lines, last, before = [], _last_speaker(session), ""
     for seg in out:
         parts = speakers.split(seg.text, session, before, last) if seg.speaker == "narrator" else []
+        if seg.speaker == "narrator" and not parts:
+            seg.text = speakers.not_from_a_player(seg.text, session, before, last)
         if seg.speaker == "narrator" and not parts and last and speakers.is_speech(seg.text):
             parts = [(last, seg.text)]
         lines += [NarrationSegment(speaker=who, text=text) for who, text in parts] or [seg]
         last = next((x.speaker for x in reversed(lines) if x.speaker != "narrator" and not _is_player_voice(session, x.speaker)), last)
         before = f"{before}\n{seg.text}"
-    response.narration[:] = lines
+    response.narration[:] = [seg for seg in lines if seg.text.strip()] or lines
 
 
 _STORY = {"system", "narration", "story", "scene", "engine", "gm", "game master"}
@@ -333,6 +335,10 @@ _HOUSE_AS_MONEY = re.compile(r"\b(\d+|two|three|four|five|six|seven|eight|nine|t
 _RUNS_ON = re.compile(r"((?:[^'‘’\"“”]|(?<=\w)['’](?=\w))+[.!?…,])['’”\"]\s+((?:She|He|They|Her|His|Their|The)\b.+)", re.S)
 
 
+# Hachi's card: she hides it with shame. She told two strangers at once (two players, 2026-12-31).
+_WHAT_SHE_IS = re.compile(r"\b(?:I['’]?m|I am)\s+(?:not (?:an? )?(?:human|person|alive|real)|an? (?:android|machine|robot))\b|\b(?:this|my) (?:rented )?shell\b", re.I)
+
+
 def _split_run_on(response) -> None:
     out = []
     for seg in response.narration:
@@ -368,6 +374,8 @@ def _tidy(response) -> None:
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
         if seg.speaker != "narrator":
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
+        if seg.speaker == "Hachi":
+            seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _WHAT_SHE_IS.search(s))
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
         rest = _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text)
@@ -1423,6 +1431,13 @@ async def _run_turn(
         session.log.append("[answer redo]")
         if not _drop_repeated_lines(retry, session) and _someone_speaks(retry):
             response.narration[:] = retry.narration
+    if (came := own.guest(session, player_id)) and response.tool != "request_roll" and not any(seg.speaker == came[0] for seg in response.narration):
+        if line := await answer(narrator_client, session, *came):
+            if not any(came[0].split()[-1] in seg.text for seg in response.narration):
+                response.narration.append(NarrationSegment(speaker="narrator", text=f"{came[0]} takes the seat at the end, off duty."))
+            response.narration.append(NarrationSegment(speaker=came[0], text=line))
+            _tidy(response)
+            session.log.append(f"[answered: {came[0]}]")
     _drop_repeated_senses(response, session)
     response.narration[:] = [seg for _, seg in keep_away_keepers(session, [(s.speaker, s) for s in response.narration])]
     if not any(seg.text.strip() for seg in response.narration):

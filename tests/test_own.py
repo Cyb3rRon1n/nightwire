@@ -112,3 +112,17 @@ def test_who_do_i_pay_gets_a_plain_answer():
     own.tick(s, "p1", [])
     assert "Kuze-gumi" in own.serves(s, "p1", "I ask who I have to pay to sell food here.") and s.venues["p1"]["coming"] is None
     assert "first customer" in own.serves(s, "p1", "I serve the first customer.")
+
+
+def test_a_guest_has_a_name_and_something_to_say():
+    s = _game()
+    own.opens(s, "p1", "I open a small noodle stall here.")
+    own.tick(s, "p1", [])
+    own.serves(s, "p1", "I serve the first customer.")
+    assert own.guest(s, "p1") is None  # a stranger, no name
+    own.tick(s, "p1", [])
+    own.serves(s, "p1", "I serve the next customer.")
+    who, ask = own.guest(s, "p1")
+    assert who == s.venues["p1"]["coming"] and "ordinary" in ask
+    s.location = "Ikebe Low"
+    assert own.guest(s, "p1") is None

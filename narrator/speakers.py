@@ -142,6 +142,17 @@ def split(text: str, session: Session, before: str = "", last: str | None = None
     return out
 
 
+def not_from_a_player(text: str, session: Session, before: str = "", last: str | None = None) -> str:
+    """"'It's not dead,' she murmurs." with nobody there but the players: words put in a player's mouth go (two players, 2026-12-31)."""
+    players = {c.name for c in session.characters.values()}
+    first = "|".join(re.escape(n.split()[0]) for n in players)
+    alone = not session.present and not last and not _people_in(f"{before}\n{text}", session, players)
+    who = rf"(?:{first}|[Ss]he|[Hh]e|[Tt]hey)" if alone else rf"(?:{first})"
+    said = r"['‘\"“][A-Z](?:(?<=\w)['’](?=\w)|[^'‘’\"“”])+['’\"”]"
+    out = re.sub(rf"(?:^|(?<=\s)){said}\s+{who}\s+{_SAYS}\b[^.!?'‘\"“]*[.!?,](?:\s+{said})?", "", text) if first else text
+    return " ".join(out.split()) if out != text else text
+
+
 def is_speech(text: str) -> bool:
     """"You don't even know what you're asking for. And I don't have time for stories.", logged as story (live, 2026-12-29).
     The story itself never says I."""

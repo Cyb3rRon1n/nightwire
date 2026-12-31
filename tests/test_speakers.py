@@ -120,3 +120,11 @@ def test_leaning_in_and_saying_is_speech_and_a_sign_is_not():
     s = _s("Mama Sato")
     assert ("Mama Sato", "Wataru Ono. He knows who did it.") in split("Mama Sato turns to you. She leans in, voice low, and says, 'Wataru Ono. He knows who did it.'", s)
     assert split("The sign above the door, half dead, says, 'No chrome past this point.'", s) == []
+
+
+def test_no_words_are_put_in_a_players_mouth():
+    from narrator.speakers import not_from_a_player
+    text = "The panel flickers. 'It’s still powered down,' she murmurs. 'But it’s not dead. It’s waiting.' The hum goes on."
+    assert not_from_a_player(text, _s()) == "The panel flickers. The hum goes on."
+    assert not_from_a_player(text, _s("Hachi")) == text  # it may be hers
+    assert not_from_a_player("'I will take it,' Kar says.", _s("Hachi")) == ""
