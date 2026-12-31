@@ -172,6 +172,8 @@ def create_app(
         if player_id in session.characters:
             # A returning player (refresh, server restart, second tab) gets the game straight away instead of a join form.
             await websocket.send_json(build_view(session, player_id))
+        elif hasattr(narrator_client, "wake") and manager.live_players() == 1:  # nobody else, so no picture is being drawn
+            waking = asyncio.create_task(narrator_client.wake())  # noqa: F841 - the name keeps it alive
 
         # Keep reading while a turn runs. Without this, anything sent mid-turn (a photo during the opening) stopped the
         # server reading "still here" replies too, so it dropped the player after 20-40 s and lost the message

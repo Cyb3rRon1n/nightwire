@@ -54,7 +54,7 @@ def beside(session: Session, action: str, story: str, who: str = "") -> Design |
         return max((text.rfind(w) for w in re.findall(r"[a-zà-ž]{4,}|^\w+", called)), default=-1)
 
     designs = {n: d for n in session.present if (d := load_designs().get(slugify(n))) and d.presentation and d.status == "approved"}
-    here = [who] if who else sorted((n for n in session.present if last(n, said) >= 0), key=lambda n: (last(n, action.lower()) >= 0, n in designs, last(n, said)), reverse=True)
+    here = [who] if who else sorted((n for n in session.present if last(n, said) >= 0), key=lambda n: (bool(re.search(rf"^{re.escape(n)}: ", story, re.M)), last(n, action.lower()) >= 0, n in designs, last(n, said)), reverse=True)
     for name in here:
         if d := designs.get(name) or (load_designs().get(slugify(name)) if who else None):
             return d

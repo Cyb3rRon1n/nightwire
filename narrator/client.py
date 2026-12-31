@@ -242,6 +242,14 @@ class NarratorClient:
             options={"temperature": 0.3, "num_predict": 400, "num_ctx": self.num_ctx},
         )
 
+    async def wake(self) -> None:
+        """Loads the storyteller while a new player still makes their character: cold, its first answer took over a minute and the
+        game opened on the plain stand-in (4 of 120 games, 2026-12-31). Same size of memory as the real questions, or it loads twice."""
+        try:
+            await ollama.AsyncClient(timeout=300).generate(model=self.model, options={"num_ctx": self.num_ctx})
+        except Exception:  # noqa: BLE001 - only a head start
+            pass
+
     async def unload(self) -> None:
         # Ollama's documented way to force-unload a model immediately:
         # generate with keep_alive=0 and no prompt - no inference runs,

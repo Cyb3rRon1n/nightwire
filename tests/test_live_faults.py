@@ -427,3 +427,26 @@ def test_an_answer_is_only_what_they_say():
     assert only_words("You punch him.", "I punch him.") == ""
     for fine in ("You look tired. Sit.", "The soup is hot.", "They call it 'The Dry Dock'. Ask there."):
         assert only_words(fine, "I sit down.") == fine
+
+
+def test_the_story_does_not_tell_on_hachi():
+    from server.narration import _tidy
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="She leans on the railing. A machine, but pretending to be something else. The vending machine hums.")])
+    _tidy(r)
+    assert r.narration[0].text == "She leans on the railing. The vending machine hums."
+
+
+async def test_a_slow_first_answer_is_asked_again(monkeypatch):
+    from server import narration
+    calls = []
+
+    async def turn(session, *a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise TimeoutError
+        session.log.append("Rain. A stall owner nods.")
+    monkeypatch.setattr(narration, "_run_turn", turn)
+    s = _s()
+    s.log = []
+    await narration.open_scene(s, None, None, None, None, next(iter(s.characters)))
+    assert "Rain. A stall owner nods." in s.log and not any("Neon shakes" in l for l in s.log)
