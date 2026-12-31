@@ -205,6 +205,8 @@ def test_honest_work_stays_honest():
         s.location, s.present = "Mama Sato's izakaya", ["Mama Sato"]
         ask = "I ask Mama Sato if she needs somebody to wash dishes." if not n else 'I ask Mama Sato: "Do you have work for me?"'
         assert _does(s, "Mama Sato", ask).lead == task["goal"]
+        aims.tick(s, "p1", ask, [])
+        assert task["goal"] in s.active_objectives  # asking is not doing
         if s.location != task["at"]:
             assert first_job.next_move(s) == f"I go to the {task['at']}."
         s.location = task["at"]

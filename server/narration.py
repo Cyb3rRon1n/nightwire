@@ -19,7 +19,7 @@ from engine.session import Session
 from narrator.client import NarrationSegment, NarratorClient, _NoTool
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
-from narrator.movement import FERRY_NOTE, destination, ferry, home, known_place, places_in, seek, visit, wanders
+from narrator.movement import outside, FERRY_NOTE, destination, ferry, home, known_place, places_in, seek, visit, wanders
 from narrator.place_art import district_art, location_art
 from narrator.referee import run_referee
 from narrator.suggestions import LOOK_AROUND, check_chips, suggest
@@ -410,6 +410,8 @@ def _tidy(response) -> None:
         seg.text = _IS_A_LEAD.sub("", seg.text)
         if seg.speaker == "Hachi":
             seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _WHAT_SHE_IS.search(s))
+        if seg.speaker != "narrator" and re.match(r"['‘](?!\w{1,3}\b['’]?\s)", seg.text) and not re.search(r"['’](?!\w)", seg.text[1:]):
+            seg.text = seg.text[1:]  # "Mitsu: 'You laugh like you've got something to hide." (live, 2026-12-31)
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
             seg.text = whole[1]
         rest = _NOT_THE_FIRST.sub(lambda m: (m[1] or "").upper(), seg.text)
@@ -1081,6 +1083,8 @@ async def handle_action(
     going = going or own_room or (None if opened or looking else visit(action_text, session.location))
     if not going and not opened and not looking and not unwrap(action_text)[1]:
         going = seek(unwrap(action_text)[0], session)
+        if not going and not session.in_combat and not episode.on(session):
+            going = outside(unwrap(action_text)[0], session.location)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
     gone = not handover and first_job.speaks_of_case(session, action_text)
@@ -1513,6 +1517,8 @@ async def _run_turn(
             if not only_words(seg.text.lstrip("'‘\"“ "), referee_action):  # "Tetsu: 'You hit him again." (live, 2026-12-31)
                 seg.text = ""
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
+    if plain and felt.OVER in prompt_text and not felt.DOWN_NOW.search(_prose(response)):  # told it was over, and he only tightened his grip (live, 2026-12-31)
+        response.narration[:] = []
     if plain and not response.narration:
         response.narration.append(NarrationSegment(speaker="narrator", text=plain))
     if referee_action and not re.search(r"\b(?:go|walk|head|return|travel|come back|run)\b", referee_action, re.I):
@@ -1533,8 +1539,8 @@ async def _run_turn(
             _tidy(response)
             session.log.append(f"[answered: {silent}]")
     if ANSWER in prompt_text and not _someone_speaks(response):
-        who = asked(session, referee_action or "", going=False)
-        if who in session.present and (line := await answer(narrator_client, session, who, referee_action or "")) and not _said_before(session, who, line):
+        who = asked(session, referee_action or "", going=False) or people.the_one_here(session, referee_action or "")
+        if (who in session.present or who in session.people) and (line := await answer(narrator_client, session, who, referee_action or "")) and not _said_before(session, who, line):
             response.narration.append(NarrationSegment(speaker=who, text=line))
             _tidy(response)
             session.log.append(f"[answered: {who}]")

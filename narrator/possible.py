@@ -134,6 +134,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
     for use in uses if isinstance(uses, list) else []:
         quote, thing = _squash(str(use.get("quote", ""))), " ".join(str(use.get("thing", "")).split())[:40]
         kind = use.get("kind")
+        if re.match(r"(?:every|any|no)(?:thing|body|one)\b|(?:all|whatever) i\b", thing, re.I):
+            continue  # "You reach for the everything I have" (live, 2026-12-31)
         if not thing or not quote or not _close(quote, said):
             continue
         if kind != "person" and not _words(thing) & _words(action):  # the model's own word ("inventory"), not the player's
