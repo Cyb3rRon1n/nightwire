@@ -450,3 +450,17 @@ async def test_a_slow_first_answer_is_asked_again(monkeypatch):
     s.log = []
     await narration.open_scene(s, None, None, None, None, next(iter(s.characters)))
     assert "Rain. A stall owner nods." in s.log and not any("Neon shakes" in l for l in s.log)
+
+
+def test_the_top_is_not_reached_before_the_dice():
+    from server.narration import _not_there_yet, _tidy
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="Each rung is slick. You reach the top, and the world falls away.")])
+    _not_there_yet(r, "Mia")
+    assert r.narration[0].text == "Each rung is slick."
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="You reach the top—")])
+    _not_there_yet(r, "Mia")
+    assert "top" not in r.narration[0].text and r.narration[0].text
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="Hachi", text="You’ll need both hands. And a better roll next time."),
+                                   NarrationSegment(speaker="Hachi", text="Mia, you’re not the first to fall. But you’re the first to climb again. Mind the gap.")])
+    _tidy(r)
+    assert [x.text for x in r.narration] == ["You’ll need both hands.", "Mind the gap."]
