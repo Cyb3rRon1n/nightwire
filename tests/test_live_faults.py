@@ -464,3 +464,13 @@ def test_the_top_is_not_reached_before_the_dice():
                                    NarrationSegment(speaker="Hachi", text="Mia, you’re not the first to fall. But you’re the first to climb again. Mind the gap.")])
     _tidy(r)
     assert [x.text for x in r.narration] == ["You’ll need both hands.", "Mind the gap."]
+
+
+def test_a_comparison_is_used_once():
+    from server.narration import _drop_similes
+    s = _s()
+    s.log += ["A hum runs through the case, like a heartbeat."]
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="The light pulses like a heartbeat, steady and red. It sounds like a heartbeat. Rain falls like a curtain."),
+                                   NarrationSegment(speaker="narrator", text="The hum grows louder, like a heartbeat waiting to wake.")])
+    _drop_similes(r, s)
+    assert [x.text for x in r.narration] == ["The light pulses, steady and red. It sounds like a heartbeat. Rain falls like a curtain.", "The hum grows louder."]
