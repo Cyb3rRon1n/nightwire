@@ -140,6 +140,16 @@ def serves(session: Session, player_id: str, action: str) -> str:
             "thing about their own day, in their own voice, and means to come back. Nobody offers work or threatens.")
 
 
+def guest(session: Session, player_id: str | None) -> tuple[str, str] | None:
+    """Who comes in this turn, by name, and what is asked of them: they sat down unnamed and silent, and "Captain Ide is now
+    a regular" came out of nowhere (live, 2026-12-31)."""
+    v, c = session.venues.get(player_id or ""), session.characters.get(player_id or "")
+    if not v or not c or session.location != where(v) or v["coming"] not in {n.name for n in kuroshio().npcs}:
+        return None
+    return v["coming"], (f"You come into {v['name']}, a {v['kind']}, for the first time, off duty and tired. {c.name} serves you and you like it. "
+                         "Tell them one small ordinary thing about your day. No work, no warnings, no bargains.")
+
+
 def line(session: Session) -> str:
     """For the storyteller, every turn: whose place it is."""
     out = []
