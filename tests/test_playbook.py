@@ -222,3 +222,25 @@ def test_the_storyteller_reads_who_is_she():
 @pytest.mark.parametrize("does,somebody", [("I walk up to the first person I see and ask: \"What is wrong?\"", True), ("I ask someone where the clinic is.", True), ("I ask Hachi about the case.", False)])
 def test_somebody_on_the_street_can_be_asked(does, somebody):
     assert bool(narration._SOMEBODY.search(does)) is somebody
+
+
+def test_an_invented_errand_does_not_hide_the_case_somebody_here_can_answer():
+    from narrator import first_job
+    s = _game()
+    s.location, s.present = "Hanabira-chō", ["Mei Lan"]
+    s.active_objectives, s.events_used["kuze-envelopes"] = ["Pay Mei Lan's invoice", mysteries._lead("kuze-envelopes")], 1
+    assert first_job.next_move(s, "p1").startswith("I ask Mei Lan which door")
+    s.present, s.location = [], "Mama Sato's izakaya"
+    assert not (first_job.next_move(s, "p1") or "").startswith("I ask Mei Lan")
+
+
+async def test_looking_around_is_not_offered_twice_in_a_row():
+    s = _game(present=["Mei Lan"])
+    s.log = ["p1: > I look around.", "Neon flickers over the bar."]
+
+    class C:
+        async def judge(self, messages, schema):
+            return {"plain": "", "risky": [{"text": "I slip behind the bar.", "skill": "stealth", "attribute": "reflexes", "stakes": "low"}]}
+    await narration.refresh_suggestions(s, C(), "p1")
+    texts = [c["text"] for c in s.suggestions.get("p1", [])]
+    assert texts[0] == "I ask Mei Lan what is going on here tonight." and "I look around." not in texts

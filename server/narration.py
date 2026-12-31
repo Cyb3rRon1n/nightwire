@@ -22,7 +22,7 @@ from narrator.image_prompt import resolve
 from narrator.movement import destination, home, known_place, places_in, seek, visit, wanders
 from narrator.place_art import district_art, location_art
 from narrator.referee import run_referee
-from narrator.suggestions import check_chips, suggest
+from narrator.suggestions import LOOK_AROUND, check_chips, suggest
 from narrator.tools import TOOL_REGISTRY, RequestRoll, execute_tool, roll_check
 from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
@@ -1762,6 +1762,9 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         # On top: somebody who only taps the first button sat at one bar for twelve turns (playbook games, 2026-12-30).
         chips = [{"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,
                   "difficulty": None, "goal": True}, *chips[:2]]
+    if chips and chips[0]["text"] == LOOK_AROUND == unwrap(_last_action(session, player_id) or "")[0].strip():  # they just did, and somebody stands here
+        if who := next((n for n in session.present if any(n == k.name for k in kuroshio().npcs)), None):
+            chips[0] = _plain_chip(f"I ask {who} what is going on here tonight.")
     if look := crimescene.options(session, player_id)[:2]:
         chips = [*(_plain_chip(text) for text in look), *chips][:3]
     if way := episode.options(session, player_id):  # this night's own moments, written; one of the storyteller's beside them when there is room

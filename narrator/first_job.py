@@ -217,9 +217,18 @@ def _toward(session: Session, player_id: str | None = None) -> str | None:
     """The plain step toward the goal on top, for one of the suggestions: a player who only taps hacked gates for nine turns
     and never met Hachi (test game 2026-12-29). None when the goal names no place, or the player is already there."""
     from narrator import aims  # lazy: it reads felt
-    goal = next((g for g in promises.goals(session) if g not in aims.not_mine(session, player_id)), None)
-    if goal is None or session.in_combat:
+    goals = [g for g in promises.goals(session) if g not in aims.not_mine(session, player_id)]
+    if not goals or session.in_combat:
         return None
+    if step := _step(session, goals[0], player_id):
+        return step
+    # "Pay Mei Lan's invoice", made up on the way in, lay on top of the case she had the answer to: four turns of looking around (live, 2026-12-31).
+    from narrator import mysteries  # lazy: it reads the clocks, which read felt
+    return next((s for g in goals[1:] if (s := mysteries.next_step(session, g)) and s.startswith("I ask ")), None)
+
+
+def _step(session: Session, goal: str, player_id: str | None) -> str | None:
+    from narrator import aims  # lazy: it reads felt
     here = session.location or ""
     if step := aims.suggest(session, goal, player_id):
         return step
