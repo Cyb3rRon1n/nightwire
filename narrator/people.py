@@ -140,7 +140,16 @@ def the_one_here(session: Session, action: str) -> str | None:
     if not re.search(r"\b(?:him|her|them)\b", action.lower()):
         return None
     here = [n for n in session.present if n in session.people]
-    return here[0] if len(here) == 1 else None
+    if len(here) == 1:
+        return here[0]
+    if any(n not in session.people for n in session.present):
+        return None
+    # One man at the docks became Tetsu, then Yasu, then Bunta, in three fights running (live, 2026-12-31): the one just dealt with.
+    from narrator.speakers import gender  # lazy: it reads this
+    other = "male" if re.search(r"\bher\b", action.lower()) else "female" if re.search(r"\bhim\b", action.lower()) else ""
+    now = _player_turns(session)
+    lately = [n for n, p in session.people.items() if now - p["turn"] <= 2 and p.get("place") == session.location and gender(session, n) != other]
+    return max(lately, key=lambda n: session.people[n]["turn"], default=None)
 
 
 _NOBODY = {"you", "system", "narrator", "engine", "player", "someone", "nobody"}  # Ruth's sheet listed "Fumi, system"

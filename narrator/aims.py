@@ -202,6 +202,9 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
             if n >= every:
                 promises.finish(session, goal, engine=True)
                 felt.trust(session, player_id, phone.add_contact(session, player_id, "Kaede Mori"), 1, "you have seen the whole city now")
+    from narrator import mysteries  # lazy: it reads this
+    if wants_orders(action) or mysteries._WANTS_WORK.search(action):
+        return  # "I ask if she needs somebody to wash dishes" is not washing them (live, 2026-12-31)
     for a in aims().values():
         for t in a.get("task", []):
             if t["goal"] not in session.active_objectives or session.location != t["at"] or not _does(t, action):

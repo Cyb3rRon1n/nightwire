@@ -561,3 +561,26 @@ def test_more_that_is_no_goal():
     from narrator.promises import _THREAT
     assert _THREAT.search("Old Hara will patch up Kit") and _THREAT.search("Think of Hachi, the phone at the shrine")
     assert not _THREAT.search("Find who will pay for it") and not _THREAT.search("Ask who will buy the chrome")
+
+
+def test_he_is_the_man_just_hit():
+    from narrator import people
+    s = _s()
+    s.present, s.location = [], "Kuroshio Docks"
+    s.people = {"Tetsu": {"who": "stranger", "what": "", "district": "Kuroshio Docks", "place": "Kuroshio Docks", "turn": people._player_turns(s), "weight": 1, "returned": None}}
+    assert people.the_one_here(s, "I hit him again.") == "Tetsu" and people.the_one_here(s, "I ask her name.") is None
+    s.present = ["Hachi"]
+    assert people.the_one_here(s, "I hit him again.") is None
+
+
+def test_walking_out_is_a_move():
+    from narrator.movement import outside
+    assert outside("> I walk out into the rain and laugh.", "Pachinko back room") == "Hanabira-chō"
+    assert outside("> I leave.", "Mama Sato's izakaya") == "Ikebe Low" and outside("> I step outside.", "Kuroshio Docks") is None
+    for no in ("I leave some cash on the counter.", "I find out who did it.", "I step out onto a rooftop bar.", 'I say "Get out, leave."', "I ask Jun to go out with me."):
+        assert outside(no, "Pachinko back room") is None, no
+
+
+def test_a_beaten_man_is_down():
+    from narrator.felt import DOWN_NOW
+    assert not DOWN_NOW.search("The enforcer’s breath hitches, his grip on the crate tightening.") and DOWN_NOW.search("He goes down hard.")

@@ -196,3 +196,13 @@ def wanders(action: str, here: str | None, place: str | None) -> bool:
         return False
     a, b = home_district(here), home_district(place)
     return bool(a and b and a != b)
+
+
+_OUTSIDE = re.compile(r"(?:^\W*(?:i\s+)?|\bi\s+|\band\s+)(?:(?:walk|step|go|head|run|storm)\s+(?:back\s+)?(?:out|outside)(?:\s+(?:into|in|onto|to)\s+the\s+(?:rain|street|night|alley|cold|city))?"
+                      r"|leave(?:\s+the\s+(?:room|bar|building|place|clinic|hall))?)(?=\W*$|[.,;!]|\s+(?:and|laughing|without)\b)", re.I)
+
+
+def outside(action: str, location: str | None) -> str | None:
+    """ "I walk out into the rain and laugh": the game stayed in the back room, and its people went on talking (live, 2026-12-31)."""
+    street = home_district(location)
+    return street if street and street != location and _OUTSIDE.search(re.sub(r'["“][^"”]*["”]', " ", action)) else None
