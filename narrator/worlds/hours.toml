@@ -27,6 +27,10 @@
 "shutters down" = "Junkyard workshop"
 "small hours" = "Junkyard workshop"
 "first train" = "Junkyard workshop"
+[where."Wataru Ono"]                 # "Wataru Ono isn't here", said at his own shrine (live, 2026-12-31)
+"evening" = "Low-city shrine"
+"last train" = "Low-city shrine"
+"shutters down" = "Low-city shrine"
 [where."Hachi"]
 "evening" = "Courier depot"            # courier jobs; the pier at the other hours
 "last train" = "Courier depot"

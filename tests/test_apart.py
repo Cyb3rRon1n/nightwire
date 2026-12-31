@@ -62,3 +62,19 @@ def test_somebody_who_plays_alone_never_splits():
     del s.characters["p1"]
     _turn(s, "p0", "> I go to the shrine alone.", "Low-city shrine")
     assert s.apart == {} and s.left_place is None
+
+
+def test_whoever_the_friend_is_with_is_still_there():
+    s = _two()
+    _turn(s, "p0", "> I go to Hachi's pier alone.", "Hachi's pier", ["Hachi"])
+    _turn(s, "p1", "> I go to Hachi's pier to find Mia.")
+    assert s.apart == {} and s.present == ["Hachi"]
+
+
+def test_wataru_is_at_his_shrine_and_jun_not_on_the_pier():
+    from narrator import cast
+    s = _two()
+    s.location = "Low-city shrine"
+    cast.refresh(s, "> I ask Wataru Ono about the phone.")
+    assert "Wataru Ono" in s.present
+    assert not cast.on_stage("Jun Arakawa", "You take it. Jun is waiting for it.") and cast.on_stage("Jun Arakawa", "Jun is waiting at the bar.")
