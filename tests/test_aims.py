@@ -194,3 +194,20 @@ def test_the_storytellers_copy_of_a_job_goes_with_the_job():
     promises.add_lead(s, "Talk to Goro at the Harbor danchi")
     assert s.active_objectives == [task["goal"], "Talk to Goro at the Harbor danchi"]
     assert aims.wants_orders("I go back to Old Hara and ask who else needs help.")
+
+
+def test_honest_work_stays_honest():
+    s = _game(location="Kuroshio Docks")
+    s.active_objectives = [promises.FIRST_JOB]
+    aims.hear(s, "p1", "I look for an honest job. No crime.")
+    assert s.characters["p1"].aim == "work" and first_job.next_move(s) == "I go to Ikebe Low."
+    for n, task in enumerate(aims.aims()["work"]["task"]):
+        s.location, s.present = "Mama Sato's izakaya", ["Mama Sato"]
+        ask = "I ask Mama Sato if she needs somebody to wash dishes." if not n else 'I ask Mama Sato: "Do you have work for me?"'
+        assert _does(s, "Mama Sato", ask).lead == task["goal"]
+        if s.location != task["at"]:
+            assert first_job.next_move(s) == f"I go to the {task['at']}."
+        s.location = task["at"]
+        assert first_job.next_move(s) == task["do"]
+        aims.tick(s, "p1", task["do"], [])
+        assert task["goal"] in s.tasks_done

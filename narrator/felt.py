@@ -1,12 +1,14 @@
 """What a turn did to the player, said in plain words under the story: a wound, a lesson, someone's trust. Four test games
 2026-12-29: 35 health went without a word, the doctor healed nobody, and no kindness ever showed. Players prefer "this is
 how it affects your relationship with this person" to hidden meters (eprints.whiterose.ac.uk 3278268)."""
+import json
 import re
 
 from engine import phone
 from engine.session import Session
 
 HEALER = "Old Hara"
+_DOWN = "[fight: over]"
 _CARE = re.compile(r"\b(?:patch|stitch|fix|sew|clean)\w*\s+(?:me|my|this|it|the wounds?)\b|\b(?:heal|treat|bandage|doctor)\b|"
                    r"\b(?:look at|see to|help with|take care of) my (?:\w+ )?(?:wounds?|cuts?|injur\w+|arm|leg|ribs|side|head|hand)\b", re.I)
 _NOT = re.compile(r"\b(?:don't|do not|won't|never|no need to)\b", re.I)
@@ -123,3 +125,29 @@ def heal(session: Session, player_id: str) -> None:
         session.log.pop()  # the storyteller healed part of it: say it once
         before = 0
     body(session, player_id, before, c.unspent_skill_points)
+
+
+_BLOWS = 2  # that land before somebody is down
+
+
+def fight_won(session: Session, player_id: str, rolled: dict) -> tuple[str, str]:
+    """(what the storyteller is told, what the engine says if they only repeat themselves) when a blow lands. Three won rolls
+    against one man at the docks, and each time his grin lingered (live, 2026-12-31)."""
+    fight = ("melee", "ranged_combat")
+    if session.in_combat or rolled.get("skill") not in fight or rolled.get("outcome") == "failure":
+        return "", ""
+    landed = turns = 0
+    for line in reversed(session.log):  # this roll is in the log already
+        turns += line.startswith(f"{player_id}: > ")
+        if turns > 3 or line == _DOWN:
+            break
+        if line.startswith("[roll: "):
+            r = json.loads(line[len("[roll: "):-1])
+            landed += r.get("player_id") == player_id and r.get("skill") in fight and r.get("outcome") != "failure"
+    whose = "Your" if len(session.characters) == 1 else f"{session.characters[player_id].name}'s"
+    if landed < _BLOWS:
+        return (" The blow lands: show where it hits and what it does to them, a split lip, a stagger, a hand to the ribs.",
+                f"{whose} blow lands. They stagger back with a hand to their mouth, more surprised than hurt.")
+    session.log.append(_DOWN)
+    return (" The blow lands and the fight is over: they go down, or hold up a hand and give up. They are alive, and show it. Nobody fights on.",
+            f"{whose} blow puts them down. They sit on the ground, breathing hard, one hand up: enough.")

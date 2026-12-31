@@ -159,3 +159,40 @@ steer = "started with nothing and wants to rise by their own hands. People are n
 sender = "Mama Sato"
 hello = "{first}, is it? You slept behind the foxes at the shrine last night. I saw your shoes. I'm Mama Sato, the izakaya in Ikebe Low, the one with the red lantern. There's rice left, and nobody here asks questions. Come before it's cold, child."
 goal = "Eat something at Mama Sato's izakaya"
+
+# "I look for an honest job. No crime." got a guest in the back room and a favor, four turns running (live, 2026-12-31).
+[[aim]]
+id = "work"
+label = "An honest job"
+description = "Wash dishes, carry bowls, pour drinks. A small life in a big city."
+says = ['\b(?:look(?:ing)? for|want|need|find|get)\b (?:an? |some )?(?:honest|real|normal|regular|ordinary|legal|simple|quiet) (?:job|work)\b', '\bneeds? (?:somebody|someone|a hand|any help|help) (?:to |with |in )(?:the )?(?:wash|dishes|clean|cook|serve|kitchen)']
+steer = "wants honest work and a small, real life. Work is work: hot water, sore feet, a regular's joke, the quiet after closing. A shift is never a cover for a secret job, a guest in the back room or a favor, and nobody sends them away from it."
+sender = "Mama Sato"
+hello = "{first}, child. Mama Sato, the izakaya in Ikebe Low. Somebody says you want honest work. My sink is full and my last helper married a train driver. Come by, ask me what needs doing, and eat first."
+goal = "Ask Mama Sato for work at her izakaya"
+ask = "I ask Mama Sato: \"Do you have work for me?\""
+
+[[aim.task]]
+line = "The dishes, child. All of them. Hot water first, then the bowls, and the good cups by hand. You eat for free, and there's an envelope at closing."
+key = ["dishes"]
+goal = "Wash the dishes at Mama Sato's izakaya"
+do = "I wash the dishes."
+at = "Mama Sato's izakaya"
+act = '\b(?:wash|scrub|rinse|dry|clean|stack|dish)\w*\b'
+rank = "the one who does the dishes properly"
+[[aim.task]]
+line = "Three bowls for the Stacked block, fourth floor. The old man there will say he didn't order. He says it every night. Go before the broth gets cold."
+key = ["stacked block"]
+goal = "Carry three hot bowls to the Stacked block for Mama Sato"
+do = "I knock and hand over the hot bowls."
+at = "Stacked block"
+act = '\b(?:knock|hand|give|bring|deliver|serve|carry|offer|bowls?)\w*\b'
+rank = "warm hands and quick feet"
+[[aim.task]]
+line = "Tonight you stand behind the counter and I sit down. My feet are older than this street. Pour, serve, and let people talk."
+key = ["counter"]
+goal = "Take the counter at Mama Sato's izakaya for one evening"
+do = "I stand behind the counter and serve the guests."
+at = "Mama Sato's izakaya"
+act = '\b(?:pour|serve|fill|cook|stand|counter|listen)\w*\b'
+rank = "family, with your own hook for the apron"

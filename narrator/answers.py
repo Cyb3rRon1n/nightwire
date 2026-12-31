@@ -7,6 +7,7 @@ import re
 from engine.session import Session
 from narrator import people
 from narrator.memory import knows, not_a_stranger, their_own
+from narrator.risk import _BLOW
 from narrator.souls import play
 from narrator.ties import ties_line
 from narrator.world import kuroshio
@@ -33,6 +34,8 @@ def only_words(text: str, action: str = "") -> str:
 
 async def answer(client, session: Session, who: str, action: str) -> str:
     """Their line, or "" when they aren't someone we know or the model fails."""
+    if _BLOW.search(action):  # nobody answers a punch: it came back as "You hit him again." twice (live, 2026-12-31)
+        return ""
     npc = next((n for n in kuroshio().npcs if n.name == who), None)
     met = session.people.get(who)
     if npc is None and met is None:

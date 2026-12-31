@@ -26,7 +26,7 @@ from narrator.suggestions import LOOK_AROUND, check_chips, suggest
 from narrator.tools import TOOL_REGISTRY, RequestRoll, execute_tool, roll_check
 from narrator.tts_backend import TTSBackend
 from narrator.voice_assignment import assign_voice
-from narrator.answers import answer
+from narrator.answers import answer, only_words
 from narrator.memory import not_a_stranger, not_the_players, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
@@ -1364,6 +1364,7 @@ async def _run_turn(
     no_roll: bool = False,
     roll_skill: str | None = None,
     chip_roll: dict | None = None, unhurt: bool = False, decided: str = "", handover: str = "", told: "mysteries.Telling | None" = None,
+    plain: str = "",  # said by the engine when the storyteller only repeats itself
 ) -> None:
     # Events are shown once, but only dropped after the narrator actually
     # responded; events queued during the turn survive to the next one.
@@ -1484,7 +1485,9 @@ async def _run_turn(
             response.narration[:] = retry.narration
         else:  # soak 2026-11-22 turn 26: both copied turns 24-25 and all three lines stood; keep one stale sentence
             first = response.narration[0] if response.narration else first
-            if first:
+            if plain:
+                response.narration[:] = [NarrationSegment(speaker="narrator", text=plain)]
+            elif first:
                 first.text = _SENTENCE.split(first.text.strip())[0]
                 response.narration[:] = [first]
     if allow_roll and refusal is None and (response.tool == "request_roll" or rolling) or "failed and stays failed" in prompt_text:
@@ -1507,7 +1510,11 @@ async def _run_turn(
     for seg in response.narration if referee_action else []:  # a line lost here is asked for again below
         if seg.speaker != "narrator":
             seg.text = not_a_stranger(session, seg.speaker, seg.text)
+            if not only_words(seg.text.lstrip("'‘\"“ "), referee_action):  # "Tetsu: 'You hit him again." (live, 2026-12-31)
+                seg.text = ""
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
+    if plain and not response.narration:
+        response.narration.append(NarrationSegment(speaker="narrator", text=plain))
     if referee_action and not re.search(r"\b(?:go|walk|head|return|travel|come back|run)\b", referee_action, re.I):
         _already_here(response, session)
     if decided:
@@ -1833,12 +1840,13 @@ async def narrate_roll(
     lost = rolled["outcome"] == "failure" and rolled.get("skill") in ("melee", "ranged_combat")
     told = mysteries.telling(session, action or "", won=True) if rolled["outcome"] != "failure" else None
     how = climb.decided(session, player_id, action or "", rolled["outcome"] == "failure") or episode.decided(session, action or "", rolled["outcome"] == "failure", player_id)
+    blow, plain = felt.fight_won(session, player_id, rolled)
     await _run_turn(
-        session, narrator_client, store, image_backend, tts_backend, player_id,
+        session, narrator_client, store, image_backend, tts_backend, player_id, plain=plain,
         prompt_text=(
             f"Roll result for {rolled['name']}: {_OUTCOME_TEXT[rolled['outcome']]} on "
             f"{rolled['reason']}.{tried} Narrate what happens now, true to that result: start with the "
-            f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]}{' They get hit: show the blow land.' if lost else ''} No new roll this turn."
+            f"outcome itself. {_OUTCOME_GUIDE[rolled['outcome']]}{' They get hit: show the blow land.' if lost else blow} No new roll this turn."
             + apart.note(session, player_id, cut) + (f"\n\n{told.note}" if told else "") + (f"\n\n{climb.LEADS_TO.format(how)}" if how else "")
         ),
         decided=how, actor_line=None, allow_roll=False, told=told,

@@ -47,6 +47,7 @@ const AIMS: Array<{ value: string; label: string; description: string }> = [
   { value: "healer", label: "Help people", description: "Patch people up, sit with them, make the city a little kinder." },
   { value: "climb", label: "Start with nothing", description: "No home, no name, somebody else's debt. Work your way up." },
   { value: "own", label: "Run your own place", description: "Open a stall, a bar, a garage, anything. Name it and win regulars." },
+  { value: "work", label: "An honest job", description: "Wash dishes, carry bowls, pour drinks. A small life in a big city." },
   { value: "crime", label: "Live by crime", description: "Steal, sneak, make a name with the wrong people." },
 ];
 const LIFEPATHS: Array<{ value: string; label: string; description: string }> = [

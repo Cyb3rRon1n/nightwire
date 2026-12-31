@@ -541,3 +541,23 @@ def test_a_cat_comes_home_and_into_the_picture():
 def test_a_smile_is_not_a_line():
     from narrator.speakers import is_story
     assert is_story("A smile, soft and fleeting, as if she knows you’re watching. Her voice lingers.") and not is_story("A smile? I don’t do those.")
+
+
+def test_a_fight_ends():
+    import json
+    from narrator import felt
+    s = _s()
+    p = next(iter(s.characters))
+    rolled = {"player_id": p, "skill": "melee", "outcome": "complication"}
+    seen = []
+    for _ in range(3):
+        s.log += [f"{p}: > I hit him again.", f"[roll: {json.dumps(rolled)}]"]
+        seen.append(felt.fight_won(s, p, rolled)[1])
+    assert "lands" in seen[0] and "puts them down" in seen[1] and "lands" in seen[2]  # the third is a new fight
+    assert felt.fight_won(s, p, {**rolled, "outcome": "failure"}) == ("", "") == felt.fight_won(s, p, {**rolled, "skill": "stealth"})
+
+
+def test_more_that_is_no_goal():
+    from narrator.promises import _THREAT
+    assert _THREAT.search("Old Hara will patch up Kit") and _THREAT.search("Think of Hachi, the phone at the shrine")
+    assert not _THREAT.search("Find who will pay for it") and not _THREAT.search("Ask who will buy the chrome")
