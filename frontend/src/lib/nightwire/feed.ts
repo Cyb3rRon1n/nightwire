@@ -123,6 +123,6 @@ export function pickBackdrop(images: string[], locationArt: string | null, image
 }
 
 export function momentCaption(m: Moment): string {
-  const people = m.with ? `${m.who} and ${m.with}` : m.who;
+  const people = m.eyes ? m.with : m.with ? `${m.who} and ${m.with}` : m.who; // through the player's own eyes: only who they see
   return [m.title, people, m.place, `Night ${m.night}`].filter(Boolean).join(" · ");
 }

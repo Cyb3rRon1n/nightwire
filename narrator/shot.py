@@ -144,6 +144,59 @@ def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: l
     return " ".join(text)
 
 
+_HANDLES = re.compile(r"\b(?:picks? up|hold|holds|open|opens|take|takes|grab|grabs|lift|lifts|read|reads|drink|drinks|sip|sips|eat|eats|pour|pours|give|gives|hand|hands|pass|"
+                      r"passes|show|shows|touch|touches|push|pushes|pull|pulls|turn|turns|unfold|unfolds|count|counts|write|writes|repair|repairs|fix|fixes|slide|slides|feed|feeds)\b", re.I)
+# Close, with something near the lens: what the eyes of somebody in the scene see, not a stage seen from the stalls.
+_LENS = "This is what the viewer sees with their own eyes: no part of the viewer is in the picture but what is named here, no shoulder, no back of a head. A frame from an anime feature film, deep soft shadows, one strong light from the side."
+
+
+def handles(shot: Shot) -> bool:
+    """The player's hands do something with a thing, so their own eyes see them. "talks, one hand open" is only talk."""
+    return not shot.player.startswith("talks,") and bool(_HANDLES.search(shot.player))
+
+
+def own_hands(tags: list[str]) -> str:
+    """The player's hands as their portrait has them; gloves when nobody knows their skin."""
+    text = [plain(t) for t in tags]
+    if "robot joints" in text:
+        return "two jointed android hands"
+    skin = next((t for t in text if t.endswith(" skin") or t == "tan"), "")
+    coat = next((t for t in text if re.search(r"\b(?:coat|jacket|hoodie|blazer|parka)\b", t)), "dark jacket")
+    return f"two hands{' with ' + ('tan skin' if skin == 'tan' else skin) if skin else ' in dark gloves'}, sleeves of a {coat}"
+
+
+def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", other_seen: bool = True, own: str = "two hands in dark gloves") -> str:
+    """The scene through the player's own eyes (owner 2026-12-31). Image 1 is the place as the camera sees it (film.plate), image 2 the other person."""
+    text = [f"Edit image 1 and keep it: the same place, colours, darkness and light stay exactly where they are, the buildings and things behind stay those of image 1, and what is soft stays soft ({place_words}). {_LENS}"]
+    hands, mine = handles(shot), f"the viewer's own {own}"
+    if other:
+        them = _who(other) if isinstance(other, list) else "person"
+        counter = "behind the wooden counter, across from us" if "counter" in place_words else "right in front of us, an arm's length away"
+        who = f"the {looks(other)} from image 2, exactly the same face, age, hairstyle, skin colour and clothes as there" if other_seen and isinstance(other, list) else f"{other}"
+        text.append(f"Add exactly one person, only once, {counter}: {who}. The {them} does this: {shot.other}. Close shot from the chest up with some room above the head, a little to one side, clothes closed to the waist, face lit by the light of the place, "
+                    f"eyes on us. The rest of the picture is the empty place: nobody else, no second {them}.")
+        if hands:
+            text.append(f"At the bottom edge, close to us and slightly out of focus: {mine}, reaching into the picture; we do this: {shot.player}.")
+        elif shot.objects:
+            text.append(f"At the bottom edge, close to us and out of focus: {shot.objects[0]}.")
+    elif hands:
+        text.append(f"In the foreground, close and sharp: {mine}, coming in from the bottom edge; we do this: {shot.player}. Nobody else is there.")
+    elif shot.objects:
+        text.append(f"In the foreground, close and sharp: {shot.objects[0]}. {'Further back: ' + ', '.join(shot.objects[1:]) + '. ' if shot.objects[1:] else ''}Nobody is in the picture.")
+    else:
+        text.append("In the near foreground the dark edge of a doorway, out of focus, as we step in. Nobody is in the picture.")
+    if shot.light or light:
+        text.append(f"Light: {', '.join(x for x in (shot.light, light) if x)}.")
+    text.append("Everything stands in the same light and the same air. Soft cel shading, thin lines, as in image 1. No new signs or lamps, no text, no tattoos, no black bars.")
+    return " ".join(text)
+
+
+def pov_finish(other: list[str], shot: Shot, style: str, place_words: str) -> list[str]:
+    seen = [_kind(other), "solo", *(t for t in other if t not in ("1girl", "1boy", "1other", "solo")), "pov, close-up, upper body, looking at viewer"] if other else \
+        ["pov, pov hands, holding" if handles(shot) else "no humans, scenery"]
+    return [*seen, *shot.objects, "depth of field, blurry background, film still, volumetric lighting", style, place_words]
+
+
 def finish(person: list[str], other: list[str], shot: Shot, style: str, place_words: str) -> list[str]:
     """Tags for the house-style pass over it (light: the picture already is what it should be)."""
     who = [_kind(person)] + ([_kind(other)] if other else [])

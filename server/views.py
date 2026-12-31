@@ -59,7 +59,7 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "answered": sum(line.startswith((f"{viewer_id}: ", "[ooc: ")) for line in session.log),
         # The whole session's images: the gallery was built from the last 50 lines and lost older ones (playthrough).
         "images": [line[len("[image: "):-1] for line in session.log if line.startswith("[image: ") and line.endswith("]")],
-        "moments": [{"path": m["path"], "place": m["place"], "night": m["night"], "with": m.get("with", ""), "title": m.get("title", ""), "line": m.get("line", ""),
+        "moments": [{"path": m["path"], "place": m["place"], "night": m["night"], "with": m.get("with", ""), "title": m.get("title", ""), "line": m.get("line", ""), "eyes": m.get("eyes", False),
                      "who": session.characters[m["player"]].name if m["player"] in session.characters else ""} for m in session.moments],
         "music": music.track(session),
         "ambience": music.ambience(session),

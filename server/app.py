@@ -88,7 +88,8 @@ def create_app(
             late.pop(session.session_id, None)
         session.drawing = player_id
         await manager.broadcast(session.session_id, session)
-        drawing = asyncio.create_task(pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene, then))
+        drawing = asyncio.create_task(pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene, then,
+                                                    eyes=inbox is not None))
         try:
             # A picture the game takes by itself gives way to the story: the next turn waited 60-87 s for one (live,
             # 2026-12-29). A big moment's is drawn later, when nobody is waiting. A photo somebody asked for is finished.

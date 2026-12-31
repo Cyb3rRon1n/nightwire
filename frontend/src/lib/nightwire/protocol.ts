@@ -264,7 +264,7 @@ export type Track = { src: string; start: number; end: number; rests: boolean }
 
 export type Ambience = "rain" | "sea" | "indoors" | "tunnel"
 
-export type Moment = { path: string; place: string; night: number; who: string; with?: string; title?: string; line?: string }
+export type Moment = { path: string; place: string; night: number; who: string; with?: string; title?: string; line?: string; eyes?: boolean }
 
 export interface PictureMessage {
   type: 'picture'

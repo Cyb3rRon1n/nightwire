@@ -360,7 +360,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             const caption = at >= 0 ? momentCaption(view.moments![at]) : "A moment";
             const big = view.moments?.[at];
             return (
-              <figure key={i} className={big?.title ? "nw-moment nw-cinema" : "nw-moment"}>
+              <figure key={i} className={big?.title ? "nw-moment nw-cinema" : big?.eyes ? "nw-moment nw-eyes" : "nw-moment"}>
                 <button type="button" onClick={() => onOpenGallery((view.images?.length ?? images.length) + Math.max(at, 0))} aria-label={`Open the picture: ${caption}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={mediaUrl(momentMatch[1])} alt="" onLoad={stickToBottom} />
