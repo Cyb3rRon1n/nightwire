@@ -138,7 +138,7 @@ def keep_to_turn(session: Session, player_id: str, action: str, narration: list)
     for seg in told:
         out, cut = [], False
         for s in _SENTENCE.split(seg.text.strip()):
-            theirs = bool(re.match(rf"(?:{names})(?:['’]s?)?\s+(?!and\b)", s))
+            theirs = bool(re.match(rf"(?:{names})(?:['’]s?)?(?:, [^,.]{{2,30}},)?\s+(?!and\b)", s))  # "Kit, below, crouches low"
             cut = theirs or cut and not re.match(rf"(?:{re.escape(me)}|An?|The)\b", s)  # until somebody else is the subject
             if not (theirs or cut and _THEN.match(s)):
                 out.append(s)

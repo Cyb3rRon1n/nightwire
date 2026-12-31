@@ -87,13 +87,25 @@ def keep_away_keepers(session: Session, lines: list[tuple]) -> list[tuple]:
     return kept or lines
 
 
+_BODY = r"(?:eyes?|gaze|voice|hands?|fingers?|face|head|smile|laugh|ears?|shoulders?|jaw|lips|mouth|arms?|breath|expression|coat|hair|silhouette|figure|back|chair|cup|bowl|stance|posture|smirk|grin|map|ring|wrist|apology|cigarette|pencil)"
+
+
+def on_stage(name: str, text: str) -> bool:
+    """They do something here, not only get talked about: "the only person who knows is Wataru Ono" had him drawn on the roof ladder
+    (live, 2026-12-31), and "the last time you saw Hachi" put her in a bedroom."""
+    words = name.split()
+    who = "|".join(re.escape(w) for w in dict.fromkeys((name, words[0] if words[0] not in ("Mama", "Old", "Captain", "Mei") else name, words[-1])))
+    return bool(re.search(rf"\b(?:{who})(?:(?:['’]s)?\s+(?:\w+\s+){{0,2}}?{_BODY}\b|(?:,[^,.!?]{{2,60}},)?\s+(?:\w+ly\s+)?(?!is\b|was\b|has\b|had\b|knows\b|wants\b|needs\b|says\b|owes\b|works\b)[a-z]+s\b"
+                          rf"|(?:,[^,.!?]{{2,60}},)?\s+(?:is|has)\s+(?:here|there|already|\w+ing|\w+ed|at|by|behind|beside|in)\b|,\s+(?:who|her|his|their|\w+ing|the \w+, \w+ing|leans|stands|sits|looks|nods|steps|watches)\b|\s+(?:pushe[ds]|handed|slid|gave|set|left|poured|put)\b)"
+                          rf"|\b(?:you|You)\s+(?:find|see|meet|spot|face|join|follow|approach|nod at|nod to|hand|give|show|pay|ask|tell|sit (?:beside|with|next to)|step (?:toward|closer to|up to))\s+(?:{who})\b"
+                          rf"|\b(?:beside|toward|towards|across from|next to|in front of|behind|before|to find|forcing|nods? (?:at|to)|you and|[Hh]e['’]s|[Ss]he['’]s|\b(?:hand|give|pass|slide)\b[^.!?]{{1,25}}\bto|stands|sits|waits|leans|comes)\s+(?:{who})\b", text))
+
+
 def note(session: Session, lines: list[tuple[str, str]]) -> None:
     """(speaker, text) pairs from this turn's story: speakers and NPCs the narrator names join the cast."""
-    # ponytail: a name in the prose counts as on stage, so "nobody has seen Hara in weeks" adds him; a judge call
-    # could tell talk-about from presence if that shows up in soaks.
     for speaker, text in lines:
         for name in _named(text if speaker == "narrator" else speaker, session):
-            if name not in session.present:
+            if name not in session.present and (speaker != "narrator" or on_stage(name, text)):
                 session.present.append(name)
 
 

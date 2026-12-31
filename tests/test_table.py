@@ -23,6 +23,7 @@ def _game():
     ("p1", "I go to the izakaya.", "Noa, Bo, and Kit step inside. Kit’s eyes narrow. The eel is hot.", "Noa, Bo, and Kit step inside. The eel is hot."),
     ("p1", "I follow Noa.", "Noa follows the alley.", "Noa follows the alley."),
     ("p0", "I hide.", "Rain. Bo watches from the shadows. If they run, they fall. He waits. A man turns. He smokes.", "Rain. If they run, they fall. A man turns. He smokes."),
+    ("p0", "I look around.", "Noa scans the roof. Kit, below, crouches low. They wait.", "Noa scans the roof."),
     ("p1", "I wait.", "Kit waits too.", "Bo waits too.")])
 def test_the_turn_is_told_as_the_turn_of_who_took_it(who, action, told, right):
     text = [Seg(speaker="narrator", text=told)]
