@@ -128,3 +128,26 @@ def test_a_case_is_not_done_before_anybody_answered_and_tea_is_no_order():
 def test_no_button_with_only_i():
     from narrator.suggestions import check_chips
     assert [c["text"] for c in check_chips([{"text": "I ..."}, {"text": "I look up."}], _game().characters["p0"], [])] == ["I look up."]
+
+
+@pytest.mark.parametrize("action, friend", [
+    ("I ask Kit why they came to this city.", "Kit"), ('I tell Noa: "I owe somebody a life."', "Noa"), ("I quietly explain it to Kit.", "Kit"),
+    ("I ask Mama Sato about Kit.", None), ('I shout "ask Kit" at the wall.', None), ("I follow Kit.", None)])
+def test_players_answer_for_themselves(action, friend):  # Mama Sato answered for Kit (live, 2026-12-31)
+    s = _game()
+    assert table.spoken_to(s, "p1", action) == friend
+    if friend:
+        told = [Seg(speaker="narrator", text="Bo leans in. Rain ticks on the roof."), Seg(speaker="Mama Sato", text="You came here because you’re running, child.")]
+        table.only_the_room(s, "p1", friend, told)
+        assert [x.speaker for x in told] == ["narrator"]
+        told = [Seg(speaker="Mama Sato", text="You are running, child.")]
+        table.only_the_room(s, "p1", friend, told)
+        assert told[0].speaker == "narrator" and "running" not in told[0].text
+
+
+def test_a_failed_climb_stays_failed():
+    s = _game()
+    s.log = ["p0: > I climb the fire escape to the roofs.", "The rung groans.", "Noa rolls Athletics (Body) vs Moderate: a failure (8 +0 +0 = 8 vs 9).", "You fall."]
+    assert "climb the fire escape" in table.still_failed(s, "p0") and table.still_failed(s, "p1") == ""
+    s.log += ["p0: > I stand up.", "It hurts."]
+    assert table.still_failed(s, "p0") == ""
