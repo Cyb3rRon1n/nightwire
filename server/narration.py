@@ -385,6 +385,8 @@ def _tidy(response) -> None:
     """Markdown emphasis shows as asterisks in the feed; "child" is Mama Sato's word, and the prompt rule alone
     didn't keep it from the ganger, Old Hara and Hachi (playthroughs 2026-11-07)."""
     _split_run_on(response)
+    said = response.narration  # "...who lights them: Kenji Moro." and then "Kenji Moro." again (live, 2026-12-31)
+    response.narration[:] = [seg for i, seg in enumerate(said) if not (i and seg.speaker != "narrator" and seg.speaker == said[i - 1].speaker and len(seg.text.split()) <= 4 and seg.text.strip(" .!") in said[i - 1].text)]
     for seg in response.narration:
         if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
             seg.speaker = "narrator"
@@ -762,6 +764,25 @@ def _prose(response) -> str:
 
 def _someone_speaks(response) -> bool:
     return any(seg.speaker != "narrator" or re.search(r"[\"“‘]\w|(?:^|\s)'\w", seg.text) for seg in response.narration)
+
+
+_ASKS_NAMED = re.compile(r"\bI (?:ask|answer|say (?:\w+ )?to|talk to|speak (?:to|with))\s", re.I)
+_ABOUT_TO_SPEAK = re.compile(r"\b(?:turns|leans|looks|steps)\b[^.!?]*\b(?:her|his) voice\b[^.!?]*[.,:]?$|['’]s voice cuts\b[^.!?]*[.,:]?$", re.I)
+
+
+def _left_unsaid(session: Session, action: str, response) -> str | None:
+    """Who should have spoken: "I ask Wataru Ono if he is hungry" and a passer-by answered; "she turns to you, her voice low" and
+    there it ended (live, 2026-12-31)."""
+    spoke = {seg.speaker for seg in response.narration if seg.speaker != "narrator"}
+    if _ASKS_NAMED.search(action):
+        who = mysteries.asked(session, action, going=True)
+        if who in session.present and spoke and not any(speakers.known(s) for s in spoke):
+            return who
+    last = response.narration[-1].text.strip() if response.narration else ""
+    if not spoke and _ABOUT_TO_SPEAK.search(_SENTENCE.split(last)[-1]) and not re.search(r"[\"“‘]", last):
+        here = [n for n in session.present if speakers.known(n)]
+        return next((n for n in here if n in " ".join(seg.text for seg in response.narration)), here[0] if len(here) == 1 else None)
+    return None
 
 
 def _drop_opening(response) -> None:
@@ -1494,6 +1515,13 @@ async def _run_turn(
             response.narration.append(NarrationSegment(speaker=spoke[0], text=line))
             _tidy(response)
             session.log.append(f"[answered: {spoke[0]}]")
+    if referee_action and not must_roll and not told and response.tool != "request_roll":
+        silent = _left_unsaid(session, referee_action, response)
+        if silent and (line := await answer(narrator_client, session, silent, referee_action)) and not _said_before(session, silent, line):
+            response.narration[:] = [seg for seg in response.narration if seg.speaker == "narrator" or speakers.known(seg.speaker)]
+            response.narration.append(NarrationSegment(speaker=silent, text=line))
+            _tidy(response)
+            session.log.append(f"[answered: {silent}]")
     if ANSWER in prompt_text and not _someone_speaks(response):
         who = asked(session, referee_action or "", going=False)
         if who in session.present and (line := await answer(narrator_client, session, who, referee_action or "")) and not _said_before(session, who, line):

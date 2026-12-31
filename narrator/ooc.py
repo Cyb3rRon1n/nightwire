@@ -60,6 +60,18 @@ _POCKETS = re.compile(r"^\W*(?:what (?:do i have|have i got|am i carrying)(?: on
 _CALLS = re.compile(r"\s*I\s+(?:call|phone|text|message|ring)\s+((?:Old |Mama |Captain )?\w+)\b", re.I)
 
 
+_NOTES = re.compile(r"^\W*(?:what do (?:i|we) know(?: so far| now)?|(?:i )?(?:write|note|jot)(?: down)? (?:what|everything) (?:i|we) (?:know|have|learned|found)[^.\"“]*|"
+                    r"(?:i )?(?:read|check|go over|go through|look at|look through|look over|review) (?:my|our|the) notes)\W*$", re.I)
+
+
+def notes(session, player_id: str) -> str:
+    """A detective writes down what they know, and a bystander read the room out instead (live, 2026-12-31). Only what they were told."""
+    from narrator import aims, mysteries  # lazy: mysteries reads the action rules
+    told = [f"{s['who']}: “{s['line']}”" for event, who in session.clues.items() for s in mysteries.truths().get(event, {}).get("says", []) if s["who"] in who]
+    left = [g for g in promises.goals(session) if g not in aims.not_mine(session, player_id)]
+    return " ".join(["Your notes.", f"Still open: {'; '.join(left)}." if left else "Nothing open.", f"What you were told: {' '.join(told[-6:])}" if told else "Nobody has told you anything worth underlining yet."])
+
+
 def quick_answer(session, player_id: str, text: str) -> str | None:
     text = unwrap(text)[0]
     if _POCKETS.match(text):
@@ -69,6 +81,8 @@ def quick_answer(session, player_id: str, text: str) -> str | None:
     if (call := _CALLS.match(text)) and (who := phone.find_contact(phone.phone_of(session, player_id)["contacts"], call[1])):
         if who["name"] not in session.present:  # "I call Jun and tell him..." went unanswered (test game 2026-12-29)
             return f"To reach {who['name']}, open Phone and write to them there. They answer by text."
+    if _NOTES.match(text):
+        return notes(session, player_id)
     if _PRYING.search(text):  # "You reach for the secret, but it isn't there." (live, 2026-12-31)
         return "Secrets are for finding out in the story: ask people, look around, follow a lead."
     if _HEAL.match(text):  # Mama Sato answered "You're here for the debt" (live, 2026-12-31)
