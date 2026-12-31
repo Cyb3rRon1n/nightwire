@@ -224,3 +224,17 @@ def test_only_a_thing_stands_close_to_the_eyes():
     near = shot.pov(shot.Shot("talks, one hand open", "smiles", ("wooden floor", "steaming bowl")), "", "wooden counter", ["1girl", "grey hair"])
     assert "out of focus: steaming bowl" in near and "wooden floor" not in near
     assert "doorway" in shot.pov(shot.Shot("looks at the place around them", "", ("neon light",)), "", "street")
+
+
+async def test_the_example_in_the_question_is_not_the_story():
+    class Copies(_Teller):
+        told = {**_Teller.told, "other_does": "folds a paper map"}
+    assert (await shot.describe(Copies(), "Ruth", "Mama Sato", "I sit down.", STORY)).other == "stands facing the other person"
+    s = await shot.describe(Copies(), "Ruth", "Goro Bessho", "I go in.", "Inside, Goro Bessho sits hunched over a workbench, his hands stained. Goro is tired.")
+    assert s.other == "sits hunched over a workbench"
+
+
+def test_hands_behind_a_back_give_nothing():
+    assert shot._shared("stands facing the other person", "stands by the shrine entrance, hands clasped behind his back") == ""
+    assert shot._shared("hand the other person a warm can of coffee", "takes the can with his left hand") == "can"
+    assert shot._shared("hand Old Hara a warm can", "nods at the can") == "can"
