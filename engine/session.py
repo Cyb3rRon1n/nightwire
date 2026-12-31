@@ -37,6 +37,10 @@ class Session:
     # Who is in the scene (narrator/cast.py): named NPCs, and the location they belong to.
     present: list[str] = field(default_factory=list)
     cast_location: str | None = None
+    # Friends who split up (narrator/apart.py): player_id -> {"place", "present"}, empty while they are together; and the place
+    # the table was just taken from, with who hasn't had a turn since.
+    apart: dict[str, dict] = field(default_factory=dict)
+    left_place: dict | None = None
     drop_in_turn: int | None = None  # player turn of a keeper's last drop-in away from their place (narrator/cast.py)
     # NPC voices (narrator/voices.py): each character's last move, each type's line counter, this turn's sample lines.
     last_moves: dict[str, str] = field(default_factory=dict)

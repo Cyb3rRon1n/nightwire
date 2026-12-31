@@ -65,6 +65,16 @@ def places_in(text: str | None) -> set[str]:
     return {name for key, name in _keys() if _named(key, t, raw, True)}
 
 
+# What people type: "go docks", "I go to the shrine". Only in a player's own move; in the story "the club" can be any club.
+_SHORT = {"docks": "Kuroshio Docks", "shrine": "Low-city shrine", "club": "Club stage", "karaoke": "Jun Arakawa's karaoke box", "karaoke box": "Jun Arakawa's karaoke box",
+          "karaoke bar": "Jun Arakawa's karaoke box"}
+
+
+def _short(text: str) -> str | None:
+    m = re.match(r"(?:the |a )?(" + "|".join(sorted(_SHORT, key=len, reverse=True)) + r")(?=\W*$|[,.;!?]|\s+(?:and|to|alone|by|with|again|now|then|for)\b)", _norm(text).strip())
+    return _SHORT[m[1]] if m else None
+
+
 _CARRY = re.compile(r"(?:^\W*(?:(?:i|we)\s+)?|\band\s+(?:then\s+)?(?:i\s+)?)(?:carry|bring|take|haul|deliver)\b(?:[^.!?]|\bmr\.){0,40}?\bto\s+(.+)")
 
 
@@ -79,7 +89,8 @@ def destination(action: str) -> str | None:
         return next((name for key, name in _keys() if re.match(rf"{re.escape(key.removeprefix('the '))}(?!\w)", to)), None)
     tail = t[move.end():]
     toward = _TOWARD.search(tail)
-    return known_place(tail[toward.end():] if toward else tail, cased=False)
+    rest = tail[toward.end():] if toward else tail
+    return known_place(rest, cased=False) or (_short(rest) if toward else None)
 
 
 # Where a player lives: there was no such place, and "I go home and sleep" did nothing (live, 2026-12-29).

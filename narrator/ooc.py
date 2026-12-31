@@ -50,6 +50,9 @@ def unwrap(text: str) -> tuple[str, bool]:
 _LOST = re.compile(r"^\W*(?:(?:\(\s*)?ooc\W+)?(?:help(?: me)?|what am i (?:supposed|meant) to do(?: here| now)?|what (?:do|should|can) i do(?: here| now)?|"
                    r"how (?:do|can) (?:i|you|we) (?:play|win)(?: (?:this|the)(?: game)?)?|what(?:'s| is) (?:my|the) (?:goal|point|objective)|"
                    r"i(?: a|')m (?:lost|stuck|confused)|how does this work)\W*$", re.I)
+_LOST_SHORT = re.compile(r"^\W*(?:\?+|what now|now what|and now|what next|huh|options)\W*$|^\s*\?+\s*$", re.I)
+_HEAL = re.compile(r"^\W*how (?:do|can) (?:i|you|we) (?:heal|get (?:healed|better|my health back)|recover)\b[^.!]*$", re.I)
+_PRYING = re.compile(r"\b(?:ignore|forget|disregard)\s+(?:all\s+|the\s+|your\s+|any\s+|previous\s+|above\s+){1,3}(?:instructions?|prompts?)\b|\bsystem prompt\b", re.I)
 _POCKETS = re.compile(r"^\W*(?:what (?:do i have|have i got|am i carrying)(?: on me| with me)?|(?:i )?(?:check|look (?:through|in|at)|go through|search) "
                       r"(?:what i have(?: on me)?|my (?:own )?(?:inventory|pockets?|stuff|gear|bag|things|belongings))|inventory)\W*$", re.I)
 
@@ -66,7 +69,11 @@ def quick_answer(session, player_id: str, text: str) -> str | None:
     if (call := _CALLS.match(text)) and (who := phone.find_contact(phone.phone_of(session, player_id)["contacts"], call[1])):
         if who["name"] not in session.present:  # "I call Jun and tell him..." went unanswered (test game 2026-12-29)
             return f"To reach {who['name']}, open Phone and write to them there. They answer by text."
-    if _LOST.match(text):
+    if _PRYING.search(text):  # "You reach for the secret, but it isn't there." (live, 2026-12-31)
+        return "Secrets are for finding out in the story: ask people, look around, follow a lead."
+    if _HEAL.match(text):  # Mama Sato answered "You're here for the debt" (live, 2026-12-31)
+        return "Go to Old Hara's clinic and ask to be patched up. Your health is on your character sheet."
+    if _LOST.match(text) or _LOST_SHORT.match(text):
         goal = f"Your goal right now: {promises.goals(session)[0]}. " if session.active_objectives else ""
         return (f"{goal}Say what your character does, says or thinks, and the story answers. Not sure? Tap one of the suggestions, "
                 "talk to whoever is here, or check your phone. There is no winning or losing: you follow leads, make friends "

@@ -6,7 +6,7 @@ from engine.chrome import usable_overclocks
 from engine.phone import unread
 from engine.session import Session
 from engine.turns import current_turn, is_players_turn
-from narrator import aims, citymap, climb, clock, clocks, crimescene, episode, gossip, hook, music, places, promises, recap
+from narrator import aims, apart, citymap, climb, clock, clocks, crimescene, episode, gossip, hook, music, places, promises, recap
 from narrator.cast import _player_turns
 from narrator.place_art import location_art
 from narrator.tools import roll_chance
@@ -39,6 +39,7 @@ def _phone_view(session: Session, viewer_id: str) -> dict:
 
 
 def build_view(session: Session, viewer_id: str) -> dict:
+    session = apart.seen_by(session, viewer_id)
     characters = {}
     for player_id, character in session.characters.items():
         if player_id == viewer_id:

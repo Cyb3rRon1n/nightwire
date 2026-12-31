@@ -4,6 +4,7 @@
 import re
 
 from engine.session import Session
+from narrator import apart
 
 _SENTENCE = re.compile(r"(?<=[.!?…])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+")
 _THEN = re.compile(r"(?:They|Their|He|His|She|Her)\b")
@@ -88,12 +89,15 @@ def spoken_to(session: Session, player_id: str, action: str) -> str | None:
     """The other player this is said to. "I ask Kit why they came to this city", and Mama Sato answered for Kit (two players, 2026-12-31)."""
     friends = _friends(session, player_id)
     said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
-    m = friends and re.search(rf"\b(?:ask|tell|answer|warn|thank|(?:say|talk|speak|whisper|reply|explain|admit|confess|promise|apologi[sz]e)\b[^.!?]{{0,30}}?\b(?:to|with))\s+(?P<who>{_named(friends)})\b", said, re.I)
+    m = friends and re.search(rf"\b(?:ask|tell|answer|warn|thank|text|message|call|phone|(?:say|write|send|talk|speak|whisper|reply|explain|admit|confess|promise|apologi[sz]e)\b[^.!?]{{0,30}}?\b(?:to|with))\s+(?P<who>{_named(friends)})\b", said, re.I)
     return next((f for f in friends if m["who"].lower() in (f.lower(), f.split()[0].lower())), None) if m else None
 
 
 def between_players(session: Session, player_id: str, friend: str) -> str:
     me = session.characters[player_id].name
+    if friend in apart.away(session, player_id):
+        return (f"\n\nEngine: {friend} is somewhere else, so {me} sends this by phone. {friend} is played by another person and answers in their own turn. Nobody else "
+                f"answers or comments. Two sentences: {me} sending it, and one thing the place does around {me}. Then stop.")
     return (f"\n\nEngine: {me} says this to {friend}, who is played by another person and answers in their own turn. Nobody else answers, comments or "
             f"interrupts. Two or three sentences: how {me} says it, and one thing the room does around the two of them. Then stop.")
 
@@ -104,8 +108,40 @@ def only_the_room(session: Session, player_id: str, friend: str, narration: list
     if story:
         narration[:] = story
     elif narration:
-        narration[0].speaker, narration[0].text = "narrator", f"{session.characters[player_id].name.split()[0]} looks at {friend.split()[0]}. The room goes on around them."
+        me = session.characters[player_id].name.split()[0]
+        narration[0].speaker = "narrator"
+        narration[0].text = (f"{me}’s message goes out. The screen dims." if friend in apart.away(session, player_id)
+                             else f"{me} looks at {friend.split()[0]}. The room goes on around them.")
         del narration[1:]
+
+
+def no_guessed_gender(session: Session, narration: list) -> None:
+    """"Kit leans close, her voice low": the game never asks what a player is (live, 2026-12-31). Their own sentences say their, and the
+    name again where one starts with She or He. Left alone when somebody else in the scene could be meant."""
+    if len(session.characters) < 2:
+        return
+    from narrator.speakers import gender
+    players = "|".join(re.escape(c.name.split()[0]) for c in session.characters.values())
+    here = {gender(session, n) for n in session.present}
+    words = {w: g for g, ws in (("female", ("her", "she")), ("male", ("his", "he"))) for w in ws if g not in here and None not in here}
+    own, start = ("|".join(w for w in words if w in ws) for ws in (("her", "his"), ("she", "he")))
+    if not own:
+        return
+    who = None
+    for seg in narration:
+        if seg.speaker != "narrator":
+            continue
+        out = []
+        for s in _SENTENCE.split(seg.text.strip()):
+            if m := re.match(rf"({players})\b", s):
+                who = m[1]
+            elif re.match(r"(?:An?|The)\s", s):
+                who = None
+            if who:
+                s = re.sub(rf"^(?:{start})\b(?=\s+\w+s\b)", who, s, flags=re.I)
+                s = re.sub(rf"\b(?:{own})\b(?=\s+[a-z])(?!\s+(?:to|and|with|for|in|on|at|as|from)\b)", lambda m: "Their" if m[0][0].isupper() else "their", s, flags=re.I)
+            out.append(s)
+        seg.text = " ".join(out)
 
 
 def still_failed(session: Session, player_id: str) -> str:
