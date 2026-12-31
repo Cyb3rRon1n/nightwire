@@ -20,6 +20,7 @@ W = float(os.environ.get("LORA_W", 0.55))
 HOUSE_W = float(os.environ.get("HOUSE_W", 0.6))  # house-style LoRA (owner kept 2026-12-19); HOUSE_W=0 = the old v13 look
 INIT = os.environ.get("INIT", "")  # folder of <view>.png edit-model views (sheet: shots only)
 INIT_D = float(os.environ.get("INIT_D", "0.6"))
+LINE_CN = float(os.environ.get("LINE_CN", "0"))  # with INIT: lineart ControlNet strength from the start picture (0 = off)
 SHEET_VIEW = {"front": "standing, full body, front view, facing viewer, looking at viewer, arms at sides",
               "tqf": "standing, full body, three-quarter view, looking to the side, arms at sides",
               "side": "standing, full body, from side, profile, arms at sides",
@@ -338,6 +339,16 @@ async def main(name: str, seeds: list[int]) -> None:
                 wf["70"] = {"class_type": "LoadImage", "inputs": {"image": await be.upload_image(f"v13-init-{name}.png", ib.getvalue())}}
                 wf["71"] = {"class_type": "VAEEncodeTiled", "inputs": {"pixels": ["70", 0], "vae": ["4", 2], **ds._TILED}}
                 wf["3"]["inputs"].update(latent_image=["71", 0], denoise=INIT_D)
+                if LINE_CN:  # the start picture's line drawing holds shapes (shoes, hems, collars) while a strong pass adds the finish
+                    from skimage import feature  # local line picture: the server's anime lineart preprocessor ships an old pickle torch now refuses
+                    import numpy as np
+                    g = np.asarray(Image.open(ib).convert("L"), dtype=float) / 255
+                    lb = io.BytesIO(); Image.fromarray((feature.canny(g, sigma=1.5) * 255).astype("uint8")).save(lb, "PNG")
+                    wf["72"] = {"class_type": "LoadImage", "inputs": {"image": await be.upload_image(f"v13-lines-{name}.png", lb.getvalue())}}
+                    wf["73"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": "noob-sdxl-controlnet-lineart_anime.fp16.safetensors"}}
+                    wf["74"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": wf["3"]["inputs"]["positive"], "negative": wf["3"]["inputs"]["negative"],
+                                "control_net": ["73", 0], "image": ["72", 0], "strength": LINE_CN, "start_percent": 0.0, "end_percent": 0.8}}
+                    wf["3"]["inputs"].update(positive=["74", 0], negative=["74", 1])
             draft.write_bytes(await be.run_workflow(wf))
             print(name, seed, "draft", flush=True)
         if DRAFT:
