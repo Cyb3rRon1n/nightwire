@@ -419,3 +419,11 @@ def test_a_copied_phone_message_is_cut():
     r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text="Rain on the ledge. Your phone lights up. Jun: \"The rent's due tomorrow.\" The city hums.")])
     _split_prose_from_speech(r, s)
     assert " ".join(x.text for x in r.narration) == "Rain on the ledge. The city hums."
+
+
+def test_an_answer_is_only_what_they_say():
+    from narrator.answers import only_words
+    assert only_words("A man in a trench coat sits down. He orders ramen. I say, 'That’s a matter for the Ōgane Heavy. A fee applies.'") == "That’s a matter for the Ōgane Heavy. A fee applies."
+    assert only_words("You punch him.", "I punch him.") == ""
+    for fine in ("You look tired. Sit.", "The soup is hot.", "They call it 'The Dry Dock'. Ask there."):
+        assert only_words(fine, "I sit down.") == fine

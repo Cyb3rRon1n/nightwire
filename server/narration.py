@@ -1100,6 +1100,8 @@ async def handle_action(
         no_roll=no_roll, roll_skill=roll_skill, chip_roll=decider if must_roll else None,
         handover=handover, told=told,
     )
+    if own_room and session.location == own_room:
+        session.present = []  # "the last time you saw Hachi", thought in bed, put her in the bedroom (live, 2026-12-31)
     if care:
         felt.heal(session, player_id)
     if song:

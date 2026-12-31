@@ -2459,6 +2459,7 @@ async def test_going_home_ends_the_last_scene(tmp_path):
     session.location, session.present = "Hachi's pier", ["Hachi"]
     client = _scripted_client([_say("You shut the door of your room.")])
     await _call(session, client, "p1", {"text": "I go home and sleep."}, tmp_path, tts_backend=FakeTTSBackend())
+    assert session.present == []  # alone in their own room, whoever the story thought of
     from narrator.movement import HOMES
     assert session.location == HOMES[session.characters["p1"].lifepath] and "Hachi" not in session.present
 

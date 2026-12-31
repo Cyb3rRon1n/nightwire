@@ -2,6 +2,8 @@
 2026-12-28): a whole scene is too much to ask for when one line is missing. This asks for that line only, with the
 person's own card. Replaces redoing the scene, so it is quicker too."""
 
+import re
+
 from engine.session import Session
 from narrator import people
 from narrator.memory import knows, not_a_stranger, their_own
@@ -15,6 +17,18 @@ _RULES = ("You are {name}, a person in a cyberpunk city. {card}\n{ties}\nWhat go
           "Answer out loud, in one or two short sentences, in your own voice. Really answer: say a plain fact, name a price, or "
           "say plainly that you don't know or won't tell. Never give away your secret outright. No riddles, no actions, no "
           "stage directions, and don't repeat the question.")
+
+
+def only_words(text: str, action: str = "") -> str:
+    """What they say, without the story around it: "He orders ramen. I say, 'A fee applies.'" and "You punch him." came back as
+    Captain Ide's own words (live, 2026-12-31)."""
+    said = re.findall(r"(?:^|(?<=\s))['‘\"“]([A-Z](?:(?<=\w)['’](?=\w)|[^'‘’\"“”])+[.!?…,])['’\"”](?=\s|$)", text)
+    if said and re.search(r"\b(?:I|he|she|they) (?:say|says|ask|asks|reply|replies|answer|answers)\b|^(?:A|The|He|She|They)\b", text):
+        return " ".join(said)
+    did = set(re.findall(r"\w+", action.lower())) - {"i"}
+    if re.match(r"You\s+[a-z]+", text) and set(re.findall(r"\w+", text.lower())) - {"you"} <= did:
+        return ""
+    return text
 
 
 async def answer(client, session: Session, who: str, action: str) -> str:
@@ -32,6 +46,7 @@ async def answer(client, session: Session, who: str, action: str) -> str:
             {"role": "system", "content": _RULES.format(name=who, known=known, card=card, soul=play(who) or "nothing you would tell", ties=ties_line(session, action) or "", place=session.location or "home")},
             {"role": "user", "content": f"Just before:\n{recent}\n\nNow: {action}"}], _SCHEMA)
         text = " ".join(str(got.get("answer", "")).split()).strip('"“” ')
+        text = only_words(text.removeprefix(f"{who}:").strip(), action)
     except Exception:  # noqa: BLE001 - the redo is still there
         return ""
     # "There is no train. You'll have to pay extra for the delay." five turns running: the last line was right there to copy
