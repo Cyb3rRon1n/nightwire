@@ -1,3 +1,5 @@
+import pytest
+
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
 from narrator.cast import note, present_line, refresh
@@ -76,3 +78,14 @@ def test_a_keeper_away_speaks_only_as_a_rare_drop_in():
     assert keep_away_keepers(s, lines) == lines  # named by the player: always welcome
     s.present = []
     assert keep_away_keepers(s, [("Mama Sato", "Child.")]) == [("Mama Sato", "Child.")]  # never an empty turn
+
+
+@pytest.mark.parametrize("name, text, here", [
+    ("Wataru Ono", "Someone is using the shrine to reach out, and the only person who knows who that is is Wataru Ono.", False),
+    ("Hachi", "You trace a finger along the faded ink, remembering the last time you saw Hachi.", False),
+    ("Mama Sato", "You step into Mama Sato’s izakaya, the air thick with smoke.", False),
+    ("Hachi", "Hachi stands at the edge of the pier.", True), ("Mei Lan", "Mei Lan’s fingers brush the bar.", True),
+    ("Mama Sato", "The owner, Mama Sato, leans over the counter.", True), ("Saeko Kirigaya", "You stand before Saeko Kirigaya.", True)])
+def test_talked_about_is_not_here(name, text, here):  # he was drawn on a roof ladder (live, 2026-12-31)
+    from narrator.cast import on_stage
+    assert on_stage(name, text) is here
