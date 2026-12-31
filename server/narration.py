@@ -345,6 +345,10 @@ _RUNS_ON = re.compile(r"((?:[^'‘’\"“”]|(?<=\w)['’](?=\w))+[.!?…,])['
 _WHAT_SHE_IS = re.compile(r"\b(?:I['’]?m|I am)\s+(?:not (?:an? )?(?:human|person|alive|real)|an? (?:android|machine|robot))\b|\b(?:this|my) (?:rented )?shell\b", re.I)
 
 
+_TELLS_ON_HER = re.compile(r"\b(?:Hachi|[Ss]he|[Hh]er)\b[^.!?]*\b(?:android|robot|not (?:quite |entirely |fully )?human|too human|(?:isn['’]t|is not) human|synthetic (?:skin|body))\b|"
+                           r"\b(?:android|machine|robot)\b[^.!?]*\bpretending to be\b|\bpretending to be human\b|(?:Hachi|[Ss]he)(?:['’]s| is) (?:an? )?(?:android|machine|robot)\b")
+
+
 def _split_run_on(response) -> None:
     out = []
     for seg in response.narration:
@@ -380,6 +384,8 @@ def _tidy(response) -> None:
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
         if seg.speaker != "narrator":
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
+        if seg.speaker == "narrator" and _TELLS_ON_HER.search(seg.text):  # "A machine, but pretending to be something else." (live, 2026-12-31)
+            seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _TELLS_ON_HER.search(s))
         if seg.speaker == "Hachi":
             seg.text = " ".join(s for s in _SENTENCE.split(seg.text) if not _WHAT_SHE_IS.search(s))
         if seg.speaker != "narrator" and (whole := _WRAPPED.fullmatch(seg.text)):
@@ -1680,11 +1686,15 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
               "in a public spot among strangers: they enter no building and meet nobody with a name yet. Nobody asks them for "
               "anything or offers work, no phone rings and no voice calls them, and nothing is hidden, sealed or strange. End "
               "on a moment where they can act. No roll.")
-    try:
-        await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
-                        actor_line=None, allow_roll=False, no_roll=True)
-    except Exception as e:  # a new player must never start on an error (live test 2026-12-28): a plain opening instead
-        session.log.append(f"[opening error: {e}]")
+    for again in (True, False):
+        try:
+            await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
+                            actor_line=None, allow_roll=False, no_roll=True)
+            break
+        except Exception as e:  # a new player must never start on an error (live test 2026-12-28): a plain opening instead
+            session.log.append(f"[opening error: {type(e).__name__} {e}]")
+            if again and "Timeout" in type(e).__name__ and all(line.startswith("[") for line in session.log):
+                continue  # it was still loading
         session.log.append(f"Rain on {session.location}. Neon shakes in the puddles, somebody laughs behind a shutter, "
                            "and the smell of grilled squid drifts past. Nobody here knows your name yet. Your phone buzzes.")
     # An opening's own errand ("Meet someone at the Loop") and move would compete with the first job (live, 2026-12-29).

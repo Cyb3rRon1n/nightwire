@@ -89,3 +89,16 @@ def test_a_keeper_away_speaks_only_as_a_rare_drop_in():
 def test_talked_about_is_not_here(name, text, here):  # he was drawn on a roof ladder (live, 2026-12-31)
     from narrator.cast import on_stage
     assert on_stage(name, text) is here
+
+
+def test_somebody_asked_about_is_not_brought_along():
+    from narrator.cast import refresh
+    s = Session(session_id="s", location="Hachi's pier")
+    refresh(s, "I go to Hachi's pier and ask Hachi if she knows Wataru Ono.")
+    assert "Hachi" in s.present and "Wataru Ono" not in s.present
+
+
+def test_the_picture_shows_who_spoke():
+    from narrator.together import beside
+    s = Session(session_id="s", present=["Wataru Ono", "Hachi"])
+    assert beside(s, "I ask Hachi if she knows Wataru Ono.", "Hachi: I know Wataru Ono. He keeps the dead quiet.").name == "Hachi"
