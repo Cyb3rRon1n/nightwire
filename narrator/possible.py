@@ -55,7 +55,7 @@ _ONLY_MENTIONED = re.compile(
     r"\b(?:where|that|about|if|whether|who|whose|what|when|why|how|than|for|like|as|call|phone|text|message|write|ring|"
     r"find|remember|mention|name|imagine|\w+'s)\b(?! right here)", re.I)
 # Wanting a thing is not having it ("I need a weapon. Where can I buy one?").
-_WANTED = re.compile(r"\b(?:(?:need|want|wish for|could use)(?! to\b)|buy|borrow|rent|order|find|(?:look|looking|search|searching|ask|asking|beg|"
+_WANTED = re.compile(r"\b(?:(?:need|want|wish for|could use)(?! to\b)|(?:want|would like|['’]d like|plan|hope) to (?:give|get|make|bring)|buy|borrow|rent|order|find|(?:look|looking|search|searching|ask|asking|beg|"
                      r"shop|shopping)(?: \w+){0,3} for)\b(?: \w+){0,4}\s*$", re.I)
 # Read by code: asked for "powers", the model listed trust, winning and a pocket check (beginner playtest 2026-12-27).
 _POWER = re.compile(

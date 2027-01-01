@@ -175,7 +175,7 @@ def no_second_pay(text: str) -> str:
 
 # In 39 of 165 saved games somebody sent a player who was eating, singing or washing up off to the courier job (counted 2027-01-01):
 # "You're not here for stories. You're here for Jun's case. Hachi is waiting." Jun's own texts are the reminder.
-_PUSH = re.compile(r"\byou(?:['’]re| are)(?:,? child,?| you['’]re)? (?:not )?here for\b|\b(?:hachi|jun)(?:['’]s)?\b[^.!?]*\b(?:wait\w*|patient|case)\b|\bhachi[^.!?]*\btype to wait\b|\b(?:the|that) case(?:['’]s| is)? waiting\b|\brepo (?:crew|men|boys)\b[^.!?]*\bwait\b", re.I)
+_PUSH = re.compile(r"\byou(?:['’]re| are)(?:,? child,?| you['’]re)? (?:not )?here for\b|\b(?:hachi|jun)(?:['’]s)?\b[^.!?]*\b(?:wait\w*|patient|case)\b|\bhachi[^.!?]*\btype to wait\b|\bsend hachi\b|\b(?:the|that) case(?:['’]s| is)? waiting\b|\brepo (?:crew|men|boys)\b[^.!?]*\bwait\b", re.I)
 _WORK_TALK = re.compile(r"\b(?:case|job|jobs|jun|hachi|work|docks?|pier|hire|errand|courier|what (?:now|next)|what should|where (?:do|should) i)\b", re.I)
 
 
