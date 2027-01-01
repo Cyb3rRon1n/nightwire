@@ -1528,6 +1528,8 @@ async def _run_turn(
         table.no_guessed_gender(session, response.narration)
         if friend := table.touched(session, player_id, referee_action) or table.spoken_to(session, player_id, referee_action):
             table.only_the_room(session, player_id, friend, response.narration)
+            if table.touched(session, player_id, referee_action):
+                table.show_touch(session, player_id, referee_action, response.narration)
             spoke = []
     _drop_echo(response, referee_action)
     _drop_refrains(response, session)
