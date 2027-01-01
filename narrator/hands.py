@@ -50,5 +50,5 @@ def gives(session: Session, player_id: str, action: str) -> str:
         friend.inventory.append(item)
     thing = re.sub(r"^(?:stolen|an?|the|some)\s+", "", item)
     felt.say(session, f"{'You' if len(session.characters) == 1 else c.name} gave {who} the {thing}.")
-    return (f"Engine: {c.name} hands {who} this now: {item}. {who} takes it and has it from now on; {c.name} does not. Show it in a sentence or two, with what it means to {who}. "
+    return (f"Engine: {c.name} hands {who} this now: {item}. {who} takes it and has it from now on; {c.name} does not. It is an ordinary thing with no history. Show it in a sentence or two, with what it means to {who}. "
             "It is no gamble, and nobody has to give anything in return.")

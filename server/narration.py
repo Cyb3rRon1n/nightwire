@@ -781,6 +781,7 @@ def _someone_speaks(response) -> bool:
 
 
 _ASKS_NAMED = re.compile(r"\bI (?:ask|answer|say (?:\w+ )?to|talk to|speak (?:to|with))\s", re.I)
+_SHOWS_NAMED = re.compile(r"\bI (?:\w+ly )?(?:show|offer)\s", re.I)
 _ABOUT_TO_SPEAK = re.compile(r"\b(?:turns|leans|looks|steps)\b[^.!?]*\b(?:her|his) voice\b[^.!?]*[.,:]?$|['’]s voice cuts\b[^.!?]*[.,:]?$", re.I)
 
 
@@ -791,6 +792,10 @@ def _left_unsaid(session: Session, action: str, response) -> str | None:
     if _ASKS_NAMED.search(action):
         who = mysteries.asked(session, action, going=True)
         if who in session.present and spoke and not any(speakers.known(s) for s in spoke):
+            return who
+    elif m := _SHOWS_NAMED.search(action):  # "I show Mama Sato my folding knife", and only Tomoe had something to say (live, 2027-01-01)
+        who = next((n for n in session.present if speakers.known(n) and re.search(rf"\b{re.escape(n)}\b", action[m.end():])), None)
+        if who and who not in spoke and not any(who in seg.text and re.search(r"[\"“‘]\w", seg.text) for seg in response.narration):
             return who
     last = response.narration[-1].text.strip() if response.narration else ""
     if not spoke and _ABOUT_TO_SPEAK.search(_SENTENCE.split(last)[-1]) and not re.search(r"[\"“‘]", last):
