@@ -16,6 +16,7 @@ from narrator.cast import _player_turns
 from narrator.face import _plain
 from narrator.image_prompt import NEGATIVE, QUALITY
 from narrator.place_art import ART_DIR, district_art, location_art
+from narrator.world import kuroshio
 
 EVERY = 5  # player turns between pictures the game takes by itself
 FIRST, LONG = 3, 8  # turns without one before it takes one anyway: the first, and the ones after
@@ -185,12 +186,38 @@ def _in_own_room(session: Session, player_id: str, lifepath: str) -> bool:
     return False
 
 
+_PHOTO = re.compile(r"\bI\s+(?:\w+ly\s+)?(?:(?:take|snap|shoot)\s+(?:a |an |another |one |some |her |his |their )?(?:\w+ )?(?:photo|photograph|picture|pic|snapshot|polaroid)s?\b(?:\s+of\s+(?P<of>[^.!?,]+))?|photograph\s+(?P<it>[^.!?,]+))", re.I)
+_SOMEBODY = re.compile(r"\b(?:me|us|myself|her|him|them|man|woman|lady|guy|person|people|stranger|singer|friends?|every(?:body|one)|vendor|cook|driver|dancer|biker|worker)\b", re.I)
+_CHILD = re.compile(r"\b(?:kids?|child(?:ren)?|boys?|girls?|bab(?:y|ies)|toddlers?|students?|schoolgirls?|schoolboys?)\b", re.I)
+
+
+def photo(action: str) -> str | None:
+    """What a photo the player takes is of, "" when they don't say. Five of six players who took one got none (counted 2027-01-01)."""
+    m = _PHOTO.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", action))
+    if not m or _CHILD.search(action):
+        return None
+    of = re.split(r"\s+(?:while|when|before|as|for|from|with|and|to|outside|inside|in|on|at)\b", m["of"] or m["it"] or "")[0]
+    return re.sub(r"^(?:my|the|this|that|our|an?)\s+", "", of.strip(), flags=re.I)
+
+
+def of_a_thing(session: Session, subject: str | None) -> bool:
+    """A bowl or a street, nobody's face."""
+    names = [*(n.name for n in kuroshio().npcs), *session.people, *(c.name for c in session.characters.values())]
+    words = set(re.findall(r"[\w'’-]+", (subject or "").lower()))
+    return bool(subject) and not _SOMEBODY.search(subject) and not any(w.lower() in words for n in names for w in n.split() if len(w) > 2)
+
+
+def last_action(session: Session, player_id: str) -> str:
+    return next((l.split(": ", 1)[1] for l in reversed(session.log) if l.startswith(f"{player_id}: ")), "")
+
+
 def due(session: Session, player_id: str, before: tuple) -> bool:
     """A moment worth keeping: a goal just finished, or a place this player has no picture of yet."""
     character = session.characters.get(player_id)
     if character is None or player_id in session.pending_rolls or session.in_combat or missing.no_picture(session):
         return False
-    if session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
+    asked = photo(last_action(session, player_id)) is not None and not (session.moments and session.moments[-1]["turn"] == _player_turns(session))
+    if not asked and session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
         return False
     if _in_own_room(session, player_id, character.lifepath):  # there is no picture of it: a bedroom came out as an alley (live, 2026-12-31)
         return False
@@ -200,4 +227,4 @@ def due(session: Session, player_id: str, before: tuple) -> bool:
     # Somebody who stays on one street got no picture in five turns, a fight among them (two games, live 2026-12-31).
     since = _player_turns(session) - (session.moments[-1]["turn"] if session.moments else 0)
     a_while = since >= (LONG if session.moments else FIRST)
-    return bool(session.location and (finished or arrived or a_while))
+    return bool(session.location and (asked or finished or arrived or a_while))

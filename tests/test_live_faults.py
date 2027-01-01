@@ -726,3 +726,21 @@ def test_a_karaoke_box_has_a_microphone():
 def test_what_a_sign_says_is_not_drawn():
     from narrator.shot import _SCENERY, _WORDS_ON_IT
     assert _SCENERY.search(_WORDS_ON_IT.split("a flickering neon sign reading 'Berths 1")[0]) and _WORDS_ON_IT.split("a loaf of bread")[0] == "a loaf of bread"
+
+
+def test_a_photo_taken_is_a_picture_given():
+    from narrator import moments, shot
+    s = _s()
+    p = next(iter(s.characters))
+    s.location = "Mama Sato's izakaya"
+    s.log.append(f"{p}: > I take a photo of my grilled eel.")
+    turn = moments._player_turns(s)
+    s.moments = [{"path": "x", "player": p, "place": s.location, "turn": turn - 1}]
+    assert moments.due(s, p, moments.mark(s))
+    s.moments[-1]["turn"] = turn
+    assert not moments.due(s, p, moments.mark(s))
+    assert moments.photo("I take a photo of my grilled eel.") == "grilled eel" and "bowl" in shot.dish("grilled eel")
+    assert moments.photo("I take a picture of Mei Lan while she sings.") == "Mei Lan" and not moments.of_a_thing(s, "Mei Lan") and moments.of_a_thing(s, "grilled eel")
+    assert moments.photo("I am a photographer. I take a picture of the street.") == "street" and moments.photo("I take a photo.") == ""
+    for no in ("I show her the picture.", "I ask if I may take her picture.", 'I say: "I take a photo of you."', "I take a photo of the kid."):
+        assert moments.photo(no) is None, no
