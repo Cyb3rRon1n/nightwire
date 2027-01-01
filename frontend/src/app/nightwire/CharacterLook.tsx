@@ -26,18 +26,22 @@ export function CharacterLook({ character, errorSeq, error, send, step, drawing,
   const style = character.style ?? {};
   // Between the tap and the server's answer: a running turn can hold it up.
   const now = [portrait, style.hair, style.wear, style.draw, character.figure?.front].join();
-  const [asked, setAsked] = useState<{ now: string; errorSeq: number } | null>(null);
+  const [asked, setAsked] = useState<{ now: string; errorSeq: number; hair?: string; wear?: string } | null>(null);
   const sent = asked !== null && asked.now === now && asked.errorSeq === errorSeq;
   const figure = character.figure?.of === portrait ? character.figure : undefined;
   const shown = spot === "hair" ? portrait : figure?.front ?? portrait;
   const redrawing = !!style.draw;
+  // What they want, shown at once. Two quick taps add up: "Braids" then "Pink" came back as only pink (live, 2027-01-01).
+  const want = { hair: (sent ? asked.hair : undefined) ?? style.hair ?? "", wear: (sent ? asked.wear : undefined) ?? style.wear ?? "" };
+  const hair = hairParts(want.hair);
 
   const stage = useRef<HTMLElement>(null);
   const change = (what: { hair?: string; wear?: string }) => {
     stage.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); // on a phone the choices are below the picture
-    if (Object.entries(what).every(([part, said]) => (style[part as Spot] ?? "") === said)) return;
-    setAsked({ now, errorSeq });
-    send({ type: "restyle", ...what, ...(portrait ? { from: portrait } : {}) });
+    const next = { ...want, ...what };
+    if (next.hair === want.hair && next.wear === want.wear) return;
+    setAsked({ now, errorSeq, ...next });
+    send({ type: "restyle", ...next, ...(portrait ? { from: portrait } : {}) });
   };
   const open = (next: Spot) => setSpot(spot === next && !onDone ? null : next);
 
@@ -61,13 +65,13 @@ export function CharacterLook({ character, errorSeq, error, send, step, drawing,
       {error && <p className="nw-text-danger text-sm" role="alert">{error}</p>}
 
       {portrait && spot === "hair" && (
-        <Picker title={onDone ? "Your face is ready. Now your hair" : "Hair"} samples={HAIR} first={mediaUrl(character.looks?.[portrait]?.of ?? portrait)}
-          value={hairParts(style.hair).cut} placeholder="long on one side, shaved on the other"
-          onPick={(cut) => change({ hair: hairLine(cut, hairParts(style.hair).colour) })}>
+        <Picker asIs="Your own cut" title={onDone ? "Your face is ready. Now your hair" : "Hair"} samples={HAIR} first={mediaUrl(character.looks?.[portrait]?.of ?? portrait)}
+          value={hair.cut} placeholder="long on one side, shaved on the other"
+          onPick={(cut) => change({ hair: hairLine(cut, hair.colour) })}>
           <div className="nw-look-colours" role="group" aria-label="Hair colour">
-            <button type="button" aria-pressed={!hairParts(style.hair).colour} onClick={() => change({ hair: hairParts(style.hair).cut })}>Your own colour</button>
+            <button type="button" aria-pressed={!hair.colour} onClick={() => change({ hair: hair.cut })}>Your own colour</button>
             {COLOURS.map(([name, css]) => (
-              <button key={name} type="button" aria-pressed={hairParts(style.hair).colour === name.toLowerCase()} onClick={() => change({ hair: hairLine(hairParts(style.hair).cut, name.toLowerCase()) })}>
+              <button key={name} type="button" aria-pressed={hair.colour === name.toLowerCase()} onClick={() => change({ hair: hairLine(hair.cut, name.toLowerCase()) })}>
                 <i style={{ background: css }} aria-hidden="true" />{name}
               </button>
             ))}
@@ -76,8 +80,8 @@ export function CharacterLook({ character, errorSeq, error, send, step, drawing,
       )}
       {portrait && spot === "wear" && (
         <>
-          <Picker title={onDone ? "What do you wear?" : "Clothes"} samples={CLOTHES} first={mediaUrl(character.looks?.[portrait]?.of ?? portrait)}
-            value={style.wear ?? ""} placeholder="a red bomber jacket and a grey scarf" onPick={(wear) => change({ wear })} />
+          <Picker asIs="As first drawn" title={onDone ? "What do you wear?" : "Clothes"} samples={CLOTHES} first={mediaUrl(character.looks?.[portrait]?.of ?? portrait)}
+            value={want.wear} placeholder="a red bomber jacket and a grey scarf" onPick={(wear) => change({ wear })} />
           <Figure character={character} figure={figure} busy={!!step || redrawing || sent} send={() => { setAsked({ now, errorSeq }); send({ type: "draw_figure" }); }} />
         </>
       )}
@@ -105,15 +109,15 @@ export function CharacterLook({ character, errorSeq, error, send, step, drawing,
   );
 }
 
-function Picker({ title, samples, first, value, placeholder, onPick, children }: {
-  title: string; samples: Sample[]; first: string | undefined; value: string; placeholder: string; onPick: (what: string) => void; children?: React.ReactNode;
+function Picker({ asIs, title, samples, first, value, placeholder, onPick, children }: {
+  asIs: string; title: string; samples: Sample[]; first: string | undefined; value: string; placeholder: string; onPick: (what: string) => void; children?: React.ReactNode;
 }) {
   const [own, setOwn] = useState("");
   return (
     <section className="nw-look-picker" aria-label={title}>
       <h3>{title}</h3>
       <div className="nw-look-samples">
-        {[{ label: "As first drawn", what: "", src: first }, ...samples.map((s) => ({ ...s, src: s.picture.src }))].map((s) => (
+        {[{ label: asIs, what: "", src: first }, ...samples.map((s) => ({ ...s, src: s.picture.src }))].map((s) => (
           <button key={s.label} type="button" aria-pressed={s.what === value} onClick={() => onPick(s.what)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={s.src} alt="" loading="lazy" />
