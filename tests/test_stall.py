@@ -54,3 +54,17 @@ def test_a_friend_is_the_customer(tmp_path):
     s = _stall(tmp_path)
     assert "Bo, another player, is the customer" in own.serves(s, "p1", "I cook a bowl of ramen and serve it to Bo.") and s.venues["p1"]["coming"] == "somebody"
     assert "a stranger from the street" in own.serves(s, "p1", "I serve the first customer.")
+
+
+async def test_a_regular_is_in_the_photo_and_questions_need_nothing(tmp_path):
+    from narrator import moments, possible, speakers
+    s, client, painter, store = _stall(tmp_path, "repair shop"), _Teller(), _Composer(), JSONFileSessionStore(tmp_path)
+    del s.characters["p2"]
+    s.venues["p1"]["guests"], s.present = ["Captain Ide"], ["Captain Ide"]
+    s.log = ["p1: I take a photo of my customer.", "The camera clicks."]
+    assert not moments.of_a_thing(s, "customer")
+    await pictures.take(s, store, client, painter, client, "p1", eyes=True)
+    assert s.moments[-1]["with"] == "Captain Ide" and "across the counter from us" in painter.asked[-1][1]
+    assert possible._ONLY_ASKS.match("I ask the customer what the broken thing means to them.") and not possible._ONLY_ASKS.match("I ask him and take the gun.")
+    m = next(speakers._PERSON.finditer("The rain slows to a drizzle as a man in a soaked trench coat steps into your shop."))
+    assert speakers._label(m).startswith("man in")

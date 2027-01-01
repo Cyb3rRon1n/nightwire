@@ -68,7 +68,8 @@ def whole_name(session: Session, speaker: str) -> str:
 
 
 def _label(m: re.Match) -> str:
-    said = re.sub(r"\b(?:in|with|behind|at|by) (?:the|a|an) ", lambda x: x[0].split()[0] + " ", " ".join((m[1] + m[2]).split()))
+    # "The rain slows to a drizzle as a man in a soaked trench coat steps in": he was called "drizzle as a man in soaked" (live, 2027-01-01)
+    said = re.sub(r"\b(?:in|with|behind|at|by) (?:the|a|an) ", lambda x: x[0].split()[0] + " ", re.sub(r"^.*\bas (?:an?|the) ", "", " ".join((m[1] + m[2]).split())))
     return re.sub(r"^speaker is an? | (?:in|with|behind|at|by) \w+-\w+$", "", said)  # "woman in neon-lit"
 
 

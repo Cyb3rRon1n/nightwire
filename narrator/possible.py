@@ -213,6 +213,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
 # "find" (live, 2026-12-29).
 _QUOTED = re.compile(r'["“][^"“”]*["”]')
 _ONLY_TALK = re.compile(r"^\W*(?:i\s+)?(?:say|ask|tell|whisper|shout|promise|answer|reply|call|warn|thank|greet)\b[^.!?]{0,60}$", re.I)
+# A question needs nothing in hand: "I ask the customer what the broken thing means to them" was refused for want of a thing (live, 2027-01-01).
+_ONLY_ASKS = re.compile(r"^\W*(?:i\s+)?ask\b(?:(?!\b(?:and|then|while)\b)[^.!?;])*[.!?]*\s*$", re.I)
 _VERB_BEFORE = r"\b(?:will|won't|'ll|’ll|to|can|can't|could|would|should|must|let me|going to)\s+(?:\w+ly\s+)?"
 
 
@@ -221,6 +223,8 @@ async def check(client, session: Session, player_id: str, action: str, moved: bo
         action = _QUOTED.sub("", action).strip(" >:,.")
         if not action or _ONLY_TALK.match(action):
             return Needs()
+    if _ONLY_ASKS.match(action.lstrip("> ")):
+        return Needs()
     try:
         answer = await client.judge([{"role": "system", "content": _SYSTEM}, {"role": "user", "content":
                                      f"Action: {action}\n\n{_QUESTION}"}], SCHEMA)

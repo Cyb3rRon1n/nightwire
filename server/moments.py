@@ -96,6 +96,12 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
         other, seen = friend, (store.directory / friend.portrait_path).read_bytes()
         tags = await moments.look(narrator_client, friend, seen)
     subject = moments.photo(action) if eyes else None
+    mine = session.venues.get(player_id)
+    if other is None and mine and own.of(session) is mine and (here := next((n for n in reversed(mine["guests"]) if n in session.present), None)):
+        other = together.beside(session, action, story, here)  # "I take a photo of my customer": Captain Ide at the counter, not named in the story
+        if other is not None and other.slug:
+            seen = (CHARACTER_ART / other.slug / "neutral.jpg").read_bytes()
+            tags = [{"feminine": "1girl", "masculine": "1boy"}.get(other.presentation, "1other"), *together.face_to_face(other)]
     if thing := moments.of_a_thing(session, subject):  # a photo of the eel is of the eel, not of Mama Sato behind it
         other, seen, stranger, tags = None, None, "", []
     venue = own.of(session)
