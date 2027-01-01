@@ -24,6 +24,7 @@ _BACK = re.compile(r"\b(?:go|goes|head|walk|return|get|run|ride|hurry|come)\b[^.
 _SERVES = re.compile(r"\b(?:serv|sell|cook|pour|brew|mix|mak|fix|repair|cut|patch|treat|teach|train|welcom|greet|offer|hand|open)(?:e|es|s|ing)?\b", re.I)
 
 _WORKS = re.compile(r"^\W*(?:i|we)\s+(?:then\s+)?(?:set up|open(?: up)?|clean|sweep|close(?: up)?|work (?:at|in|behind)|cook (?:at|in)|sell (?:[\w'’-]+\s+){0,3}(?:at|from)|stand (?:at|in|behind))\b", re.I)
+_OUT = re.compile(r"\b(?:throw|kick|toss|show|send|put|push)\s+(?P<who>(?!it\b|the (?:trash|garbage|rubbish|bottle|dish))[\w' ]{2,30}?)\s+out\b", re.I)
 _MAY_I = re.compile(r"\b(?:who|whom|how much|do i|must i|have to|need to|need a|allowed)\b[^.!]*\b(?:pay|rent|permit|licen[cs]e|permission|allow(?:s|ed)?|envelope)\b|\b(?:permit|licen[cs]e|protection money)\b", re.I)
 
 
@@ -49,7 +50,12 @@ def stays(session: Session, place: str) -> bool:
     """The model names the district while the players stand in their own place there: they have not left it."""
     from narrator import found  # lazy: it reads this
     v = of(session) or found.of(session)
-    return bool(v) and place == v["district"]
+    return bool(v) and (place == v["district"] or _bare(place) in (_bare(v["name"]), _bare(where(v))))
+
+
+def _bare(place: str) -> str:
+    """"Last Drop" is The Last Drop: the owner stood in no bar of theirs any more, and nobody was ever served (live, 2027-01-01)."""
+    return re.sub(r"^the ", "", " ".join(re.findall(r"[\w&]+", place.lower())))
 
 
 def opens(session: Session, player_id: str, action: str) -> str:
@@ -124,6 +130,11 @@ def serves(session: Session, player_id: str, action: str) -> str:
     if _MAY_I.search(action):  # "I ask who I have to pay to sell food here" got "make it smell like home" (live, 2026-12-31)
         return (f"Engine: somebody who works on this street answers {c.name} plainly: no permit, no rent for a spot this small. Once a month the Kuze-gumi "
                 "send a polite man who collects an envelope from every door, and he leaves new places alone until they have regulars. Nobody asks for money tonight.")
+    if m := _OUT.search(_said(action)):  # a bad roll, and the owner could not show somebody the door of their own bar (live, 2027-01-01)
+        who = m["who"].strip()
+        mate = next((o.name for p, o in session.characters.items() if p != player_id and o.name.split()[0].lower() in who.lower().split()), None)
+        return (f"Engine: it is {c.name}'s place, so {mate or who} is out on the wet street now, the door shut behind them. No blow lands and nobody is hurt. "
+                + (f"{mate} is another player and decides what they do or say next." if mate else "They may grumble, and they go."))
     if not _SERVES.search(_said(action)):
         return ""
     friend = next((o.name for p, o in session.characters.items() if p != player_id and re.search(rf"\b{re.escape(o.name.split()[0])}\b", action)), None)

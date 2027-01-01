@@ -72,3 +72,12 @@ async def test_a_regular_is_in_the_photo_and_questions_need_nothing(tmp_path):
     assert possible._ONLY_ASKS.match("I ask the customer what the broken thing means to them.") and not possible._ONLY_ASKS.match("I ask him and take the gun.")
     m = next(speakers._PERSON.finditer("The rain slows to a drizzle as a man in a soaked trench coat steps into your shop."))
     assert speakers._label(m).startswith("man in")
+
+
+def test_the_last_drop_stays_open_and_has_a_door(tmp_path):
+    s = _stall(tmp_path, "bar")
+    s.venues["p1"]["name"] = "The Last Drop"
+    s.location = own.where(s.venues["p1"])
+    assert own.stays(s, "Last Drop · Ikebe Low") and own.stays(s, "the last drop") and own.stays(s, "Ikebe Low") and not own.stays(s, "Kuroshio Docks")
+    assert "Bo is another player" in own.serves(s, "p1", "I throw Bo out of my bar.") and "stranger" not in own.serves(s, "p1", "I kick the loud man out.")
+    assert "out on the wet street" not in own.serves(s, "p1", "I throw the trash out.")
