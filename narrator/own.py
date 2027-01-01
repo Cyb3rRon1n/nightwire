@@ -154,6 +154,7 @@ def guest(session: Session, player_id: str | None) -> tuple[str, str] | None:
     if not v or not c or session.location != where(v) or v["coming"] not in {n.name for n in kuroshio().npcs}:
         return None
     return v["coming"], (f"You come into {v['name']}, a {v['kind']}, for the first time, off duty and tired. {c.name} serves you and you like it. "
+                         "You are the customer: you don't serve, and you say nothing about other customers. "
                          "Tell them one small ordinary thing about your day. No work, no warnings, no bargains.")
 
 
