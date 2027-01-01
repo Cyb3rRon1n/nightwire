@@ -47,6 +47,8 @@ def asked(action: str, shop: bool = False) -> dict[str, str]:
         out["hair"] = "cut their hair shorter, into a fresh clean cut" if re.fullmatch(r"(?:new )?hair(?:cut|style|do)", m["kind"], re.I) else f"give them a {_clean(m['kind'])}"
     if (m := _BUYS.search(said) or _WEAR.search(said) or shop and _BUY.search(said)) and not _USEFUL.search(m["what"]):
         out["wear"] = _clean(m["what"])
+    if re.match(r"(?:a few|a couple|some|several|different|lots|one of|another|other)\b.*s\b", out.get("wear", ""), re.I):
+        del out["wear"]  # "I try on a few coats": still looking
     return {k: v for k, v in out.items() if v and shot.fit(v)}
 
 

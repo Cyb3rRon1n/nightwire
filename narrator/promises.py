@@ -67,6 +67,19 @@ def copies(lead: str, task: str) -> bool:
     return bool(job) and not held(lead) and len((_goal_words(lead) & _goal_words(task)) - _goal_words(job["at"])) >= 2
 
 
+_GO = re.compile(r"^(?:Go(?: back)? to|Visit|Head to|Get to) (?:the )?(?P<where>[^,.]+)$", re.I)
+
+
+def arrived(session: Session, place: str) -> None:
+    """"Go to Second Sleeve in Hanabira-chō" stayed on the list after they had been there (live, 2027-01-02). With more to do there it stays."""
+    from narrator import mysteries  # lazy: it reads this
+    from narrator.movement import known_place  # lazy: it reads the world
+    def there(o: str) -> bool:
+        m = _GO.match(o)
+        return bool(m) and not re.search(r"\b(?:and|to|for|with|who|where|before|by)\b", m["where"]) and known_place(m["where"]) == place
+    session.active_objectives = [o for o in session.active_objectives if held(o) or mysteries.open_case(session, o) or not there(o)]
+
+
 def held(goal: str) -> bool:
     """Goals the engine keeps itself: Jun's first job and what a player came for (narrator/aims.py). The referee marked
     "Stand guard at the Courier depot" done before the soldier got there (test game 2026-12-29)."""

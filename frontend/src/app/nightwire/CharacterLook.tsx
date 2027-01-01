@@ -31,6 +31,7 @@ export function CharacterLook({ character, errorSeq, error, send, step, drawing,
   const figure = character.figure?.of === portrait ? character.figure : undefined;
   const shown = spot === "hair" ? portrait : figure?.front ?? portrait;
   const redrawing = !!style.draw;
+  const facesComing = !!step?.startsWith("Drawing "); // more faces to choose from; the one in use stays until they tap another
   // What they want, shown at once. Two quick taps add up: "Braids" then "Pink" came back as only pink (live, 2027-01-01).
   const want = { hair: (sent ? asked.hair : undefined) ?? style.hair ?? "", wear: (sent ? asked.wear : undefined) ?? style.wear ?? "" };
   const hair = hairParts(want.hair);
@@ -61,9 +62,21 @@ export function CharacterLook({ character, errorSeq, error, send, step, drawing,
         <Working key={`${style.hair}|${style.wear}`} step={redrawing && drawing ? "Drawing your new look" : "Waiting for a quiet moment in the story"}
           note="About a minute once it starts. You can go on playing." />
       )}
-      {portrait && step && <p className="nw-look-note" role="status">{step}. You can already pick hair and clothes.</p>}
+      {portrait && step && <p className="nw-look-note" role="status">{step}. {facesComing ? "It will show up here to choose from." : ""} You can already pick hair and clothes.</p>}
       {error && <p className="nw-text-danger text-sm" role="alert">{error}</p>}
 
+      {portrait && spot && (character.portraits?.length ?? 0) > 1 && (
+        <div className="nw-drawings" role="group" aria-label="Your looks">
+          <p>{onDone ? "Which one is you? Tap a face." : "Your looks. Tap one to have it back at once."}</p>
+          {character.portraits!.map((path, i) => (
+            <button key={path} type="button" aria-pressed={path === portrait} aria-label={`Look ${i + 1}`} disabled={(!!step && !facesComing) || redrawing}
+              onClick={() => send({ type: "choose_portrait", path })}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={mediaUrl(path)} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
       {portrait && spot === "hair" && (
         <Picker asIs="Your own cut" title={onDone ? "Your face is ready. Now your hair" : "Hair"} samples={HAIR} first={mediaUrl(character.looks?.[portrait]?.of ?? portrait)}
           value={hair.cut} placeholder="long on one side, shaved on the other"
@@ -84,18 +97,6 @@ export function CharacterLook({ character, errorSeq, error, send, step, drawing,
             value={want.wear} placeholder="a red bomber jacket and a grey scarf" onPick={(wear) => change({ wear })} />
           <Figure character={character} figure={figure} busy={!!step || redrawing || sent} send={() => { setAsked({ now, errorSeq }); send({ type: "draw_figure" }); }} />
         </>
-      )}
-      {portrait && spot && (character.portraits?.length ?? 0) > 1 && (
-        <div className="nw-drawings" role="group" aria-label="Your looks">
-          <p>Your looks. Tap one to have it back at once.</p>
-          {character.portraits!.map((path, i) => (
-            <button key={path} type="button" aria-pressed={path === portrait} aria-label={`Look ${i + 1}`} disabled={!!step || redrawing}
-              onClick={() => send({ type: "choose_portrait", path })}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaUrl(path)} alt="" />
-            </button>
-          ))}
-        </div>
       )}
       {portrait && onDone && (spot === "wear"
         ? <button type="button" className="nw-btn-primary nw-big" onClick={onDone}>Start playing</button>

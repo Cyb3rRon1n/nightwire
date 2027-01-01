@@ -194,10 +194,10 @@ async def test_three_drawings_each_from_its_own_sketch_each_step_said_and_all_ke
     c = s.characters["p1"]
     assert seen == [(b"sketch", False, False)] * 3
     assert len(steps) == 7 and "photo" in steps[0] and steps[-1] == "Drawing 3 of 3: painting" and s.sketching == {}
-    assert len(set(c.portraits)) == 3 and c.portrait_path == c.portraits[-1] and all((tmp_path / p).is_file() for p in c.portraits)
+    assert len(set(c.portraits)) == 3 and c.portrait_path == c.portraits[0] and all((tmp_path / p).is_file() for p in c.portraits)
     from server.dispatch import handle_message
-    handle_message(s, {"type": "choose_portrait", "path": c.portraits[0]}, "p1")
-    assert c.portrait_path == c.portraits[0]
+    handle_message(s, {"type": "choose_portrait", "path": c.portraits[2]}, "p1")
+    assert c.portrait_path == c.portraits[2]
     with pytest.raises(ValueError):
         handle_message(s, {"type": "choose_portrait", "path": "../other.png"}, "p1")
 
