@@ -102,3 +102,11 @@ def test_talking_to_somebody_back_there_is_not_going_along():
     s = _two()
     _turn(s, "p0", "> I go to the Low-city shrine.", "Low-city shrine", ["Wataru Ono"])
     assert _turn(s, "p1", "> I ask Daisuke for a drink.") == "Meanwhile, in Ikebe Low." and s.apart["p0"]["place"] == "Low-city shrine"
+
+
+def test_what_is_done_to_a_friend_is_theirs_to_answer():
+    s = _two()
+    assert table.touched(s, "p1", "> I punch Mia in the face.") == "Mia" and table.touched(s, "p0", "> I grab Kit by the collar and ask what that was for.") == "Kit"
+    assert table.touched(s, "p0", "> I hug Kit.") == "Kit" and "wounded" in table.touch_note(s, "p0", "Kit")
+    for no in ("> I hit the wall next to Kit's bike.", "> I punch the enforcer.", '> I say: "I hug Kit."', "> I look at Kit."):
+        assert table.touched(s, "p0", no) is None, no

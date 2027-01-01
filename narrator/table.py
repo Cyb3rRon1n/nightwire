@@ -93,6 +93,25 @@ def spoken_to(session: Session, player_id: str, action: str) -> str | None:
     return next((f for f in friends if m["who"].lower() in (f.lower(), f.split()[0].lower())), None) if m else None
 
 
+_TOUCH = (r"\bI\s+(?:\w+ly\s+)?(?P<verb>punch|hit|kick|slap|shove|push|tackle|trip|stab|shoot|attack|fight|headbutt|elbow|strangle|choke|wrestle|grab|hug|kiss|pat|poke|tickle|"
+          r"high-five|hold|pull|lift|carry|nudge|embrace|pinch)\b[^.!?,]{{0,25}}?\b(?P<who>{names})\b(?!['’]s (?!face|arm|hand|shoulder|collar|head|back|nose))")
+
+
+def touched(session: Session, player_id: str, action: str) -> str | None:
+    """The other player this is done to. Kit punched Ren, the dice said no, and Kit lost the health while Ren's nose bled; a hug was
+    answered with one line about a collar (live, 2027-01-01). At a table, whoever it is done to says what comes of it."""
+    friends = [f for f in _friends(session, player_id) if f not in apart.away(session, player_id)]
+    m = friends and re.search(_TOUCH.format(names=_named(friends)), re.sub(r"[\"“][^\"”]*[\"”]", " ", action), re.I)
+    return next((f for f in friends if m["who"].lower() in (f.lower(), f.split()[0].lower())), None) if m else None
+
+
+def touch_note(session: Session, player_id: str, friend: str) -> str:
+    me = session.characters[player_id].name
+    return (f"\n\nEngine: {me} does this to {friend}, who is played by another person and says in their own turn what comes of it. Show exactly this act in the first "
+            f"sentence, with both names. Nobody is wounded or bleeding, and do not say what {friend} does or feels. Nobody else joins in or speaks. Then one thing "
+            "the place does around the two of them. Two or three sentences. Then stop.")
+
+
 def between_players(session: Session, player_id: str, friend: str) -> str:
     me = session.characters[player_id].name
     if friend in apart.away(session, player_id):

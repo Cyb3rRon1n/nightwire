@@ -173,6 +173,32 @@ def no_second_pay(text: str) -> str:
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _PAYS.search(s))
 
 
+# In 39 of 165 saved games somebody sent a player who was eating, singing or washing up off to the courier job (counted 2027-01-01):
+# "You're not here for stories. You're here for Jun's case. Hachi is waiting." Jun's own texts are the reminder.
+_PUSH = re.compile(r"\byou(?:['’]re| are)(?:,? child,?| you['’]re)? (?:not )?here for\b|\b(?:hachi|jun)(?:['’]s)?\b[^.!?]*\b(?:wait\w*|patient|case)\b|\bhachi[^.!?]*\btype to wait\b|\b(?:the|that) case(?:['’]s| is)? waiting\b|\brepo (?:crew|men|boys)\b[^.!?]*\bwait\b", re.I)
+_WORK_TALK = re.compile(r"\b(?:case|job|jobs|jun|hachi|work|docks?|pier|hire|errand|courier|what (?:now|next)|what should|where (?:do|should) i)\b", re.I)
+
+
+def no_push(action: str, narration: list) -> None:
+    """Out it goes, unless the player spoke of work or nothing else is left to hear."""
+    if not action or action.startswith("Engine:") or _WORK_TALK.search(action):
+        return
+    for seg in narration:
+        if seg.speaker in ("narrator", _JUN, _HACHI):
+            continue
+        parts = re.split(r"(?<=[.!?])\s+", seg.text)
+        kept, cut = [], False
+        for s in parts:  # "She's not the type to wait long." goes with the one before it
+            cut = bool(_PUSH.search(s)) or cut and bool(re.match(r"(?:And |But )?(?:She|He)\b[^.!?]*\bwait", s))
+            if not cut:
+                kept.append(s)
+        if len(kept) == len(parts):
+            continue
+        others = any(o is not seg and o.speaker == seg.speaker and o.text.strip() and not _PUSH.search(o.text) for o in narration)
+        if others or len(kept) > 1 or kept and (len(kept[0].split()) > 1 or kept[0].strip(".!") in ("Eat", "Sit", "Drink")):  # never just "Mia."
+            seg.text = re.sub(r"^(?:But|And|Just)\s+(\w)", lambda m: m[1].upper(), " ".join(kept))
+
+
 def speaks_of_case(session: Session, text: str) -> bool:
     """Someone still carrying the case after Jun took it: the story and the suggestions both kept it (test 2026-12-28)."""
     return case_is_gone(session) and bool(re.search(_THING, text, re.I))

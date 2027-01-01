@@ -205,7 +205,7 @@ def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", o
     other = above(other) if isinstance(other, list) else other
     text = [f"Edit image 1 and keep it: the same place, colours, darkness and light stay exactly where they are, the buildings and things behind stay those of image 1, and what is soft stays soft ({place_words}). {_LENS}"]
     hands, mine = handles(shot), f"the viewer's own {own}"
-    things = [o for o in shot.objects if not _SCENERY.search(o)]
+    things = [o for o in shot.objects if not _SCENERY.search(o) and not _BELOW.search(o)]
     if other:
         them = _who(other) if isinstance(other, list) else "person"
         counter = "behind the wooden counter, across from us" if "counter" in place_words else "right in front of us, an arm's length away"
@@ -213,6 +213,7 @@ def pov(shot: Shot, light: str, place_words: str, other: list[str] | str = "", o
         # "Stands" drew Ayame head to foot in a spotlight, small and far off (live, 2026-12-31).
         does = re.sub(r"^stands facing the other person$", "listens to us, leaning in a little", shot.other)
         does = re.sub(r"^stands(?: still)?(?:, | )?", "", does) or "listens to us"
+        does = re.sub(r"^(?:steps|walks|moves|comes|strides)\b[^,]*", "leans in toward us", does)  # "steps closer" too: Tetsu, head to foot (live, 2027-01-01)
         text.append(f"Add exactly one person, only once, {counter}: {who}. The {them} does this: {does}. Close shot from the chest up with some room above the head, a little to one side, clothes closed to the waist, face lit by the light of the place, "
                     f"eyes on us. The rest of the picture is the empty place: nobody else, no second {them}.")
         if hands:
