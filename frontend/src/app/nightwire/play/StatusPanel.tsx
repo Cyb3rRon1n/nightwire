@@ -7,7 +7,7 @@ import { CharacterLook } from "../CharacterLook";
 
 const seenKey = (session: string) => `nightwire-last-night-seen:${session}`;
 
-export function StatusPanel({ view, playerId, send, error, errorSeq }: { view: StateView; playerId: string; send: (msg: ClientMessage) => void; error: string | null; errorSeq: number }) {
+export function StatusPanel({ view, playerId, send, error, errorSeq, onSay }: { onSay: (text: string) => void; view: StateView; playerId: string; send: (msg: ClientMessage) => void; error: string | null; errorSeq: number }) {
   const me = view.characters[playerId] as CharacterSheet;
   // The chip is "new" in the new night's first stretch until this player opens it (spec 2026-11-24, last night).
   const [seen, setSeen] = useState(() => browserStore.getItem(seenKey(view.session_id)));
@@ -44,6 +44,8 @@ export function StatusPanel({ view, playerId, send, error, errorSeq }: { view: S
       ))}
       <SheetBody
         character={me}
+        around={view.around ?? []}
+        onSay={onSay}
         onAllocateSkill={(skill) => send({ type: "allocate_skill_points", skill, amount: 1 })}
         onAllocateAttribute={(attribute) => send({ type: "allocate_attribute_points", attribute, amount: 1 })}
         onRemoveChrome={(item) => send({ type: "remove_chrome", item })}

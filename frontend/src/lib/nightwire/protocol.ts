@@ -100,6 +100,7 @@ export interface StateView {
   // Pictures of the players in the story, oldest first; drawing: one is being made right now.
   moments?: Moment[]
   drawing?: boolean
+  around?: string[]  // who is here, to show or give something to
   music?: Track
   ambience?: Ambience
   location: string | null

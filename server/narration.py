@@ -34,7 +34,7 @@ from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import apart, climb, crimescene, episode, felt, first_job, found, loot, makeover, missing, own, table
+from narrator import apart, climb, crimescene, episode, felt, first_job, found, hands, loot, makeover, missing, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -1099,7 +1099,8 @@ async def handle_action(
     restyled = "" if unwrap(action_text)[1] or opened or looking else makeover.hear(session, player_id, unwrap(action_text)[0])
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or restyled or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0])) or (
-        "" if handover or character is None else missing.step(session, player_id, unwrap(action_text)[0], going or session.location))
+        "" if handover or character is None else missing.step(session, player_id, unwrap(action_text)[0], going or session.location)) or (
+        "" if handover or unwrap(action_text)[1] or going and going != session.location else hands.gives(session, player_id, unwrap(action_text)[0]))
     gone = not handover and first_job.speaks_of_case(session, action_text)
     if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text) and not episode.risky(session, action_text, player_id):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
