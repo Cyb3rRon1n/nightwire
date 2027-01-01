@@ -12,7 +12,7 @@ import { browserStore } from "@/lib/nightwire/safeStorage";
 import { normalizeId } from "@/lib/nightwire/ids";
 import { BUILDS } from "@/lib/nightwire/builds";
 import { serverUrl } from "@/lib/nightwire/media";
-import { PortraitMaker } from "./PortraitMaker";
+import { CharacterLook } from "./CharacterLook";
 
 const LAST_GAME_KEY = "nightwire-last-game";
 import "./theme.css";
@@ -236,10 +236,11 @@ export default function NightwirePage() {
             <div className="nw-divider flex flex-col gap-3 rounded-lg border p-3 text-sm">
               <p className="nw-text-body">You’re in, {name}. {view.log.every((l) => l.startsWith("[")) ? "The story is being written now." : "Your story is ready."}</p>
               <button type="button" onClick={() => setPortraitSkipped(true)} className="nw-btn-primary nw-big">Start playing</button>
-              <details className="nw-fine">
-                <summary>Make a portrait first (optional)</summary>
-                <PortraitMaker character={view.characters[playerId] as CharacterSheet} errorSeq={errorSeq} send={send} step={view.sketching} />
-              </details>
+              {!(view.characters[playerId] as CharacterSheet).portrait_path && <p className="nw-text-body">Or give them a face first: one photo of you, or none. Then pick hair and clothes.</p>}
+              <CharacterLook character={view.characters[playerId] as CharacterSheet} errorSeq={errorSeq} send={send} step={view.sketching} drawing={!!view.drawing}
+                onDone={() => setPortraitSkipped(true)}>
+                {null}
+              </CharacterLook>
             </div>
           )}
 

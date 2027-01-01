@@ -55,6 +55,7 @@ def test_viewer_sees_their_own_full_sheet():
         "look": {},
         "figure": {},
         "style": {},
+        "looks": {},
         "portraits": [],
     }
 

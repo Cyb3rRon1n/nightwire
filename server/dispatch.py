@@ -3,6 +3,7 @@ from engine.chrome import SHELL_INSTALLMENTS, STARTING_SELFHOOD, install_chrome,
 from engine.phone import add_contact
 from engine.session import Session
 from engine.turns import advance_turn, end_combat, join, roll_initiative
+from narrator import makeover
 from narrator.ratings import dismiss_checkin, rate
 from ruleset.attributes import Attribute
 from ruleset.chargen import (
@@ -171,7 +172,11 @@ def handle_message(session: Session, message: dict, player_id: str) -> None:
         character = session.characters.get(player_id)
         if character is None or message.get("path") not in character.portraits:
             raise ValueError("that drawing is no longer here")
-        character.portrait_path = message["path"]
+        makeover.put_on(character, message["path"])
+        character.style["draw"] = False
+
+    elif message_type == "restyle":
+        makeover.pick(session, player_id, message)
 
     elif message_type == "rate_turn":
         if not isinstance(message.get("like"), bool):

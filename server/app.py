@@ -46,6 +46,9 @@ class _Media(StaticFiles):
         return response
 
 
+HURRY = ("action", "roll", "restyle")  # a picture the game draws by itself stops for these
+
+
 def _plain_error(e: Exception) -> str:
     """The game's own refusals ("roll first") are written for players; a storyteller or picture failure is not (live
     test 2026-12-28: a new player saw a screen of JSON errors)."""
@@ -184,7 +187,7 @@ def create_app(
             while True:
                 try:
                     sent = await websocket.receive_json()
-                    if isinstance(sent, dict) and sent.get("type") in ("action", "roll"):
+                    if isinstance(sent, dict) and sent.get("type") in HURRY:
                         waiting[session_id] = waiting.get(session_id, 0) + 1
                     inbox.put_nowait(sent)
                 except Exception as e:  # gone, or a frame that can't be read
@@ -224,7 +227,7 @@ def create_app(
                 # One turn at a time per session (dry run 2026-11-06: two players acting at once ran two narrations
                 # in parallel, each written without the other). Others' messages wait here.
                 async with locks.setdefault(session_id, asyncio.Lock()):
-                    if message.get("type") in ("action", "roll"):
+                    if message.get("type") in HURRY:
                         waiting[session_id] -= 1
                     mark = monitor.start(session, str(message.get("type")))
                     before, big, stood = moments.mark(session), cinema.mark(session, player_id), session.location
@@ -254,21 +257,33 @@ def create_app(
                             store.save(session)
                             await manager.broadcast(session_id, session)
                     # A picture of the moment, when there is one and nobody is waiting for the story.
-                    if message.get("type") in ("action", "roll", "end_combat") and hasattr(image_backend, "generate_moment") and inbox.empty():
+                    if message.get("type") in ("action", "roll", "end_combat", "restyle") and hasattr(image_backend, "generate_moment") and inbox.empty():
                         scene = cinema.scene(session, player_id, big)
                         whose, then = player_id, None
                         if scene is None and session_id in late:
                             scene, then, whose = late[session_id]
-                        new_look = makeover.waiting(session, player_id) and hasattr(image_backend, "edit")
+                        new_look = next((p for p in (player_id, *session.characters) if makeover.waiting(session, p)), None) if hasattr(image_backend, "edit") else None
                         if new_look:
                             mark = monitor.start(session, "picture")
                             try:
-                                await _picture(session, player_id, inbox, work=handle_restyle(session, store, narrator_client, image_backend, tts_backend, player_id))
+                                await _picture(session, new_look, inbox, work=handle_restyle(session, store, narrator_client, image_backend, tts_backend, new_look,
+                                               show=lambda: manager.broadcast(session.session_id, session)))
                                 monitor.end(session, mark)
                             except Exception as e:  # noqa: BLE001 - the story already has it
-                                session.characters[player_id].style["draw"] = False
+                                c = session.characters[new_look]
+                                if c.style.get("page"):  # only the story can change how they look without a drawing
+                                    makeover.put_on(c, c.portrait_path)
+                                c.style["draw"] = False
                                 session.log.append(f"[image error: new look, {e}]")
+                                if message.get("type") == "restyle" and new_look == player_id:
+                                    await manager.broadcast(session_id, session)
+                                    try:
+                                        await websocket.send_json({"type": "error", "message": "That look couldn't be drawn this time. Please try again."})
+                                    except RuntimeError:  # closed while it was drawn
+                                        break
                                 monitor.end(session, mark, e)
+                        elif message.get("type") == "restyle":
+                            pass
                         elif scene or (message.get("type") != "end_combat" and moments.due(session, player_id, before)):
                             mark = monitor.start(session, "picture")
                             try:
@@ -281,7 +296,7 @@ def create_app(
             pass
         finally:
             reader.cancel()
-            left = sum(isinstance(m, dict) and m.get("type") in ("action", "roll") for m in (inbox.get_nowait() for _ in range(inbox.qsize())))
+            left = sum(isinstance(m, dict) and m.get("type") in HURRY for m in (inbox.get_nowait() for _ in range(inbox.qsize())))
             waiting[session_id] = waiting.get(session_id, 0) - left
             manager.disconnect(session_id, player_id, websocket)
 
