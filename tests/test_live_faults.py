@@ -596,3 +596,13 @@ def test_what_she_does_and_what_she_says_are_not_swapped():
     r = _said(("Tomoe", "She waves a ladle, her left hand’s chrome slow in the cold."), ("narrator", "You’re not from around here, are you?"))
     _tidy(r)
     assert [x.speaker for x in r.narration] == ["narrator", "Tomoe"]
+
+
+def test_a_beaten_man_stays_beaten():
+    from narrator import felt
+    s = _s()
+    p = next(iter(s.characters))
+    s.log += ["[fight: over]", f"{p}: > I hit him again."]
+    assert felt.over(s)
+    s.log += [f"{p}: > I wait."] * 2
+    assert not felt.over(s) and not felt.DOWN_NOW.search("That’s enough.")

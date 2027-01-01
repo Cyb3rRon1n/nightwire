@@ -10,7 +10,7 @@ from engine.session import Session
 HEALER = "Old Hara"
 _DOWN = "[fight: over]"
 OVER = "The blow lands and the fight is over:"
-DOWN_NOW = re.compile(r"\b(?:falls?|fell|drops?|collapses?|crumples?|slumps?|sinks?|sprawls?|kneels?|knees?|goes down|on the ground|gives? up|surrenders?|hits? the (?:ground|concrete|floor|deck)|enough|unconscious|out cold)\b(?! back\b)", re.I)
+DOWN_NOW = re.compile(r"\b(?:falls?|fell|drops?|collapses?|crumples?|slumps?|sinks?|sprawls?|kneels?|knees?|goes down|on the ground|gives? up|surrenders?|hits? the (?:ground|concrete|floor|deck)|unconscious|out cold)\b(?! back\b)", re.I)
 _CARE = re.compile(r"\b(?:patch|stitch|fix|sew|clean)\w*\s+(?:me|my|this|it|the wounds?)\b|\b(?:heal|treat|bandage|doctor)\b|"
                    r"\b(?:look at|see to|help with|take care of) my (?:\w+ )?(?:wounds?|cuts?|injur\w+|arm|leg|ribs|side|head|hand)\b", re.I)
 _NOT = re.compile(r"\b(?:don't|do not|won't|never|no need to)\b", re.I)
@@ -162,3 +162,19 @@ def fight_won(session: Session, player_id: str, rolled: dict) -> tuple[str, str]
     session.log.append(_DOWN)
     return (f" {OVER} they go down, or hold up a hand and give up. They are alive, and show it. Nobody fights on.",
             f"{whose} blow puts them down. They sit on the ground, breathing hard, one hand up: enough.")
+
+
+def over(session: Session) -> bool:
+    """Somebody was just beaten, and stays beaten: Tetsu hit back a turn after he had gone down (live, 2026-12-31)."""
+    turns = 0
+    for line in reversed(session.log):
+        if line == _DOWN:
+            return True
+        turns += bool(re.match(r"[\w-]+: > ", line))
+        if turns > 2:
+            return False
+    return False
+
+
+OVER_NOW = ("Engine: that fight is over. Whoever was beaten is on the ground, sore and done, and does not hit back, grab or threaten. If the player strikes again, "
+            "nothing is won: show what it looks like to hit somebody who has stopped.")

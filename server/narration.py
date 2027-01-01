@@ -30,7 +30,7 @@ from narrator.answers import answer, only_words
 from narrator.memory import not_a_stranger, not_the_players, their_own
 from narrator.mysteries import asked
 from narrator.voices import keep_signatures, voice_block
-from narrator import craft, people, speakers, tongue
+from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
@@ -369,6 +369,7 @@ def _not_there_yet(response, name: str) -> None:
 def _split_run_on(response) -> None:
     out = []
     for seg in response.narration:
+        seg.text = re.sub(r"[\"”]?\s*\n+\s*(?:smirk|neutral|angry|sad|happy|surprised)\s*$", "", seg.text, flags=re.I)  # his face, on a line of its own (live, 2026-12-31)
         if seg.speaker != "narrator" and (m := _RUNS_ON.fullmatch(seg.text.strip())):
             rest = copy.copy(seg)
             seg.text, rest.speaker, rest.text = m[1], "narrator", m[2]
@@ -1148,6 +1149,10 @@ async def handle_action(
         must_roll, no_roll, roll_skill = True, False, roll_skill or "stealth"
     if trade and not (chip and chip["skill"]):
         must_roll, no_roll = False, True  # their own counter is no gamble
+    if felt.over(session) and not session.in_combat and not going:
+        arrival += f"\n\n{felt.OVER_NOW}"
+        if risk._BLOW.search(action_text):
+            must_roll, no_roll = False, True
     decider = chip if chip is not None and chip["skill"] else None
     if climb.risky(session, player_id, action_text):
         must_roll, no_roll = True, False
@@ -1523,7 +1528,7 @@ async def _run_turn(
             if not only_words(seg.text.lstrip("'‘\"“ "), referee_action):  # "Tetsu: 'You hit him again." (live, 2026-12-31)
                 seg.text = ""
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
-    if plain and felt.OVER in prompt_text and not felt.DOWN_NOW.search(_prose(response)):  # told it was over, and he only tightened his grip (live, 2026-12-31)
+    if plain and felt.OVER in prompt_text and not felt.DOWN_NOW.search(" ".join(seg.text for seg in response.narration if seg.speaker == "narrator")):  # told it was over, and he only tightened his grip (live, 2026-12-31)
         response.narration[:] = []
     if plain and len(_prose(response).split()) < 8:  # "Something is still running." was the whole fight (live, 2026-12-31)
         response.narration[:] = []

@@ -30,6 +30,10 @@ def test_a_search_leads_somewhere_and_ends(tmp_path):
     assert "alive and well" in _look(s, "I call his name.")
     assert not any("Sora" in o for o in s.active_objectives) and "[felt: You found Sora.]" in s.log and "has been found" in missing.line(s)
     assert s.people["Sora"]["who"] == "Noa's brother, man" and "Sora" in s.present
+    from narrator import people
+    assert people.mind(s, "Sora") == m["why"] and "says yes and comes along" in missing.line(s)
+    promises.add_lead(s, "See Sora at the shrine")
+    assert "See Sora at the shrine" not in s.active_objectives
     assert _look(s, "I hug him.") == "" and not missing.no_picture(s)
 
 
