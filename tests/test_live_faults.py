@@ -626,3 +626,11 @@ def test_he_gives_his_own_name():
     ask = "> I buy him a drink and ask his name."
     assert own_name(s, "Daisuke", "Tetsu. I’ve been meaning to ask.", ask).startswith("Daisuke. I’ve")
     assert own_name(s, "Daisuke", "Tetsu is trouble.", ask) == "Tetsu is trouble." and own_name(s, "Daisuke", "Tetsu. Run.", "> I wait.") == "Tetsu. Run."
+
+
+def test_grinning_is_not_something_he_says():
+    from types import SimpleNamespace as N
+    from server.narration import _tidy
+    r = N(narration=[N(speaker="stranger", text="Static's the fastest.", mood=None), N(speaker="Kenji Moro", text="grinning", mood=None)])
+    _tidy(r)
+    assert not any("grinning" in seg.text for seg in r.narration)

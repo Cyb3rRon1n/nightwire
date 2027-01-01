@@ -406,6 +406,8 @@ def _tidy(response) -> None:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE_NOTE.sub("", _FACE.sub("", seg.text))
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
+        if seg.speaker != "narrator" and re.fullmatch(r"\W*(?:grinning|smiling|smirking|laughing|nodding|shrugging|sighing)\W*", seg.text, re.I):
+            seg.text = ""  # "Kenji Moro: grinning" (live, 2027-01-01)
         if seg.speaker != "narrator":
             seg.text = _BOY.sub(r"\1kid", _YOURE_LATE.sub("", seg.text))
         if seg.speaker == "narrator" and _TELLS_ON_HER.search(seg.text):  # "A machine, but pretending to be something else." (live, 2026-12-31)
@@ -1173,7 +1175,7 @@ async def handle_action(
     if rejoin:
         aside += f"\n\nEngine: {character.name} finds their friend here, where the friend's scene was going on. Show them meeting in one sentence."
         cut = ""  # the scene left behind needs no title
-    if cut:
+    if cut and not going:  # "Meanwhile, in Ikebe Low." for somebody who is just leaving it (live, 2027-01-01)
         session.log.append(cut)
     aside += table.still_failed(session, player_id) if not going and not trade and not handover else ""
     told = scene or (None if must_roll or handover or trade or friend else mysteries.telling(session, action_text, going=bool(arrival)))

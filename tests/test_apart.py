@@ -27,9 +27,9 @@ def test_one_goes_alone_and_comes_back():
     assert build_view(s, "p0")["location"] == "Low-city shrine" and build_view(s, "p1")["location"] == "Ikebe Low"
     assert _turn(s, "p1", "> I look for something to eat.") == "Meanwhile, in Ikebe Low."
     assert s.location == "Ikebe Low" and s.present == ["Daisuke"]
-    assert "Mia is somewhere else, at Low-city shrine" in apart.note(s, "p1", "x") and "This scene is Kit's" in apart.note(s, "p1", "x")
+    assert "Mia is somewhere else, at the Low-city shrine" in apart.note(s, "p1", "x") and "This scene is Kit's" in apart.note(s, "p1", "x")
     assert "by phone" in table.between_players(s, "p1", "Mia") and table.spoken_to(s, "p1", 'I text Mia: "Where are you?"') == "Mia"
-    assert _turn(s, "p0", "> I go back to Kit.") == "Meanwhile, at Low-city shrine."
+    assert _turn(s, "p0", "> I go back to Kit.") == "Meanwhile, at the Low-city shrine."
     assert s.location == "Ikebe Low" and s.apart == {} and _turn(s, "p1", "> I wave.") == ""
 
 
