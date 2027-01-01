@@ -1111,6 +1111,8 @@ async def handle_action(
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
         needs = possible.Needs() if speech or looking else await possible.check(narrator_client, session, player_id, typed,
                                                                      moved=going is not None)
+        if given := "" if speech or looking else hands.gone(session, player_id, typed):
+            needs.missing[:] = [given]
         if needs.missing:  # answered like a rules question: no turn spent, and nothing for the narrator to play along with
             session.log.append(f"[not possible: {' '.join(needs.missing)}]")
             session.log.append(f"[ooc question: {character.name}: {typed.strip()}]")
