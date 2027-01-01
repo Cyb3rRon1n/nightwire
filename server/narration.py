@@ -350,7 +350,7 @@ _TELLS_ON_HER = re.compile(r"\b(?:Hachi|[Ss]he|[Hh]er)\b[^.!?]*\b(?:android|robo
                            r"\b(?:android|machine|robot)\b[^.!?]*\bpretending to be\b|\bpretending to be human\b|(?:Hachi|[Ss]he)(?:['’]s| is) (?:an? )?(?:android|machine|robot)\b")
 
 
-_IS_A_LEAD = re.compile(r",? (?:but|and) (?:his|her|their|the) silence is a lead\b", re.I)  # a rule read out, twice in one evening (live, 2026-12-31)
+_IS_A_LEAD = re.compile(r"\bNo payment is named\b[^.]*\.|,? (?:but|and) (?:his|her|their|the) silence is a lead\b", re.I)  # a rule read out, twice in one evening (live, 2026-12-31)
 _GAME_TALK = re.compile(r"\b(?:better|good|bad|lucky|your|next|that) (?:dice )?roll\b|\b(?:skill check|hit points|difficulty class|saving throw)\b", re.I)
 _GOT_THERE = re.compile(r"\b(?:reach(?:es)?|makes? it to|pulls? (?:yourself|themselves|herself|himself) (?:up )?(?:onto|over)|(?:is|are|stands?) (?:now )?(?:at|on)) the (?:top|roof(?:top)?|ledge|summit)\b")
 

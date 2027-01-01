@@ -554,7 +554,7 @@ def test_a_fight_ends():
         s.log += [f"{p}: > I hit him again.", f"[roll: {json.dumps(rolled)}]"]
         seen.append(felt.fight_won(s, p, rolled)[1])
     assert "lands" in seen[0] and "puts them down" in seen[1] and "lands" in seen[2]  # the third is a new fight
-    assert felt.fight_won(s, p, {**rolled, "outcome": "failure"}) == ("", "") == felt.fight_won(s, p, {**rolled, "skill": "stealth"})
+    assert "hit air" in felt.fight_won(s, p, {**rolled, "outcome": "failure"})[1] and felt.fight_won(s, p, {**rolled, "skill": "stealth"}) == ("", "")
 
 
 def test_more_that_is_no_goal():
@@ -584,3 +584,8 @@ def test_walking_out_is_a_move():
 def test_a_beaten_man_is_down():
     from narrator.felt import DOWN_NOW
     assert not DOWN_NOW.search("The enforcer’s breath hitches, his grip on the crate tightening.") and DOWN_NOW.search("He goes down hard.")
+
+
+def test_a_drunk_speaks_not_his_legs():
+    from narrator.speakers import whole_name
+    assert whole_name(_s(), "legs of a drunk") == "drunk" and whole_name(_s(), "Mama Sato") == "Mama Sato"
