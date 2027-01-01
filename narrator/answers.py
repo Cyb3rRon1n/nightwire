@@ -5,7 +5,7 @@ person's own card. Replaces redoing the scene, so it is quicker too."""
 import re
 
 from engine.session import Session
-from narrator import people
+from narrator import missing, people
 from narrator.memory import knows, not_a_stranger, their_own
 from narrator.risk import _BLOW
 from narrator.souls import play
@@ -43,6 +43,8 @@ async def answer(client, session: Session, who: str, action: str) -> str:
     card = npc.card if npc else f"You are {met['who']}. On your mind tonight: {people.mind(session, who)}. You know no secrets."
     known = "; ".join(knows(session, who)[-4:])[:500]
     known = f"You know the one in front of you well enough. You remember: {known}. Never ask their name or treat them as new.\n" if known else ""
+    if search := missing.line(session):
+        known += search + "\n"
     recent = "\n".join(l for l in session.log if not l.startswith("["))[-600:]
     try:
         got = await client.judge([
