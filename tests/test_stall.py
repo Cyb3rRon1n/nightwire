@@ -65,6 +65,10 @@ async def test_a_regular_is_in_the_photo_and_questions_need_nothing(tmp_path):
     assert not moments.of_a_thing(s, "customer")
     await pictures.take(s, store, client, painter, client, "p1", eyes=True)
     assert s.moments[-1]["with"] == "Captain Ide" and "across the counter from us" in painter.asked[-1][1]
+    s.present, s.people = ["Captain Ide", "Ayane"], {"Ayane": {"who": "woman in silk coat"}}
+    s.log = ["p1: I take a photo of my customer.", "The camera clicks. Ayane smiles.", "Ayane: You are learning."]  # the one just served, not whoever talked (live, 2027-01-01)
+    await pictures.take(s, store, client, painter, client, "p1", eyes=True)
+    assert s.moments[-1]["with"] == "Captain Ide" and "silk coat" not in painter.asked[-1][1]
     assert possible._ONLY_ASKS.match("I ask the customer what the broken thing means to them.") and not possible._ONLY_ASKS.match("I ask him and take the gun.")
     m = next(speakers._PERSON.finditer("The rain slows to a drizzle as a man in a soaked trench coat steps into your shop."))
     assert speakers._label(m).startswith("man in")
