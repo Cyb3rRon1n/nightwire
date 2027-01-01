@@ -489,6 +489,8 @@ def test_the_one_who_was_asked_answers():
     s.present = ["Mei Lan"]
     assert _left_unsaid(s, "> I walk her home and say goodnight.", _said(("narrator", "She stops. Then she turns to you, her voice low and edged with something like regret."))) == "Mei Lan"
     assert _left_unsaid(s, "> I walk her home.", _said(("narrator", "She stops. Rain falls."))) is None
+    assert _left_unsaid(s, "> I show Mei Lan my knife.", _said(("Wataru Ono", "That hand has a story."))) == "Mei Lan"
+    assert _left_unsaid(s, "> I show Mei Lan my knife.", _said(("Mei Lan", "Put it away."))) is None
 
 
 def test_a_name_is_not_said_twice_and_prose_is_nobodys_line():
