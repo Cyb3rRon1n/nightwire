@@ -286,4 +286,7 @@ button.nw-plan-spot:hover { background: #2a2414; }
 .nw-cs-dots { margin-left: 6px; font-size: 12px; letter-spacing: 2px; color: var(--nw-gold); }
 .nw-cs-total { min-width: 34px; text-align: right; font: 700 22px var(--font-rajdhani), "Rajdhani", sans-serif; color: var(--nw-cyan); }
 .nw-cs-gear { display: flex; flex-wrap: wrap; gap: 6px; }
-.nw-cs-gear li { padding: 4px 10px; border: 1px solid var(--nw-frame); font-size: 15px; color: #e6dccb; }
+.nw-cs-gear button { min-height: 44px; padding: 4px 12px; border: 1px solid var(--nw-frame); background: transparent; font-size: 15px; color: #e6dccb; cursor: pointer; }
+.nw-cs-gear button[aria-pressed="true"] { border-color: var(--nw-gold); color: var(--nw-gold); }
+.nw-cs-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 10px; background: #11161b; }
+.nw-cs-acts button { min-height: 44px; padding: 4px 12px; border: 1px solid var(--nw-cyan); background: transparent; font-size: 15px; font-weight: 600; color: var(--nw-cyan); cursor: pointer; }

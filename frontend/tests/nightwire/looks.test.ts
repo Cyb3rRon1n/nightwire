@@ -7,5 +7,6 @@ test("cut and colour go out as one line and come back apart", () => {
     assert.equal(hairLine(cut, colour), line);
     assert.deepEqual(hairParts(line), { cut, colour });
   }
+  assert.equal(hairLine("completely shaved head, bald", "pink"), "completely shaved head, bald");
   assert.deepEqual(hairParts(undefined), { cut: "", colour: "" });
 });

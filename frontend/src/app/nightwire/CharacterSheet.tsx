@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { thingLines } from "@/lib/nightwire/things";
 import { portraitFor } from "@/lib/nightwire/portrait";
 import type { CharacterSheet as Sheet } from "@/lib/nightwire/protocol";
 import { SKILLS, skillCap } from "./SkillPicker";
@@ -8,6 +10,7 @@ type SheetActions = {
   onAllocateSkill: (skill: string) => void;
   onAllocateAttribute: (attribute: string) => void;
   onRemoveChrome: (item: string) => void;
+  onSay: (text: string) => void; // fills the action box, never sends
 };
 
 const bonus = (score: number) => Math.floor((score - 10) / 2);
@@ -44,7 +47,7 @@ export function SheetHead({ character, standing }: { character: Sheet; standing?
 
 // Laid out like a paper sheet (owner 2026-12-29: it began as a tabletop game with character sheets): boxes with the number
 // you add to the dice, skills as dots with what they are for, then what you carry.
-export function SheetBody({ character, onAllocateSkill, onAllocateAttribute, onRemoveChrome }: { character: Sheet } & SheetActions) {
+export function SheetBody({ character, around, onAllocateSkill, onAllocateAttribute, onRemoveChrome, onSay }: { character: Sheet; around: string[] } & SheetActions) {
   const isAi = character.lifepath === "tsukumogami";
   const points = character.unspent_skill_points;
   const more = character.unspent_attribute_points;
@@ -103,7 +106,7 @@ export function SheetBody({ character, onAllocateSkill, onAllocateAttribute, onR
       <section aria-label="What you carry">
         <h3 className="nw-panel-heading">What you carry</h3>
         {character.inventory.length === 0 ? <p className="nw-cs-note">Empty pockets.</p> : (
-          <ul className="nw-cs-gear">{character.inventory.map((item, i) => <li key={i}>{item}</li>)}</ul>
+          <Things items={character.inventory} around={around} onSay={onSay} />
         )}
       </section>
 
@@ -149,6 +152,30 @@ export function SheetBody({ character, onAllocateSkill, onAllocateAttribute, onR
           </div>
         )}
       </section>
+    </>
+  );
+}
+
+// Tap a thing, then what to do with it. With a mouse it can also be dragged onto one of those, or straight into the action box.
+function Things({ items, around, onSay }: { items: string[]; around: string[]; onSay: (text: string) => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const open = picked !== null && items.includes(picked) ? picked : null;
+  return (
+    <>
+      <ul className="nw-cs-gear">{items.map((item, i) => (
+        <li key={i}>
+          <button type="button" draggable aria-pressed={item === open} onClick={() => setPicked(item === open ? null : item)}
+            onDragStart={(e) => { e.dataTransfer.setData("text/plain", thingLines(item, [])[0].text); setPicked(item); }}>{item}</button>
+        </li>
+      ))}</ul>
+      {open ? (
+        <div className="nw-cs-acts" role="group" aria-label={`What to do with: ${open}`}>
+          {thingLines(open, around).map((t) => (
+            <button key={t.text} type="button" onClick={() => { onSay(t.text); setPicked(null); }}
+              onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onSay(t.text); setPicked(null); }}>{t.label}</button>
+          ))}
+        </div>
+      ) : <p className="nw-cs-note">Tap one to use it, show it or give it away.</p>}
     </>
   );
 }

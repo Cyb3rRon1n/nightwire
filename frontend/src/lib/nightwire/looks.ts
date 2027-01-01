@@ -8,5 +8,5 @@ export function hairParts(said: string | undefined): { cut: string; colour: stri
 }
 
 export function hairLine(cut: string, colour: string): string {
-  return colour ? `${cut || "the same hair"}, dyed ${colour}` : cut;
+  return colour && !/\bbald\b/.test(cut) ? `${cut || "the same hair"}, dyed ${colour}` : cut;
 }
