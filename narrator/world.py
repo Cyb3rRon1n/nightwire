@@ -194,6 +194,9 @@ def _hook_due(session: Session, card: str, action_text: str) -> bool:
     return not told or hits(action_text.split("Engine:")[0]) > 0
 
 
+_OWN_KEEPER = {"Second Sleeve"}  # kept by somebody on its card: Mitsu, an idol, stood behind the counter as the tailor (live, 2027-01-02)
+
+
 def select_cards(world: World, session: Session, action_text: str, budget_chars: int) -> list[str]:
     """Cards for this turn, in priority order: the current location's place, if any;
     the current location's district;
@@ -219,7 +222,7 @@ def select_cards(world: World, session: Session, action_text: str, budget_chars:
     # least-recently-shown resident if scenes start to feel samey.
     # One local face per scene: skip if a local NPC is already mentioned.
     resident = None
-    if district and not any(e.home == district.name for e in mentions):
+    if district and not (place and place.name in _OWN_KEEPER) and not any(e.home == district.name for e in mentions):
         loc = _normalize(session.location or "")  # the place's owner first: Old Hara in Old Hara's clinic
         venues = _venues(world)
         # Someone who keeps a venue stays in it (live runs 2026-11-19: Mama Sato met the player on the Ring Line
@@ -251,6 +254,8 @@ def locals_line(world: World, session: Session) -> str:
     """Who else lives in the current district, one sentence each, so a local the narrator brings up keeps their
     real role (playthrough 2026-11-07: before anyone had named him, the narrator made Old Hara a villain who runs
     debt signs)."""
-    _, district = _where(world, session.location)
+    place, district = _where(world, session.location)
+    if place and place.name in _OWN_KEEPER:
+        return ""
     people = [n for n in world.npcs if district and n.home == district.name]
     return f"Locals in {district.name}: " + " ".join(_FIRST.match(_card(n))[0].strip() for n in people) if people else ""

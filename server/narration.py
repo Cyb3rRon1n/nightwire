@@ -1471,7 +1471,9 @@ async def _run_turn(
     if referee_action and session.location:
         absent = absent_speakers(session, referee_action, [s.speaker for s in response.narration])
         moved = response.tool_args.get("location") if response.tool == "update_world" else None
-        if absent or wanders(referee_action, session.location, known_place(moved)):
+        # Asked where to buy a coat, he named the shop: an answer, not a walk. It was thrown away twice (live, 2027-01-02). _apply_tool refuses the move.
+        told_where = re.search(r"\bwhere\b", referee_action, re.I)
+        if absent or not told_where and wanders(referee_action, session.location, known_place(moved)):
             session.pending_world_events[:0] = shown_events
             gone = f"{' and '.join(absent)} {'is' if len(absent) == 1 else 'are'} not here and can't speak. " if absent else ""
             redo = (f"{prompt_text}\n\nEngine: the player is still at {session.location} and did not leave. {gone}"
@@ -1568,6 +1570,8 @@ async def _run_turn(
         response.narration[:] = []
     if plain and len(_prose(response).split()) < 8:  # "Something is still running." was the whole fight (live, 2026-12-31)
         response.narration[:] = []
+    if makeover.NOBODY_ELSE in prompt_text and makeover.SHOP not in " ".join(seg.text for seg in response.narration):
+        response.narration.append(NarrationSegment(speaker="narrator", text=makeover.SIGN))
     if plain and not response.narration:
         response.narration.append(NarrationSegment(speaker="narrator", text=plain))
     if referee_action and not re.search(r"\b(?:go|walk|head|return|travel|come back|run)\b", referee_action, re.I):

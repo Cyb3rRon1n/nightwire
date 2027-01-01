@@ -171,3 +171,13 @@ def test_a_goal_to_go_somewhere_ends_on_arrival():
     s.active_objectives = ["Go to Second Sleeve in Hanabira-chō", "Go to Second Sleeve to ask about the letter", "Find Hachi"]
     promises.arrived(s, "Second Sleeve")
     assert s.active_objectives == ["Go to Second Sleeve to ask about the letter", "Find Hachi"]
+
+
+def test_the_tailor_is_nobody_from_the_streets_outside(tmp_path):
+    from narrator.world import kuroshio, locals_line, select_cards
+    s = _game(tmp_path)
+    s.location, s.present, s.log = makeover.SHOP, [], []
+    told = " ".join(select_cards(kuroshio(), s, "I look at the coats.", 3000))
+    assert "The tailor" in told and "Mitsu" not in told and locals_line(kuroshio(), s) == ""
+    s.location = "Hanabira-chō"
+    assert locals_line(kuroshio(), s)

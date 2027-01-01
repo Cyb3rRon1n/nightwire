@@ -110,11 +110,15 @@ def pick(session: Session, player_id: str, message: dict) -> None:
         c.style.update(new=changed, tries=0)
 
 
+NOBODY_ELSE = "nobody else sells them"
+SIGN = f"There is one place in the city for that: {SHOP}, a tailor's shop in Hanabira-chō that never closes."  # when nobody said it
+
+
 def where(session: Session, action: str) -> str:
     """"Where does a person buy a really good jacket?" and Mama Sato sent them to Hachi, a courier (live, 2027-01-02)."""
     if session.location == SHOP or not _WHERE.search(action):
         return ""
-    return f"\n\nEngine: clothes are bought at {SHOP}, a tailor's shop in Hanabira-chō that is open all night. Whoever is asked names it, and nobody else sells them."
+    return f"\n\nEngine: clothes are bought at {SHOP}, a tailor's shop in Hanabira-chō that is open all night. Whoever is asked names it, and {NOBODY_ELSE}."
 
 
 def hear(session: Session, player_id: str, action: str, place: str | None = None) -> str:
