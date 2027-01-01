@@ -617,3 +617,12 @@ def test_nobody_to_hit_at_the_clinic():
     assert "not here" in quick_answer(s, p, "> I hit him again.") and quick_answer(s, p, "> I thank him.") is None
     s.log.append(f"{p}: > I go to the Docks.")
     assert quick_answer(s, p, "> I hit him again.") is None
+
+
+def test_he_gives_his_own_name():
+    from narrator.people import own_name
+    s = _s()
+    s.people = {"Daisuke": {"who": "man"}, "Tetsu": {"who": "enforcer"}}
+    ask = "> I buy him a drink and ask his name."
+    assert own_name(s, "Daisuke", "Tetsu. I’ve been meaning to ask.", ask).startswith("Daisuke. I’ve")
+    assert own_name(s, "Daisuke", "Tetsu is trouble.", ask) == "Tetsu is trouble." and own_name(s, "Daisuke", "Tetsu. Run.", "> I wait.") == "Tetsu. Run."

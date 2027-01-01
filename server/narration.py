@@ -1526,7 +1526,7 @@ async def _run_turn(
         seg.text = (seg.text if _is_player_voice(session, seg.speaker) else speakers.she_or_he(their_own(session, seg.speaker, seg.text), session)) if seg.speaker != "narrator" else not_the_players(session, seg.text)
     for seg in response.narration if referee_action else []:  # a line lost here is asked for again below
         if seg.speaker != "narrator":
-            seg.text = not_a_stranger(session, seg.speaker, seg.text)
+            seg.text = people.own_name(session, seg.speaker, not_a_stranger(session, seg.speaker, seg.text), referee_action)
             if missing.words_from_a_pet(session, seg.speaker, seg.text):
                 seg.text = ""
             if not only_words(seg.text.lstrip("'‘\"“ "), referee_action):  # "Tetsu: 'You hit him again." (live, 2026-12-31)

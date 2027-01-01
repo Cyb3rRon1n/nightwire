@@ -39,6 +39,15 @@ def mind(session: Session, name: str) -> str:
     return _MINDS[zlib.crc32(f"{session.session_id} {name}".encode()) % len(_MINDS)]
 
 
+def own_name(session: Session, speaker: str, text: str, action: str) -> str:
+    """Asked his name, Daisuke said "Tetsu.", the man beside him (live, 2026-12-31)."""
+    if speaker not in session.people or not re.search(r"\bnames?\b|\bwho (?:are you|he is|she is|they are)\b", action, re.I):
+        return text
+    m = re.match(r"((?:I['’]m |I am |(?:My )?name['’]s |My name is |They call me |Call me )?)([A-ZŌŪ][\w'’-]+)(?=[.,!]|$)", text)
+    others = {n.split()[0] for n in (*session.people, *(n.name for n in kuroshio().npcs))} - {speaker.split()[0]}
+    return f"{m[1]}{speaker.split()[0]}{text[m.end():]}" if m and m[2] in others else text
+
+
 @cache
 def names() -> dict[str, list[str]]:
     return tomllib.loads((Path(__file__).parent / "worlds" / "names.toml").read_text(encoding="utf-8"))
