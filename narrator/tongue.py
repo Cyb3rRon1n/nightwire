@@ -43,6 +43,8 @@ async def english(client, text: str) -> str:
 def spell_out(text: str) -> str:
     """"hachi" is "I talk to Hachi."; "go docks" is "I go to the docks." """
     bare = text.strip(" .!>").lower()
+    if bare in ("sleep", "go sleep", "go to sleep", "bed", "go to bed"):  # "sleep", at the counter: a whole turn of ramen (live, 2026-12-31)
+        return "I go home and sleep."
     who = next((n for n in kuroshio().npcs if bare and _normalize(bare) in {_normalize(x) for x in (n.name, *n.aliases, *(w for w in n.name.split() if w not in ("Mama", "Old", "Captain", "Mei")))}), None)
     if who:
         return f"I talk to {who.name}."

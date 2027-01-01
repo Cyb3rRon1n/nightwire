@@ -34,7 +34,7 @@ from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import apart, climb, crimescene, episode, felt, first_job, found, missing, own, table
+from narrator import apart, climb, crimescene, episode, felt, first_job, found, loot, missing, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -1864,6 +1864,8 @@ async def narrate_roll(
     told = mysteries.telling(session, action or "", won=True) if rolled["outcome"] != "failure" else None
     how = climb.decided(session, player_id, action or "", rolled["outcome"] == "failure") or episode.decided(session, action or "", rolled["outcome"] == "failure", player_id)
     blow, plain = felt.fight_won(session, player_id, rolled)
+    if rolled["outcome"] != "failure" and rolled.get("skill") in ("stealth", "streetwise", "athletics"):
+        blow += loot.take(session, player_id, action or "")
     await _run_turn(
         session, narrator_client, store, image_backend, tts_backend, player_id, plain=plain,
         prompt_text=(
