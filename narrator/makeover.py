@@ -18,6 +18,10 @@ _GARMENT = (r"(?:coat|jacket|raincoat|trench|suit|tuxedo|dress|gown|kimono|yukat
 _WEAR = re.compile(rf"(?:\bI|\band|\bthen|\bto|,)\s+(?:\w+ly\s+)?(?:put on|change into|wear|dress (?:up )?in|get dressed in|slip into|throw on|switch to|try on|swap [^.!?;]{{2,40}}? for)\s+"
                    rf"(?P<what>(?:(?!\b(?:and|then)\s+(?:go|walk|leave|head|ask|say|look)\b)[^.!?;]){{0,80}}?\b{_GARMENT}\b(?:\s+(?:with|over|and)\s+(?:(?!\b(?:go|walk|leave|head|ask|say|look)\b)[\w' -]){{1,50}})?)", re.I)
 _BUYS = re.compile(rf"\b(?:buy|find|pick(?: out)?|choose|take)\s+(?P<what>(?:an?|some|the|my)\s+[^.!?;]{{0,60}}?\b{_GARMENT}\b[^.!?;]{{0,20}}?),?\s+and\s+(?:put|wear|try|change into|throw)\s+(?:it|them)\b", re.I)
+# In a clothes shop, buying is wearing: nobody types "and put it on" in front of the mirror. SHOP is a place card in kuroshio.toml.
+SHOP = "Second Sleeve"
+_BUY = re.compile(rf"\b(?:buy|take|get|pick(?: out)?|choose)\s+(?P<what>(?:an?|some|the|that|this)\s+(?:(?!\bat\b)[^.!?;]){{0,60}}?\b{_GARMENT}\b(?:\s+with\s+[\w' -]{{2,40}})?)", re.I)
+_WHERE = re.compile(rf"\b(?:where|who|anyone|anybody|somewhere|shop|store)\b[^.!?]*\b(?:buys?|sells?|gets?|finds?|makes?|shop|store)\b[^.!?]*\b(?:clothes|clothing|outfit|dressed|{_GARMENT})\b", re.I)
 _USEFUL = re.compile(r"\b(?:armou?r\w*|bullet\w*|ballistic|uniforms?|stealth|thermo\w*|camo\w*|hazmat|invisib\w*|night.?vision)\b", re.I)
 _NOT = re.compile(r"\b(?:don't|don’t|do not|never|without|if|whether|used to)\b", re.I)
 _REST = re.compile(r",?\s+(?:at (?:a|an|the|my)|from (?:a|an|the)|by (?:a|an|the)|in (?:the|my|a (?:salon|shop|hair|small|barber)|[A-ZŌ])|because|so (?:that|i|nobody|no one)|before|after|while|and (?:i|then|put|change|wear|throw|slip|buy|go|walk|leave|head|look|ask|say|pay)|for (?:the|a|my|tonight))\b.*$", re.I)
@@ -29,7 +33,7 @@ def _clean(text: str) -> str:
     return re.sub(r"\bmyself\b", "themselves", re.sub(r"\bmy\b", "their", text, flags=re.I)).strip(" ,")[:110]
 
 
-def asked(action: str) -> dict[str, str]:
+def asked(action: str, shop: bool = False) -> dict[str, str]:
     """{"hair": "cut their hair short and dye it red", "wear": "a white silk suit"}, or {} when this isn't about their look."""
     said = re.sub(r'["“][^"”]*["”]', " ", action.lstrip("> "))
     if _NOT.search(said):
@@ -41,7 +45,7 @@ def asked(action: str) -> dict[str, str]:
             out["hair"] = "cut their hair shorter, into a fresh clean cut"
     elif m := _CUT.search(said):
         out["hair"] = "cut their hair shorter, into a fresh clean cut" if re.fullmatch(r"(?:new )?hair(?:cut|style|do)", m["kind"], re.I) else f"give them a {_clean(m['kind'])}"
-    if (m := _BUYS.search(said) or _WEAR.search(said)) and not _USEFUL.search(m["what"]):
+    if (m := _BUYS.search(said) or _WEAR.search(said) or shop and _BUY.search(said)) and not _USEFUL.search(m["what"]):
         out["wear"] = _clean(m["what"])
     return {k: v for k, v in out.items() if v and shot.fit(v)}
 
@@ -104,15 +108,23 @@ def pick(session: Session, player_id: str, message: dict) -> None:
         c.style.update(new=changed, tries=0)
 
 
-def hear(session: Session, player_id: str, action: str) -> str:
+def where(session: Session, action: str) -> str:
+    """"Where does a person buy a really good jacket?" and Mama Sato sent them to Hachi, a courier (live, 2027-01-02)."""
+    if session.location == SHOP or not _WHERE.search(action):
+        return ""
+    return f"\n\nEngine: clothes are bought at {SHOP}, a tailor's shop in Hanabira-chō that is open all night. Whoever is asked names it, and nobody else sells them."
+
+
+def hear(session: Session, player_id: str, action: str, place: str | None = None) -> str:
     """The note for the storyteller when the player changes how they look, or ""."""
     c = session.characters.get(player_id)
-    if c is None or session.in_combat or not (new := asked(action)):
+    if c is None or session.in_combat or not (new := asked(action, place == SHOP)):
         return ""
     c.style.pop("page", None)
     c.style = {**c.style, **new, "new": new, "draw": bool(c.portrait_path), "tries": 0}
     return (f"Engine: {c.name} changes how they look now, and it is done by the end of this turn. {_what(new)}. Show it happening in two or three sentences, with one honest "
-            "detail from the mirror or a dark window. It costs nothing, nothing goes wrong, and nobody makes fun of it.")
+            "detail from the mirror or a dark window. It costs nothing, nothing goes wrong, and nobody makes fun of it."
+            + (" The tailor says one blunt, honest thing about how it suits them; it was somebody else's once." if place == SHOP and new.get("wear") else ""))
 
 
 def noticed(session: Session, player_id: str) -> str:

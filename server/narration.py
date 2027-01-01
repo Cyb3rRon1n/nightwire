@@ -1110,7 +1110,7 @@ async def handle_action(
         if not going and not session.in_combat and not episode.on(session):
             going = outside(unwrap(action_text)[0], session.location)
     notices = makeover.noticed(session, player_id)
-    restyled = "" if unwrap(action_text)[1] or opened or looking else makeover.hear(session, player_id, unwrap(action_text)[0])
+    restyled = "" if unwrap(action_text)[1] or opened or looking else makeover.hear(session, player_id, unwrap(action_text)[0], going or session.location)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
     trade = opened or restyled or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0])) or (
         "" if handover or character is None else missing.step(session, player_id, unwrap(action_text)[0], going or session.location)) or (
@@ -1191,7 +1191,7 @@ async def handle_action(
     if friend := touched or table.spoken_to(session, player_id, action_text):
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
-    aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices)
+    aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]))
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:

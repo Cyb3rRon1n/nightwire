@@ -139,3 +139,21 @@ def test_over_the_wire_a_failed_drawing_says_so_and_the_old_look_stays(tmp_path)
         ws.send_json({"type": "restyle", "hair": "short hair, dyed blue"})
         me = until(lambda m: m["type"] == "state" and m["characters"]["p1"]["portrait_path"] != face and not m["characters"]["p1"]["style"]["draw"])["characters"]["p1"]
     assert me["style"]["hair"] == "short hair, dyed blue" and me["looks"][me["portrait_path"]]["of"] == face
+
+
+def test_in_the_clothes_shop_buying_is_wearing(tmp_path):
+    from narrator.movement import destination
+    assert destination("I go to the clothes shop.") == makeover.SHOP == destination("I walk to Second Sleeve in Hanabira-chō.")
+    assert makeover.asked("I buy the long red coat.") == {} and makeover.asked("I buy the long red coat.", True) == {"wear": "the long red coat"}
+    assert makeover.asked("I take a look at the jackets.", True) == {} and makeover.asked("I buy a bulletproof vest.", True) == {}
+    s = _game(tmp_path)
+    s.in_combat = False
+    assert "tailor says" in makeover.hear(s, "p1", "I buy the long red coat.", makeover.SHOP)
+
+
+def test_whoever_is_asked_about_clothes_names_the_shop(tmp_path):
+    s = _game(tmp_path)
+    s.location = "Mama Sato's izakaya"
+    assert makeover.SHOP in makeover.where(s, "I ask Mama Sato where a person buys a really good jacket in this city.")
+    assert makeover.SHOP in makeover.where(s, "Who sells good coats around here?")
+    assert makeover.where(s, "I ask where Hachi is.") == "" and makeover.where(s, "I ask who the woman in the red coat is.") == ""
