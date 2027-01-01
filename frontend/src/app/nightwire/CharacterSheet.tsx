@@ -1,5 +1,4 @@
 import { portraitFor } from "@/lib/nightwire/portrait";
-import { mediaUrl } from "@/lib/nightwire/media";
 import type { CharacterSheet as Sheet } from "@/lib/nightwire/protocol";
 import { SKILLS, skillCap } from "./SkillPicker";
 import { ATTRIBUTES, ATTRIBUTE_MILESTONE_MAX } from "./AttributePicker";
@@ -19,16 +18,15 @@ function healthWord(share: number): string {
   return share >= 1 ? "Unhurt" : share > 0.7 ? "Scratched" : share > 0.3 ? "Hurt" : share > 0 ? "Badly hurt" : "Down";
 }
 
-// The top of the sheet, like the header of a paper one: face, name, who they are, how they are.
-export function SheetHead({ character, standing, action }: { character: Sheet; standing?: string; action?: React.ReactNode }) {
+// The top of the sheet, like the header of a paper one: name, who they are, how they are. Over the big picture once there is one.
+export function SheetHead({ character, standing }: { character: Sheet; standing?: string }) {
   const { initials } = portraitFor(character.role, character.name);
   const share = character.max_health ? character.health / character.max_health : 0;
   return (
     <header className="nw-cs-head">
-      {character.portrait_path
-        // eslint-disable-next-line @next/next/no-img-element
-        ? <img src={mediaUrl(character.portrait_path)} alt={`Portrait of ${character.name}`} className="nw-cs-face" />
-        : <span className="nw-cs-face nw-cs-noface" aria-hidden="true">{initials}</span>}
+      {!character.portrait_path && (
+        <span className="nw-cs-face nw-cs-noface" aria-hidden="true">{initials}</span>
+      )}
       <div className="min-w-0 flex-1">
         <h2 className="nw-cs-name">{character.name}</h2>
         <p className="nw-cs-who">{title(character.role)}, {character.lifepath}{standing ? ` · ${standing}` : ""}</p>
@@ -39,7 +37,6 @@ export function SheetHead({ character, standing, action }: { character: Sheet; s
           <strong>{healthWord(share)}</strong> · health {character.health} of {character.max_health}{character.armor > 0 ? ` · armor ${character.armor}` : ""}
           {character.conditions.length > 0 && ` · ${character.conditions.join(", ")}`}
         </p>
-        {action}
       </div>
     </header>
   );

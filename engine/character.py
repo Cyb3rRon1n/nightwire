@@ -42,6 +42,8 @@ class CharacterSheet:
     figure: dict = field(default_factory=dict)
     # A new look during play (narrator/makeover.py): {hair, wear, new: not yet noticed, draw: not yet drawn, tries}.
     style: dict = field(default_factory=dict)
+    # What each kept drawing wears, so an earlier look comes back at once: {drawing: {of: the face it was drawn from, hair, wear, figure}}.
+    looks: dict = field(default_factory=dict)
 
 
 def is_tsukumogami(character: CharacterSheet) -> bool:

@@ -3,7 +3,7 @@ import type { CharacterSheet, ClientMessage, StateView } from "@/lib/nightwire/p
 import { SheetBody, SheetHead } from "../CharacterSheet";
 import { browserStore } from "@/lib/nightwire/safeStorage";
 import { LastNightOverlay } from "./LastNightOverlay";
-import { PortraitMaker } from "../PortraitMaker";
+import { CharacterLook } from "../CharacterLook";
 
 const seenKey = (session: string) => `nightwire-last-night-seen:${session}`;
 
@@ -16,15 +16,9 @@ export function StatusPanel({ view, playerId, send, error, errorSeq }: { view: S
   return (
     // .nw-theme keeps the sheet's own (older) classes working inside the play screen.
     <aside aria-label="Character sheet" className="nw-side nw-theme flex flex-col gap-5 p-4" style={{ background: "#0b0d11" }}>
-      <SheetHead character={me} standing={(view.climb ?? []).find((c) => c.name === me.name)?.rank}
-        action={
-          <details className="nw-fine">
-            <summary>{me.portrait_path ? "Change your portrait" : "Give them a face"}</summary>
-            {me.portrait_path && <p>New hair or clothes? Do it in the story: “I cut my hair short and dye it red.” “I put on a white suit.” It’s free, and your face stays the same.</p>}
-            <PortraitMaker character={me} errorSeq={errorSeq} send={send} step={view.sketching} />
-            {error && <p className="nw-text-danger mt-2 text-sm" role="alert">{error}</p>}
-          </details>
-        } />
+      <CharacterLook character={me} errorSeq={errorSeq} error={error} send={send} step={view.sketching} drawing={!!view.drawing}>
+        <SheetHead character={me} standing={(view.climb ?? []).find((c) => c.name === me.name)?.rank} />
+      </CharacterLook>
       <section aria-label="Objectives">
         <h2 className="nw-panel-heading">What you are after</h2>
         {view.active_objectives.length === 0

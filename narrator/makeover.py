@@ -50,11 +50,66 @@ def _what(new: dict) -> str:
     return " and ".join(x for x in ("their hair: " + new["hair"] if new.get("hair") else "", "their clothes: " + new["wear"] if new.get("wear") else "") if x)
 
 
+def put_on(c, path: str) -> None:
+    """Another of their own drawings, with its hair, clothes and whole figure."""
+    if c.figure and c.figure.get("of") == c.portrait_path:
+        c.looks.setdefault(c.portrait_path, {"of": c.portrait_path, "hair": "", "wear": ""})["figure"] = c.figure
+    look = c.looks.get(path, {})
+    c.portrait_path, c.figure = path, look.get("figure", {})
+    c.style = {k: v for k, v in {**c.style, "hair": look.get("hair"), "wear": look.get("wear")}.items() if v or k in ("draw", "tries")}
+
+
+def face_of(c) -> str:
+    """The drawing every look starts from: a change on top of a change wears the face away."""
+    of = c.looks.get(c.portrait_path, {}).get("of")
+    return of if of in c.portraits else c.portrait_path
+
+
+def had(c, hair: str, wear: str) -> str | None:
+    """A drawing they already have with exactly this look."""
+    face = face_of(c)
+    if not hair and not wear:
+        return face
+    return next((p for p, look in c.looks.items() if p in c.portraits and (look["of"], look["hair"], look["wear"]) == (face, hair, wear)), None)
+
+
+def pick(session: Session, player_id: str, message: dict) -> None:
+    """Hair or clothes from the character page. None leaves one as it is, "" goes back to how they were first drawn."""
+    c = session.characters.get(player_id)
+    if c is None or not c.portrait_path:
+        raise ValueError("Give them a face first, then you can change their hair and clothes.")
+    if session.in_combat:
+        raise ValueError("Not in the middle of a fight. Try again when it is over.")
+    new = {}
+    for part in ("hair", "wear"):
+        if (said := message.get(part)) is not None:
+            new[part] = " ".join(re.sub(r"[^\w ,'’-]", " ", str(said)).split())[:110]
+            if new[part] and not shot.fit(new[part]):
+                raise ValueError("That can't be drawn. Describe something they would wear out on the street.")
+    if _USEFUL.search(new.get("wear", "")):
+        raise ValueError("Armour and uniforms have to be found in the story. Anything else is free.")
+    if not new:
+        raise ValueError("Pick hair or clothes first.")
+    if message.get("from") in c.portraits:  # a later drawing may have arrived since they tapped
+        put_on(c, message["from"])
+    was = {k: c.style.get(k, "") for k in ("hair", "wear")}
+    want = {**was, **new}
+    if path := had(c, want["hair"], want["wear"]):
+        put_on(c, path)
+        c.style["draw"] = not c.figure and bool(c.looks.get(face_of(c), {}).get("figure"))
+    else:
+        c.style = {**c.style, **want, "draw": True}
+    c.style["page"] = True
+    if any(line.startswith(f"{player_id}: ") for line in session.log) and (changed := {k: v for k, v in want.items() if v and v != was[k]}):
+        c.style.update(new=changed, tries=0)
+
+
 def hear(session: Session, player_id: str, action: str) -> str:
     """The note for the storyteller when the player changes how they look, or ""."""
     c = session.characters.get(player_id)
     if c is None or session.in_combat or not (new := asked(action)):
         return ""
+    c.style.pop("page", None)
     c.style = {**c.style, **new, "new": new, "draw": bool(c.portrait_path), "tries": 0}
     return (f"Engine: {c.name} changes how they look now, and it is done by the end of this turn. {_what(new)}. Show it happening in two or three sentences, with one honest "
             "detail from the mirror or a dark window. It costs nothing, nothing goes wrong, and nobody makes fun of it.")
@@ -80,7 +135,7 @@ def noticed(session: Session, player_id: str) -> str:
 
 def line(session: Session) -> str:
     """For the storyteller, every turn: nobody has the old hair any more."""
-    return " ".join(f"{c.name} has changed their look: {_what(c.style)}." for c in session.characters.values() if c.style.get("hair") or c.style.get("wear"))
+    return " ".join(f"How {c.name} looks now: {_what(c.style)}." for c in session.characters.values() if c.style.get("hair") or c.style.get("wear"))
 
 
 def waiting(session: Session, player_id: str) -> bool:

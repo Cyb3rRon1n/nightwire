@@ -177,19 +177,24 @@ async def _draw(session, store, narrator_client, image_backend, player_id, chara
             break
 
 
-def _keep(store: JSONFileSessionStore, session: Session, player_id: str, character: CharacterSheet, image: bytes) -> None:
+def _keep(store: JSONFileSessionStore, session: Session, player_id: str, character: CharacterSheet, image: bytes, face: str = "") -> str:
     """Beside the earlier drawings: "Draw it again" threw the last one away (owner, 2026-12-29)."""
     path = f"portraits/{session.session_id}/{player_id}-{time.time_ns()}.png"
     (store.directory / path).parent.mkdir(parents=True, exist_ok=True)
     (store.directory / path).write_bytes(image)
     if character.portrait_path and character.portrait_path not in character.portraits:  # drawn before drawings were kept
         character.portraits.append(character.portrait_path)
-    before, character.portrait_path = character.portrait_path, path
+    before = character.portrait_path
     character.portraits.append(path)
+    if not face:  # a new face, as drawn
+        makeover.put_on(character, path)
+        character.style.pop("new", None)
     while len(character.portraits) > MAX_KEPT:
-        old = next(p for p in character.portraits if p not in (before, path))
+        old = next(p for p in character.portraits if p not in (before, path, face))
         character.portraits.remove(old)
+        character.looks.pop(old, None)
         (store.directory / old).unlink(missing_ok=True)
+    return path
 
 
 _OUTFIT_MAX = 120
@@ -208,7 +213,7 @@ async def handle_figure(session: Session, store: JSONFileSessionStore, narrator_
     outfit = " ".join(re.sub(r"[^\w ,'-]", " ", str(message.get("outfit") or "")).split())[:_OUTFIT_MAX]
     if outfit and not shot.fit(outfit):
         raise ValueError("Those clothes can't be drawn. Describe something they would wear out on the street.")
-    outfit = outfit or f"{sketch_wear(character.role)}, dark trousers and boots"
+    outfit = outfit or character.style.get("wear") or f"{sketch_wear(character.role)}, dark trousers and boots"
 
     async def say(text: str) -> None:
         session.sketching[player_id] = text
@@ -244,29 +249,38 @@ async def handle_figure(session: Session, store: JSONFileSessionStore, narrator_
         session.sketching.pop(player_id, None)
 
 
-async def handle_restyle(session: Session, store: JSONFileSessionStore, narrator_client, image_backend, tts_backend, player_id: str) -> None:
-    """The portrait again with the new hair or clothes and the same face (narrator/makeover.py). The old one stays under "Change your portrait"."""
+async def handle_restyle(session: Session, store: JSONFileSessionStore, narrator_client, image_backend, tts_backend, player_id: str, show=None) -> None:
+    """The portrait again with the new hair or clothes and the same face (narrator/makeover.py). The old one stays with their looks.
+    Stopped half way, it goes on from the last finished drawing."""
     c = session.characters[player_id]
+    hair, wear = c.style.get("hair", ""), c.style.get("wear", "")
     for backend in (narrator_client, tts_backend):
         try:
             await backend.unload()
         except (AttributeError, ValueError, TypeError, OSError, httpx.HTTPError, RuntimeError):
             pass
-    before, figure = c.portrait_path, dict(c.figure)
-    drawn = await image_backend.edit([(store.directory / before).read_bytes()], makeover.edit_prompt(c.style))
-    front = None
-    if figure.get("of") == before:  # they finished their character: the whole figure changes with it
-        front = await image_backend.edit([(store.directory / figure["front"]).read_bytes()], makeover.edit_prompt(c.style, whole=True))
-    _keep(store, session, player_id, c, drawn)
-    if front:
-        c.figure = {"of": c.portrait_path, "outfit": c.style.get("wear") or figure["outfit"], "front": _save(store, session, player_id, "front", front)}
+    face = makeover.face_of(c)
+    first = c.figure if c.figure.get("of") == face else c.looks.get(face, {}).get("figure") or {}
+    path = makeover.had(c, hair, wear)
+    fresh = path is None
+    if fresh:
+        drawn = await image_backend.edit([(store.directory / face).read_bytes()], makeover.edit_prompt(c.style))
+        path = _keep(store, session, player_id, c, drawn, face)
+        c.looks[path] = {"of": face, "hair": hair, "wear": wear}
+    makeover.put_on(c, path)
+    if fresh and not c.style.get("page"):
+        picture = f"images/{session.session_id}/moment-{int(time.time())}.jpg"
+        (store.directory / picture).parent.mkdir(parents=True, exist_ok=True)
+        (store.directory / picture).write_bytes(moments.small(drawn))
+        session.moments.append({"path": picture, "player": player_id, "place": session.location or "Kuroshio", "night": session.night, "turn": _player_turns(session), "with": ""})
+        session.log.append(f"[moment: {picture}]")
+        felt.say(session, f"{'Your' if len(session.characters) == 1 else c.name + chr(39) + 's'} new look. Want the old one back? Tap Hair or Clothes on the character page.")
+    if first and not c.figure:  # they finished their character: the whole figure changes with it
+        if show:
+            await show()
+        front = await image_backend.edit([(store.directory / first["front"]).read_bytes()], makeover.edit_prompt(c.style, whole=True))
+        c.figure = {"of": path, "outfit": wear or first["outfit"], "front": _save(store, session, player_id, "front", front)}
     c.style["draw"] = False
-    path = f"images/{session.session_id}/moment-{int(time.time())}.jpg"
-    (store.directory / path).parent.mkdir(parents=True, exist_ok=True)
-    (store.directory / path).write_bytes(moments.small(drawn))
-    session.moments.append({"path": path, "player": player_id, "place": session.location or "Kuroshio", "night": session.night, "turn": _player_turns(session), "with": ""})
-    session.log.append(f"[moment: {path}]")
-    felt.say(session, f"{'Your' if len(session.characters) == 1 else c.name + chr(39) + 's'} new look. Want the old one back? It's under Change your portrait, on the character page.")
 
 
 FIGURE_SIZE = (832, 1216)

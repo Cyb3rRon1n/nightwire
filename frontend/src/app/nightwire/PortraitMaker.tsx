@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { mediaUrl } from "@/lib/nightwire/media";
 import { clampCrop, cropBox, FRAME, START, type Crop } from "@/lib/nightwire/crop";
 import type { CharacterSheet, ClientMessage } from "@/lib/nightwire/protocol";
+import { Working } from "./Working";
 
 interface Photo { url: string; image: HTMLImageElement }
 
@@ -67,24 +67,7 @@ function Cropper({ photo, crop, onChange }: { photo: Photo; crop: Crop; onChange
   );
 }
 
-// Seconds go up on their own, so a slow step never looks frozen.
-function Working({ step }: { step: string }) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const started = Date.now();
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <div className="nw-working">
-      <p role="status"><b>{step}…</b></p>
-      <div className="nw-working-bar" aria-hidden="true"><i /></div>
-      <p>{seconds} seconds so far. All three take up to five minutes, and each one shows up here as soon as it is done.</p>
-    </div>
-  );
-}
-
-// The portrait step, on the first screen and later under Status: with or without the player's own face.
+// The portrait step, on the first screen and later under Status: with or without the player's own face. Hair and clothes come after (CharacterLook.tsx).
 export function PortraitMaker({ character, errorSeq, send, step }: {
   character: CharacterSheet;
   errorSeq: number;
@@ -98,7 +81,7 @@ export function PortraitMaker({ character, errorSeq, send, step }: {
   const drawings = character.portraits?.length ? character.portraits : portrait ? [portrait] : [];
   // Between the tap and the server's first word. An error, a new drawing or the first step ends it.
   const [asked, setAsked] = useState<{ drawings: string; errorSeq: number } | null>(null);
-  const drawn = [...drawings, character.figure?.front, character.figure?.side, character.figure?.back].join();
+  const drawn = drawings.join();
   const waiting = asked !== null && asked.drawings === drawn && asked.errorSeq === errorSeq;
   const busy = !!step || waiting;
 
@@ -128,23 +111,7 @@ export function PortraitMaker({ character, errorSeq, send, step }: {
 
   return (
     <div className="nw-portrait-maker">
-      {busy && <Working step={step ?? "Getting the drawing tools ready"} />}
-      {portrait && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={mediaUrl(portrait)} alt={`Portrait of ${character.name}`} className="nw-portrait-big" />
-      )}
-      {drawings.length > 1 && (
-        <div className="nw-drawings" role="group" aria-label="Your drawings">
-          <p>Tap the one you want. All of them stay here, and you can change your mind later.</p>
-          {drawings.map((path, i) => (
-            <button key={path} type="button" aria-pressed={path === portrait} aria-label={`Drawing ${i + 1}`} disabled={busy}
-              onClick={() => send({ type: "choose_portrait", path })}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaUrl(path)} alt="" />
-            </button>
-          ))}
-        </div>
-      )}
+      {busy && <Working step={step ?? "Getting the drawing tools ready"} note="All three take up to five minutes, and each one shows up here as soon as it is done." />}
       {!busy && (<>
       <p>Want your own face in the game? Add one clear photo of yourself, looking at the camera. It’s used once for the portrait and not kept.</p>
       {photo && <Cropper photo={photo} crop={crop} onChange={setCrop} />}
@@ -165,43 +132,6 @@ export function PortraitMaker({ character, errorSeq, send, step }: {
           {drawings.length ? "Draw three more" : photo ? "Draw me from this photo" : "Draw three without a photo"}
         </button>
       </>)}
-      {portrait && <Figure character={character} busy={busy} send={(outfit) => {
-        send({ type: "draw_figure", outfit });
-        setProblem("");
-        setAsked({ drawings: drawn, errorSeq });
-      }} />}
     </div>
-  );
-}
-
-const VIEWS = [["front", "Front"], ["side", "Side"], ["back", "Back"]] as const;
-
-// For players who want to spend more time on who they are: the whole figure, in their own clothes. Story pictures then use it.
-function Figure({ character, busy, send }: { character: CharacterSheet; busy: boolean; send: (outfit: string) => void }) {
-  const [outfit, setOutfit] = useState("");
-  const figure = character.figure?.of === character.portrait_path ? character.figure : undefined;
-  return (
-    <section className="nw-figure" aria-label="Your whole character">
-      <h3>{figure ? "Your whole character" : "Finish your character (optional)"}</h3>
-      {figure && (
-        <div className="nw-figure-views">
-          {VIEWS.map(([key, label]) => figure[key] && (
-            <figure key={key}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaUrl(figure[key])} alt={`${character.name}, ${label.toLowerCase()} view`} />
-              <figcaption>{label}</figcaption>
-            </figure>
-          ))}
-        </div>
-      )}
-      {!busy && (<>
-        <p>{figure ? "Pictures in the story now show you in these clothes. Want something else on?" : "Draws you from head to boots, front, side and back, from the drawing you picked. Pictures in the story then show you in these clothes. About three minutes."}</p>
-        <label>What do you wear?
-          <input type="text" className="nw-field" maxLength={120} value={outfit} onChange={(e) => setOutfit(e.target.value)}
-            placeholder="long grey raincoat, black jeans, red scarf" />
-        </label>
-        <button type="button" className="nw-photo-pick" onClick={() => send(outfit)}>{figure ? "Draw me again" : "Draw my whole character"}</button>
-      </>)}
-    </section>
   );
 }

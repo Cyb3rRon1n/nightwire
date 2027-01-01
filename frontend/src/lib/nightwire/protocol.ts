@@ -12,6 +12,8 @@ export interface CharacterSheet {
   portrait_path: string | null
   portraits?: string[]  // every drawing kept to choose from, oldest first
   figure?: { of?: string; outfit?: string; front?: string; side?: string; back?: string }  // the whole character, drawn from the portrait in `of`
+  style?: { hair?: string; wear?: string; draw?: boolean }  // how they look now; draw: that drawing isn't finished
+  looks?: Record<string, { of: string; hair: string; wear: string }>  // what each kept drawing wears
   presentation: 'feminine' | 'masculine' | 'androgynous' | null
   skills: Record<string, number>
   unspent_skill_points: number
@@ -218,6 +220,14 @@ export interface ChoosePortraitMessage {
   path: string
 }
 
+// Hair or clothes from the character page; "" is as first drawn.
+export interface RestyleMessage {
+  type: 'restyle'
+  hair?: string
+  wear?: string
+  from?: string  // the drawing they were looking at
+}
+
 export interface DrawFigureMessage {
   type: 'draw_figure'
   outfit?: string
@@ -281,6 +291,7 @@ export type ClientMessage =
   | ApproveCharacterMessage
   | ChoosePortraitMessage
   | DrawFigureMessage
+  | RestyleMessage
   | AllocateSkillPointsMessage
   | AllocateAttributePointsMessage
   | AcceptChromeMessage

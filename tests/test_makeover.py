@@ -5,6 +5,7 @@ import pytest
 from engine import phone
 from engine.persistence import JSONFileSessionStore
 from narrator import makeover
+from server.dispatch import handle_message
 from server.portrait import handle_restyle
 from tests.test_shot import _Composer, _Teller, _game
 
@@ -60,3 +61,81 @@ async def test_nobody_is_in_their_own_picture_twice(tmp_path):
     s.present, s.log = ["Mama Sato"], ["p1: I sit down.", "Mama Sato holds out a cup of tea."]
     await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1")
     assert len(painter.asked) == 2 and "the older way" not in painter.asked and s.moments[-1]["with"] == "Mama Sato"
+
+
+async def test_picked_on_the_page_from_the_same_face_and_back_at_once(tmp_path):
+    s, store, painter = _game(tmp_path), JSONFileSessionStore(tmp_path), _Composer()
+    c, face = s.characters["p1"], s.characters["p1"].portrait_path
+    s.in_combat, s.log = False, []
+    c.figure = {"of": face, "outfit": "a grey coat", "front": face}
+
+    async def ask(**what):
+        handle_message(s, {"type": "restyle", **what}, "p1")
+        if makeover.waiting(s, "p1"):
+            await handle_restyle(s, store, _Teller(), painter, None, "p1")
+    await ask(hair="long silver hair")
+    silver = c.portrait_path
+    assert silver != face and c.figure["of"] == silver and c.figure["outfit"] == "a grey coat" and "new" not in c.style and not s.moments  # nobody knew the old hair yet
+    await ask(wear="a yellow raincoat")
+    both = c.portrait_path
+    assert c.looks[both] == {"of": face, "hair": "long silver hair", "wear": "a yellow raincoat"} and "silver" in painter.edits[-2][0] and "raincoat" in painter.edits[-2][0]
+    drawn = len(painter.edits)
+    await ask(wear="")
+    assert c.portrait_path == silver and c.figure["of"] == silver
+    await ask(hair="")
+    assert c.portrait_path == face and c.figure["of"] == face and not c.style.get("hair") and makeover.line(s) == ""
+    handle_message(s, {"type": "choose_portrait", "path": both}, "p1")
+    assert c.figure["of"] == both and "raincoat" in makeover.line(s) and len(painter.edits) == drawn and not makeover.waiting(s, "p1")
+    store.save(s)
+    assert store.load(s.session_id).characters["p1"].looks == c.looks
+
+
+async def test_picked_during_the_story_a_friend_notices_and_silly_things_are_refused(tmp_path):
+    s = _game(tmp_path)
+    c = s.characters["p1"]
+    s.in_combat, s.log = False, ["p1: I sit down."]
+    for bad in ({"wear": "a bulletproof vest"}, {"wear": "a see-through shirt"}, {}):
+        with pytest.raises(ValueError):
+            handle_message(s, {"type": "restyle", **bad}, "p1")
+    handle_message(s, {"type": "restyle", "hair": "short red hair"}, "p1")
+    assert c.style["new"] == {"hair": "short red hair"} and makeover.waiting(s, "p1")
+    s.in_combat = True
+    with pytest.raises(ValueError):
+        handle_message(s, {"type": "restyle", "hair": "blue"}, "p1")
+
+
+async def test_the_face_is_kept_however_many_looks(tmp_path):
+    s, store, painter = _game(tmp_path), JSONFileSessionStore(tmp_path), _Composer()
+    c, face = s.characters["p1"], s.characters["p1"].portrait_path
+    s.in_combat = False
+    for n in range(12):
+        handle_message(s, {"type": "restyle", "hair": f"colour number {n}"}, "p1")
+        await handle_restyle(s, store, _Teller(), painter, None, "p1")
+    assert len(c.portraits) == 9 and face in c.portraits and all(look["of"] == face for look in c.looks.values()) and set(c.looks) <= {face, *c.portraits}
+
+
+def test_over_the_wire_a_failed_drawing_says_so_and_the_old_look_stays(tmp_path):
+    from fastapi.testclient import TestClient
+    from server.app import create_app
+
+    class Breaks(_Composer):
+        async def edit(self, images, prompt, size=None, angles=0.0):
+            if "green" in prompt:
+                raise RuntimeError("out of memory")
+            return await super().edit(images, prompt, size, angles)
+    s, store = _game(tmp_path), JSONFileSessionStore(tmp_path)
+    s.in_combat = False
+    store.save(s)
+    face = s.characters["p1"].portrait_path
+    with TestClient(create_app(store, _Teller(), Breaks(), _Teller(), opening_scene=False)) as web, web.websocket_connect(f"/ws/{s.session_id}/p1") as ws:
+        def until(done):
+            for _ in range(8):
+                if done(got := ws.receive_json()):
+                    return got
+            raise AssertionError("never came")
+        until(lambda m: m["type"] == "state")
+        ws.send_json({"type": "restyle", "hair": "long hair, dyed green"})
+        assert "couldn't be drawn" in until(lambda m: m["type"] == "error")["message"]
+        ws.send_json({"type": "restyle", "hair": "short hair, dyed blue"})
+        me = until(lambda m: m["type"] == "state" and m["characters"]["p1"]["portrait_path"] != face and not m["characters"]["p1"]["style"]["draw"])["characters"]["p1"]
+    assert me["style"]["hair"] == "short hair, dyed blue" and me["looks"][me["portrait_path"]]["of"] == face
