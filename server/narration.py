@@ -1090,7 +1090,7 @@ async def handle_action(
         own_room = bed[0]
     going = going or own_room or (None if opened or looking else visit(action_text, session.location))
     if not going and not opened and not looking and not unwrap(action_text)[1]:
-        going = seek(unwrap(action_text)[0], session)
+        going = first_job.from_afar(session, player_id, unwrap(action_text)[0]) or seek(unwrap(action_text)[0], session)
         if not going and not session.in_combat and not episode.on(session):
             going = outside(unwrap(action_text)[0], session.location)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
@@ -1789,6 +1789,14 @@ def resolve_roll(session: Session, player_id: str, overclock: str | None = None)
 
 # Where a new character starts, by lifepath (spec 2026-11-07-story-thread-design.md, section 2).
 _START = {"streetkid": "Ikebe Low", "corpo": "Tenjō Heights", "nomad": "Kuroshio Docks", "tsukumogami": "Ring Line"}
+# 137 of 157 games began "The air smells of...", 30 with the same drunk (counted 2027-01-01). The first line is half the first impression.
+_FIRST_SIGHTS = (
+    "a vending machine drops two cans instead of one", "a busker stops to tune a string, and the crowd waits", "two strangers share one umbrella without a word",
+    "a delivery robot is stuck at a kerb and keeps apologising to it", "an old man is feeding a cat that clearly has three other dinners tonight",
+    "somebody drops a bag of coins and everyone bends down to help", "the wind takes a hat, and a whole row of people reach for it",
+    "a street lamp comes back on after being dead for weeks, and people look up", "a couple argue quietly over which train was the last one",
+    "a noodle cook hums along with a song from a passing car", "a single glove hangs on a railing, waiting for its owner", "rain starts, and all the awnings open at once",
+)
 _FIRST_JOB = ("{first}, it's Jun. Heard you're new on the board. Courier job tonight: pick up a sealed case from Hachi "
               "at the Kuroshio Docks and bring it to my karaoke box in Hanabira-chō. Cash on delivery. Don't open it.")
 _FIRST_OBJECTIVE = FIRST_JOB
@@ -1811,7 +1819,8 @@ async def open_scene(session: Session, narrator_client: NarratorClient, store: J
               "150 words, start them in the middle of something small and sensory - no recap, no backstory. They are "
               "in a public spot among strangers: they enter no building and meet nobody with a name yet. Nobody asks them for "
               "anything or offers work, no phone rings and no voice calls them, and nothing is hidden, sealed or strange. End "
-              "on a moment where they can act. No roll.")
+              f"on a moment where they can act. Begin with this, in your own words: {random.choice(_FIRST_SIGHTS)}. "
+              "Do not begin with the air or a smell. No roll.")
     for again in (True, False):
         try:
             await _run_turn(session, narrator_client, store, image_backend, tts_backend, player_id, prompt_text=prompt,
