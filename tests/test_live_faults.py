@@ -744,3 +744,10 @@ def test_a_photo_taken_is_a_picture_given():
     assert moments.photo("I am a photographer. I take a picture of the street.") == "street" and moments.photo("I take a photo.") == ""
     for no in ("I show her the picture.", "I ask if I may take her picture.", 'I say: "I take a photo of you."', "I take a photo of the kid."):
         assert moments.photo(no) is None, no
+
+
+def test_outside_stays_outside():
+    from narrator.referee import _just_left
+    s = _s()
+    s.log += ["[moved: Mama Sato's izakaya (action)]", "[moved: Ikebe Low (action)]"]
+    assert _just_left(s, "Mama Sato's izakaya") and not _just_left(s, "Old Hara's clinic")
