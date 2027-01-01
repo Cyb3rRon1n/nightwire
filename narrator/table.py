@@ -112,6 +112,28 @@ def touch_note(session: Session, player_id: str, friend: str) -> str:
             "the place does around the two of them. Two or three sentences. Then stop.")
 
 
+def _third_person(name: str, action: str) -> str:
+    """"I hug Kit." is "Ren hugs Kit." """
+    m = re.search(r"\bI\s+((?:\w+ly\s+)?)(\w+)\b([^.!?,;]*?)(?=\s+and\b|[.!?,;]|$)", action)
+    if not m:
+        return ""
+    verb = m[2].lower()
+    verb = verb[:-1] + "ies" if re.search(r"[^aeiou]y$", verb) else verb + ("es" if re.search(r"(?:s|sh|ch|x|z|o)$", verb) else "s")
+    rest = re.sub(r"\bmy\b", "their", re.sub(r"\bme\b", "them", m[3]))
+    return f"{name} {m[1]}{verb}{rest}."
+
+
+def show_touch(session: Session, player_id: str, action: str, narration: list) -> None:
+    """The act itself is always told: a hug came back as "Ren looks at Kit. The room goes on around them." (live, 2027-01-01)."""
+    act = _third_person(session.characters[player_id].name.split()[0], action)
+    told = next((seg for seg in narration if seg.speaker == "narrator"), None)
+    if not act or not told:
+        return
+    stem = act.split()[1 + act.split()[1].endswith("ly")][:4].lower()
+    if stem[:3] not in told.text.lower():
+        told.text = act if "The room goes on around them." in told.text else f"{act} {told.text}"
+
+
 def between_players(session: Session, player_id: str, friend: str) -> str:
     me = session.characters[player_id].name
     if friend in apart.away(session, player_id):

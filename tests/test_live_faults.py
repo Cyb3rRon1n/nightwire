@@ -680,3 +680,13 @@ def test_nobody_sends_a_guest_off_to_work():
     assert said("Mia. You’re here for the job, aren’t you?").endswith("you?")
     assert said("The dishes are clean. Hachi’s waiting for you. She’s not the type to wait long.") == "The dishes are clean."
     assert said("Hachi is waiting.") == "Hachi is waiting."  # better than no answer
+
+
+def test_a_punch_and_a_written_page_are_not_missing():
+    from narrator import possible
+    s = _s()
+    p = next(iter(s.characters))
+    def refused(action, thing):
+        return possible.sort_out(s, p, action, [{"quote": thing, "thing": thing, "kind": "carried"}]).missing
+    assert not refused("I punch Ren in the face.", "punch") and not refused("I write it down and give Mama Sato the page.", "page")
+    assert refused("I pull out a rocket launcher.", "rocket launcher") and refused("I give Mama Sato the page.", "page")

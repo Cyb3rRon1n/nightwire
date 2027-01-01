@@ -110,3 +110,14 @@ def test_what_is_done_to_a_friend_is_theirs_to_answer():
     assert table.touched(s, "p0", "> I hug Kit.") == "Kit" and "wounded" in table.touch_note(s, "p0", "Kit")
     for no in ("> I hit the wall next to Kit's bike.", "> I punch the enforcer.", '> I say: "I hug Kit."', "> I look at Kit."):
         assert table.touched(s, "p0", no) is None, no
+
+
+def test_a_hug_is_told_even_when_the_story_forgets_it():
+    from types import SimpleNamespace as N
+    s = _two()
+    for action, told, want in (("> I hug Mia.", "Kit looks at Mia. The room goes on around them.", "Kit hugs Mia."),
+                               ("> I gently carry Mia to my bench and sit down.", "Rain falls.", "Kit gently carries Mia to their bench. Rain falls."),
+                               ("> I punch Mia in the face.", "Kit punches Mia in the face.", "Kit punches Mia in the face.")):
+        r = [N(speaker="narrator", text=told)]
+        table.show_touch(s, "p1", action, r)
+        assert r[0].text == want

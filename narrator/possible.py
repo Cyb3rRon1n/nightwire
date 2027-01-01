@@ -77,6 +77,8 @@ def grand(action: str) -> str:
 # A lie about having something is talk, and the dice judge it ("I bluff that I have a gun under the table").
 _TALK = re.compile(r"\b(?:bluff|pretend|lie|claim|act like|act as if|make (?:him|her|them) think|"
                    r"(?:say|tell|swear|insist|warn|convince|hint)\b[^.;]*?\b(?:i have|i've got|i carry|i own|there's|there is))\b", re.I)
+_MAKES = re.compile(r"\b(?:write|wrote|writing|draw|drew|sketch|paint|painted|fold|folded|scribble|compose)\b", re.I)
+_MADE = {"page", "poem", "note", "letter", "drawing", "sketch", "picture", "painting", "song", "list", "portrait", "crane", "card", "haiku", "map"}
 # Things that are never something in a pocket.
 _NOT_THINGS = {"number", "name", "noodle", "food", "meal", "drink", "tea", "sake", "beer", "action", "voice", "hand", "face"}
 
@@ -165,8 +167,12 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
             continue  # "everybody bows": something they do, not a thing ("You reach for the bows", test game 2026-12-29)
         if re.search(rf"\b(?:let|hear|watch|see)s?\s+(?:\w+\s+)?\w+\s+{re.escape(thing)}\b", action, re.I):
             continue  # "I let it ring": the phone does that ("You reach for the ring", live 2026-12-30)
-        if re.search(rf"\bi\s+{re.escape(thing)}\s+(?:back|to|in|for|on|at)\b", action, re.I) or _words(thing) <= {"pocket", "purse"}:
-            continue  # "I report back"; "I pick the pocket of a rich man" (test games 2026-12-29)
+        if re.search(rf"\bi\s+(?:\w+ly\s+)?{re.escape(thing)}\b", action, re.I):
+            continue  # right after "I" it is what they do: "You reach for the punch" (live, 2027-01-01)
+        if _words(thing) & _MADE and _MAKES.search(" ".join([action, *[l for l in session.log if l.startswith(f"{player_id}: ")][-6:]])):
+            continue  # "I write it down and give Mama Sato the page." (live, 2027-01-01)
+        if _words(thing) <= {"pocket", "purse"}:
+            continue  # "I pick the pocket of a rich man" (test games 2026-12-29)
         if re.search(r"\b(?:what|stole|stolen|loot)\b", thing, re.I):
             if "You have nothing stolen on you yet." not in needs.missing and not _owns(session, player_id, "stolen"):
                 needs.missing.append("You have nothing stolen on you yet.")
