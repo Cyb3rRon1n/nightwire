@@ -162,7 +162,7 @@ def seek(action: str, session) -> str | None:
     from narrator.world import _design_places, _mentions
 
     search = m = None
-    for part in re.split(r"(?<=[.!?])\s+", re.sub(r'["“][^"”]*["”]', " ", action).strip(" >")):  # "No questions. I take the case straight to Jun." (live, 2027-01-01)
+    for part in re.split(r"(?<=[.!?])\s+|\s+and\s+(?=(?:then\s+)?(?:bring|take|carry|deliver)\b)", re.sub(r'["“][^"”]*["”]', " ", action).strip(" >")):  # "No questions. I take the case straight to Jun." (live, 2027-01-01)
         search = _SEEK.search(_norm(part))
         if m := search or _DELIVER.search(_norm(part)):
             break

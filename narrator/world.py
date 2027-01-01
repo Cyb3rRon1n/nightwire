@@ -177,6 +177,23 @@ def _venues(world: World) -> dict[str, str]:
     return {npc.name: name.split()[-1] for npc in world.npcs for name in _design_places() if _mentions(npc, name)}
 
 
+_HOOK = re.compile(r"\s*\bHook:\s[^.!?]*[.!?]")
+
+
+def _hook_due(session: Session, card: str, action_text: str) -> bool:
+    """A place's hook is something you come across once. It went to the storyteller every turn: 40 of 88 games at the docks had
+    "something inside is still running", tea on a rooftop included (counted 2027-01-01). Asking about it brings it back."""
+    hook = _HOOK.search(card)
+    if not hook:
+        return True
+    if "Engine: opening scene" in action_text:
+        return False
+    words = {w[:5] for w in re.findall(r"[a-z]{4,}", hook[0].lower())} - {"hook", "someo", "somet", "nobod", "every", "that", "with", "from", "last", "same", "keeps", "insid", "still"}
+    hits = lambda text: len(words & {w[:5] for w in re.findall(r"[a-z]{4,}", text.lower())})
+    told = any(hits(line) > 1 for line in session.log if not line.startswith("["))
+    return not told or hits(action_text.split("Engine:")[0]) > 0
+
+
 def select_cards(world: World, session: Session, action_text: str, budget_chars: int) -> list[str]:
     """Cards for this turn, in priority order: the current location's place, if any;
     the current location's district;
@@ -226,7 +243,7 @@ def select_cards(world: World, session: Session, action_text: str, budget_chars:
             total += len(card) - len(entry.card)
         else:
             card = entry.card
-        cards.append(card)
+        cards.append(card if _hook_due(session, card, action_text) else _HOOK.sub("", card))
     return cards
 
 

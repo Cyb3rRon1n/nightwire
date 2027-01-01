@@ -690,3 +690,23 @@ def test_a_punch_and_a_written_page_are_not_missing():
         return possible.sort_out(s, p, action, [{"quote": thing, "thing": thing, "kind": "carried"}]).missing
     assert not refused("I punch Ren in the face.", "punch") and not refused("I write it down and give Mama Sato the page.", "page")
     assert refused("I pull out a rocket launcher.", "rocket launcher") and refused("I give Mama Sato the page.", "page")
+
+
+def test_a_hook_is_come_across_once():
+    from narrator.world import kuroshio, select_cards
+    s = _s()
+    s.location, s.log = "Kuroshio Docks", []
+    hook = lambda action: any("no manifest" in c for c in select_cards(kuroshio(), s, action, 4000))
+    assert not hook("Engine: opening scene. Kit is at the docks.") and hook("> I sit on a crate.")
+    s.log.append("A container hums at the far end; something inside it is still running.")
+    assert not hook("> I make tea.") and hook("> I walk up to the container.")
+
+
+def test_a_present_can_be_wished_for_and_brought():
+    from narrator import possible
+    from narrator.movement import seek
+    s = _s()
+    p = next(iter(s.characters))
+    s.location, s.present = "Kuroshio Docks", []
+    assert not possible.sort_out(s, p, "I want to give Mama Sato a birthday present.", [{"quote": "a birthday present", "thing": "birthday present", "kind": "carried"}]).missing
+    assert "izakaya" in seek("I wrap it and bring it to Mama Sato.", s)
