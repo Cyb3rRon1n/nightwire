@@ -606,3 +606,14 @@ def test_a_beaten_man_stays_beaten():
     assert felt.over(s)
     s.log += [f"{p}: > I wait."] * 2
     assert not felt.over(s) and not felt.DOWN_NOW.search("That’s enough.")
+
+
+def test_nobody_to_hit_at_the_clinic():
+    from narrator.ooc import quick_answer
+    s = _s()
+    p = next(iter(s.characters))
+    s.location = "Old Hara's clinic"
+    s.log += [f"{p}: > I hit him again.", "[moved: Old Hara's clinic (beaten)]", "Old Hara: Lie still."]
+    assert "not here" in quick_answer(s, p, "> I hit him again.") and quick_answer(s, p, "> I thank him.") is None
+    s.log.append(f"{p}: > I go to the Docks.")
+    assert quick_answer(s, p, "> I hit him again.") is None
