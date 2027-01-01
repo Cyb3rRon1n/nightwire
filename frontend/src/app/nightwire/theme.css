@@ -314,3 +314,6 @@
 .nw-look button:focus-visible { outline: 2px solid var(--nw-cyan); outline-offset: 2px; }
 .nw-look .nw-drawings { width: 100%; }
 .nw-look .nw-figure:empty { display: none; }
+
+/* The page behind it: the other game's brown showed at both sides of a wide screen (2027-01-01). */
+body:has(.nw-theme) { background: #0d0620; }

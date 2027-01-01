@@ -20,7 +20,8 @@ function hashString(value: string): number {
 }
 
 export function portraitFor(role: string, name: string): { initials: string; colorClass: string } {
-  const initials = name.trim().slice(0, 2).toUpperCase() || "?"
+  // One letter a word: Noa's empty frame said "NO" (screen test 2027-01-01).
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase() || "?"
   const colorClass = PALETTE[hashString(role) % PALETTE.length]
   return { initials, colorClass }
 }
