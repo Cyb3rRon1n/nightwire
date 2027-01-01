@@ -466,6 +466,13 @@ def _find_contact(session: Session, player_id: str, written: str) -> dict | None
     return phone.find_contact(phone.phone_of(session, player_id)["contacts"], written)
 
 
+def _just_left(session: Session, place: str) -> bool:
+    """"I go outside", and the next line about the izakaya's alley put her back at the counter; her photo of the street was of the bar
+    (live, 2027-01-01). The player walks back in themselves."""
+    moves = [m for l in session.log if (m := re.match(r"\[moved: (.+) \((\w+)\)\]$", l))]
+    return len(moves) > 1 and moves[-1][2] == "action" and moves[-2][1] == place
+
+
 def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
     c = session.characters[player_id]
     name = c.name
@@ -524,7 +531,7 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
     from narrator import mysteries  # lazy: it reads the director, which reads this
     if verdict.get("new_lead") and not mysteries.is_offer(verdict["new_lead"]) and not mysteries.echoes(session, verdict["new_lead"]):
         promises.add_lead(session, verdict["new_lead"])
-    if verdict.get("moved_to") and verdict["moved_to"] != session.location and not own.stays(session, verdict["moved_to"]):
+    if verdict.get("moved_to") and verdict["moved_to"] != session.location and not own.stays(session, verdict["moved_to"]) and not _just_left(session, verdict["moved_to"]):
         session.location = verdict["moved_to"]
         session.log.append(f"[moved: {session.location} (referee)]")
     delta = _AMOUNT[verdict.get("human_moment", "none")] - _AMOUNT[verdict.get("acted_as_machine", "none")]
