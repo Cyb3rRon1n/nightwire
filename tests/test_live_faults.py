@@ -634,3 +634,22 @@ def test_grinning_is_not_something_he_says():
     r = N(narration=[N(speaker="stranger", text="Static's the fastest.", mood=None), N(speaker="Kenji Moro", text="grinning", mood=None)])
     _tidy(r)
     assert not any("grinning" in seg.text for seg in r.narration)
+
+
+def test_somebody_in_a_hurry_still_gets_paid():
+    from narrator import first_job, promises
+    from narrator.movement import seek
+    s = _s()
+    p = next(iter(s.characters))
+    s.location, s.present = "Kuroshio Docks", ["Hachi"]
+    s.characters[p].inventory.append(first_job.CASE)
+    s.active_objectives = [promises.SECOND_STEP]
+    assert "karaoke" in seek("No questions. I take the case straight to Jun.", s)
+    to = first_job.from_afar(s, p, "I hand Jun the case and ask for my pay.")
+    assert "karaoke" in to and "pays in cash" in first_job.step(s, p, "I hand Jun the case and ask for my pay.", to)
+    assert first_job.from_afar(s, p, "I hand Jun the case.") is None  # it is delivered
+
+
+def test_games_begin_differently():
+    from server.narration import _FIRST_SIGHTS
+    assert len(set(_FIRST_SIGHTS)) >= 12 and not any("smell" in x for x in _FIRST_SIGHTS)

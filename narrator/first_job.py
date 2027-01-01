@@ -72,6 +72,17 @@ def decline(session: Session, player_id: str, action: str) -> bool:
     return True
 
 
+def from_afar(session: Session, player_id: str, action: str) -> str | None:
+    """"I hand Jun the case and ask for my pay", typed at the docks: the story had him there, and the job never ended (live, 2027-01-01)."""
+    c = session.characters.get(player_id)
+    if c is None or CASE not in c.inventory or promises.SECOND_STEP not in session.active_objectives or _JUN in session.present:
+        return None
+    if _NOT.search(action) or not re.search(rf"\bI\s+(?:give|hand|deliver|pass)\b(?=[^.?!]*\bjun\b)[^.?!]*{_THING}", action, re.I):
+        return None
+    at = known_place(clock.where(session, _JUN) or _JUN_PLACE)
+    return at if at != session.location else None
+
+
 def step(session: Session, player_id: str, action: str, place: str) -> str:
     """The line for the narrator when this action is a handover, else "". `place` is where the action ends up."""
     character = session.characters.get(player_id)
