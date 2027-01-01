@@ -464,6 +464,15 @@ def _said_before(session: Session, who: str, line: str) -> bool:
 _QUOTE_SHUTS = re.compile(r"[.!?…,]['’\"”](?=\s|$)")
 
 
+def _retold(session: Session, who: str, sentence: str) -> bool:
+    """The same remark in other words, from the same person a moment ago: Mama Sato's "don't think I don't know about the
+    status light on that robot", then "about that blinking status light on your robot" (live, 2027-01-01)."""
+    gist = lambda s: {w for w in _words(s) if len(w) > 3}  # noqa: E731
+    now = gist(sentence)
+    just = [l.split(": ", 1)[1] for l in session.log if l.startswith(f"{who}: ")][-3:]
+    return len(now) >= 4 and any(len(now & gist(x)) >= max(4, 0.8 * len(now)) for l in just for x in _SENTENCE.split(l))
+
+
 def _drop_repeated_lines(response, session: Session) -> bool:
     """Drops reply lines (prose or speech) that copy a recent story line word for word (playthrough 2026-11-07:
     Old Hara's whole speech before and after the roll, a ganger's threat across 4 turns). Keeps at least one line."""
@@ -481,7 +490,7 @@ def _drop_repeated_lines(response, session: Session) -> bool:
     for seg in response.narration:
         if seg.speaker != "narrator":
             parts = _SENTENCE.split(seg.text)
-            old = [len(_words(x)) >= 3 and bare(_LOOSE_START.sub("", x)) in own for x in parts]
+            old = [len(_words(x)) >= 3 and bare(_LOOSE_START.sub("", x)) in own or _retold(session, seg.speaker, x) for x in parts]
             for order in (range(1, len(parts)), range(len(parts) - 2, -1, -1)):  # "Sit. Eat." goes with "Then we'll talk."
                 for n in order:
                     old[n] = old[n] or (len(_words(parts[n])) < 3 and old[n - order.step])

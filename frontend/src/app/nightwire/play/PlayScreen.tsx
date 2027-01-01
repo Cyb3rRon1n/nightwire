@@ -70,6 +70,15 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
     if (narrow) setTab("feed");
   }
 
+  // The menu lay open over every screen until Menu was pressed again (screen test 2027-01-01).
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const closeMenu = () => menuRef.current?.removeAttribute("open");
+  useEffect(() => {
+    const outside = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) closeMenu(); };
+    window.addEventListener("pointerdown", outside);
+    return () => window.removeEventListener("pointerdown", outside);
+  }, []);
+
   const [chips, setChips] = useState(() => readFlag(browserStore, CHIPS_KEY, true));
   // Developer mode: 👍/👎 under every newest turn (spec 2026-11-22 liked turns); players only see calm check-ins.
   const [dev, setDev] = useState(() => readFlag(browserStore, DEV_KEY, false));
@@ -123,7 +132,10 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
   // Ctrl/Cmd+K used to open the sheet pop-over; the sheet now lives in the Status panel.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setPhoneOpen(false);
+      if (event.key === "Escape") {
+        setPhoneOpen(false);
+        closeMenu();
+      }
       if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
         const panel = statusRef.current;
@@ -138,7 +150,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
   const watchCollapsed = (set: (collapsed: boolean) => void) => (size: { inPixels: number }) => set(size.inPixels <= RAIL_PX + 1);
 
   return (
-    <div className="nw-play flex h-dvh w-full flex-col" data-phone-open={!narrow && phoneOpen ? "true" : undefined}>
+    <div className="nw-play flex h-dvh w-full flex-col" data-phone-open={!narrow && phoneOpen && worldCollapsed ? "true" : undefined}>
       <header className="nw-play-header">
         <span style={{ color: "var(--nw-cyan)", fontWeight: 700, letterSpacing: ".22em" }}>NIGHTWIRE</span>
         <span className="flex-1" />
@@ -151,22 +163,22 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
             Phone{unread > 0 && <b className="nw-badge" aria-hidden="true">{unread}</b>}
           </button>
         )}
-        <details className="nw-menu">
+        <details ref={menuRef} className="nw-menu">
           <summary className="nw-chip">Menu</summary>
           <div className="nw-menu-list">
             <button type="button" className="nw-chip" aria-pressed={sceneArt} onClick={toggleSceneArt}>Scene art {sceneArt ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={music} onClick={toggleMusic}>Sound {music ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={chips} onClick={toggleChips}>Suggestions {chips ? "on" : "off"}</button>
-            <button type="button" className="nw-chip" aria-pressed={dev} onClick={toggleDev} title="Developer mode: rate every turn">Dev {dev ? "on" : "off"}</button>
-            <button type="button" className="nw-chip" disabled={images.length === 0} onClick={() => setGalleryIndex(images.length - 1)}>Gallery · {images.length}</button>
-            {!view.in_combat && <button type="button" className="nw-chip" title="Take turns: everyone rolls to see who goes first" onClick={() => send({ type: "roll_initiative" })}>Start a fight</button>}
+            <button type="button" className="nw-chip" aria-pressed={dev} onClick={toggleDev} title="Developer mode: rate every turn">Rate turns {dev ? "on" : "off"}</button>
+            <button type="button" className="nw-chip" disabled={images.length === 0} onClick={() => { setGalleryIndex(images.length - 1); closeMenu(); }}>Gallery · {images.length}</button>
+            {!view.in_combat && <button type="button" className="nw-chip" title="Take turns: everyone rolls to see who goes first" onClick={() => { send({ type: "roll_initiative" }); closeMenu(); }}>Start a fight</button>}
             {!narrow && (
               <>
                 <button type="button" className="nw-chip" aria-pressed={immersive} onClick={toggleImmersive}>Immersive view</button>
                 <button type="button" className="nw-chip" onClick={resetLayout}>Reset layout</button>
               </>
             )}
-            <span className="nw-chip" style={{ cursor: "default" }} role="status">{readyLabel}</span>
+            <span className="nw-menu-note" role="status">{readyLabel}</span>
             <LeaveDialog hook={view.hook} name={view.characters[playerId]?.name ?? ""} code={view.session_id} onLeave={onLeave} />
           </div>
         </details>

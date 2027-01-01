@@ -20,7 +20,7 @@ export function HowToPlay({ goal, code }: { goal?: string; code: string }) {
             <p><b>Do and Say</b>Do is an action, Say is out loud. A thought works in Do as well: “I wonder who she is.”</p>
             <p><b>Read aloud</b>Turn it on and every new line is read to you. The arrow after a line reads just that one.</p>
             <p><b>Rolls</b>Risky moves roll a die. The percentage on a suggestion is your chance: green is a safe bet, red a long shot.</p>
-            <p><b>Your things</b>Your character sheet shows what you are good at and what you carry. Phone has your messages.</p>
+            <p><b>Your character</b>Change your hair and clothes there, or tap a thing you carry to use it, show it or give it away. Phone has your messages.</p>
             <p><b>Stuck?</b>Type “help”. It never costs you a turn.</p>
             <p><b>City words</b>Chrome: machine parts in a body. Chrome-ya: a back-alley clinic that fits them. Torite: the crews who take them back when you don’t pay.</p>
             <p><b>Play with friends</b>Give them this game code: <strong style={{ color: "var(--nw-gold)" }}>{code}</strong></p>

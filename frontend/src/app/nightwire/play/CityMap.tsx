@@ -67,7 +67,7 @@ export function CityMap({ map, onGo }: { map: NonNullable<StateView["map"]>; onG
           <line x1="150" y1="96" x2="150" y2="22" className="nw-map-spur" />
           <text x="156" y="50" className="nw-map-note">maglev · sponsor badge</text>
           <line x1="14" y1="298" x2="120" y2="298" className="nw-map-sealed" />
-          <text x="18" y="316" className="nw-map-note">sealed</text>
+          <text x="94" y="290" className="nw-map-note">sealed</text>
         </svg>
         {map.districts.map((d) => {
           const [x, y] = AT[d.name] ?? [150, 160];

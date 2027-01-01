@@ -317,7 +317,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 
       {compact && sceneArt && art && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={art} alt="" className="w-full shrink-0 object-cover" style={{ height: 118, borderBottom: "1.5px solid var(--nw-frame-cool)" }} />
+        <img src={art} alt="" className="nw-strip w-full shrink-0 object-cover" style={{ height: 118, borderBottom: "1.5px solid var(--nw-frame-cool)" }} />
       )}
       {onStage && <StagePortrait name={onStage.name} compact={compact} />}
       <div className={(backdrop ? "nw-scene-title" : `nw-scene-title nw-scene-title-plain${compact && sceneArt && art ? " nw-scene-title-over" : ""}`) + (onStage && backdrop ? " nw-scene-title-staged" : onStage && compact ? " nw-scene-title-beside" : "")}>

@@ -753,3 +753,13 @@ def test_outside_stays_outside():
     s = _s()
     s.log += ["[moved: Mama Sato's izakaya (action)]", "[moved: Ikebe Low (action)]"]
     assert _just_left(s, "Mama Sato's izakaya") and not _just_left(s, "Old Hara's clinic")
+
+
+def test_the_same_remark_in_other_words_goes_and_a_new_one_stays():
+    from server.narration import _retold
+    s = Session(session_id="retold")
+    s.log = ["Mama Sato: What’s the news from the docks? And don’t think I don’t know about the status light on that robot. It’s blinking like a lost soul."]
+    assert _retold(s, "Mama Sato", "And don’t think I don’t know about that blinking status light on your robot.")
+    assert _retold(s, "Mama Sato", "It’s like a lost soul, child.")
+    assert not _retold(s, "Mama Sato", "The noodles are hot, and the eel is still warm.")
+    assert not _retold(s, "Old Hara", "It’s like a lost soul, child.")

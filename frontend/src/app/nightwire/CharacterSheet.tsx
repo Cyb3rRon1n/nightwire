@@ -52,11 +52,35 @@ export function SheetBody({ character, around, onAllocateSkill, onAllocateAttrib
   const points = character.unspent_skill_points;
   const more = character.unspent_attribute_points;
   const total = (s: (typeof SKILLS)[number]) => (character.skills[s.name] ?? 0) + bonus(character.attributes[s.governingAttribute] ?? 10);
-  const skills = SKILLS.filter((s) => points > 0 || (character.skills[s.name] ?? 0) > 0)
-    .sort((a, b) => total(b) - total(a));
+  const skills = [...SKILLS].sort((a, b) => total(b) - total(a));
+  const trained = skills.filter((s) => (character.skills[s.name] ?? 0) > 0);
+  const others = points > 0 ? skills.filter((s) => !trained.includes(s)) : [];  // thirteen rows stood between a player and their things
+  const row = (s: (typeof SKILLS)[number]) => {
+    const rank = character.skills[s.name] ?? 0;
+    const score = character.attributes[s.governingAttribute] ?? 10;
+    return (
+      <li key={s.name}>
+        <div className="min-w-0 flex-1">
+          <b>{s.label}</b> <span role="img" aria-label={`Level ${rank} of 5`} className="nw-cs-dots">{"●".repeat(rank)}{"○".repeat(Math.max(0, 5 - rank))}</span>
+          <small>{s.description}</small>
+        </div>
+        <span className="nw-cs-total" title={`${s.label} ${rank} and ${title(s.governingAttribute)} ${signed(bonus(score))}`}>{signed(total(s))}</span>
+        {points > 0 && (
+          <button type="button" className="nw-cs-plus" aria-label={`Raise ${s.label}`} disabled={rank >= skillCap(score)} onClick={() => onAllocateSkill(s.name)}>+</button>
+        )}
+      </li>
+    );
+  };
   const plainBody = !isAi && !character.bodiless && character.chrome.length === 0 && character.installments_owed === 0 && character.humanity >= 100;
   return (
     <>
+      <section aria-label="What you carry">
+        <h3 className="nw-panel-heading">What you carry</h3>
+        {character.inventory.length === 0 ? <p className="nw-cs-note">Empty pockets.</p> : (
+          <Things items={character.inventory} around={around} onSay={onSay} />
+        )}
+      </section>
+
       <section aria-label="Attributes">
         <h3 className="nw-panel-heading">Attributes</h3>
         {more > 0 && <p className="nw-cs-spend">You can raise {more === 1 ? "one of these" : `these ${more} times`}.</p>}
@@ -80,34 +104,14 @@ export function SheetBody({ character, around, onAllocateSkill, onAllocateAttrib
       <section aria-label="Skills">
         <h3 className="nw-panel-heading">What you are good at</h3>
         {points > 0 && <p className="nw-cs-spend">You learned something: {points} point{points === 1 ? "" : "s"} to spend. Tap + on a skill.</p>}
-        {skills.length === 0 ? <p className="nw-cs-note">Nothing trained yet.</p> : (
-          <ul className="nw-cs-skills">
-            {skills.map((s) => {
-              const rank = character.skills[s.name] ?? 0;
-              const score = character.attributes[s.governingAttribute] ?? 10;
-              return (
-                <li key={s.name}>
-                  <div className="min-w-0 flex-1">
-                    <b>{s.label}</b> <span role="img" aria-label={`Level ${rank} of 5`} className="nw-cs-dots">{"●".repeat(rank)}{"○".repeat(Math.max(0, 5 - rank))}</span>
-                    <small>{s.description}</small>
-                  </div>
-                  <span className="nw-cs-total" title={`${s.label} ${rank} and ${title(s.governingAttribute)} ${signed(bonus(score))}`}>{signed(total(s))}</span>
-                  {points > 0 && (
-                    <button type="button" className="nw-cs-plus" aria-label={`Raise ${s.label}`} disabled={rank >= skillCap(score)} onClick={() => onAllocateSkill(s.name)}>+</button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+        {trained.length === 0 ? <p className="nw-cs-note">Nothing trained yet.</p> : <ul className="nw-cs-skills">{trained.map(row)}</ul>}
+        {others.length > 0 && (
+          <details className="nw-cs-more" open={trained.length === 0}>
+            <summary>Learn something new ({others.length})</summary>
+            <ul className="nw-cs-skills">{others.map(row)}</ul>
+          </details>
         )}
         <p className="nw-cs-note">On a risky move you roll a ten-sided die and add the number on the right.</p>
-      </section>
-
-      <section aria-label="What you carry">
-        <h3 className="nw-panel-heading">What you carry</h3>
-        {character.inventory.length === 0 ? <p className="nw-cs-note">Empty pockets.</p> : (
-          <Things items={character.inventory} around={around} onSay={onSay} />
-        )}
       </section>
 
       <section aria-label={isAi ? "Shell and selfhood" : "Chrome and humanity"}>
@@ -159,13 +163,14 @@ export function SheetBody({ character, around, onAllocateSkill, onAllocateAttrib
 // Tap a thing, then what to do with it. With a mouse it can also be dragged onto one of those, or straight into the action box.
 function Things({ items, around, onSay }: { items: string[]; around: string[]; onSay: (text: string) => void }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const count = (item: string) => items.filter((i) => i === item).length;
   const open = picked !== null && items.includes(picked) ? picked : null;
   return (
     <>
-      <ul className="nw-cs-gear">{items.map((item, i) => (
-        <li key={i}>
+      <ul className="nw-cs-gear">{[...new Set(items)].map((item) => (
+        <li key={item}>
           <button type="button" draggable aria-pressed={item === open} onClick={() => setPicked(item === open ? null : item)}
-            onDragStart={(e) => { e.dataTransfer.setData("text/plain", thingLines(item, [])[0].text); setPicked(item); }}>{item}</button>
+            onDragStart={(e) => { e.dataTransfer.setData("text/plain", thingLines(item, [])[0].text); setPicked(item); }}>{item}{count(item) > 1 && ` ×${count(item)}`}</button>
         </li>
       ))}</ul>
       {open ? (
