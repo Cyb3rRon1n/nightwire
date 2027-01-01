@@ -78,6 +78,10 @@ def grand(action: str) -> str:
 _TALK = re.compile(r"\b(?:bluff|pretend|lie|claim|act like|act as if|make (?:him|her|them) think|"
                    r"(?:say|tell|swear|insist|warn|convince|hint)\b[^.;]*?\b(?:i have|i've got|i carry|i own|there's|there is))\b", re.I)
 _MAKES = re.compile(r"\b(?:write|wrote|writing|draw|drew|sketch|paint|painted|fold|folded|scribble|compose)\b", re.I)
+_FIXTURES = ((r"karaoke|club|stage", {"microphone", "mic", "tambourine", "songbook", "piano", "remote"}),
+             (r"izakaya|noodle", {"cup", "bowl", "bottle", "chopstick", "napkin", "glass", "plate", "menu", "broom", "apron", "towel"}),
+             (r"clinic", {"bandage", "blanket", "towel", "cup"}), (r"garage|workshop|bike", {"wrench", "screwdriver", "rag", "toolbox"}),
+             (r"shrine", {"incense", "candle", "charm", "broom", "bell"}))
 _MADE = {"page", "poem", "note", "letter", "drawing", "sketch", "picture", "painting", "song", "list", "portrait", "crane", "card", "haiku", "map"}
 # Things that are never something in a pocket.
 _NOT_THINGS = {"number", "name", "noodle", "food", "meal", "drink", "tea", "sake", "beer", "action", "voice", "hand", "face"}
@@ -169,6 +173,8 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
             continue  # "I let it ring": the phone does that ("You reach for the ring", live 2026-12-30)
         if re.search(rf"\bi\s+(?:\w+ly\s+)?{re.escape(thing)}\b", action, re.I):
             continue  # right after "I" it is what they do: "You reach for the punch" (live, 2027-01-01)
+        if any(re.search(place, session.location or "", re.I) and _words(thing) & things for place, things in _FIXTURES):
+            continue  # "I hand Bo the microphone", in a karaoke box, had no microphone (live, 2027-01-01)
         if _words(thing) & _MADE and _MAKES.search(" ".join([action, *[l for l in session.log if l.startswith(f"{player_id}: ")][-6:]])):
             continue  # "I write it down and give Mama Sato the page." (live, 2027-01-01)
         if _words(thing) <= {"pocket", "purse"}:

@@ -710,3 +710,19 @@ def test_a_present_can_be_wished_for_and_brought():
     s.location, s.present = "Kuroshio Docks", []
     assert not possible.sort_out(s, p, "I want to give Mama Sato a birthday present.", [{"quote": "a birthday present", "thing": "birthday present", "kind": "carried"}]).missing
     assert "izakaya" in seek("I wrap it and bring it to Mama Sato.", s)
+
+
+def test_a_karaoke_box_has_a_microphone():
+    from narrator import possible
+    s = _s()
+    p = next(iter(s.characters))
+    use = [{"quote": "the microphone", "thing": "microphone", "kind": "carried"}]
+    s.location = "Jun Arakawa's karaoke box"
+    assert not possible.sort_out(s, p, "I bow and hand Bo the microphone.", use).missing
+    s.location = "Kuroshio Docks"
+    assert possible.sort_out(s, p, "I bow and hand Bo the microphone.", use).missing
+
+
+def test_what_a_sign_says_is_not_drawn():
+    from narrator.shot import _SCENERY, _WORDS_ON_IT
+    assert _SCENERY.search(_WORDS_ON_IT.split("a flickering neon sign reading 'Berths 1")[0]) and _WORDS_ON_IT.split("a loaf of bread")[0] == "a loaf of bread"
