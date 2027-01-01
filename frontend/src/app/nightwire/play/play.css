@@ -71,7 +71,7 @@
 .nw-typing i:nth-child(3) { animation-delay: .2s; }
 .nw-typing i:nth-child(4) { animation-delay: .4s; }
 @keyframes nw-pulse { 50% { opacity: .25; } }
-.nw-new-lines { position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%); z-index: 2; height: 32px; padding: 0 12px; background: var(--nw-cyan); color: var(--nw-ink); border: 0; font: 700 13px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .14em; cursor: pointer; }
+.nw-new-lines { position: absolute; bottom: calc(100% + 8px); right: 12px; z-index: 2; height: 36px; padding: 0 12px; background: var(--nw-cyan); color: var(--nw-ink); border: 0; font: 700 13px var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .14em; cursor: pointer; }
 .nw-composer { border-top: 1.5px solid var(--nw-frame); background: rgba(11,13,17,.96); padding: 12px 16px 16px; }
 .nw-composer textarea { flex: 1; min-width: 0; resize: none; background: var(--nw-ink); border: 1.5px solid var(--nw-frame-cool); color: #e6e8ec; font-size: 16px; line-height: 1.5; padding: 10px 12px; max-height: calc(6em + 23px); }
 .nw-composer textarea:focus { border-color: var(--nw-cyan); outline: none; }
