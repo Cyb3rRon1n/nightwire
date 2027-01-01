@@ -1,12 +1,13 @@
 """Takes a picture of the player in the story (narrator/moments.py) and puts it in the log and the gallery."""
 
 import time
+from dataclasses import replace
 
 import httpx
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import cinema, film, moments, shot, together
+from narrator import cinema, film, missing, moments, shot, together
 from narrator.cast import _player_turns
 from narrator.image_prompt import QUALITY
 from server.views import CHARACTER_ART
@@ -98,6 +99,8 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
         other, seen = friend, (store.directory / friend.portrait_path).read_bytes()
         tags = await moments.look(narrator_client, friend, seen)
     told = await shot.describe(narrator_client, character.name, other.name if other else None, action, story)
+    if missing.pet_away(session):
+        told = replace(told, objects=tuple(o for o in told.objects if not shot._PET.search(o)))
     if eyes:
         asked = shot.pov(told, "", words, stranger or tags, seen is not None, shot.own_hands(person))
     else:

@@ -132,6 +132,10 @@ def _fresh_name(session: Session, district: str | None, who: str = "") -> str | 
 def find(session: Session, who: str) -> str | None:
     """Someone on the roster from this district whose description shares a real word with this one."""
     here, words = _district(session), _words(who)
+    # "man", and a turn later "man" again: no real word to go by, so the same man got a second name (live, 2026-12-31).
+    now = _player_turns(session)
+    if same := [n for n, p in session.people.items() if p["who"].lower() == who.lower() and p["district"] == here and now - p["turn"] <= 3]:
+        return max(same, key=lambda n: session.people[n]["turn"])
     scores = {n: len(words & _words(p["who"])) for n, p in session.people.items() if p["district"] == here}
     best = max(scores, key=scores.get, default=None)
     return best if best and scores[best] >= 1 and list(scores.values()).count(scores[best]) == 1 else None

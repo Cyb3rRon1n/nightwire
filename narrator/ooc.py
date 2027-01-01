@@ -79,7 +79,7 @@ def quick_answer(session, player_id: str, text: str) -> str | None:
         chrome = ", ".join(CHROME[i].name for i in c.chrome if i in CHROME)
         return f"On you: {', '.join(c.inventory) or 'nothing'}.{f' Chrome in your body: {chrome}.' if chrome else ''}"
     if (call := _CALLS.match(text)) and (who := phone.find_contact(phone.phone_of(session, player_id)["contacts"], call[1])):
-        if who["name"] not in session.present:  # "I call Jun and tell him..." went unanswered (test game 2026-12-29)
+        if who["name"] not in session.present and not any(m["name"] == call[1] for m in session.missing.values()):  # "I call Kuro", a cat  # "I call Jun and tell him..." went unanswered (test game 2026-12-29)
             return f"To reach {who['name']}, open Phone and write to them there. They answer by text."
     if _NOTES.match(text):
         return notes(session, player_id)

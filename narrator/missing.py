@@ -17,6 +17,8 @@ _AFTER = re.compile(r"^,?\s+([A-ZĀĒĪŌŪ][\w'’-]+)")
 _ASKS = re.compile(r"\b(?:ask|look|search|find|seen|saw|describe|show|call|shout|where|check|follow|wait)\w*\b", re.I)
 _YOUNG = re.compile(r"\b(?:son|daughter|niece|nephew|little|kid|baby|younger|small|child)\b", re.I)
 _GROWN = re.compile(r"\b(?:eighteen|nineteen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?|1[89]|[2-9]\d)\b", re.I)
+_ALONG = re.compile(r"\b(?:come (?:home|along|with (?:me|us)|back)|go home together|take (?:him|her|them|it) home|(?:carry|bring|take)\s+\w+\s+(?:back )?(?:home|with me)|(?:with|together with) (?:him|her|them|[A-Z]\w+))\b")
+_SOUND = re.compile(r"(?:\W*(?:m+r+\w*|m+[iaeo]+w*|p+r+\w*|n+ya+\w*|woo+f|wuff|arf|yip|hiss+)\W*)+", re.I)
 GOAL = re.compile(r"^Find .+\. (?:Ask around|Try .+)\.$")
 
 # place -> what was left there. Ordinary places a person could pass through on a bad night.
@@ -62,6 +64,8 @@ def hear(session: Session, player_id: str, action: str) -> bool:
             more = re.sub(r"^.*?describe (?:him|her|them|it)\b[:,]?", "", said.lstrip("> "), flags=re.I)
             m["looks"] = " ".join([*m["looks"].split(), *more.split()])[:200]
         return False
+    if (m := session.missing.get(player_id)) and _ALONG.search(said) and (not m["name"] or re.search(rf"\b(?:{re.escape(m['name'])}|him|her|them|it|me)\b", said)):
+        m["along"] = True  # Haruko said yes and was not in the izakaya (live, 2026-12-31)
     hit = _LOOKS_FOR.search(said)
     if not hit or episode.on(session) or session.in_combat:
         return False
@@ -150,11 +154,42 @@ def line(session: Session) -> str:
         about = f"{me}'s {m['kin']}" + (f" ({m['looks']})" if m["looks"] else "")
         if m["step"] >= 3:
             pet = m["kin"] in ("cat", "dog")
+            if m.get("home"):
+                out.append(f"{who}, {about}, is home now, safe, in {me}'s room.")
+                continue
+            if m.get("along"):
+                out.append(f"{who} is with {me} and goes where {me} goes.")
+            if pet:
+                out.append(f"{who} is a real {m['kin']}: sounds, no words.")
             out.append(f"{who}, {about}, has been found, safe. Why {who} was gone: {m['why']}." + ("" if pet else f" Asked why, {who} says exactly that, in plain words. Asked to come home, {who} says yes and comes along."))
         else:
             known = f"The only thing anybody knows: {who} was seen going to {_it(m['trail'][m['step'] - 1])}." if m["step"] else f"Whoever has not seen {who} says so plainly."
             out.append(f"{me} is looking for {who}, {about}. Nobody is holding {who} and no one else here knows where they are. {known}")
     return " ".join(out)
+
+
+def along(session: Session) -> list[str]:
+    """Who walks with the players now, as somebody who can speak."""
+    return [m["name"] for m in session.missing.values() if m["step"] == 3 and m.get("along") and not m.get("home") and m["name"] in session.people]
+
+
+def came_home(session: Session, player_id: str) -> None:
+    from narrator import felt  # lazy: it reads this
+    m = session.missing.get(player_id)
+    if m and m["step"] == 3 and m.get("along") and not m.get("home"):
+        m["home"] = True
+        felt.say(session, f"{m['name'] or 'Your ' + m['kin']} is home.")
+
+
+def words_from_a_pet(session: Session, speaker: str, text: str) -> bool:
+    """"Kuro: Mia! Mia! Wait!" said the cat (live, 2026-12-31)."""
+    pets = {m["name"].lower() for m in session.missing.values() if m["kin"] in ("cat", "dog")} | {"cat", "dog"}
+    return speaker.lower() in pets and not _SOUND.fullmatch(text)
+
+
+def pet_away(session: Session) -> bool:
+    """Still looking for it: it is not in the picture either."""
+    return any(m["kin"] in ("cat", "dog") and m["step"] < 3 for m in session.missing.values())
 
 
 def about(session: Session, lead: str) -> bool:

@@ -51,3 +51,31 @@ def test_a_child_is_never_drawn():
         s.location = s.missing["p1"]["trail"][s.missing["p1"]["step"] - 1]
         _look(s, "I look for her.")
     assert s.missing["p1"]["step"] == 3 and missing.no_picture(s) and not s.people
+
+
+def test_whoever_comes_along_comes_home():
+    from narrator import cast
+    s = _game(location="Ikebe Low")
+    _look(s, "I look for my mother. She is called Haruko.")
+    for _ in range(2):
+        s.location = s.missing["p1"]["trail"][s.missing["p1"]["step"] - 1]
+        _look(s, "I look for her.")
+    missing.hear(s, "p1", "I ask her to come home with me.")
+    s.location = "Mama Sato's izakaya"
+    cast.refresh(s, "I go to Mama Sato's izakaya.")
+    assert "Haruko" in s.present and "goes where" in missing.line(s)
+    missing.came_home(s, "p1")
+    assert "[felt: Haruko is home.]" in s.log and missing.along(s) == []
+
+
+def test_a_cat_has_no_words_and_no_picture_before_it_is_found():
+    s = _game(location="Ikebe Low")
+    _look(s, "I look for my cat. Her name is Kuro.")
+    assert missing.pet_away(s) and missing.words_from_a_pet(s, "Kuro", "Mia! Wait!") and not missing.words_from_a_pet(s, "Kuro", "Mrrr... Meow.")
+
+
+def test_the_same_man_is_found_again():
+    from narrator import people
+    s = _game()
+    first = people.meet(s, "man", "was hit")
+    assert people.meet(s, "man", "was hit again") == first and len(s.people) == 1

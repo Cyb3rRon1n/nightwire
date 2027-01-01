@@ -1150,7 +1150,6 @@ async def handle_action(
     if trade and not (chip and chip["skill"]):
         must_roll, no_roll = False, True  # their own counter is no gamble
     if felt.over(session) and not session.in_combat and not going:
-        arrival += f"\n\n{felt.OVER_NOW}"
         if risk._BLOW.search(action_text):
             must_roll, no_roll = False, True
     decider = chip if chip is not None and chip["skill"] else None
@@ -1169,6 +1168,8 @@ async def handle_action(
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += apart.note(session, player_id, cut)
+    if felt.over(session) and not session.in_combat and not going:
+        aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:
         aside += f"\n\nEngine: {character.name} finds their friend here, where the friend's scene was going on. Show them meeting in one sentence."
         cut = ""  # the scene left behind needs no title
@@ -1201,7 +1202,8 @@ async def handle_action(
         handover=handover, told=told,
     )
     if own_room and session.location == own_room:
-        session.present = []  # "the last time you saw Hachi", thought in bed, put her in the bedroom (live, 2026-12-31)
+        session.present = missing.along(session)  # "the last time you saw Hachi", thought in bed, put her in the bedroom (live, 2026-12-31)
+        missing.came_home(session, player_id)
     if care:
         felt.heal(session, player_id)
     if song:
@@ -1525,6 +1527,8 @@ async def _run_turn(
     for seg in response.narration if referee_action else []:  # a line lost here is asked for again below
         if seg.speaker != "narrator":
             seg.text = not_a_stranger(session, seg.speaker, seg.text)
+            if missing.words_from_a_pet(session, seg.speaker, seg.text):
+                seg.text = ""
             if not only_words(seg.text.lstrip("'‘\"“ "), referee_action):  # "Tetsu: 'You hit him again." (live, 2026-12-31)
                 seg.text = ""
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
