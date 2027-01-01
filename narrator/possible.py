@@ -62,6 +62,18 @@ _POWER = re.compile(
     r"\bi (?:\w+ )?(?:fly|levitate|teleport|turn (?:myself )?invisible|become invisible|vanish into thin air)\b|"
     r"\b(?:stop|freeze|rewind|turn back) time\b|\bread (?:\w+'?s?'? ){1,3}(?:mind|minds|thoughts)\b|"
     r"\b(?:walk|run|step|pass|phase|go) (?:straight |right )?through (?:the |a )?(?:solid |brick |back )?walls?\b", re.I)
+# "I become the emperor of Japan." got a whole turn about somebody else's status light (live, 2027-01-01).
+_GRAND = re.compile(r"\bI(?:['’]m| am| become| am now|['’]m now| declare myself| crown myself)\s+(?:now\s+)?(?:the\s+|an?\s+)?(?:new\s+)?"
+                    r"(emperor|empress|king|queen|god|goddess|president|prime minister|shogun|ruler|mayor|chosen one|superhero|dragon|vampire|wizard)\b(?!['’])", re.I)
+
+
+def grand(action: str) -> str:
+    """The note for a claim nobody in the street can take seriously: it gets an answer, and it changes nothing."""
+    m = _GRAND.search(_QUOTED.sub(" ", action))
+    return (f"\n\nEngine: that is only what they say; they are no {m[1].lower()} and nobody treats them as one. Somebody right here heard it: "
+            "show that person's face, then give them one dry, funny line back, about the claim. Nobody kneels, pays or obeys.") if m else ""
+
+
 # A lie about having something is talk, and the dice judge it ("I bluff that I have a gun under the table").
 _TALK = re.compile(r"\b(?:bluff|pretend|lie|claim|act like|act as if|make (?:him|her|them) think|"
                    r"(?:say|tell|swear|insist|warn|convince|hint)\b[^.;]*?\b(?:i have|i've got|i carry|i own|there's|there is))\b", re.I)

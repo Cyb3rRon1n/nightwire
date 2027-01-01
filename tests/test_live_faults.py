@@ -653,3 +653,15 @@ def test_somebody_in_a_hurry_still_gets_paid():
 def test_games_begin_differently():
     from server.narration import _FIRST_SIGHTS
     assert len(set(_FIRST_SIGHTS)) >= 12 and not any("smell" in x for x in _FIRST_SIGHTS)
+
+
+def test_an_emperor_gets_an_answer_and_nobody_kneels():
+    from narrator.possible import grand
+    assert "no emperor" in grand("> I become the emperor of Japan.") and "no king" in grand("I am the king of this street.")
+    for no in ("I ask who is the king of the Loop.", 'I say: "I am the queen of noodles."', "I am a godfather to her son.", "I am hungry."):
+        assert grand(no) == "", no
+
+
+def test_the_case_is_paid_once():
+    from narrator.first_job import no_second_pay
+    assert no_second_pay("Jun looks up. He slides you a stack of yen, the crisp bills glinting in the neon.") == "Jun looks up."
