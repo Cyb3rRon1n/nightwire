@@ -40,6 +40,8 @@ class CharacterSheet:
     look: dict = field(default_factory=dict)
     # Their whole figure, for the player who wants it (server/portrait.py): {of: the portrait it was drawn from, outfit, front, side, back}.
     figure: dict = field(default_factory=dict)
+    # A new look during play (narrator/makeover.py): {hair, wear, new: not yet noticed, draw: not yet drawn, tries}.
+    style: dict = field(default_factory=dict)
 
 
 def is_tsukumogami(character: CharacterSheet) -> bool:

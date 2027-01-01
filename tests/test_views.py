@@ -54,6 +54,7 @@ def test_viewer_sees_their_own_full_sheet():
         "presentation": None, "aim": "",
         "look": {},
         "figure": {},
+        "style": {},
         "portraits": [],
     }
 

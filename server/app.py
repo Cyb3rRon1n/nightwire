@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import cinema, moments
+from narrator import cinema, makeover, moments
 from narrator.client import NarratorClient
 from narrator.image_backend import ImageBackend
 from narrator.music import MUSIC_DIR
@@ -18,7 +18,7 @@ from server import moments as pictures
 from server.dispatch import handle_message
 from server.narration import handle_action, narrate_roll, open_scene, refresh_friends, refresh_suggestions, resolve_roll
 from server.phone_turns import deliver_due, handle_text
-from server.portrait import handle_approve_character, handle_figure
+from server.portrait import handle_approve_character, handle_figure, handle_restyle
 from server.status import Monitor
 from server.views import build_view
 
@@ -82,13 +82,13 @@ def create_app(
     late: dict[str, tuple[cinema.Scene, Session, str]] = {}  # a big moment still to be drawn: what, the game as it was, whose
 
     async def _picture(session: Session, player_id: str, inbox: asyncio.Queue | None = None,
-                       scene: cinema.Scene | None = None, then: Session | None = None) -> None:
+                       scene: cinema.Scene | None = None, then: Session | None = None, work=None) -> None:
         if scene:
             then = then or copy.deepcopy(session)
             late.pop(session.session_id, None)
         session.drawing = player_id
         await manager.broadcast(session.session_id, session)
-        drawing = asyncio.create_task(pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene, then,
+        drawing = asyncio.create_task(work or pictures.take(session, store, narrator_client, image_backend, tts_backend, player_id, scene, then,
                                                     eyes=inbox is not None))
         try:
             # A picture the game takes by itself gives way to the story: the next turn waited 60-87 s for one (live,
@@ -259,7 +259,17 @@ def create_app(
                         whose, then = player_id, None
                         if scene is None and session_id in late:
                             scene, then, whose = late[session_id]
-                        if scene or (message.get("type") != "end_combat" and moments.due(session, player_id, before)):
+                        new_look = makeover.waiting(session, player_id) and hasattr(image_backend, "edit")
+                        if new_look:
+                            mark = monitor.start(session, "picture")
+                            try:
+                                await _picture(session, player_id, inbox, work=handle_restyle(session, store, narrator_client, image_backend, tts_backend, player_id))
+                                monitor.end(session, mark)
+                            except Exception as e:  # noqa: BLE001 - the story already has it
+                                session.characters[player_id].style["draw"] = False
+                                session.log.append(f"[image error: new look, {e}]")
+                                monitor.end(session, mark, e)
+                        elif scene or (message.get("type") != "end_combat" and moments.due(session, player_id, before)):
                             mark = monitor.start(session, "picture")
                             try:
                                 await _picture(session, whose, inbox, scene, then)

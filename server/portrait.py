@@ -8,7 +8,8 @@ from pathlib import Path
 from engine.character import CharacterSheet, is_tsukumogami
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import moments, shot
+from narrator import felt, makeover, moments, shot
+from narrator.cast import _player_turns
 from narrator.client import NarratorClient
 from narrator.face import UNHIDDEN, base, describe, sketch_prompt, sketch_wear, stranger_prompt, strangers
 from narrator.image_backend import ImageBackend
@@ -241,6 +242,31 @@ async def handle_figure(session: Session, store: JSONFileSessionStore, narrator_
         raise
     finally:
         session.sketching.pop(player_id, None)
+
+
+async def handle_restyle(session: Session, store: JSONFileSessionStore, narrator_client, image_backend, tts_backend, player_id: str) -> None:
+    """The portrait again with the new hair or clothes and the same face (narrator/makeover.py). The old one stays under "Change your portrait"."""
+    c = session.characters[player_id]
+    for backend in (narrator_client, tts_backend):
+        try:
+            await backend.unload()
+        except (AttributeError, ValueError, TypeError, OSError, httpx.HTTPError, RuntimeError):
+            pass
+    before, figure = c.portrait_path, dict(c.figure)
+    drawn = await image_backend.edit([(store.directory / before).read_bytes()], makeover.edit_prompt(c.style))
+    front = None
+    if figure.get("of") == before:  # they finished their character: the whole figure changes with it
+        front = await image_backend.edit([(store.directory / figure["front"]).read_bytes()], makeover.edit_prompt(c.style, whole=True))
+    _keep(store, session, player_id, c, drawn)
+    if front:
+        c.figure = {"of": c.portrait_path, "outfit": c.style.get("wear") or figure["outfit"], "front": _save(store, session, player_id, "front", front)}
+    c.style["draw"] = False
+    path = f"images/{session.session_id}/moment-{int(time.time())}.jpg"
+    (store.directory / path).parent.mkdir(parents=True, exist_ok=True)
+    (store.directory / path).write_bytes(moments.small(drawn))
+    session.moments.append({"path": path, "player": player_id, "place": session.location or "Kuroshio", "night": session.night, "turn": _player_turns(session), "with": ""})
+    session.log.append(f"[moment: {path}]")
+    felt.say(session, f"{'Your' if len(session.characters) == 1 else c.name + chr(39) + 's'} new look. Want the old one back? It's under Change your portrait, on the character page.")
 
 
 FIGURE_SIZE = (832, 1216)
