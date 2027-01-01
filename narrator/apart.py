@@ -68,7 +68,9 @@ def enter(session: Session, player_id: str, action: str = "") -> str:
 
 
 def _at(place: str | None) -> str:
-    return f"at {place}" if place and re.search(r"['’]s |\b(?:clinic|stage|shrine|station|tower|block|office|studio|docks?|pier)\b", place, re.I) else f"in {place}"
+    if place and re.search(r"['’]s |\b(?:clinic|stage|shrine|station|tower|block|office|studio|docks?|pier|garage)\b", place, re.I):
+        return f"at {place}" if re.search(r"['’]s |^The |^Tenjō", place) else f"at the {place}"
+    return f"in {place}"
 
 
 def join(session: Session, player_id: str, action: str) -> str | None:
