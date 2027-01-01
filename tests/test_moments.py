@@ -246,3 +246,14 @@ def test_somebody_who_stays_in_one_place_gets_pictures_too(tmp_path):
     assert not moments.due(s, "p1", moments.mark(s))
     s.log.append("p1: I wait.")
     assert moments.due(s, "p1", moments.mark(s))
+
+
+def test_no_picture_of_a_room_nobody_has_drawn(tmp_path):
+    from narrator.movement import HOMES
+    s = _game(tmp_path)
+    s.moments, s.location = [], HOMES[s.characters["p1"].lifepath]
+    s.log = ["p1: > I look around."] * 3 + ["p1: > I go home and sleep.", "p1: > I water the plant."]
+    assert not moments.due(s, "p1", ("Kuroshio Docks", 0, []))
+    s.log.append("p1: > I go to the Low-city shrine.")
+    s.location = "Low-city shrine"
+    assert moments.due(s, "p1", ("Kuroshio Docks", 0, []))

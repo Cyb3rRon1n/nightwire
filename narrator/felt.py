@@ -136,8 +136,13 @@ def fight_won(session: Session, player_id: str, rolled: dict) -> tuple[str, str]
     """(what the storyteller is told, what the engine says if they only repeat themselves) when a blow lands. Three won rolls
     against one man at the docks, and each time his grin lingered (live, 2026-12-31)."""
     fight = ("melee", "ranged_combat")
-    if session.in_combat or rolled.get("skill") not in fight or rolled.get("outcome") == "failure":
+    if session.in_combat or rolled.get("skill") not in fight:
         return "", ""
+    if rolled.get("outcome") == "failure":  # a lost punch was told as "the red light fades to amber" (live, 2026-12-31)
+        one = len(session.characters) == 1
+        name = session.characters[player_id].name
+        return "", (f"{'You' if one else name} {'swing' if one else 'swings'} and {'hit' if one else 'hits'} air. The answer comes fast and hard, "
+                    f"and it takes {'you' if one else name} a moment to breathe again.")
     landed = turns = 0
     for line in reversed(session.log):  # this roll is in the log already
         turns += line.startswith(f"{player_id}: > ")

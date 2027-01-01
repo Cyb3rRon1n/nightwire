@@ -173,12 +173,25 @@ def mark(session: Session) -> tuple:
     return session.location, len([j for j in session.journal if j["kind"] == "done"]), session.journal[-1:]
 
 
+def _in_own_room(session: Session, player_id: str, lifepath: str) -> bool:
+    from narrator.movement import destination, home, outside  # lazy: it reads the world
+    for line in reversed(session.log):
+        if line.startswith(f"{player_id}: "):
+            if home(line, lifepath) == session.location:
+                return True
+            if destination(line) or outside(line, session.location):
+                return False
+    return False
+
+
 def due(session: Session, player_id: str, before: tuple) -> bool:
     """A moment worth keeping: a goal just finished, or a place this player has no picture of yet."""
     character = session.characters.get(player_id)
     if character is None or player_id in session.pending_rolls or session.in_combat:
         return False
     if session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
+        return False
+    if _in_own_room(session, player_id, character.lifepath):  # there is no picture of it: a bedroom came out as an alley (live, 2026-12-31)
         return False
     location, _, last = before
     finished = session.journal[-1:] != last and any(j["kind"] == "done" and j["turn"] >= _player_turns(session) - 1 for j in session.journal[-3:])
