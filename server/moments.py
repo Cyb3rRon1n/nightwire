@@ -138,9 +138,17 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
                 return png, other.name if other is not None and count != 0 else "", asked
             await narrator_client.unload()  # one Shinji on each side of the alley (test, 2026-12-31): once more
         raise ValueError(f"{count} people where one should be")
-    png = await image_backend.compose([art, portrait, *([seen] if seen else [])], asked,
-                                      ", ".join([QUALITY, *shot.finish(person, tags, told, moments.STYLE, words)]),
-                                      moments.negative(words).replace("multiple people, 2girls, 2boys, ", "") if other else moments.negative(words))
+    want = 2 if other else 1
+    for _ in range(2):
+        png = await image_backend.compose([art, portrait, *([seen] if seen else [])], asked,
+                                          ", ".join([QUALITY, *shot.finish(person, tags, told, moments.STYLE, words)]),
+                                          moments.negative(words).replace("multiple people, 2girls, 2boys, ", "") if other else moments.negative(words))
+        count = await together.people(narrator_client, png, together.HEADS)
+        if count is None or count <= want:
+            break
+        await narrator_client.unload()  # Mia at the counter and Mia behind it, in one picture (live, 2027-01-01): once more
+    else:
+        raise ValueError(f"{count} people where {want} should be")
     there = other is not None and await together.both_there(narrator_client, png)
     return png, other.name if there else "", asked
 
