@@ -9,7 +9,7 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
-from narrator import climb, crimescene, episode, found, missing, own, promises
+from narrator import climb, crimescene, episode, found, loot, missing, own, promises
 from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
@@ -194,6 +194,7 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
         return
     own.tick(session, player_id, outcomes)
     missing.tick(session, player_id)
+    loot.give_back(session, player_id, action)
     climb.tick(session, player_id, action, outcomes)
     district = home_district(session.location)
     if district and district not in session.seen:
