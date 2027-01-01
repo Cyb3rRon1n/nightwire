@@ -52,3 +52,19 @@ def gives(session: Session, player_id: str, action: str) -> str:
     felt.say(session, f"{'You' if len(session.characters) == 1 else c.name} gave {who} the {thing}.")
     return (f"Engine: {c.name} hands {who} this now: {item}. {who} takes it and has it from now on; {c.name} does not. It is an ordinary thing with no history. Show it in a sentence or two, with what it means to {who}. "
             "It is no gamble, and nobody has to give anything in return.")
+
+
+def gone(session: Session, player_id: str, action: str) -> str:
+    """"My folding knife" after it was given away: Mia carved her name with the one Bo had (live, 2027-01-01)."""
+    c = session.characters.get(player_id)
+    if c is None:
+        return ""
+    for line in reversed(session.log):
+        m = re.match(rf"\[felt: (?:You|{re.escape(c.name)}) gave (?!back )(?P<rest>.+)\.\]$", line)
+        who, _, thing = m["rest"].rpartition(" the ") if m else ("", "", "")
+        if not thing:
+            continue
+        last = re.escape(thing.split()[-1])
+        if re.search(rf"\bmy\s+(?:[\w-]+\s+){{0,3}}?{last}\b", _said(action), re.I) and not any(re.search(rf"\b{last}\b", i, re.I) for i in c.inventory):
+            return f"You gave {who} the {thing}, so it isn't yours to use now. You could ask for it back."
+    return ""

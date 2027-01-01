@@ -39,3 +39,14 @@ def test_a_friend_at_the_table_really_has_it():
     s.characters["p1"].inventory = []
     assert hands.around(s, "p0") == ["Bo", "Mama Sato"] and hands.gives(s, "p0", "I give Bo my folding knife.")
     assert s.characters["p1"].inventory == ["folding knife"] and "folding knife" not in s.characters["p0"].inventory and "Mia gave Bo the folding knife" in s.log[-1]
+
+
+def test_what_was_given_away_is_gone_until_it_comes_back():
+    s = _game(("p1", "Bo"))
+    s.characters["p1"].inventory = []
+    hands.gives(s, "p0", "I give Bo my folding knife.")
+    for action in ("I carve my name into the counter with my folding knife.", "I take out my knife."):
+        assert hands.gone(s, "p0", action).startswith("You gave Bo the folding knife")
+    assert hands.gone(s, "p0", "I ask Bo for the knife.") == "" and hands.gone(s, "p1", "I take out my folding knife.") == "" and hands.gone(s, "p0", "I light my cigarettes.") == ""
+    hands.gives(s, "p1", "I give Mia my folding knife.")
+    assert hands.gone(s, "p0", "I take out my knife.") == "" and hands.gone(s, "p1", "I take out my knife.").startswith("You gave Mia")
