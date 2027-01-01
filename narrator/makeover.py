@@ -121,6 +121,40 @@ def where(session: Session, action: str) -> str:
     return f"\n\nEngine: clothes are bought at {SHOP}, a tailor's shop in Hanabira-chō that is open all night. Whoever is asked names it, and {NOBODY_ELSE}."
 
 
+# On the rails tonight. The tailor names two, and the same two are one tap away.
+_RAILS = ("the long black wool coat", "the short red leather jacket", "the cream linen suit", "the dark blue silk shirt", "the green bomber jacket", "the grey coat with a high collar",
+          "the brown suede jacket", "the white shirt with a black tie")
+_SOLEMN = ("the plain black suit", "the long black wool coat")
+_ADVICE = re.compile(r"\b(?:suits? me|fits? me|recommend|suggest|what (?:should|would|do) (?:i|you)|nothing to wear|something to wear|need (?:an?|some|new|something)|looking for|help me (?:pick|choose|find)|dress me|"
+                     r"funeral|wedding|interview|a date)\b", re.I)
+TAILOR, COUNTER = "tailor", "The tailor looks them over and helps"
+
+
+def on_the_rails(session: Session, player_id: str) -> tuple[str, str]:
+    said = [line for line in session.log if line.startswith(f"{player_id}: ")]
+    if any(re.search(r"\bfuneral\b", line, re.I) for line in said[-3:]):
+        return _SOLEMN
+    worn = session.characters[player_id].style.get("wear", "")
+    rails = [g for g in _RAILS if g != worn]
+    return rails[2 * len(said) % len(rails)], rails[(2 * len(said) + 1) % len(rails)]
+
+
+def advice(session: Session, player_id: str, action: str) -> str:
+    """"I have a funeral tomorrow and nothing to wear", and she sent him away for "a name to wear" (live, 2027-01-02)."""
+    if session.location != SHOP or player_id not in session.characters or not _ADVICE.search(action):
+        return ""
+    one, two = _SOLEMN if re.search(r"\bfuneral\b", action, re.I) else on_the_rails(session, player_id)
+    return (f"\n\nEngine: {COUNTER}: out loud, in one or two plain sentences, she offers {one} or {two} and says honestly which is better on them and why. "
+            "She sells to anybody: no riddles, no conditions, nobody is turned away.")
+
+
+def options(session: Session, player_id: str) -> list[str]:
+    """Clothes to buy with one tap."""
+    if session.location != SHOP or session.in_combat or player_id not in session.characters:
+        return []
+    return [f"I buy {g}." for g in on_the_rails(session, player_id)]
+
+
 def hear(session: Session, player_id: str, action: str, place: str | None = None) -> str:
     """The note for the storyteller when the player changes how they look, or ""."""
     c = session.characters.get(player_id)
