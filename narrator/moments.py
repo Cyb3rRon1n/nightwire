@@ -187,7 +187,7 @@ def _in_own_room(session: Session, player_id: str, lifepath: str) -> bool:
 
 
 _PHOTO = re.compile(r"\bI\s+(?:\w+ly\s+)?(?:(?:take|snap|shoot)\s+(?:a |an |another |one |some |her |his |their )?(?:\w+ )?(?:photo|photograph|picture|pic|snapshot|polaroid)s?\b(?:\s+of\s+(?P<of>[^.!?,]+))?|photograph\s+(?P<it>[^.!?,]+))", re.I)
-_SOMEBODY = re.compile(r"\b(?:me|us|myself|her|him|them|man|woman|lady|guy|person|people|stranger|singer|friends?|every(?:body|one)|vendor|cook|driver|dancer|biker|worker)\b", re.I)
+_SOMEBODY = re.compile(r"\b(?:me|us|myself|her|him|them|man|woman|lady|guy|person|people|stranger|singer|friends?|every(?:body|one)|vendor|customers?|guests?|regulars?|clients?|cook|driver|dancer|biker|worker)\b", re.I)
 _CHILD = re.compile(r"\b(?:kids?|child(?:ren)?|boys?|girls?|bab(?:y|ies)|toddlers?|students?|schoolgirls?|schoolboys?)\b", re.I)
 
 
