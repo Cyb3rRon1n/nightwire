@@ -145,7 +145,7 @@ card = "The club stage is a small Hanabira-chō jazz club: a vintage microphone 
 name = "Second Sleeve"
 aliases = ["clothes shop", "clothing shop", "clothes store", "clothing store", "tailor's shop", "tailor shop", "jacket shop", "boutique"]
 home = "Hanabira-chō"
-card = "Second Sleeve is a narrow tailor's shop in Hanabira-chō, open all night: coats on rails to the ceiling, a sewing machine under one lamp, a tall mirror, a curtain to change behind. Everything was left behind by somebody, then mended. The tailor is blunt about what suits a person. Hazard: an old owner may know the coat. Hook: one coat has a letter sewn in the lining."
+card = "Second Sleeve is a narrow tailor's shop in Hanabira-chō, open all night: coats on rails to the ceiling, a sewing machine under one lamp, a tall mirror, a curtain to change behind. Everything was left behind by somebody, then mended. The tailor, a woman in her fifties, is blunt about what suits a person. Hazard: an old owner may know the coat. Hook: one coat has a letter sewn in the lining."
 
 [[place]]
 name = "Off-ramp garage"
