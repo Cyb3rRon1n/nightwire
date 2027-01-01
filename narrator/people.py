@@ -33,6 +33,9 @@ _MINDS = ("their shift starts in an hour and they have not slept", "the rent wen
 
 def mind(session: Session, name: str) -> str:
     """One each, the same whenever they are met."""
+    for m in session.missing.values():  # asked why he never called, Sora spoke of a broken lift (live, 2026-12-31)
+        if m["name"] == name:
+            return m["why"]
     return _MINDS[zlib.crc32(f"{session.session_id} {name}".encode()) % len(_MINDS)]
 
 

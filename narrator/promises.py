@@ -76,8 +76,8 @@ def held(goal: str) -> bool:
 
 def add_lead(session: Session, lead: str) -> None:
     """A new objective; the oldest past 5 are journaled as set aside (referee leads and director events)."""
-    from narrator import episode
-    if episode.on(session):  # one job tonight
+    from narrator import episode, missing
+    if episode.on(session) or missing.about(session, lead):  # one job tonight
         return
     if any(j["text"] == lead and j["kind"] == "done" and _player_turns(session) - j["turn"] < 10 for j in session.journal):
         return  # finished a moment ago, then handed out again (live test 2026-12-28)

@@ -149,11 +149,17 @@ def line(session: Session) -> str:
         me, who = session.characters[p].name, m["name"] or f"their {m['kin']}"
         about = f"{me}'s {m['kin']}" + (f" ({m['looks']})" if m["looks"] else "")
         if m["step"] >= 3:
-            out.append(f"{who}, {about}, has been found, safe.")
+            pet = m["kin"] in ("cat", "dog")
+            out.append(f"{who}, {about}, has been found, safe. Why {who} was gone: {m['why']}." + ("" if pet else f" Asked why, {who} says exactly that, in plain words. Asked to come home, {who} says yes and comes along."))
         else:
             known = f"The only thing anybody knows: {who} was seen going to {_it(m['trail'][m['step'] - 1])}." if m["step"] else f"Whoever has not seen {who} says so plainly."
             out.append(f"{me} is looking for {who}, {about}. Nobody is holding {who} and no one else here knows where they are. {known}")
     return " ".join(out)
+
+
+def about(session: Session, lead: str) -> bool:
+    """The engine keeps this goal. "See Sora at the shrine" stood beside it when he was already found (live, 2026-12-31)."""
+    return any(m["name"] and re.search(rf"\b{re.escape(m['name'])}\b", lead) for m in session.missing.values())
 
 
 def no_picture(session: Session) -> bool:
