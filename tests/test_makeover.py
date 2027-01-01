@@ -44,3 +44,19 @@ async def test_the_portrait_follows_and_one_friend_notices_once(tmp_path):
     assert "Mama Sato sees" in makeover.noticed(s, "p1") and makeover.noticed(s, "p1") == "" and "dyed red" in makeover.line(s)
     store.save(s)
     assert store.load(s.session_id).characters["p1"].style["hair"]
+
+
+async def test_nobody_is_in_their_own_picture_twice(tmp_path):
+    from server import moments as pictures
+
+    class Counts(_Teller):
+        heads = [3, 2]
+
+        async def look(self, image, question, schema):
+            if "heads" in question:
+                return {"people": self.heads.pop(0)}
+            return await super().look(image, question, schema)
+    s, client, painter = _game(tmp_path), Counts(), _Composer()
+    s.present, s.log = ["Mama Sato"], ["p1: I sit down.", "Mama Sato holds out a cup of tea."]
+    await pictures.take(s, JSONFileSessionStore(tmp_path), client, painter, client, "p1")
+    assert len(painter.asked) == 2 and "the older way" not in painter.asked and s.moments[-1]["with"] == "Mama Sato"
