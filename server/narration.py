@@ -1192,7 +1192,7 @@ async def handle_action(
     if friend := touched or table.spoken_to(session, player_id, action_text):
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
-    aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]))
+    aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:
@@ -1591,6 +1591,8 @@ async def _run_turn(
             response.narration.append(NarrationSegment(speaker=silent, text=line))
             _tidy(response)
             session.log.append(f"[answered: {silent}]")
+    if makeover.COUNTER in prompt_text and not _someone_speaks(response) and (line := await answer(narrator_client, session, makeover.TAILOR, prompt_text[prompt_text.index(makeover.COUNTER):][:400])):
+        response.narration.append(NarrationSegment(speaker=makeover.TAILOR, text=line))
     if ANSWER in prompt_text and not _someone_speaks(response):
         who = asked(session, referee_action or "", going=False) or people.the_one_here(session, referee_action or "")
         if (who in session.present or who in session.people) and (line := await answer(narrator_client, session, who, referee_action or "")) and not _said_before(session, who, line):
@@ -2008,6 +2010,8 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
             chips[0] = _plain_chip(f"I ask {who} what is going on here tonight.")
     if look := crimescene.options(session, player_id)[:2]:
         chips = [*(_plain_chip(text) for text in look), *chips][:3]
+    if rails := makeover.options(session, player_id):
+        chips = [*(_plain_chip(text) for text in rails), *chips][:3]
     if way := episode.options(session, player_id):  # this night's own moments, written; one of the storyteller's beside them when there is room
         chips = [*(_plain_chip(text, len(way) == 1) for text in way), *chips][:3]
     for item in raw if isinstance(raw, list) else []:

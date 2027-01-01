@@ -181,3 +181,32 @@ def test_the_tailor_is_nobody_from_the_streets_outside(tmp_path):
     assert "The tailor" in told and "Mitsu" not in told and locals_line(kuroshio(), s) == ""
     s.location = "Hanabira-chō"
     assert locals_line(kuroshio(), s)
+
+
+def test_the_tailor_helps_and_the_same_clothes_are_one_tap_away(tmp_path):
+    s = _game(tmp_path)
+    s.in_combat, s.location, s.log = False, makeover.SHOP, ["p1: > I go to the clothes shop."]
+    assert makeover.advice(s, "p1", "I look at the lamp.") == ""
+    note, taps = makeover.advice(s, "p1", "I ask the tailor what would suit me."), makeover.options(s, "p1")
+    assert len(set(taps)) == 2 and all(t.removeprefix("I buy ").rstrip(".") in note and makeover.asked(t, True).get("wear") for t in taps)
+    assert "plain black suit" in makeover.advice(s, "p1", "I tell the tailor I have a funeral tomorrow and nothing to wear.")
+    s.log.append("p1: > I tell the tailor I have a funeral tomorrow.")
+    assert makeover.options(s, "p1")[0] == "I buy the plain black suit."
+    for g in (*makeover._RAILS, *makeover._SOLEMN):
+        assert makeover.asked(f"I buy {g}.", True) == {"wear": g}
+    s.location = "Hanabira-chō"
+    assert makeover.options(s, "p1") == []
+
+
+async def test_the_tailor_answers_when_the_story_forgets(tmp_path):
+    from narrator.answers import answer
+    s = _game(tmp_path)
+    s.location = makeover.SHOP
+
+    class _Says:
+        async def judge(self, messages, schema):
+            assert "Second Sleeve" in messages[0]["content"]
+            return {"answer": "The black suit. It forgives a bad night."}
+    assert await answer(_Says(), s, makeover.TAILOR, "what would suit me") == "The black suit. It forgives a bad night."
+    s.location = "Hanabira-chō"
+    assert await answer(_Says(), s, makeover.TAILOR, "what would suit me") == ""

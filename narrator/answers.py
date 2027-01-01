@@ -5,7 +5,7 @@ person's own card. Replaces redoing the scene, so it is quicker too."""
 import re
 
 from engine.session import Session
-from narrator import missing, people
+from narrator import makeover, missing, people
 from narrator.memory import knows, not_a_stranger, their_own
 from narrator.risk import _BLOW
 from narrator.souls import play
@@ -38,9 +38,10 @@ async def answer(client, session: Session, who: str, action: str) -> str:
         return ""
     npc = next((n for n in kuroshio().npcs if n.name == who), None)
     met = session.people.get(who)
-    if npc is None and met is None:
+    shop = who == makeover.TAILOR and session.location == makeover.SHOP
+    if npc is None and met is None and not shop:
         return ""
-    card = npc.card if npc else f"You are {met['who']}. On your mind tonight: {people.mind(session, who)}. You know no secrets."
+    card = next(p.card for p in kuroshio().places if p.name == makeover.SHOP) if shop else npc.card if npc else f"You are {met['who']}. On your mind tonight: {people.mind(session, who)}. You know no secrets."
     known = "; ".join(knows(session, who)[-4:])[:500]
     known = f"You know the one in front of you well enough. You remember: {known}. Never ask their name or treat them as new.\n" if known else ""
     if search := missing.line(session):
