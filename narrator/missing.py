@@ -18,10 +18,11 @@ _ASKS = re.compile(r"\b(?:ask|look|search|find|seen|saw|describe|show|call|shout
 _YOUNG = re.compile(r"\b(?:son|daughter|niece|nephew|little|kid|baby|younger|small|child)\b", re.I)
 _GROWN = re.compile(r"\b(?:eighteen|nineteen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?|1[89]|[2-9]\d)\b", re.I)
 _ALONG = re.compile(r"\b(?:come (?:home|along|with (?:me|us)|back)|go home together|take (?:him|her|them|it) home|(?:carry|bring|take)\s+\w+\s+(?:back )?(?:home|with me)|(?:with|together with) (?:him|her|them|[A-Z]\w+))\b")
-_SOUND = re.compile(r"(?:\W*(?:m+r+\w*|m+[iaeo]+w*|p+r+\w*|n+ya+\w*|woo+f|wuff|arf|yip|hiss+)\W*)+", re.I)
+_SOUND = re.compile(r"(?:\W*(?:m+r+\w*|m+[iaeo]+w+|p+r+\w*|n+ya+\w*|woo+f|wuff|arf|yip|hiss+)\W*)+", re.I)
 GOAL = re.compile(r"^Find .+\. (?:Ask around|Try .+)\.$")
 
 # place -> what was left there. Ordinary places a person could pass through on a bad night.
+_PET_TRACE = "a saucer somebody put out for {name}, licked clean"
 _TRACES = {
     "Low-city shrine": "a paper charm with {name}'s name on it, tied up tonight, the ink still wet",
     "Courier depot": "{name}'s name in the night clerk's book: one evening's work, paid, left alone",
@@ -31,14 +32,18 @@ _TRACES = {
     "Off-ramp garage": "a rider who gave {name} a lift and says they hardly spoke, only looked out at the city",
     "Capsule tower": "a capsule rented for one night under {name}'s own name, and a folded blanket",
 }
-_WHY = (
-    "they owed somebody a small sum, were ashamed, and took night work to pay it back before anyone at home found out",
-    "they needed a few nights of being nobody's anything, and meant to call, and then it had been too long to call",
-    "they lost a job and could not say it out loud, so they went out every evening as if they still had it",
+_WHY = (  # as they say it
+    "I owed somebody a small sum. I was ashamed, so I took night work, to pay it back before anyone at home found out.",
+    "I needed a few nights of being nobody's anything. I meant to call, and then it had been too long to call.",
+    "I lost my job and I could not say it out loud. So I went out every evening as if I still had it.",
 )
 _SEX = {**dict.fromkeys(("brother", "father", "dad", "son", "husband", "uncle", "grandfather", "grandpa", "boyfriend", "nephew"), "man"),
         **dict.fromkeys(("sister", "mother", "mum", "mom", "daughter", "wife", "aunt", "grandmother", "grandma", "girlfriend", "niece"), "woman")}
-_WHY_PET = "they followed somebody with warm food, and have been spoiled by strangers ever since"
+_WHY_PET = "they followed somebody with warm food and got spoiled by strangers"
+
+
+def _trace(m: dict, place: str) -> str:
+    return (_PET_TRACE if m["kin"] in ("cat", "dog") else _TRACES[place]).format(name=m["name"] or f"the {m['kin']}")
 
 
 def _it(place: str) -> str:
@@ -100,10 +105,10 @@ def step(session: Session, player_id: str, action: str, place: str | None) -> st
         return ""
     if m["step"] == 1:
         m["next"] = 2
-        return (f"Engine: {who} was here. {me} finds {_TRACES[here].format(name=who)}. Somebody here says out loud where {who} was going next: {_it(m['trail'][1])}. "
+        return (f"Engine: {who} was here. {me} finds {_trace(m, here)}. Somebody here says out loud where {who} was going next: {_it(m['trail'][1])}. "
                 f"{who} is not here any more.")
     m["next"] = 3
-    speaks = "comes running" if m["kin"] in ("cat", "dog") else f"speaks first, in their own voice, and says the reason: {m['why']}"
+    speaks = "comes running" if m["kin"] in ("cat", "dog") else f"speaks first, in their own voice, and says why: {m['why']}"
     return (f"Engine: {who} is here, alive and well. {me} sees them before they see {me}. {who} {speaks}. Nobody interrupts. What happens now is up to {me}: do not decide what "
             f"{me} feels, says or does.")
 
@@ -120,7 +125,11 @@ def tick(session: Session, player_id: str) -> None:
     session.active_objectives = [o for o in session.active_objectives if o != old]
     if m["step"] < 3:
         session.active_objectives.insert(0, goal(m))
-        felt.say(session, f"{who[0].upper()}{who[1:]} was seen: {'on the way to ' if m['step'] == 1 else 'next stop, '}{_it(m['trail'][m['step'] - 1])}.")
+        if m["step"] == 1:
+            felt.say(session, f"{who[0].upper()}{who[1:]} was seen on the way to {_it(m['trail'][0])}.")
+        else:  # the storyteller forgot the trace one time in three
+            found = _trace(m, m["trail"][0])
+            felt.say(session, f"At {_it(m['trail'][0])}: {found}. Next stop: {_it(m['trail'][1])}.")
         return
     from narrator.cast import _player_turns
     m["at"] = _player_turns(session)
@@ -151,7 +160,8 @@ def line(session: Session) -> str:
         if p not in session.characters:
             continue
         me, who = session.characters[p].name, m["name"] or f"their {m['kin']}"
-        about = f"{me}'s {m['kin']}" + (f" ({m['looks']})" if m["looks"] else "")
+        she = {"woman": ", she", "man": ", he"}.get(_SEX.get(m["kin"], ""), "")
+        about = f"{me}'s {m['kin']}{she}" + (f" ({m['looks']})" if m["looks"] else "")
         if m["step"] >= 3:
             pet = m["kin"] in ("cat", "dog")
             if m.get("home"):
@@ -161,7 +171,7 @@ def line(session: Session) -> str:
                 out.append(f"{who} is with {me} and goes where {me} goes.")
             if pet:
                 out.append(f"{who} is a real {m['kin']}: sounds, no words.")
-            out.append(f"{who}, {about}, has been found, safe. Why {who} was gone: {m['why']}." + ("" if pet else f" Asked why, {who} says exactly that, in plain words. Asked to come home, {who} says yes and comes along."))
+            out.append(f"{who}, {about}, has been found, safe." + (f" {who} {m['why'][5:]}." if pet else f" Asked why, {who} says: {m['why']} Asked to come home, {who} says yes and comes along."))
         else:
             known = f"The only thing anybody knows: {who} was seen going to {_it(m['trail'][m['step'] - 1])}." if m["step"] else f"Whoever has not seen {who} says so plainly."
             out.append(f"{me} is looking for {who}, {about}. Nobody is holding {who} and no one else here knows where they are. {known}")

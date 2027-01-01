@@ -92,7 +92,7 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
     other, seen, stranger, tags = together.beside(session, action, story, scene.who if scene else ""), None, "", []
     if other is not None and other.slug:
         seen = (CHARACTER_ART / other.slug / "neutral.jpg").read_bytes()
-        tags = [{"feminine": "1girl", "masculine": "1boy"}.get(other.presentation, "1other"), *together.on_the_street(other)]
+        tags = [{"feminine": "1girl", "masculine": "1boy"}.get(other.presentation, "1other"), *(together.face_to_face if eyes else together.on_the_street)(other)]
     elif other is not None:
         stranger, tags = other.who, ["1other"]
     elif friend := together.friend(session, player_id):
