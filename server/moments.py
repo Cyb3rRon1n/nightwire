@@ -98,7 +98,12 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
     elif friend := together.friend(session, player_id):
         other, seen = friend, (store.directory / friend.portrait_path).read_bytes()
         tags = await moments.look(narrator_client, friend, seen)
+    subject = moments.photo(action) if eyes else None
+    if thing := moments.of_a_thing(session, subject):  # a photo of the eel is of the eel, not of Mama Sato behind it
+        other, seen, stranger, tags = None, None, "", []
     told = await shot.describe(narrator_client, character.name, other.name if other else None, action, story)
+    if subject is not None:  # through the lens: no hands, no phone
+        told = replace(told, player="looks", objects=(shot.dish(subject), *told.objects[1:2]) if thing else told.objects)
     if missing.pet_away(session):
         told = replace(told, objects=tuple(o for o in told.objects if not shot._PET.search(o)))
     if eyes:
