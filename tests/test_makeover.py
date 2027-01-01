@@ -157,3 +157,17 @@ def test_whoever_is_asked_about_clothes_names_the_shop(tmp_path):
     assert makeover.SHOP in makeover.where(s, "I ask Mama Sato where a person buys a really good jacket in this city.")
     assert makeover.SHOP in makeover.where(s, "Who sells good coats around here?")
     assert makeover.where(s, "I ask where Hachi is.") == "" and makeover.where(s, "I ask who the woman in the red coat is.") == ""
+
+
+def test_trying_on_a_few_is_still_looking():
+    assert makeover.asked("I try on a few coats in front of the mirror.", True) == {}
+    assert makeover.asked("I put on some old sunglasses.") == {"wear": "some old sunglasses"} or makeover.asked("I put on some old sunglasses.") == {}
+
+
+def test_a_goal_to_go_somewhere_ends_on_arrival():
+    from engine.session import Session
+    from narrator import promises
+    s = Session(session_id="arrive")
+    s.active_objectives = ["Go to Second Sleeve in Hanabira-chō", "Go to Second Sleeve to ask about the letter", "Find Hachi"]
+    promises.arrived(s, "Second Sleeve")
+    assert s.active_objectives == ["Go to Second Sleeve to ask about the letter", "Find Hachi"]

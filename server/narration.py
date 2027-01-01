@@ -1146,6 +1146,7 @@ async def handle_action(
             arrival += f"\n\n{FERRY_NOTE}"
         session.location = going
         session.log.append(f"[moved: {going} (action)]")
+        promises.arrived(session, going)
         session.pending_chrome_offers.pop(player_id, None)  # the seller stayed behind
     if trade:
         arrival += f"\n\n{trade}"

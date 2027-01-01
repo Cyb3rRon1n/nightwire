@@ -171,7 +171,9 @@ async def _draw(session, store, narrator_client, image_backend, player_id, chara
         await say(f"Drawing {n + 1} of {TAKES}: painting")
         last = n == TAKES - 1
         keep = not last and "sketch" not in extra  # the next sketch needs the room
-        _keep(store, session, player_id, character, await image_backend.generate_portrait(description, negative=negative, keep=keep, **extra))
+        image = await image_backend.generate_portrait(description, negative=negative, keep=keep, **extra)
+        # Only the first one becomes them. The next took over from it while Lune was already in the story: another person (live, 2027-01-02).
+        _keep(store, session, player_id, character, image, face=character.portrait_path or "" if n else "")
         if not last and stop():
             await image_backend.make_room()
             break
