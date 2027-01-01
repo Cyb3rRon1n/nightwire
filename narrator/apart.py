@@ -32,6 +32,19 @@ def _go(session: Session, spot: dict) -> None:
     session.present = list(spot["present"])
 
 
+def _own_way(session: Session, left: dict, action: str) -> bool:
+    """Mia went to the izakaya, Kit to the shrine, Ren to the garage: the table was pulled from place to place, and the shrine
+    keeper answered in the garage (live, 2027-01-01). Heading somewhere else, or talking to somebody back there, is not going along."""
+    from narrator.movement import destination  # lazy: it reads the package
+    said = _QUOTES.sub(" ", action)
+    if episode.on(session) or re.search(r"\b(?:we|us|let['’]?s|together|everybody|everyone)\b", said, re.I):
+        return False
+    if (to := destination(action)) and to != session.location:
+        return True
+    there = [re.escape(w) for n in left["present"] if n not in session.present for w in (n, n.split()[0]) if w not in ("Mama", "Old", "Captain", "Mei")]
+    return bool(there and re.search(rf"\bI\s+\w+\s+(?:(?:to|with|at)\s+)?(?:{'|'.join(there)})\b", said))
+
+
 def enter(session: Session, player_id: str, action: str = "") -> str:
     """The scene of whoever acts now. Returns the line that cuts to it, when the last turn was somewhere else."""
     if player_id not in session.characters:
@@ -40,6 +53,9 @@ def enter(session: Session, player_id: str, action: str = "") -> str:
     if not session.apart and left and player_id in left["who"] and left["place"] != session.location and _STAY.search(_QUOTES.sub(" ", action)):
         session.apart = {p: _spot(session) for p in session.characters}  # the others went, and this one says no
         session.apart[player_id] = {"place": left["place"], "present": left["present"]}
+    elif not session.apart and left and player_id in left["who"] and left["place"] != session.location and _own_way(session, left, action):
+        session.apart = {p: {"place": left["place"], "present": left["present"]} if p in left["who"] else _spot(session) for p in session.characters}
+        session.apart[player_id]["own_way"] = True  # nobody is dragged along this time
     if left and action and player_id in left["who"]:
         left["who"].remove(player_id)
     if not session.apart:
@@ -83,7 +99,7 @@ def settle(session: Session, player_id: str, stood: dict, action: str = "") -> N
     if session.location != stood["place"]:
         meet(session)
     here, moved = _spot(session), session.location != stood["place"]
-    alone = bool(stood["place"]) and not episode.on(session) and bool(re.search(_ALONE.pattern.format(names=_names(session, player_id)), _QUOTES.sub(" ", action), re.I))
+    alone = session.apart.get(player_id, {}).get("own_way") or bool(stood["place"]) and not episode.on(session) and bool(re.search(_ALONE.pattern.format(names=_names(session, player_id)), _QUOTES.sub(" ", action), re.I))
     if moved and not session.apart:
         if alone:
             session.apart = {p: dict(stood) for p in others}

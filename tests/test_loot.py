@@ -11,6 +11,9 @@ def test_a_thief_has_something_and_can_give_it_back():
     assert thing[7:] in note and not possible.sort_out(s, "p1", "I look at what I got.", [{"quote": "what I got", "thing": "what I got", "kind": "carried"}]).missing
     loot.give_back(s, "p1", "> I feel bad and give it back.")
     assert thing not in bag and any("gave back" in l for l in s.log)
+    assert thing[7:] in loot.note(s, "p1")
+    s.log += ["p1: > I wait."] * 3
+    assert loot.note(s, "p1") == ""
 
 
 def test_the_thing_named_is_the_thing_taken():

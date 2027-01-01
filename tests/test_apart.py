@@ -78,3 +78,27 @@ def test_wataru_is_at_his_shrine_and_jun_not_on_the_pier():
     cast.refresh(s, "> I ask Wataru Ono about the phone.")
     assert "Wataru Ono" in s.present
     assert not cast.on_stage("Jun Arakawa", "You take it. Jun is waiting for it.") and cast.on_stage("Jun Arakawa", "Jun is waiting at the bar.")
+
+
+def test_three_friends_go_three_ways_and_meet_for_dinner():
+    s = _two(("p2", "Ren"))
+    _turn(s, "p0", "> I go to Mama Sato's izakaya.", "Mama Sato's izakaya", ["Mama Sato"])
+    _turn(s, "p1", "> I go to the Low-city shrine.", "Low-city shrine", ["Wataru Ono"])
+    assert s.apart["p0"]["place"] == "Mama Sato's izakaya" and s.apart["p2"]["place"] == "Ikebe Low"
+    _turn(s, "p2", "> I go to the Off-ramp garage.", "Off-ramp garage")
+    assert _turn(s, "p0", "> I ask Mama Sato what is good tonight.") == "Meanwhile, at Mama Sato's izakaya." and s.present == ["Mama Sato"]
+    _turn(s, "p2", "> I ask who has the fastest bike here.")
+    assert s.location == "Off-ramp garage" and s.present == []
+    _turn(s, "p1", "> I go to Mama Sato's izakaya.", "Mama Sato's izakaya", ["Mama Sato"])
+    _turn(s, "p2", "> I go to Mama Sato's izakaya.", "Mama Sato's izakaya", ["Mama Sato"])
+    assert s.apart == {} and s.present == ["Mama Sato"]
+
+
+def test_talking_to_somebody_back_there_is_not_going_along():
+    s = _two()
+    _turn(s, "p0", "> I go to the Low-city shrine.", "Low-city shrine", ["Wataru Ono"])
+    _turn(s, "p1", "> I look at the lanterns.")
+    assert s.apart == {} and s.location == "Low-city shrine"  # went along
+    s = _two()
+    _turn(s, "p0", "> I go to the Low-city shrine.", "Low-city shrine", ["Wataru Ono"])
+    assert _turn(s, "p1", "> I ask Daisuke for a drink.") == "Meanwhile, in Ikebe Low." and s.apart["p0"]["place"] == "Low-city shrine"

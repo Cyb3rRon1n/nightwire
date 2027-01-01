@@ -1167,7 +1167,7 @@ async def handle_action(
     if friend := table.spoken_to(session, player_id, action_text):
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
-    aside += apart.note(session, player_id, cut)
+    aside += apart.note(session, player_id, cut) + loot.note(session, player_id)
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:

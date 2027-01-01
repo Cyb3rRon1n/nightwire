@@ -90,6 +90,8 @@ def _unnamed(text: str, other: str | None) -> str:
     return re.sub(rf"\b(?:{'|'.join(re.escape(n) for n in (other, *other.split()) if len(n) > 2)})\b", "the other person", text) if other else text
 
 
+# "eel" at dinner was a whole raw fish on the counter (live, 2027-01-01).
+_DISH = re.compile(r"^(?:an? |the |some )?(?:grilled |hot |fresh )?(eel|squid|fish)$", re.I)
 _PET = re.compile(r"\b(cat|kitten|dog|puppy|crow)\b(?!['’-]|\s+(?:statue|mask|ears?|sign|logo|charm|figure|food|walk))", re.I)
 
 
@@ -98,7 +100,7 @@ async def describe(client, player: str, other: str | None, action: str, story: s
     said = f"The player is {player}. " + (f"The other person is {other}." if other else "Nobody else is in the picture.")
     answer = await client.judge([{"role": "system", "content": _ASK},
                                  {"role": "user", "content": f"{said}\n{player} did: {action}\nStory:\n{story[-1400:]}"}], _SCHEMA)
-    objects = [_clean(o, ()) for o in answer.get("objects") or []]
+    objects = [_DISH.sub(r"grilled \1 on rice in a bowl", _clean(o, ())) for o in answer.get("objects") or []]
     light = _clean(answer.get("light"), ())
     if pet := _PET.search(f"{action} {story}"):  # she asked who else fed the cat, and the picture had a curtain (live, 2026-12-31)
         objects = [f"a small {pet[1].lower()}", *(o for o in objects if not _PET.search(o))]
