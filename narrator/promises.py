@@ -70,8 +70,8 @@ def copies(lead: str, task: str) -> bool:
 def held(goal: str) -> bool:
     """Goals the engine keeps itself: Jun's first job and what a player came for (narrator/aims.py). The referee marked
     "Stand guard at the Courier depot" done before the soldier got there (test game 2026-12-29)."""
-    from narrator import aims, episode  # lazy: they read this
-    return goal in (*_NEXT, *_NEXT.values()) or goal in aims.goals() or goal in episode.goals()
+    from narrator import aims, episode, missing  # lazy: they read this
+    return bool(missing.GOAL.match(goal)) or goal in (*_NEXT, *_NEXT.values()) or goal in aims.goals() or goal in episode.goals()
 
 
 def add_lead(session: Session, lead: str) -> None:

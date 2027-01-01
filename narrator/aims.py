@@ -9,7 +9,7 @@ from pathlib import Path
 
 from engine import phone
 from engine.session import Session
-from narrator import climb, crimescene, episode, found, own, promises
+from narrator import climb, crimescene, episode, found, missing, own, promises
 from narrator.world import kuroshio
 
 _PATH = Path(__file__).parent / "worlds" / "aims.toml"
@@ -102,7 +102,7 @@ def hear(session: Session, player_id: str, action: str) -> None:
 def line(session: Session) -> str:
     """For the storyteller."""
     wants = " ".join(f"What this player wants: {c.name} {a['steer']}" for p, c in session.characters.items() if (a := of(session, p)))
-    return " ".join(x for x in ("" if episode.on(session) else wants, climb.line(session), own.line(session), found.line(session), crimescene.line(session), episode.line(session)) if x)
+    return " ".join(x for x in ("" if episode.on(session) else wants, climb.line(session), own.line(session), missing.line(session), found.line(session), crimescene.line(session), episode.line(session)) if x)
 
 
 def next_task(session: Session, who: str) -> dict | None:
@@ -143,6 +143,8 @@ def back_to(session: Session, player_id: str, tapped: str) -> str | None:
 def suggest(session: Session, goal: str, player_id: str | None = None) -> str | None:
     """The plain next step toward one of these goals, for the Goal suggestion."""
     from narrator.movement import home_district
+    if missing.GOAL.match(goal):
+        return missing.suggest(session, player_id, goal)
     if goal in own.GOALS:
         return own.suggest(session, goal, player_id)
     if goal in climb.goals():
@@ -191,6 +193,7 @@ def tick(session: Session, player_id: str, action: str, outcomes: list[str]) -> 
     if c is None or player_id in session.pending_rolls:
         return
     own.tick(session, player_id, outcomes)
+    missing.tick(session, player_id)
     climb.tick(session, player_id, action, outcomes)
     district = home_district(session.location)
     if district and district not in session.seen:

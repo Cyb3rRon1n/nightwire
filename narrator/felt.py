@@ -141,8 +141,12 @@ def fight_won(session: Session, player_id: str, rolled: dict) -> tuple[str, str]
     if rolled.get("outcome") == "failure":  # a lost punch was told as "the red light fades to amber" (live, 2026-12-31)
         one = len(session.characters) == 1
         name = session.characters[player_id].name
-        return "", (f"{'You' if one else name} {'swing' if one else 'swings'} and {'hit' if one else 'hits'} air. The answer comes fast and hard, "
-                    f"and it takes {'you' if one else name} a moment to breathe again.")
+        you, your, s = ("You", "Your", "") if one else (name, f"{name}'s", "s")
+        lines = (f"{you} swing{s} and hit{s} air. The answer comes fast and hard, and it takes {you if s else 'you'} a moment to breathe again.",
+                 f"{your} fist glances off a shoulder. An elbow comes back the other way, and for a second the lights are upside down.",
+                 f"Too slow. {you} see{s} the next one coming and still can't get out of its way.")
+        told = "\n".join(session.log[-40:])  # the same line twice would be cut as a repeat
+        return "", next((x for x in lines if x not in told), lines[0])
     landed = turns = 0
     for line in reversed(session.log):  # this roll is in the log already
         turns += line.startswith(f"{player_id}: > ")

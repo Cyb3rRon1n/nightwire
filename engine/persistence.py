@@ -111,6 +111,7 @@ class JSONFileSessionStore:
             seen=data.get("seen", []),
             tasks_done=data.get("tasks_done", []),
             offers=data.get("offers", {}),
+            missing=data.get("missing", {}),
             venues=data.get("venues", {}),
             found=data.get("found", {}),
             searched=data.get("searched", {}),

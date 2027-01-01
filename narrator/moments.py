@@ -11,6 +11,7 @@ from pathlib import Path
 
 from engine.character import CharacterSheet, is_tsukumogami
 from engine.session import Session
+from narrator import missing
 from narrator.cast import _player_turns
 from narrator.face import _plain
 from narrator.image_prompt import NEGATIVE, QUALITY
@@ -187,7 +188,7 @@ def _in_own_room(session: Session, player_id: str, lifepath: str) -> bool:
 def due(session: Session, player_id: str, before: tuple) -> bool:
     """A moment worth keeping: a goal just finished, or a place this player has no picture of yet."""
     character = session.characters.get(player_id)
-    if character is None or player_id in session.pending_rolls or session.in_combat:
+    if character is None or player_id in session.pending_rolls or session.in_combat or missing.no_picture(session):
         return False
     if session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
         return False

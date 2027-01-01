@@ -589,3 +589,10 @@ def test_a_beaten_man_is_down():
 def test_a_drunk_speaks_not_his_legs():
     from narrator.speakers import whole_name
     assert whole_name(_s(), "legs of a drunk") == "drunk" and whole_name(_s(), "Mama Sato") == "Mama Sato"
+
+
+def test_what_she_does_and_what_she_says_are_not_swapped():
+    from server.narration import _tidy
+    r = _said(("Tomoe", "She waves a ladle, her left hand’s chrome slow in the cold."), ("narrator", "You’re not from around here, are you?"))
+    _tidy(r)
+    assert [x.speaker for x in r.narration] == ["narrator", "Tomoe"]

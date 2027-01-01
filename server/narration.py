@@ -34,7 +34,7 @@ from narrator import craft, people, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import apart, climb, crimescene, episode, felt, first_job, found, own, table
+from narrator import apart, climb, crimescene, episode, felt, first_job, found, missing, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -389,6 +389,10 @@ def _tidy(response) -> None:
     _split_run_on(response)
     said = response.narration  # "...who lights them: Kenji Moro." and then "Kenji Moro." again (live, 2026-12-31)
     response.narration[:] = [seg for i, seg in enumerate(said) if not (i and seg.speaker != "narrator" and seg.speaker == said[i - 1].speaker and len(seg.text.split()) <= 4 and seg.text.strip(" .!") in said[i - 1].text)]
+    for seg, after in zip(response.narration, response.narration[1:]):  # "Tomoe: She waves a ladle." and then her words as story (live, 2026-12-31)
+        if seg.speaker != "narrator" and after.speaker == "narrator" and re.match(r"(?:He|She|His|Her)\s", seg.text) and "?" not in seg.text and (
+                re.match(r"You[^.!]{3,70}\?", after.text) or speakers.is_speech(after.text)):
+            seg.speaker, after.speaker = after.speaker, seg.speaker
     for seg in response.narration:
         if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
             seg.speaker = "narrator"
@@ -1051,6 +1055,7 @@ async def handle_action(
         return  # said by phone, and Jun has answered
     if character is not None and chip is None and not is_ooc(action_text):
         aims.hear(session, player_id, unwrap(action_text)[0])
+        missing.hear(session, player_id, unwrap(action_text)[0])
     quick = quick_answer(session, player_id, action_text) if character is not None and chip is None else None
     if quick is not None:
         session.log.append(f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]")
@@ -1086,7 +1091,8 @@ async def handle_action(
         if not going and not session.in_combat and not episode.on(session):
             going = outside(unwrap(action_text)[0], session.location)
     handover = "" if unwrap(action_text)[1] else first_job.step(session, player_id, unwrap(action_text)[0], going or session.location)
-    trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0]))
+    trade = opened or ("" if going or handover else own.serves(session, player_id, unwrap(action_text)[0])) or (
+        "" if handover or character is None else missing.step(session, player_id, unwrap(action_text)[0], going or session.location))
     gone = not handover and first_job.speaks_of_case(session, action_text)
     if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text) and not episode.risky(session, action_text, player_id):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
@@ -1518,6 +1524,8 @@ async def _run_turn(
                 seg.text = ""
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     if plain and felt.OVER in prompt_text and not felt.DOWN_NOW.search(_prose(response)):  # told it was over, and he only tightened his grip (live, 2026-12-31)
+        response.narration[:] = []
+    if plain and len(_prose(response).split()) < 8:  # "Something is still running." was the whole fight (live, 2026-12-31)
         response.narration[:] = []
     if plain and not response.narration:
         response.narration.append(NarrationSegment(speaker="narrator", text=plain))
