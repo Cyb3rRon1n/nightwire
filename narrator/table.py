@@ -39,7 +39,7 @@ def alone(session: Session, player_id: str, action: str = "") -> bool:
 def leave_be(session: Session, narration: list) -> None:
     """Nobody walks up: speech goes, and so do sentences about whoever spoke or stood near, while something is left to read."""
     near = {n for n in (*session.present, *(seg.speaker for seg in narration)) if n != "narrator"}
-    names = "|".join(re.escape(w) for n in near for w in {n, n.split()[0]} if len(w) > 2)
+    names = "|".join(re.escape(w) for n in near for w in {n, n.split()[0]})
     kept, cut = [], False
     for seg in narration:
         if seg.speaker == "narrator":
