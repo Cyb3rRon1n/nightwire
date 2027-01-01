@@ -181,6 +181,8 @@ def no_guessed_gender(session: Session, narration: list) -> None:
             if who:
                 s = re.sub(rf"^(?:{start})\b(?=\s+\w+s\b)", who, s, flags=re.I)
                 s = re.sub(rf"\b(?:{own})\b(?=\s+[a-z])(?!\s+(?:to|and|with|for|in|on|at|as|from)\b)", lambda m: "Their" if m[0][0].isupper() else "their", s, flags=re.I)
+                if "his" in own.split("|"):
+                    s = re.sub(r"\b([Hh])im\b", lambda m: "Them" if m[1] == "H" else "them", s)  # "it belongs to him now": Bo (live, 2027-01-01)
             out.append(s)
         seg.text = " ".join(out)
 
