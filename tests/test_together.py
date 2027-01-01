@@ -158,3 +158,5 @@ def test_her_eyes_are_her_own_colour():
     from narrator.designs import kuroshio_designs
     tags = together.face_to_face(next(d for d in kuroshio_designs().values() if d.slug == "mama-sato"))
     assert "brown eyes" in tags[:6] and "black cloth apron" in tags and "techwear apron" not in tags
+    lan = next(d for d in kuroshio_designs().values() if d.slug == "mei-lan")
+    assert "blue eyes" in together.face_to_face(lan)[:4]

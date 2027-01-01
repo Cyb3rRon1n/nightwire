@@ -72,12 +72,23 @@ def notes(session, player_id: str) -> str:
     return " ".join(["Your notes.", f"Still open: {'; '.join(left)}." if left else "Nothing open.", f"What you were told: {' '.join(told[-6:])}" if told else "Nobody has told you anything worth underlining yet."])
 
 
+def _just_woke(session, player_id: str) -> bool:
+    for line in reversed(session.log):
+        if line.startswith("[moved: ") and line.endswith("(beaten)]"):
+            return True
+        if line.startswith(f"{player_id}: ") or line.startswith("[moved: "):
+            return False
+    return False
+
+
 def quick_answer(session, player_id: str, text: str) -> str | None:
     text = unwrap(text)[0]
     if _POCKETS.match(text):
         c = session.characters[player_id]
         chrome = ", ".join(CHROME[i].name for i in c.chrome if i in CHROME)
         return f"On you: {', '.join(c.inventory) or 'nothing'}.{f' Chrome in your body: {chrome}.' if chrome else ''}"
+    if re.search(r"\bI\s+(?:hit|punch|kick|stab|shoot|attack|help|slap)\s+(?:him|her|them)\b", text, re.I) and _just_woke(session, player_id):
+        return f"Whoever you fought is not here. You are at {session.location}, in a bed, and it is over for tonight."  # the next blow was rolled at his sickbed (live, 2026-12-31)
     if (call := _CALLS.match(text)) and (who := phone.find_contact(phone.phone_of(session, player_id)["contacts"], call[1])):
         if who["name"] not in session.present and not any(m["name"] == call[1] for m in session.missing.values()):  # "I call Kuro", a cat  # "I call Jun and tell him..." went unanswered (test game 2026-12-29)
             return f"To reach {who['name']}, open Phone and write to them there. They answer by text."

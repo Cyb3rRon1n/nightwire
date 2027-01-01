@@ -98,11 +98,19 @@ def _hides(design: Design) -> bool:
 _EYES = re.compile(r"(?:(?:light|dark|pale) )?(?:blue|brown|green|orange|purple|red|aqua|teal|amber|yellow|golden|gray|grey|black|violet|pink|silver) eyes")
 
 
+def _eye_colour(design: Design) -> list[str]:
+    """Mei Lan's blue is only in what her card requires: hers came out teal (live, 2026-12-31)."""
+    for where in (_tags(design), design.required, (getattr(design, "appearance", "") or "").split(",")):
+        if found := [t.strip() for t in where if _EYES.fullmatch(t.strip())]:
+            return found[:1]
+    return []
+
+
 def face_to_face(design: Design) -> list[str]:
     """on_the_street leaves eyes out (their back was to us then). Seen from the front nobody said Mama Sato's are brown: red, blue and teal in
     four pictures, and her "techwear" apron was armour in every one (live, 2026-12-31)."""
     street = ["black cloth apron" if t == "techwear apron" else t for t in on_the_street(design)]
-    return [*street[:2], *(t for t in _tags(design) if _EYES.fullmatch(t)), *street[2:]]
+    return [*street[:2], *_eye_colour(design), *street[2:]]
 
 
 def on_the_street(design: Design) -> list[str]:
