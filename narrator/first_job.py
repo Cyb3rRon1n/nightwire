@@ -165,6 +165,14 @@ def case_is_gone(session: Session) -> bool:
     return any(j["text"] == promises.SECOND_STEP and j["kind"] == "done" for j in session.journal)
 
 
+_PAYS = re.compile(r"\b(?:slides?|counts?|hands?|gives?|pushes|passes|pays?|drawer)\b[^.!?]*\b(?:yen|cash|bills|money|notes|pay|drawer)\b|\b(?:bills|cash|yen)\b[^.!?]*\b(?:crisp|slides?|glint\w*)\b", re.I)
+
+
+def no_second_pay(text: str) -> str:
+    """Handed over twice, paid twice (live, 2027-01-01)."""
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _PAYS.search(s))
+
+
 def speaks_of_case(session: Session, text: str) -> bool:
     """Someone still carrying the case after Jun took it: the story and the suggestions both kept it (test 2026-12-28)."""
     return case_is_gone(session) and bool(re.search(_THING, text, re.I))

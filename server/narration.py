@@ -1133,7 +1133,7 @@ async def handle_action(
     if handover:
         arrival += f"\n\n{handover}"
     elif gone:
-        arrival += "\n\nEngine: Jun already has the sealed case and has paid. Nobody else is carrying it."
+        arrival += f"\n\nEngine: {_PAID_ALREADY} Nobody else is carrying it, and nothing changes hands now."
     if handover:
         chip = None
         must_roll, no_roll, roll_skill = False, True, None
@@ -1169,7 +1169,7 @@ async def handle_action(
     if friend := table.spoken_to(session, player_id, action_text):
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
-    aside += apart.note(session, player_id, cut) + loot.note(session, player_id)
+    aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id)
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:
@@ -1438,6 +1438,11 @@ async def _run_turn(
         response = await narrator_client.respond(messages)
         del session.pending_world_events[:len(shown_events)]
 
+    if prompt_text.startswith("Engine: opening scene"):  # strangers only; Daichi had a line in 5 of 160 openings (2027-01-01)
+        for seg in response.narration:
+            if any(seg.speaker == n.name for n in kuroshio().npcs):
+                seg.speaker = "stranger"
+
     # Beginner playtest 2026-12-27: "Who has work?" in Ikebe Low walked the player to the docks, where Jun and Hachi
     # answered. Redo once; after that their lines are dropped below and the move is refused in _apply_tool.
     if referee_action and session.location:
@@ -1618,6 +1623,8 @@ async def _run_turn(
         shown = [seg for seg in response.narration[:at] if not (told.scene and _copies(seg.text, card))] or ([NarrationSegment(speaker="narrator", text=told.scene)] if told.scene else [])  # his one line, and no room around it
         response.narration[:] = [*shown, NarrationSegment(speaker=told.who, text=told.line)]
     for seg in response.narration:
+        if _PAID_ALREADY in prompt_text and re.search(r"\b(?:give|hand|pay)\b", referee_action or "", re.I):
+            seg.text = first_job.no_second_pay(seg.text) if seg.speaker == "narrator" else seg.text
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
@@ -1787,6 +1794,7 @@ def resolve_roll(session: Session, player_id: str, overclock: str | None = None)
     return rolled
 
 
+_PAID_ALREADY = "Jun already has the sealed case and has paid."
 # Where a new character starts, by lifepath (spec 2026-11-07-story-thread-design.md, section 2).
 _START = {"streetkid": "Ikebe Low", "corpo": "Tenjō Heights", "nomad": "Kuroshio Docks", "tsukumogami": "Ring Line"}
 # 137 of 157 games began "The air smells of...", 30 with the same drunk (counted 2027-01-01). The first line is half the first impression.
