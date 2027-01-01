@@ -72,7 +72,7 @@ def look_tags(answer: dict, character: CharacterSheet) -> list[str]:
         out.append("(bald:1.2)")
     else:
         colour = a["hair_colour"].removesuffix(" hair")
-        if any(w in colour.split() for w in ("red", "ginger", "copper", "auburn", "orange")):  # as in face.py: not anime crimson
+        if any(w in colour.split() for w in ("red", "ginger", "copper", "auburn", "orange")) and "red" not in character.style.get("hair", ""):  # as in face.py: not anime crimson
             colour = "copper orange"
         out += [f"{colour} hair"] if colour else []
         out += [f"{answer['hair_length']} hair"] if answer.get("hair_length") in _LOOK["hair_length"]["enum"] else []

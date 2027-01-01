@@ -42,7 +42,7 @@ def _clean(text: object, names: tuple[str, ...]) -> str:
 
 def fit(text: str) -> bool:
     """A player's own words for their clothes may be drawn."""
-    return not _NEVER.search(text) and not _BLOCKED.search(text.lower())
+    return not _NEVER.search(text) and not _BLOCKED.search(text.lower()) and not _BLOCKED.search(text.lower().replace("-", " "))
 
 
 def plain(tag: str) -> str:
