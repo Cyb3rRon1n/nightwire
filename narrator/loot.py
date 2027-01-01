@@ -27,6 +27,18 @@ def take(session: Session, player_id: str, action: str) -> str:
     return f" What {c.name} comes away with is this, and nothing else: {thing}. Say so."
 
 
+def note(session: Session, player_id: str) -> str:
+    """"Not with the ring still in your pocket", a turn after it was given back (live, 2027-01-01)."""
+    turns = 0
+    for line in reversed(session.log):
+        if m := re.match(r"\[felt: (?:You|[^:]+?) gave back the (.+)\.\]$", line):
+            return f"\n\nEngine: the {m[1]} was given back. {session.characters[player_id].name} does not have it any more; nobody says otherwise."
+        turns += bool(re.match(r"[\w-]+: > ", line))
+        if turns > 2:
+            break
+    return ""
+
+
 def give_back(session: Session, player_id: str, action: str) -> None:
     from narrator import felt  # lazy: it reads the package
     c = session.characters[player_id]
