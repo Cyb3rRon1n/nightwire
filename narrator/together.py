@@ -95,6 +95,16 @@ def _hides(design: Design) -> bool:
     return any(_ANDROID.search(s) for s in design.soul_secret)  # who they are, not how they are drawn: her newest look shows no joints
 
 
+_EYES = re.compile(r"(?:(?:light|dark|pale) )?(?:blue|brown|green|orange|purple|red|aqua|teal|amber|yellow|golden|gray|grey|black|violet|pink|silver) eyes")
+
+
+def face_to_face(design: Design) -> list[str]:
+    """on_the_street leaves eyes out (their back was to us then). Seen from the front nobody said Mama Sato's are brown: red, blue and teal in
+    four pictures, and her "techwear" apron was armour in every one (live, 2026-12-31)."""
+    street = ["black cloth apron" if t == "techwear apron" else t for t in on_the_street(design)]
+    return [*street[:2], *(t for t in _tags(design) if _EYES.fullmatch(t)), *street[2:]]
+
+
 def on_the_street(design: Design) -> list[str]:
     """What they wear beside the player, as tags."""
     tags = [t for t in _tags(design) if not _NOT_FROM_BEHIND.search(t) and not _REVEALING.search(t) and not _ANDROID.search(t) and t not in ("1girl", "1boy", "1other")]

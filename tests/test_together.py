@@ -151,3 +151,10 @@ def test_hachi_hides_even_when_her_look_never_says_android():
     from narrator.designs import load_designs
     hachi = replace(next(d for d in load_designs().values() if d.name == "Hachi"), tags="light blue hair, aqua hair, blue eyes, black miniskirt")
     assert "robot joints" in together.negative("", hachi) and "ankle-length" in together.prompt(hachi)
+
+
+def test_her_eyes_are_her_own_colour():
+    from narrator import together
+    from narrator.designs import kuroshio_designs
+    tags = together.face_to_face(next(d for d in kuroshio_designs().values() if d.slug == "mama-sato"))
+    assert "brown eyes" in tags[:6] and "black cloth apron" in tags and "techwear apron" not in tags

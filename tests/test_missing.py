@@ -72,6 +72,7 @@ def test_a_cat_has_no_words_and_no_picture_before_it_is_found():
     s = _game(location="Ikebe Low")
     _look(s, "I look for my cat. Her name is Kuro.")
     assert missing.pet_away(s) and missing.words_from_a_pet(s, "Kuro", "Mia! Wait!") and not missing.words_from_a_pet(s, "Kuro", "Mrrr... Meow.")
+    assert missing.words_from_a_pet(s, "Kuro", "Mia") and "saucer" in missing._trace(s.missing["p1"], "Bike shop")
 
 
 def test_the_same_man_is_found_again():
