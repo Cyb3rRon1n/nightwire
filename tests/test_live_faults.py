@@ -665,3 +665,18 @@ def test_an_emperor_gets_an_answer_and_nobody_kneels():
 def test_the_case_is_paid_once():
     from narrator.first_job import no_second_pay
     assert no_second_pay("Jun looks up. He slides you a stack of yen, the crisp bills glinting in the neon.") == "Jun looks up."
+
+
+def test_nobody_sends_a_guest_off_to_work():
+    from types import SimpleNamespace as N
+    from narrator.first_job import no_push
+    def said(text, action="> I raise my glass to the crane.", who="Mama Sato"):
+        r = [N(speaker="narrator", text="She nods."), N(speaker=who, text=text)]
+        no_push(action, r)
+        return r[1].text
+    assert said("The crane learns to fly again. You're here for Hachi's case. Hachi is waiting.") == "The crane learns to fly again."
+    assert said("Eat. You’re not here for the food, are you?") == "Eat."
+    assert "waiting" in said("Sit. Hachi is waiting.", "> I ask about the job.") and "waiting" in said("Good. Hachi is waiting.", who="Jun Arakawa")
+    assert said("Mia. You’re here for the job, aren’t you?").endswith("you?")
+    assert said("The dishes are clean. Hachi’s waiting for you. She’s not the type to wait long.") == "The dishes are clean."
+    assert said("Hachi is waiting.") == "Hachi is waiting."  # better than no answer

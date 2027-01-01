@@ -406,6 +406,8 @@ def _tidy(response) -> None:
         seg.text = _EMPHASIS.sub(r"\1", seg.text)
         seg.text = _FACE_NOTE.sub("", _FACE.sub("", seg.text))
         seg.text = _STAGE_NOTE.sub("", _LONG_SHADOWS.sub("", seg.text)).strip()
+        if seg.speaker != "narrator" and re.fullmatch(r"(?:Smile|Eyes|Voice|Hands?|Jaw|Lips|Shoulders|Gaze)\s+(?!is\b|are\b)\w+,\s+(?:(?!\b(?:I|you|me)\b)[^.!?])+\.?", seg.text.strip()):
+            seg.text = ""  # "street vendor: Smile tight, eyes flicking to the man." (live, 2027-01-01)
         if seg.speaker != "narrator" and re.fullmatch(r"\W*(?:grinning|smiling|smirking|laughing|nodding|shrugging|sighing)\W*", seg.text, re.I):
             seg.text = ""  # "Kenji Moro: grinning" (live, 2027-01-01)
         if seg.speaker != "narrator":
@@ -1166,9 +1168,10 @@ async def handle_action(
     scene = climb.prepare(session, player_id) or episode.prepare(session, action_text, player_id) or crimescene.prepare(session, action_text)
     if scene:
         must_roll, no_roll = False, True
-    if friend := table.spoken_to(session, player_id, action_text):
+    touched = table.touched(session, player_id, action_text) if not going else None
+    if friend := touched or table.spoken_to(session, player_id, action_text):
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
-    aside = table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
+    aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id)
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
@@ -1523,7 +1526,7 @@ async def _run_turn(
         if by_themselves:
             table.leave_be(session, response.narration)
         table.no_guessed_gender(session, response.narration)
-        if friend := table.spoken_to(session, player_id, referee_action):
+        if friend := table.touched(session, player_id, referee_action) or table.spoken_to(session, player_id, referee_action):
             table.only_the_room(session, player_id, friend, response.narration)
             spoke = []
     _drop_echo(response, referee_action)
@@ -1626,6 +1629,7 @@ async def _run_turn(
         if _PAID_ALREADY in prompt_text and re.search(r"\b(?:give|hand|pay)\b", referee_action or "", re.I):
             seg.text = first_job.no_second_pay(seg.text) if seg.speaker == "narrator" else seg.text
         seg.text = first_job.no_price(handover or FIRST_JOB in session.active_objectives, seg.speaker, seg.text)
+    first_job.no_push(referee_action or "", response.narration)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
     keep_signatures(session, response.narration)
     for seg in response.narration:
