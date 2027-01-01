@@ -126,6 +126,11 @@ def serves(session: Session, player_id: str, action: str) -> str:
                 "send a polite man who collects an envelope from every door, and he leaves new places alone until they have regulars. Nobody asks for money tonight.")
     if not _SERVES.search(_said(action)):
         return ""
+    friend = next((o.name for p, o in session.characters.items() if p != player_id and re.search(rf"\b{re.escape(o.name.split()[0])}\b", action)), None)
+    if friend:  # Bo sat there and ordered, and "a stranger from the street, no name given" was served (live, 2027-01-01)
+        v["coming"] = None if v["served"] else "somebody"
+        return (f"Engine: {friend}, another player, is the customer at {v['name']}. {c.name} serves {friend}. Show what {friend} gets: how it looks, smells and steams. "
+                f"{friend} decides for themselves what they say and think of it. Nobody else comes in, nobody offers work or threatens.")
     if not v["served"]:
         v["coming"] = "somebody"
         return (f"Engine: the first customer ever comes into {v['name']}: a stranger from the street, tired, no name given. {c.name} serves them. Show "

@@ -1,0 +1,52 @@
+"""A place a player opened themselves, in pictures and with another player as its customer (owner's request 2027-01-01)."""
+
+from engine.character import CharacterSheet
+from engine.persistence import JSONFileSessionStore
+from narrator import own, shot, stall
+from server import moments as pictures
+from tests.test_shot import _Composer, _Teller, _game, _png
+
+
+def _stall(tmp_path, kind="ramen stall"):
+    s = _game(tmp_path)
+    s.characters["p2"] = CharacterSheet("p2", "Bo", "fixer", "streetkid")
+    (tmp_path / "bo.png").write_bytes(_png())
+    s.characters["p2"].portrait_path = "bo.png"
+    s.present = []
+    s.venues["p1"] = {"name": "Ruth's Ramen", "kind": kind, "district": "Ikebe Low", "guests": [], "served": False, "coming": None, "new": False}
+    s.location = own.where(s.venues["p1"])
+    return s
+
+
+async def test_the_owner_cooks_and_the_customer_eats(tmp_path):
+    s, client, painter, store = _stall(tmp_path), _Teller(), _Composer(), JSONFileSessionStore(tmp_path)
+    s.log = ["p1: I light the lantern.", "Steam rises."]
+    await pictures.take(s, store, client, painter, client, "p1", eyes=True)
+    assert len(painter.asked) == 1 and "ramen stall" in painter.asked[0][1] and s.moments[-1]["with"] == ""  # the place itself comes first
+    s.log += ["p2: I eat the ramen.", "Bo eats."]
+    await pictures.take(s, store, client, painter, client, "p2", eyes=True)
+    assert "behind the counter" in painter.asked[-1][1] and "ladle" in painter.asked[-1][1] and s.moments[-1]["with"] == "Ruth"
+    s.log += ["p1: I take a photo of Bo eating ramen.", "The paper crane's wings flutter."]
+    await pictures.take(s, store, client, painter, client, "p1", eyes=True)
+    assert "on the one stool" in painter.asked[-1][1] and "eats ramen" in painter.asked[-1][1] or "bowl of ramen" in painter.asked[-1][1]
+    assert s.moments[-1]["with"] == "Bo" and "wings" not in painter.asked[-1][1]
+    drawn = len(painter.asked)
+    await pictures.take(s, store, client, painter, client, "p2")
+    assert len(painter.asked) == drawn + 1 and len(painter.asked[-1][0]) == 3 and "Add two people" in painter.asked[-1][1]  # the stall is not drawn again
+
+
+def test_which_places_have_a_counter():
+    k = lambda kind: stall.kit({"kind": kind})
+    assert "pots" in k("ramen stall").behind and "bottles" in k("bar").behind and "tools" in k("repair shop").behind and k("barber shop") is None and k("gym") is None
+    assert k("topless bar") is None and "takoyaki" in stall.scene({"kind": "takoyaki stall"}, k("takoyaki stall"), 0, None, ("man", None), True)
+
+
+def test_short_names_and_wings():
+    assert shot._unnamed("cook a bowl of ramen and serve it to Bo", "Bo") == "cook a bowl of ramen and serve it to the other person"
+    assert shot._seen("wings flutter again", "The crane's wings flutter again.") == ""
+
+
+def test_a_friend_is_the_customer(tmp_path):
+    s = _stall(tmp_path)
+    assert "Bo, another player, is the customer" in own.serves(s, "p1", "I cook a bowl of ramen and serve it to Bo.") and s.venues["p1"]["coming"] == "somebody"
+    assert "a stranger from the street" in own.serves(s, "p1", "I serve the first customer.")

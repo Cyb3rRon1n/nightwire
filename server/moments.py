@@ -1,5 +1,6 @@
 """Takes a picture of the player in the story (narrator/moments.py) and puts it in the log and the gallery."""
 
+import re
 import time
 from dataclasses import replace
 
@@ -7,7 +8,7 @@ import httpx
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import cinema, film, missing, moments, shot, together
+from narrator import cinema, film, missing, moments, own, shot, stall, together
 from narrator.cast import _player_turns
 from narrator.image_prompt import QUALITY
 from server.views import CHARACTER_ART
@@ -63,11 +64,7 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
     if standing and not other:
         start = together.start(start, (1216, 832), person)
     prompt = together.player_prompt(person, words) if other or standing else moments.prompt(person, pose, words)
-    for backend in (narrator_client, tts_backend):  # room on the card, as for every picture
-        try:
-            await backend.unload()
-        except _ERRORS:
-            pass
+    await _unload((narrator_client, tts_backend))
     if other:
         png, alone = await image_backend.generate_together(prompt, moments.negative(words), start, person, other)
         if png is alone or not await together.both_there(narrator_client, png):
@@ -101,6 +98,18 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
     subject = moments.photo(action) if eyes else None
     if thing := moments.of_a_thing(session, subject):  # a photo of the eel is of the eel, not of Mama Sato behind it
         other, seen, stranger, tags = None, None, "", []
+    venue = own.of(session)
+    if scene is None and (k := stall.kit(venue)):
+        owner_id = next(p for p, v in session.venues.items() if v is venue)
+        plate = await _stall_plate(session, store, image_backend, owner_id, stall.OWNER if eyes and player_id == owner_id else stall.GUEST, art, k, (narrator_client, tts_backend))
+        if eyes and subject is None and all(m["place"] != session.location for m in session.moments):
+            return plate, "", "the new place itself"  # the first picture of it is the place
+        art, words = plate, stall.words(venue, k)
+        if player_id != owner_id and (owner := session.characters.get(owner_id)) and owner.portrait_path and not thing:
+            other, stranger, seen = owner, "", (store.directory / owner.portrait_path).read_bytes()  # the guest sees who cooks
+            tags = await moments.look(narrator_client, owner, seen)
+        if other is not None or not eyes:
+            return await _at_stall(session, venue, k, plate, (narrator_client, tts_backend), image_backend, player_id == owner_id, person, portrait, other, stranger or tags, seen, eyes)
     told = await shot.describe(narrator_client, character.name, other.name if other else None, action, story)
     if subject is not None:  # through the lens: no hands, no phone
         told = replace(told, player="looks", objects=(shot.dish(subject), *told.objects[1:2]) if thing else told.objects)
@@ -110,14 +119,10 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
         asked = shot.pov(told, "", words, stranger or tags, seen is not None, shot.own_hands(person))
     else:
         asked = shot.prompt(told, scene.light if scene else "", words, person, stranger or tags, seen is not None)
-    for backend in (narrator_client, tts_backend):  # room on the card, as for every picture
-        try:
-            await backend.unload()
-        except _ERRORS:
-            pass
+    await _unload((narrator_client, tts_backend))
     if eyes:
         near = other is not None or shot.handles(told)
-        plate = film.plate(art, len(session.moments), near)
+        plate = art if venue and stall.kit(venue) else film.plate(art, len(session.moments), near)
         for _ in range(2):
             png = await image_backend.compose([plate, *([seen] if seen else [])], asked,
                                               ", ".join([QUALITY, *shot.pov_finish(tags, told, moments.STYLE, words)]), moments.pov_negative(words), film.WIDE)
@@ -131,6 +136,61 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
                                       moments.negative(words).replace("multiple people, 2girls, 2boys, ", "") if other else moments.negative(words))
     there = other is not None and await together.both_there(narrator_client, png)
     return png, other.name if there else "", asked
+
+
+async def _unload(backends: tuple) -> None:
+    for backend in backends:  # room on the card, as for every picture
+        try:
+            await backend.unload()
+        except _ERRORS:
+            pass
+
+
+async def _stall_plate(session: Session, store: JSONFileSessionStore, image_backend, owner_id: str, side: str, art: bytes, k: stall.Kit, backends: tuple) -> bytes:
+    """A player's own place from one side of its counter, drawn once and kept."""
+    venue = session.venues[owner_id]
+    made = re.sub(r"[^a-z0-9]+", "-", f"{owner_id} {venue['kind']} {venue['district']} {side}".lower())
+    path = store.directory / "images" / session.session_id / f"stall-{made}.png"
+    if path.is_file():
+        return path.read_bytes()
+    await _unload(backends)
+    words = stall.words(venue, k)
+    png = await image_backend.compose([art], stall.empty(venue, k, side), ", ".join([QUALITY, "no humans, scenery", words, moments.STYLE]), moments.pov_negative(words), film.WIDE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(png)
+    return png
+
+
+async def _at_stall(session: Session, venue: dict, k: stall.Kit, plate: bytes, backends: tuple, image_backend, mine: bool, person: list[str], portrait: bytes, other, them: list[str] | str,
+                    seen: bytes | None, eyes: bool) -> tuple[bytes, str, str]:
+    """Whoever owns it works behind the counter, whoever doesn't sits in front of it."""
+    pictures, turn = [plate], len(session.moments)
+    me = they = None
+    if not eyes:
+        pictures.append(portrait)
+        me = (person, len(pictures))
+    if other is not None:
+        if seen:
+            pictures.append(seen)
+        they = (them, len(pictures) if seen else None)
+    owner, guest = (me, they) if mine else (they, me)
+    asked = stall.scene(venue, k, turn, owner, guest, eyes)
+    tags = [t for who in (me, they) if who and isinstance(who[0], list) for t in shot.above(who[0])]
+    words = stall.words(venue, k)
+    negative = moments.pov_negative(words)
+    want = (me is not None) + (they is not None)
+    if want == 2:
+        negative = negative.replace("multiple people, 2girls, 2boys, ", "")
+    finish = ", ".join([QUALITY, *dict.fromkeys(tags), *(["solo"] if want == 1 else ["looking at another"]), "upper body, looking down, depth of field, film still, volumetric lighting", moments.STYLE, words])
+    for _ in range(2):
+        await _unload(backends)
+        png = await image_backend.compose(pictures, asked, finish, negative, film.WIDE)
+        count = await together.people(backends[0], png, together.HEADS)
+        if count is None or count <= want:
+            break  # a second Bo on the next stool (test, 2027-01-01): once more
+    else:
+        raise ValueError(f"{count} people where {want} should be")
+    return png, other.name if other is not None and (count is None or count == want) else "", asked
 
 
 def _keep(live: Session, session: Session, store: JSONFileSessionStore, player_id: str, png: bytes, other: str, scene: cinema.Scene | None, asked: str,

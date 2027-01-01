@@ -50,6 +50,11 @@ def plain(tag: str) -> str:
     return re.sub(r"[()]|:[\d.]+", "", tag)
 
 
+def _names(*people: str) -> tuple[str, ...]:
+    """Whole names however short: for Bo the list was empty, and "the other person" stood between all the words (live, 2027-01-01)."""
+    return tuple(dict.fromkeys(w for n in people if n for w in (n, *(w for w in n.split() if len(w) > 2))))
+
+
 def _told(thing: str, story: str) -> bool:
     """The story has it. Asked for three things it makes some up: a small mirror on Mama Sato's counter."""
     words = [w.rstrip("s") for w in re.findall(r"[a-zà-ž]{3,}", thing.lower())]
@@ -58,15 +63,15 @@ def _told(thing: str, story: str) -> bool:
 
 def _seen(does: str, story: str) -> str:
     """What the other person does, if any word of it is the story's: Goro folded "a paper map", the example in the question (live, 2026-12-31)."""
-    if re.search(r"\b(?:mirrors?|reflections?)\b", does, re.I):
-        return ""  # a mirror made three of Mei Lan (live, 2026-12-31)
+    if re.search(r"\b(?:mirrors?|reflections?|wings?|feathers?)\b", does, re.I):
+        return ""  # a mirror made three of Mei Lan (live, 2026-12-31); a paper crane's wings grew on Bo (2027-01-01)
     words = [w[:5] for w in re.findall(r"[a-zà-ž]{3,}", does.lower()) if w not in _SMALL and w not in ("out", "one", "two", "you", "into", "toward", "towards")]
     return does if any(re.search(rf"\b{re.escape(w)}", story.lower()) for w in words) else ""
 
 
 def _written(other: str, story: str) -> str:
     """The story's own words for it: "Goro Bessho sits hunched over a workbench, his hands..." """
-    names = "|".join(re.escape(n) for n in (other, *other.split()) if len(n) > 2)
+    names = "|".join(re.escape(n) for n in _names(other))
     does = [m for m in re.findall(rf"\b(?:{names})\s+([a-z]+s\b[^.,;:!?—\n]*)", story) if not re.match(r"(?:is|was|has|says|asks|knows|seems|looks up)\b", m)]
     return _clean(does[-1], (other, *other.split()))[:110] if does else ""
 
@@ -87,7 +92,7 @@ def _acts(action: str, company: bool) -> str:
 
 
 def _unnamed(text: str, other: str | None) -> str:
-    return re.sub(rf"\b(?:{'|'.join(re.escape(n) for n in (other, *other.split()) if len(n) > 2)})\b", "the other person", text) if other else text
+    return re.sub(rf"\b(?:{'|'.join(re.escape(n) for n in _names(other))})\b", "the other person", text) if other else text
 
 
 # "eel" at dinner was a whole raw fish on the counter (live, 2027-01-01).
@@ -101,7 +106,7 @@ def dish(thing: str) -> str:
 
 
 async def describe(client, player: str, other: str | None, action: str, story: str) -> Shot:
-    names = tuple(dict.fromkeys(w for n in (player, other or "") for w in (n, *n.split()) if len(w) > 2))
+    names = _names(player, other or "")
     said = f"The player is {player}. " + (f"The other person is {other}." if other else "Nobody else is in the picture.")
     answer = await client.judge([{"role": "system", "content": _ASK},
                                  {"role": "user", "content": f"{said}\n{player} did: {action}\nStory:\n{story[-1400:]}"}], _SCHEMA)

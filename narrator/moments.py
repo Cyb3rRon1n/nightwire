@@ -202,9 +202,10 @@ def photo(action: str) -> str | None:
 
 def of_a_thing(session: Session, subject: str | None) -> bool:
     """A bowl or a street, nobody's face."""
-    names = [*(n.name for n in kuroshio().npcs), *session.people, *(c.name for c in session.characters.values())]
+    names = [*(n.name for n in kuroshio().npcs), *session.people]
     words = set(re.findall(r"[\w'’-]+", (subject or "").lower()))
-    return bool(subject) and not _SOMEBODY.search(subject) and not any(w.lower() in words for n in names for w in n.split() if len(w) > 2)
+    return bool(subject) and not _SOMEBODY.search(subject) and not any(w.lower() in words for n in names for w in n.split() if len(w) > 2) \
+        and not any(w.lower() in words for c in session.characters.values() for w in c.name.split())
 
 
 def last_action(session: Session, player_id: str) -> str:
