@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from narrator import shot
 
+# An empty stool on the far side got a second Bo on it, five times in five (tests, 2027-01-01): there is none.
 GUEST, OWNER = "guest", "owner"  # whose side of the counter it is seen from
 
 
@@ -72,8 +73,8 @@ def empty(venue: dict, k: Kit, side: str) -> str:
              "warm paper lantern. At the left side the dark wet street of image 1 is still seen."
              if side == GUEST else
              f"we are now standing inside a tiny open-air {kind} in this same street, behind its counter, looking out. A worn wooden counter runs across the whole lower part of the "
-             f"picture, close to us, with {k.on_it}. On the far side of the counter stands exactly one empty wooden stool, in the middle, and behind it is the dark wet street of "
-             "image 1. A short cloth curtain and one warm paper lantern hang along the top edge.")
+             f"picture, close to us, with {k.on_it}. Right behind the counter begins the dark wet street of image 1, empty: no stools, no chairs, no tables. "
+             "A short cloth curtain and one warm paper lantern hang along the top edge.")
     return f"Edit image 1: {there} Same night, same rain, same darkness, same colours and drawing as image 1. Nobody is in the picture. No text, no letters on anything."
 
 
@@ -82,10 +83,10 @@ def _as(person: list[str] | str, image: int | None) -> str:
     return f"the {who}" + (f" from image {image}, exactly the same face, age, hairstyle, skin colour and clothes as there" if image else "")
 
 
-def scene(venue: dict, k: Kit, turn: int, owner: tuple | None, guest: tuple | None, eyes: bool) -> str:
+def scene(venue: dict, k: Kit, turn: int, owner: tuple | None, guest: tuple | None, eyes: bool, eats: bool = False) -> str:
     """owner, guest: (tags or words, which image shows them or None). Through somebody's eyes only the other one is given."""
     food = _LAST.sub("", venue["kind"]).strip() or "food"
-    works, enjoys = k.works[turn % len(k.works)], k.enjoys[turn % len(k.enjoys)].replace("{food}", food)
+    works, enjoys = k.works[turn % len(k.works)], k.enjoys[0 if eats else turn % len(k.enjoys)].replace("{food}", food)
     text = [f"Edit image 1 and keep it: the same {venue['kind']}, counter, things, lantern, street, colours, darkness and light stay exactly where they are."]
     if eyes:
         text.append("This is what the viewer sees with their own eyes, no part of the viewer is in the picture.")
@@ -95,7 +96,7 @@ def scene(venue: dict, k: Kit, turn: int, owner: tuple | None, guest: tuple | No
     elif owner:
         text.append(f"Add exactly one person, only once, standing inside behind the counter: {_as(*owner)}. This person {works}. Seen from the waist up across the counter. Nobody else is there.")
     elif guest:
-        text.append(f"Add exactly one person, only once, sitting on the one stool on the far side of the counter, facing us: {_as(*guest)}. This person {enjoys}. Seen from the chest up. "
+        text.append(f"Add exactly one person, only once, right across the counter from us, leaning on it, facing us: {_as(*guest)}. This person {enjoys}. Seen from the chest up. "
                     "Nobody else is there, the street behind is empty.")
     text.append("Everybody stands in the same light and the same air, lit by the warm lantern. Anime film still, soft cel shading, thin lines, as in image 1. No text, no tattoos.")
     return " ".join(text)

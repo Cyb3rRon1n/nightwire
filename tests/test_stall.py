@@ -28,11 +28,15 @@ async def test_the_owner_cooks_and_the_customer_eats(tmp_path):
     assert "behind the counter" in painter.asked[-1][1] and "ladle" in painter.asked[-1][1] and s.moments[-1]["with"] == "Ruth"
     s.log += ["p1: I take a photo of Bo eating ramen.", "The paper crane's wings flutter."]
     await pictures.take(s, store, client, painter, client, "p1", eyes=True)
-    assert "on the one stool" in painter.asked[-1][1] and "eats ramen" in painter.asked[-1][1] or "bowl of ramen" in painter.asked[-1][1]
+    assert "across the counter from us" in painter.asked[-1][1] and "eats ramen" in painter.asked[-1][1]
+    assert "no stools" in painter.asked[-2][1]  # an empty stool got a second Bo
     assert s.moments[-1]["with"] == "Bo" and "wings" not in painter.asked[-1][1]
     drawn = len(painter.asked)
     await pictures.take(s, store, client, painter, client, "p2")
     assert len(painter.asked) == drawn + 1 and len(painter.asked[-1][0]) == 3 and "Add two people" in painter.asked[-1][1]  # the stall is not drawn again
+    from narrator import cinema
+    await pictures.take(s, store, client, painter, client, "p1", cinema.Scene("First bowl", "It is yours.", "warm light", (255, 180, 90)))
+    assert "Add two people" in painter.asked[-1][1]
 
 
 def test_which_places_have_a_counter():

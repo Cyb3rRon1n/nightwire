@@ -99,17 +99,18 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
     if thing := moments.of_a_thing(session, subject):  # a photo of the eel is of the eel, not of Mama Sato behind it
         other, seen, stranger, tags = None, None, "", []
     venue = own.of(session)
-    if scene is None and (k := stall.kit(venue)):
+    if k := stall.kit(venue):  # the big moments too: the first bowl ever served was handed over in the empty alley (live, 2027-01-01)
         owner_id = next(p for p, v in session.venues.items() if v is venue)
-        plate = await _stall_plate(session, store, image_backend, owner_id, stall.OWNER if eyes and player_id == owner_id else stall.GUEST, art, k, (narrator_client, tts_backend))
-        if eyes and subject is None and all(m["place"] != session.location for m in session.moments):
+        first = eyes and subject is None and all(m["place"] != session.location for m in session.moments)
+        plate = await _stall_plate(session, store, image_backend, owner_id, stall.OWNER if eyes and player_id == owner_id and not first else stall.GUEST, art, k, (narrator_client, tts_backend))
+        if first:
             return plate, "", "the new place itself"  # the first picture of it is the place
         art, words = plate, stall.words(venue, k)
         if player_id != owner_id and (owner := session.characters.get(owner_id)) and owner.portrait_path and not thing:
             other, stranger, seen = owner, "", (store.directory / owner.portrait_path).read_bytes()  # the guest sees who cooks
             tags = await moments.look(narrator_client, owner, seen)
         if other is not None or not eyes:
-            return await _at_stall(session, venue, k, plate, (narrator_client, tts_backend), image_backend, player_id == owner_id, person, portrait, other, stranger or tags, seen, eyes)
+            return await _at_stall(session, venue, k, plate, (narrator_client, tts_backend), image_backend, player_id == owner_id, person, portrait, other, stranger or tags, seen, eyes, bool(re.search(r"\b(?:eat|slurp|drink|sip|bite|tast)", action, re.I)))
     told = await shot.describe(narrator_client, character.name, other.name if other else None, action, story)
     if subject is not None:  # through the lens: no hands, no phone
         told = replace(told, player="looks", objects=(shot.dish(subject), *told.objects[1:2]) if thing else told.objects)
@@ -162,7 +163,7 @@ async def _stall_plate(session: Session, store: JSONFileSessionStore, image_back
 
 
 async def _at_stall(session: Session, venue: dict, k: stall.Kit, plate: bytes, backends: tuple, image_backend, mine: bool, person: list[str], portrait: bytes, other, them: list[str] | str,
-                    seen: bytes | None, eyes: bool) -> tuple[bytes, str, str]:
+                    seen: bytes | None, eyes: bool, eats: bool) -> tuple[bytes, str, str]:
     """Whoever owns it works behind the counter, whoever doesn't sits in front of it."""
     pictures, turn = [plate], len(session.moments)
     me = they = None
@@ -174,7 +175,7 @@ async def _at_stall(session: Session, venue: dict, k: stall.Kit, plate: bytes, b
             pictures.append(seen)
         they = (them, len(pictures) if seen else None)
     owner, guest = (me, they) if mine else (they, me)
-    asked = stall.scene(venue, k, turn, owner, guest, eyes)
+    asked = stall.scene(venue, k, turn, owner, guest, eyes, eats)
     tags = [t for who in (me, they) if who and isinstance(who[0], list) for t in shot.above(who[0])]
     words = stall.words(venue, k)
     negative = moments.pov_negative(words)
