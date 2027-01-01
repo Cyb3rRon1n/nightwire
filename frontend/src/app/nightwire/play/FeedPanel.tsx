@@ -146,6 +146,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   const [combatActionPending, setCombatActionPending] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const ideasRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(true);
   const pinnedRef = useRef(true);
   const [unseen, setUnseen] = useState(false);
@@ -295,7 +296,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 
   // On phones they sit at the end of the story, so the story has the screen (owner's go-ahead 2026-12-28).
   const suggestions = chips && !sending && !myRollPending && (view.suggestions?.length ?? 0) > 0 && (
-          <div className="nw-suggestions" role="group" aria-label="Suggested actions">
+          <div ref={ideasRef} className="nw-suggestions" role="group" aria-label="Suggested actions">
             {view.suggestions!.map((s) => {
               const tag = chipTag(s);
               return (
@@ -309,6 +310,20 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             })}
           </div>
         );
+
+  // After a long answer a phone showed no suggestion, and nothing said they were further down (screen test 2027-01-01).
+  const [ideasBelow, setIdeasBelow] = useState(false);
+  const hasIdeas = compact && Boolean(suggestions);
+  useEffect(() => {
+    const el = ideasRef.current;
+    if (!hasIdeas || !el) return;
+    const watch = new IntersectionObserver(([e]) => setIdeasBelow(!e.isIntersecting), { root: listRef.current });
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      setIdeasBelow(false);
+    };
+  }, [hasIdeas]);
 
   return (
     <section aria-label="Conversation" className="relative flex h-full min-h-0 flex-col overflow-hidden">
@@ -490,20 +505,19 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
       </div>
 
       <audio ref={readerAudio} onEnded={readNext} />
-      {unseen && (
-        <button
-          type="button"
-          className="nw-new-lines"
-          onClick={() => {
-            const el = listRef.current;
-            if (el) el.scrollTop = el.scrollHeight;
-          }}
-        >
-          {MOMENT_LINE.test(view.log.at(-1) ?? "") ? "NEW PICTURE" : "NEW LINES"} ↓
-        </button>
-      )}
-
       <form onSubmit={handleSendAction} className="nw-composer relative flex shrink-0 flex-col gap-2">
+        {(unseen || ideasBelow) && (
+          <button
+            type="button"
+            className="nw-new-lines"
+            onClick={() => {
+              const el = listRef.current;
+              if (el) el.scrollTop = el.scrollHeight;
+            }}
+          >
+            {!unseen ? "IDEAS" : MOMENT_LINE.test(view.log.at(-1) ?? "") ? "NEW PICTURE" : "NEW LINES"} ↓
+          </button>
+        )}
         {error && <p className="text-sm" style={{ color: "#ff8a80" }}>{error}</p>}
         {!compact && suggestions}
         <div className="flex flex-wrap items-center gap-2">
