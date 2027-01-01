@@ -19,9 +19,13 @@ _MOVE = re.compile(r"\b(?:go|goes|going|head|heads|heading|walk|walks|run|runs|d
 _TOWARD = re.compile(r"\b(?:to|toward|towards|into|for)\b")
 
 
+_SATOS = re.compile(r"\b(?:mama )?sato's (?:own |little |old )?(?:(?:noodle|ramen|sake|eel) )?(?:bar|shop|stall|place|counter|kitchen|restaurant|joint|house|stand)\b")
+
+
 def _norm(text: str) -> str:
     # The story calls his clinic "Old Hara's chrome-ya" (test game 2026-12-27: the player was inside, the game wasn't).
-    return _normalize(text).replace("’", "'").replace("hara's chrome-ya", "hara's clinic")
+    # "Mama Sato's noodle bar" became a second place, and she was not in it (live, 2027-01-01).
+    return _SATOS.sub("mama sato's izakaya", _normalize(text).replace("’", "'").replace("hara's chrome-ya", "hara's clinic"))
 
 
 @functools.cache

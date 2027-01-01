@@ -164,3 +164,6 @@ def test_nobody_guesses_what_a_player_is():
     text[0].text = "Kit looks at Hachi, her coat dark."
     table.no_guessed_gender(s, text)
     assert text[0].text == "Kit looks at Hachi, her coat dark."
+    text[0].text = "Noa hands Bo the knife. It’s a thing that belongs to him now."
+    table.no_guessed_gender(s, text)
+    assert text[0].text == "Noa hands Bo the knife. It’s a thing that belongs to them now."

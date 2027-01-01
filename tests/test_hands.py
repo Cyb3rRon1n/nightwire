@@ -50,3 +50,12 @@ def test_what_was_given_away_is_gone_until_it_comes_back():
     assert hands.gone(s, "p0", "I ask Bo for the knife.") == "" and hands.gone(s, "p1", "I take out my folding knife.") == "" and hands.gone(s, "p0", "I light my cigarettes.") == ""
     hands.gives(s, "p1", "I give Mia my folding knife.")
     assert hands.gone(s, "p0", "I take out my knife.") == "" and hands.gone(s, "p1", "I take out my knife.").startswith("You gave Mia")
+
+
+def test_satos_noodle_bar_is_her_izakaya_and_a_pocket_says_nothing():
+    from narrator.movement import known_place
+    from narrator.speakers import _PERSON, _label
+    for said in ("Mama Sato's noodle bar · Ikebe Low", "Mama Sato’s ramen shop", "Sato's place"):
+        assert known_place(said.split(" · ")[0]) == "Mama Sato's izakaya"
+    assert known_place("Mama Sato's izakaya") == "Mama Sato's izakaya" and known_place("the noodle bar") is None
+    assert _label(_PERSON.search("still in the pocket of a man who died")) == "man" and _label(_PERSON.search("a man of the street")) == "man"
