@@ -35,7 +35,7 @@ from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, pets, places, possible, ratings
-from narrator import apart, calls, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, missing, own, table
+from narrator import apart, calls, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, meal, missing, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -1237,7 +1237,8 @@ async def handle_action(
         aside += pets.note(session, player_id, unwrap(action_text)[0])
         if pets.wishes(unwrap(action_text)[0]):
             must_roll, no_roll = False, True  # "can we find a dragon" was a Perception roll, and no dragon (live, 2027-01-02)
-    aside += "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
+    kind = "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
+    aside += kind or ("" if trade or handover or opened or calls.with_family(session, player_id) or not session.present else meal.note(session, player_id, action_text))
     if not unwrap(action_text)[1] and goes_to_sleep(session, unwrap(action_text)[0]):  # "They don't sleep. They wait.", and then the new night (live, 2027-01-02)
         aside += f"\n\nEngine: {character.name} falls asleep in this scene and sleeps until the next evening. End there; nothing wakes them."
     aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0])
@@ -1661,6 +1662,15 @@ async def _run_turn(
     if session.location == calls.HOME and calls.with_family(session, player_id):
         for seg in response.narration:
             seg.text = calls.homely(seg.text, referee_action or "") or ("" if seg.speaker == "narrator" else "Eat something first. It's still warm.")
+    if meal.MARK in prompt_text:
+        for seg in [*response.narration]:
+            seg.text = meal.only_dinner(seg.text, session.present)
+            if seg.text or seg.speaker == "narrator":
+                continue
+            seg.text = meal.only_dinner(await answer(narrator_client, session, seg.speaker, referee_action or "", note="They only eat and rest. Say one short warm or funny thing about the food, the rain or your day, nothing else."), session.present)
+            if not seg.text:
+                seg.text = "Eat while it's hot." if "Eat while it's hot." not in "\n".join(session.log[-40:]) else ""
+        response.narration[:] = [seg for seg in response.narration if seg.text.strip()] or [NarrationSegment(speaker="narrator", text="The bowl is warm in your hands. Nobody wants anything from you.")]
     if kindness.CARE in prompt_text:
         for seg in response.narration:
             if seg.speaker != "narrator":
