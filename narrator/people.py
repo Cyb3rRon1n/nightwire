@@ -72,6 +72,8 @@ _NOT_ONE_PERSON = {"voice", "voices", "shadow", "shadows", "silhouette", "footst
 def one_person(who: str) -> bool:
     """Soak 2026-11-22: "A voice calls out from the shadows" and "security enforcers" became people. A voice or a
     shadow isn't someone you dealt with, and a group isn't one person."""
+    if re.fullmatch(r"\W*(?:your |the |their )?(?:mother|mom|mum|mama|father|dad|papa)\W*", who, re.I):
+        return False  # the player's own, already in the phone: Mom became a walk-on called Fumi (live, 2027-01-02)
     head = re.findall(r"[a-z0-9āēīōū]+", re.split(r"\b(?:with|who|from|in|at|on|by)\b", who.lower())[0])
     return not (set(head) & _NOT_ONE_PERSON or (head and re.search(r"[^s]s$", head[-1])))
 

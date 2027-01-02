@@ -16,6 +16,7 @@ def _home(tmp_path):
 @pytest.mark.parametrize("typed,kept", [
     ("I hang a string of paper lanterns over my bed.", ["a string of paper lanterns over the bed"]),
     ("I buy a small plant at a stall and put it on the windowsill.", ["a small plant on the windowsill"]),
+    ("I put a framed photo of my grandmother on the shelf.", ["a framed photo of your grandmother on the shelf"]), ("I pin my old concert poster to the wall.", ["the old concert poster to the wall"]),
     ("I put my old guitar against the wall.", ["the old guitar against the wall"]),
     ("I make a bed for the cat from an old shirt.", ["a bed for the cat from an old shirt"]),
     ("I put my hands in my pockets.", []), ("I put the case on the table.", []), ("I cook rice and eggs for myself.", []), ("I put on some music.", []),
@@ -86,7 +87,7 @@ def test_looking_around_shows_what_is_there(tmp_path):
     s = _home(tmp_path)
     s.rooms["p1"] = ["a string of paper lanterns over the bed", "a small plant on the windowsill"]
     assert _seen(s, "The room is small.", "I look around my room.").endswith("A string of paper lanterns over the bed and a small plant on the windowsill: all where you left them.")
-    assert _seen(s, "The lanterns glow.", "I look around.").endswith("A small plant on the windowsill: all where you left it.")
+    assert _seen(s, "The lanterns glow.", "I look around.").endswith("A small plant on the windowsill: still where you left it.")
     assert _seen(s, "The lanterns glow over the plant.", "look") == "The lanterns glow over the plant." and "left" not in _seen(s, "Rain.", "I look out of the window.")
 
 
@@ -114,7 +115,9 @@ def test_mom_comes_over(tmp_path):
     phone.phone_of(s, "p1")["contacts"]["Mom"] = {"name": "Mom", "role": "family", "trust": 2.0, "pace": 0, "knows": []}
     assert room.invite(s, "p1", "I invite my mom over for tea.") == ("Mom", "")
     s.log.append("p1: > I invite my mom over for tea.")
-    assert room.company(s) == ["Mom"]
+    assert room.company(s) == ["Mom"] and room.welcome(s, "p1", "mom", "I pour the tea.")
+    s.log.append("p1: > I say good night to mom.")
+    assert not room.welcome(s, "p1", "mom", "I look around.")
 
 
 async def test_mom_sits_in_my_room_not_in_her_flat(tmp_path):
@@ -128,3 +131,8 @@ async def test_mom_sits_in_my_room_not_in_her_flat(tmp_path):
     await handle_action(s, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(), "p1", {"text": "> I invite my mom over for tea."})
     assert "Mom: So this is where you live." in s.log and s.present == ["Mom"], s.log
     assert "as a guest: Mom" in str(sent) and "rain on the balcony" not in str(sent)
+
+
+def test_own_mother_is_no_walk_on():
+    from narrator.people import one_person
+    assert not one_person("mother") and not one_person("your mother") and one_person("worried mother") and one_person("mother with a child")
