@@ -21,7 +21,7 @@ from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
 from narrator.movement import outside, FERRY_NOTE, destination, ferry, home, known_place, places_in, seek, visit, wanders
 from narrator.place_art import district_art, location_art
-from narrator.referee import run_referee
+from narrator.referee import goes_to_sleep, run_referee
 from narrator.suggestions import LOOK_AROUND, check_chips, suggest
 from narrator.tools import TOOL_REGISTRY, RequestRoll, execute_tool, roll_check
 from narrator.tts_backend import TTSBackend
@@ -1203,6 +1203,8 @@ async def handle_action(
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
     aside += "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
+    if not unwrap(action_text)[1] and goes_to_sleep(session, unwrap(action_text)[0]):  # "They don't sleep. They wait.", and then the new night (live, 2027-01-02)
+        aside += f"\n\nEngine: {character.name} falls asleep in this scene and sleeps until the next evening. End there; nothing wakes them."
     aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0])
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
@@ -1619,7 +1621,7 @@ async def _run_turn(
             if line := await answer(narrator_client, session, who, referee_action or "", card=f"An ordinary person of this city, unhappy tonight: {trouble}. You talk plainly about that and nothing else."):
                 response.narration.append(NarrationSegment(speaker=who, text=line))
     if (word := promises.kept_to(prompt_text)) and not any(seg.speaker == word[0] and promises.about_it(seg.text, word[1]) for seg in response.narration):
-        if line := await answer(narrator_client, session, word[0], f"{referee_action or ''} They promised you this and have now kept it: {word[1]}. Say what that means to you."):
+        if (line := await answer(narrator_client, session, word[0], referee_action or "", note=f"They promised you: {word[1]}. They did it, just now. You are glad, in your own way: say so to them, and that they kept their word. No price, no business, no question.")) and promises.about_it(line, word[1]):
             response.narration[:] = [*(seg for seg in response.narration if seg.speaker != word[0]), NarrationSegment(speaker=word[0], text=line)]
             session.log.append(f"[answered: {word[0]}]")
     if makeover.COUNTER in prompt_text and not _someone_speaks(response) and (line := await answer(narrator_client, session, makeover.TAILOR, prompt_text[prompt_text.index(makeover.COUNTER):][:400])):
