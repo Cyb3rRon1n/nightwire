@@ -188,9 +188,10 @@ def for_jun(session: Session) -> str:
     if case_is_gone(session):
         return "The player already brought you the sealed case and you paid in cash. That job is finished."
     if promises.SECOND_STEP in session.active_objectives:
-        return "Hachi gave the player your sealed case. They are bringing it to you."
+        return "Hachi gave the player your sealed case. They are bringing it to you, at your karaoke box in Hanabira-chō; you pay cash for it then."
     if promises.FIRST_JOB in session.active_objectives:
-        return "Hachi is at the Kuroshio Docks with your sealed case. The player should fetch it from her and bring it to you."
+        return ("The job you gave them: first they fetch your sealed case FROM Hachi, who has it at the Kuroshio Docks; then they bring it TO you, at your karaoke box in Hanabira-chō. "
+                "You pay cash when it arrives. Nobody should get hurt: the only rule is that they don't open it.")
     return ""
 
 

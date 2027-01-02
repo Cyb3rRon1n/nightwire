@@ -28,7 +28,7 @@ async def test_prompt_has_tone_role_knowledge_and_thread():
     msgs, schema = j.calls[0]
     system = msgs[0]["content"]
     assert "curt" in system and "creditor" in system and "Mika" in system and "'a', 'b'" in system
-    assert msgs[1]["content"] == "Kai: hi"  # placeholder without text skipped, "me" shown by name
+    assert msgs[1]["content"].split("\n")[0] == "Kai: hi" and "None" not in msgs[1]["content"]  # placeholder without text skipped, "me" shown by name
     assert schema["properties"]["reply"]["maxLength"] == 240
 
 
@@ -51,3 +51,8 @@ async def test_echoed_name_prefix_is_stripped():
     assert await write_reply(Judge({"reply": "Saeko Kirigaya: Not surprising."}), c, "t", THREAD, "Kai") == "Not surprising."
     assert await write_reply(Judge({"reply": "saeko:   Not surprising."}), c, "t", THREAD, "Kai") == "Not surprising."
     assert await write_reply(Judge({"reply": "Saeko:"}), c, "t", THREAD, "Kai") == "Payment's due."
+
+
+async def test_their_own_words_are_no_answer():
+    thread = [{"sender": "me", "text": "can i pay later?", "turn": 1, "deliver_at": 1, "read": True}]
+    assert await write_reply(Judge({"reply": "can i pay later?"}), CONTACT, "curt", thread, "Kai") == "Payment's due."

@@ -80,6 +80,7 @@ async def test_hostile_enemy_gets_no_reply():
 
 async def test_failing_writer_still_posts_the_fallback():
     s = _session("creditor", 5)  # delay 1
+    s.characters["p1"].installments_owed = 1
     j = Judge(RuntimeError("down"))
     await handle_text(s, j, "p1", {"to": "Mika", "text": "hi"})
     await deliver_due(s, j, "p1")
@@ -148,3 +149,31 @@ async def test_a_contact_asleep_answers_when_they_wake():
     s.stretch = 0  # the next evening
     await deliver_due(s, Judge(), "p1")
     assert s.phone["p1"]["threads"]["Jun Arakawa"][-1]["text"] == "ok then"
+
+
+async def test_the_first_two_contacts_answer_at_once():
+    """"Is this job dangerous?" had no answer, and Saeko never said who she was (live, 2027-01-02)."""
+    from narrator import promises
+    s = _session("friend")
+    phone.add_contact(s, "p1", "Saeko Kirigaya", "creditor", pace=-1)
+    phone.add_contact(s, "p1", "Jun Arakawa", "fixer")
+    s.active_objectives = [promises.FIRST_JOB]
+    for who in ("Saeko Kirigaya", "Jun Arakawa"):
+        await handle_text(s, Judge(), "p1", {"to": who, "text": "who is this?"})
+        assert s.phone["p1"]["threads"][who][-1]["text"] == "ok then", who
+
+
+async def test_two_texts_get_one_answer_after_the_second():
+    s = _session("stranger")
+    for text in ("hi", "are you there?"):
+        await handle_text(s, Judge(), "p1", {"to": "Mika", "text": text})
+    assert [m["text"] for m in _texts(s)] == ["hi", "are you there?", None]
+
+
+def test_what_they_know_when_they_write():
+    from server.phone_turns import _about, _owed
+    s = _session("friend")
+    assert "Kuze-gumi" in _about("Saeko Kirigaya") and "throttle" not in _about("Saeko Kirigaya") and _about("Mika") == ""
+    assert "owes nothing" in _owed(s.characters["p1"])
+    s.characters["p1"].installments_owed = 2
+    assert "owes 2 installments" in _owed(s.characters["p1"])
