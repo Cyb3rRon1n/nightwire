@@ -86,3 +86,18 @@ def test_another_one(tmp_path):
     s = _game(tmp_path)
     s.log.append("p1: > I play a cheerful song.")
     assert meal.tune(s, "I ask who wants to hear another one.")
+
+
+def test_they_look_at_their_work(tmp_path):
+    s = _game(tmp_path)
+    assert meal.made(s, "I go outside and paint a big blue whale on an empty wall.") and not meal.made(s, "I step back and look at my whale.")
+    s.log.append("p1: > I go outside and paint a big blue whale on an empty wall.")
+    assert meal.made(s, "I step back and look at my whale.") and meal.made(s, "I ask somebody passing by what they think of it.")
+    assert not meal.made(s, "I ask Hachi about the case.") and not meal.made(s, "I go to the docks.")
+    assert meal.only_dinner("That's not a sketch. That's a warning.") == "That's not a sketch."
+
+
+def test_no_half_shadows():
+    from server.narration import _LONG_SHADOWS
+    assert _LONG_SHADOWS.sub("", "The light flickers over it, casting long shadows that stretch and twist like the city itself.") == "The light flickers over it."
+    assert _LONG_SHADOWS.sub("", "A streetlamp flickers, casting long shadows over the passersby, all wrapped in their own stories.") == "A streetlamp flickers."

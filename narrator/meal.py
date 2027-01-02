@@ -14,7 +14,7 @@ _QUIET = re.compile(rf"^\W*I\s+(?:(?:just|slowly|quietly|happily|then)\s+)*(?:(?
 _MORE = re.compile(r"\b(?:case|job|jun|hachi|work|docks?|pier|courier|deal|debts?|owe|find|who|where|when|news|trouble|repo|crew|kuze|kaminari|steal|poison|slip|follow|spy|overhear|eavesdrop|bribe|buy (?:him|her|them)|"
                    r"fight|punch|throw|hide|secret|robot|android|invite|for (?:everyone|everybody)|about|look(?:ing)? (?:at|for|closely)|check|inspect|study|smell)\b", re.I)
 _BUSINESS = re.compile(r"\b(?:kaminari|kuze|torite|keiretsu|repo(?: (?:crews?|men|boys|man))?|docks|hachi|jun|jun['’]s|goro|ryo|cases?|debts?|owes?|favou?rs?|jobs?|deal|data|status lights?|payment|price|"
-                       r"watching you|you['’]re late|the truth|then we talk|what(?:['’]s| is) the (?:word|news)|looking for|not here for|need to (?:talk|find|see|ask)|be (?:warned|careful)|find (?:him|her|them)|more than coins|third shift|dangerous|(?:shadow|figure)s?\b[^.!?]*\b(?:watch\w*|linger\w*|moves?|edge)|the next move|what comes next|for the road|need your strength|why you(?:['’]re| are) here|knowing (?:smile|look|nod)|^choose(?=[.!]?$)|took something|care for art|scare the|your bones|left in the dark|ran away|who ran)\b", re.I)
+                       r"watching you|you['’]re late|the truth|then we talk|what(?:['’]s| is) the (?:word|news)|looking for|not here for|need to (?:talk|find|see|ask)|be (?:warned|careful)|find (?:him|her|them)|more than coins|third shift|dangerous|(?:shadow|figure)s?\b[^.!?]*\b(?:watch\w*|linger\w*|moves?|edge)|the next move|what comes next|for the road|need your strength|why you(?:['’]re| are) here|knowing (?:smile|look|nod)|^choose(?=[.!]?$)|hoshikawa|[ōo]gane|sigil|(?:a|not just a \w+[—,-]+ ?it['’]s a) (?:warning|mark)|your own grave|stay alive|running from|slip of paper|folded (?:note|slip)|a name and a (?:time|date)|took something|care for art|scare the|your bones|left in the dark|ran away|who ran)\b", re.I)
 
 
 # A street musician under the expressway: "You'll find him at the third shift", "You'll need more than coins", and not a word about the
@@ -29,13 +29,24 @@ _PLOT = re.compile(r"\b(?:distract|so that|while (?:\w+ )?(?:steal|slip|sneak|se
 # debt's" (live and saved games, 2027-01-02).
 ART = "is making something of their own, and that is the whole scene"
 _WORK = r"(?:drawing|sketch|sketches|mural|poem|haiku|doodle)"  # a picture or a painting may be proof, or stolen
-_MAKES = re.compile(rf"^\W*I\s+(?:(?:just|quietly|slowly|then|carefully|keep)\s+)*(?:(?:draw|sketch|paint|doodle|knit|crochet|juggle)(?:ing)?\b(?!\s+(?:my|a|the|his|her|their)\s+(?:\w+\s+)?(?:gun|pistol|knife|blade|sword|weapon|katana|attention|map|plan|crowd|breath|card|bath|curtain|line|blood))|"
+_MAKES = re.compile(rf"^\W*I\s+(?:(?:go|walk|step|sit)\b[^.?!]{{0,40}}?\b(?:and|to)\s+)?(?:(?:just|quietly|slowly|then|carefully|keep)\s+)*(?:(?:draw|sketch|paint|doodle|knit|crochet|juggle)(?:ing)?\b(?!\s+(?:my|a|the|his|her|their)\s+(?:\w+\s+)?(?:gun|pistol|knife|blade|sword|weapon|katana|attention|map|plan|crowd|breath|card|bath|curtain|line|blood))|"
                     rf"(?:read|write|recite|finish|sign|hang up|show|give|hand)\b[^.?!\"“:]*\b(?:(?:my|a|the|new|own)\s+(?:\w+\s+)?{_WORK}|my\s+(?:\w+\s+)?(?:painting|portrait|picture|comic))\b|sign it\b[^.?!]*\bpaint\b)", re.I)
 
 
-def made(session: Session, action: str) -> bool:
-    """They draw, paint, write a poem, or show somebody what they made."""
-    return not session.in_combat and not _PLOT.search(action) and bool(_MAKES.match(action.lstrip("> ")))
+_LOOKS = re.compile(rf"^\W*I\s+(?:step back|look at (?:it|my|the)|admire|ask\b[^.?!]*\b(?:think|like|see)\b[^.?!]*\b(?:it|{_WORK}|painting)\b|(?:give|hand|show)\b[^.?!]*\b(?:it|them)\b|hang it\b|sign it\b)", re.I)
+
+
+def made(session: Session, action: str, before: bool = True) -> bool:
+    """They draw, paint, write a poem, show somebody what they made, or stand there looking at it."""
+    said = action.lstrip("> ")
+    if session.in_combat or _PLOT.search(said):
+        return False
+    return bool(_MAKES.match(said)) or before and bool(_LOOKS.match(said)) and any(made(session, line, False) for line in _lately(session, action))
+
+
+def _lately(session: Session, action: str) -> list[str]:
+    """The players' last moves before this one."""
+    return [said for line in session.log if line.split(": ")[0] in session.characters and (said := line.partition(": ")[2]) != action][-4:]
 
 
 _GIG = re.compile(r"\bask\w*\b[^.?!]*\bif I (?:can|could|may|might) (?:play|sing|perform)\b(?! (?:a game|cards|shogi|chess|with\b))", re.I)
@@ -49,8 +60,7 @@ def tune(session: Session, action: str, before: bool = True) -> bool:
         return False
     if _PLAYS.match(said) or _GIG.search(said):
         return True
-    mine = [line.partition(": ")[2] for line in session.log if line.split(": ")[0] in session.characters][-5:]
-    return before and bool(_ENCORE.match(said)) and any(tune(session, line, False) for line in mine if line != action)
+    return before and bool(_ENCORE.match(said)) and any(tune(session, line, False) for line in _lately(session, action))
 
 
 def quiet(session: Session, action: str) -> bool:
