@@ -173,6 +173,17 @@ def _squash(text: str) -> str:
 
 
 _SLEEP = re.compile(r"\b(sleep|sleeps|sleeping|slept|asleep|bed|nap|naps|doze|dozes|crash|turn in)\b", re.I)
+# "I go home and sleep" left two of eleven in the same night: the model said they hadn't (live, 2027-01-02). Said this plainly, nobody asks it.
+_TO_BED = re.compile(r"\bI(?:['’]m| am)? (?:(?:just|finally|then|now|going) )?(?:(?:go|head|walk|ride|crawl|climb|lie|lay|curl|get|settle|stretch)\b[^.!?;]*? )?"
+                     r"(?:(?:to|in|into) (?:my |the )?bed|(?:(?:to|and|then|go|some|fall) )*(?:sleep|asleep))\b(?! (?:with|on it|over|under))", re.I)
+_NOT_TO_BED = re.compile(r"\b(?:can['’]?t|cannot|not|n['’]t|never|want|wish|try|trying|pretend\w*|until|before|if|when|where|while|who|how|make|look|check|watch|ask|wait|put|sit)\b|n['’]t\b|\?", re.I)
+
+
+def goes_to_sleep(session: Session, action: str) -> bool:
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    return not session.in_combat and bool(_TO_BED.search(said)) and not _NOT_TO_BED.search(said)
+
+
 _NON_ANSWERS = {"none", "n a", "empty", "nothing", "no one", "nobody"}
 _SMALL_WORDS = {"about", "from", "into", "with", "that", "this", "there", "their", "your", "what", "where", "when"}
 
@@ -224,6 +235,8 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
                "acted_as_machine": (_squash(action), "the player's action")}
     grounded = {k: v for k, v in verdict.items() if not k.endswith("_quote")}
     # The night clock (review 2026-11-23): sleep skips the night, so "I rest a moment" must not count.
+    if goes_to_sleep(session, action):
+        grounded["went_to_sleep"] = True
     if grounded.get("went_to_sleep") and not _SLEEP.search(action):
         grounded["went_to_sleep"] = False
         session.log.append("[referee: went_to_sleep without sleep in the action, ignored]")
@@ -581,6 +594,8 @@ async def run_referee(session: Session, client, player_id: str, action_text: str
         validate_verdict(verdict, questions)
     except Exception as e:  # a failed referee must never break the turn
         session.log.append(f"[referee error: {e}]")
+        if goes_to_sleep(session, action_text):
+            clock.sleep(session, player_id)
         return
     apply_verdict(session, player_id, ground(session, verdict, action_text, narration_text,
                                              session.characters[player_id].name))
