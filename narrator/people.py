@@ -180,7 +180,9 @@ def meet(session: Session, who: str, what: str) -> str | None:
         return None
     if re.search(r"\b(?:figure|silhouette|shape)\b", who, re.I) and any(n not in session.people for n in session.present):
         return None  # the "lone figure" on the pier was Hachi; named Okiku, she answered for her (live, 2027-01-02)
-    from narrator import episode  # lazy: it reads this
+    from narrator import episode, pets  # lazy: it reads this
+    if pets.is_one(session, who):
+        return None  # Biscuit the robot dog became "Yasu" overnight (live, 2027-01-02)
     if episode.plays(session, who):  # "the pawnbroker" of a written night became Rika halfway (live, 2026-12-29)
         return None
     now = _player_turns(session)

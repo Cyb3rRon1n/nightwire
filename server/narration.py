@@ -33,7 +33,7 @@ from narrator.voices import keep_signatures, voice_block
 from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
-from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
+from narrator import clock, clocks, director, gossip, memory, mysteries, pets, places, possible, ratings
 from narrator import apart, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, missing, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
@@ -400,6 +400,8 @@ def _tidy(response) -> None:
         if "narrator" in seg.speaker.lower():  # "man in rain, narrator" spoke (test game 2026-12-29)
             seg.speaker = "narrator"
         seg.speaker = next((n.name for n in kuroshio().npcs if n.name.lower() == seg.speaker.strip().lower()), seg.speaker)  # "mei lan"
+        if seg.speaker != "narrator":
+            seg.text = re.sub(r"^(?:Smile|Smirk|Frown|Neutral)\s+(?=[A-Z])", "", seg.text)  # the mood, said: "Smile Noodles for the dog? Sure." (live, 2027-01-02)
         if seg.speaker != "narrator" and (m := re.fullmatch(r"\s*['‘\"“](.+)['’\"”]\s*", seg.text, re.S)) and not re.search(r"[\"“”]|(?:^|\s)['‘]\w.*[.!?,]['’](?:\s|$)", m[1]):
             seg.text = m[1]  # Hachi: 'It's a good name for a boat.' (live, 2027-01-02)
         if seg.speaker != "narrator" and speakers.is_story(seg.text):
@@ -1213,6 +1215,10 @@ async def handle_action(
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
+    if not session.in_combat and not trade and not handover:
+        aside += pets.note(session, player_id, unwrap(action_text)[0])
+        if pets.wishes(unwrap(action_text)[0]):
+            must_roll, no_roll = False, True  # "can we find a dragon" was a Perception roll, and no dragon (live, 2027-01-02)
     aside += "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
     if not unwrap(action_text)[1] and goes_to_sleep(session, unwrap(action_text)[0]):  # "They don't sleep. They wait.", and then the new night (live, 2027-01-02)
         aside += f"\n\nEngine: {character.name} falls asleep in this scene and sleeps until the next evening. End there; nothing wakes them."
