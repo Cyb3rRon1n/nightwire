@@ -1,5 +1,5 @@
 """A promise kept is noticed (live, 2027-01-02)."""
-from narrator import cast, promises
+from narrator import cast, promises, referee
 from tests.test_makeover import _game
 
 
@@ -51,3 +51,16 @@ def test_they_have_to_be_there(tmp_path):
 def test_do_they_say_anything_about_it():
     assert promises.about_it("You came back. I did not expect that.", "come back tomorrow") and promises.about_it("The matcha is warm.", "come back tomorrow with matcha")
     assert not promises.about_it("Jun’s case is in the third container.", "come back tomorrow with matcha")
+
+
+def test_trust_comes_once_and_not_for_the_promise_itself(tmp_path):
+    s = _promised(tmp_path, "come back tomorrow with matcha")
+    said = lambda action: referee.ground(s, {"kept_promise_to": "Hachi"}, action, "Hachi: You kept your word.")["kept_promise_to"]
+    assert said("I promise Hachi to sing a song for her.") == ""
+    assert said("I sit with Hachi.") == "Hachi"
+    s.night = 2
+    promises.keep(s, "p1", "I give Hachi the matcha.", None)
+    s.log.append("p1: > I give Hachi the matcha.")
+    assert said("I give Hachi the matcha.") == ""
+    s.log += ["Hachi: Thank you.", "p1: > I sit with Hachi."]
+    assert said("I sit with Hachi.") == "Hachi"

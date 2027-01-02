@@ -274,6 +274,12 @@ def keep(session: Session, player_id: str, action: str, going: str | None) -> st
     return ""
 
 
+def just_kept(session: Session) -> bool:
+    """keep() has counted one this turn. It writes before the player's own line, so look back to the line before that."""
+    starts = [i for i, line in enumerate(session.log) if line.startswith(tuple(f"{pid}: " for pid in session.characters))]
+    return any(line.startswith("[promise kept: ") for line in session.log[starts[-2] if len(starts) > 1 else 0:])
+
+
 def kept_to(prompt: str) -> tuple[str, str] | None:
     """(who, what) of the promise this turn kept."""
     m = re.search(rf"{KEPT} ([^:\n]+): (.+?)\. \1 remembers", prompt)

@@ -327,6 +327,9 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     if grounded.get("kept_promise_to") and _only_asks(action):
         session.log.append(f'[referee: kept_promise_to "{grounded["kept_promise_to"]}" from a question, ignored]')
         grounded["kept_promise_to"] = ""
+    # "I promise Hachi to sing": trusted more at once for a promise kept, and twice for the matcha (live, 2027-01-02).
+    if grounded.get("kept_promise_to") and (_own_promise(session, action) or promises.just_kept(session)):
+        grounded["kept_promise_to"] = ""
     told = " ".join(str(grounded.get("told_npc", "")).split())
     if told.endswith("?"):  # asked, not told
         told = grounded["told_npc"] = ""
