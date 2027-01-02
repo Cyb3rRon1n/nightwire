@@ -1238,7 +1238,7 @@ async def handle_action(
         if pets.wishes(unwrap(action_text)[0]):
             must_roll, no_roll = False, True  # "can we find a dragon" was a Perception roll, and no dragon (live, 2027-01-02)
     kind = "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
-    aside += kind or ("" if trade or handover or opened or calls.with_family(session, player_id) or not (session.present or meal.tune(session, action_text)) else meal.note(session, player_id, action_text))
+    aside += kind or ("" if trade or handover or opened or calls.with_family(session, player_id) or not (session.present or meal.tune(session, action_text) or meal.made(session, action_text)) else meal.note(session, player_id, action_text))
     if not unwrap(action_text)[1] and goes_to_sleep(session, unwrap(action_text)[0]):  # "They don't sleep. They wait.", and then the new night (live, 2027-01-02)
         aside += f"\n\nEngine: {character.name} falls asleep in this scene and sleeps until the next evening. End there; nothing wakes them."
     aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0])
@@ -1662,7 +1662,7 @@ async def _run_turn(
     if session.location == calls.HOME and calls.with_family(session, player_id):
         for seg in response.narration:
             seg.text = calls.homely(seg.text, referee_action or "") or ("" if seg.speaker == "narrator" else "Eat something first. It's still warm.")
-    if meal.MARK in prompt_text or meal.TUNE in prompt_text:
+    if meal.calm(prompt_text):
         ask, plain = meal.word(prompt_text)
         here = [*session.present, *re.findall(r"\w+", session.location or "")]
         for seg in [*response.narration]:
@@ -1672,7 +1672,7 @@ async def _run_turn(
             seg.text = meal.only_dinner(await answer(narrator_client, session, seg.speaker, referee_action or "", note=ask), here)
             if not seg.text:
                 seg.text = plain if plain not in "\n".join(session.log[-40:]) else ""
-        response.narration[:] = [seg for seg in response.narration if seg.text.strip()] or [NarrationSegment(speaker="narrator", text="The last note hangs in the rain. Somebody claps, once, and then someone else." if meal.TUNE in prompt_text else "The bowl is warm in your hands. Nobody wants anything from you.")]
+        response.narration[:] = [seg for seg in response.narration if seg.text.strip()] or [NarrationSegment(speaker="narrator", text="The last note hangs in the rain. Somebody claps, once, and then someone else." if meal.TUNE in prompt_text else "You look at it for a while. It is yours, and it is done." if meal.ART in prompt_text else "The bowl is warm in your hands. Nobody wants anything from you.")]
     if kindness.CARE in prompt_text:
         for seg in response.narration:
             if seg.speaker != "narrator":
