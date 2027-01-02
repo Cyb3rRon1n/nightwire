@@ -53,3 +53,9 @@ def test_addressing_a_keeper_from_elsewhere_goes_to_their_place():
     assert visit("I ask Old Hara about his tea.", "Old Hara's clinic") is None
     assert visit("I ask the vendor about noodles.", "Ikebe Low") is None
     assert visit("I ask Old Hara.", None) is None  # nowhere known yet
+
+
+def test_somebodys_place_is_theirs():
+    for said, place in (("Jun's karaoke box", "Jun Arakawa's karaoke box"), ("Jun’s place", "Jun Arakawa's karaoke box"), ("Mama Sato's", "Mama Sato's izakaya"), ("Hara's", "Old Hara's clinic"),
+                        ("Hachi's", "Hachi's pier"), ("Goro's", "Junkyard workshop"), ("Mei's club", "Club stage"), ("Jun's enemies", None), ("Hachi's favourite bench", None)):
+        assert destination(f"I go to {said}.") == place, said

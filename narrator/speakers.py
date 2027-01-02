@@ -214,6 +214,7 @@ _ROOM = re.compile(r"^(?:The|A|An)\s+(?:\w+\s+){0,2}?(?:lanterns?|lights?|neon|r
 
 _BODY = re.compile(r"^(?:(?:He|She|They|(?:The|A|An)\s+[\w -]{2,45}?)\s+(?:\w+ly\s+)?(?:tilts?|leans?|nods?|shrugs?|smiles?|grins?|smirks?|glances?|pauses?|sighs?|frowns?|blinks?|"
                    r"exhales?|chuckles?|squints?|straightens?|gestures?|(?:shakes?|lowers?|raises?|turns?|lifts?|folds?|crosses|narrows?|wipes?|taps?)\s+(?:his|her|their)|watch(?:es)? you)\b"
+                   r"|(?:He|She)\s+(?:taps|waves|cracks|drums|wipes|sets|pours|slides|pushes|studies|stirs)\s+(?:his|her|the|a|you)\b"  # "Jun Arakawa: He taps the table, counting." (live, 2027-01-02)
                    r"|(?:His|Her|Their)\s+(?:voice (?:is|drops?|softens?)|(?:eyes?|gaze) (?:narrows?|flicks?|flickers?|softens?|drifts?)))")
 
 

@@ -38,7 +38,8 @@ def _give_case(session: Session, player_id: str) -> None:
 
 _OPEN_IT = re.compile(rf"\b(?:open|unlock|unseal|crack|pry|force|break|peek|look inside|cut)\b[^.?!]*(?:{_THING}|\bseal\b)", re.I)
 _OPENED = "[job: the seal is broken]"
-_NO_THANKS = re.compile(r"\bnot interested\b|\bno,? thanks?\b|\b(?:don['’]?t|do not) want (?:a |the |this |that |any |his |jun['’]s )?(?:job|work|case)\b|"
+_NO_THANKS = re.compile(r"\bnot interested\b|\bno,? thanks?\b|\b(?:don['’]?t|do not) want (?:a |the |this |that |any |his |your |jun['’]s )?(?:(?:courier|delivery|stupid|damn) )?(?:job|work|gig|errand|case)\b|"
+                        r"\b(?:tell jun no|say no to jun)\b|\bwon['’]?t (?:do|take) (?:the |this |that |his |your |jun['’]s )(?:courier )?(?:job|work|gig|errand)\b|"
                         r"\bturn(?:ing)? (?:it|him|jun|the job|this|that) down\b|\b(?:refuse|decline|ignore|skip)\b[^.?!]*\b(?:jun|job|case)\b", re.I)
 
 
