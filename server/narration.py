@@ -1140,7 +1140,7 @@ async def handle_action(
     gone = not handover and first_job.speaks_of_case(session, action_text)
     if chip is None and character is not None and not handover and not gone and not trade and not climb.tries(session, player_id, action_text) and not episode.risky(session, action_text, player_id):  # a chip is the engine's own offer; a typed action may invent things
         typed, speech = unwrap(action_text)  # words said or thought claim nothing: a lie is for the dice
-        needs = possible.Needs() if speech or looking else await possible.check(narrator_client, session, player_id, typed,
+        needs = possible.Needs() if speech or looking else await possible.check(narrator_client, session, player_id, pets.without(typed),
                                                                      moved=going is not None)
         if given := "" if speech or looking else hands.gone(session, player_id, typed):
             needs.missing[:] = [given]
