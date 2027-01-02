@@ -38,6 +38,17 @@ def _phone_view(session: Session, viewer_id: str) -> dict:
     }
 
 
+_SHOWN = ("[audio: ", "[image: ", "[moment: ", "[roll: ", "[roll pending: ", "[mood: ",  # the page draws these
+          "[initiative: ", "[chrome installed: ", "[chrome removed: ", "[torite: ", "[selfhood: ", "[utsusemi: ", "[ooc question: ", "[ooc: ", "[phone: ", "[felt: ", "[ending: ")  # PLAYER_FACING in feed.ts
+
+
+def story_lines(log: list[str]) -> list[str]:
+    """What the page shows, and nothing else. The last 50 lines of the whole log were three to five turns, and the notes among them, with
+    what people hide, went to the browser too (live, 2027-01-02). The start moves a hundred at a time, so a new line makes the list longer."""
+    lines = [line for line in log if not line.startswith("[") or line.startswith(_SHOWN)]
+    return lines[max(0, len(lines) - 300) // 100 * 100:]  # ponytail: about fifty turns; a page of its own for the whole story when somebody plays longer
+
+
 def build_view(session: Session, viewer_id: str) -> dict:
     session = apart.seen_by(session, viewer_id)
     characters = {}
@@ -54,7 +65,7 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "in_combat": session.in_combat,
         "current_turn": current_turn(session),
         "is_your_turn": is_players_turn(session, viewer_id),
-        "log": session.log[-50:],
+        "log": story_lines(session.log),
         # Grows when this player's own message is answered: suggestions and pictures broadcast too, and the page took one
         # for the answer and looked dead for 10 seconds (live, 2026-12-29).
         "answered": sum(line.startswith((f"{viewer_id}: ", "[ooc: ")) for line in session.log),

@@ -188,3 +188,17 @@ async def test_the_answer_stands_in_the_story(tmp_path):
     await handle_action(s, Writer(), JSONFileSessionStore(tmp_path), None, None, "p1", {"text": "> I text Saeko: want to get tea with me?"})
     assert s.log[-1] == "[phone: Saeko Kirigaya: Tea? An hour, then.]" and not phone.unread(s, "p1").get("Saeko Kirigaya")
     assert "want to get tea" in str(s.npc_memory["Saeko Kirigaya"])
+
+
+def test_kindness_warms_once(tmp_path):
+    from engine import phone
+    from narrator import kindness
+    from tests.test_makeover import _game
+    s = _game(tmp_path)
+    s.in_combat, s.present = False, ["Mama Sato", "Saeko Kirigaya"]
+    who = phone.add_contact(s, "p1", "Saeko Kirigaya", "creditor", pace=-1)
+    asked = kindness.note(s, "p1", "I ask Saeko how are you")
+    for _ in range(2):
+        kindness.warms(s, "p1", asked)
+    assert who["trust"] == 2.5
+    kindness.warms(s, "p1", "I walk on.")
