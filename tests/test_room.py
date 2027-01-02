@@ -64,3 +64,67 @@ async def test_an_evening_in(tmp_path):
     assert any(l.startswith("[felt: In your room now: a string of paper lanterns") for l in s.log) and "Tomoe" not in s.present
     store.save(s)
     assert store.load(s.session_id).rooms == s.rooms and room.MARK in str(sent)
+
+
+def _seen(s, text, action):
+    from types import SimpleNamespace
+
+    from narrator.client import NarrationSegment
+    r = SimpleNamespace(narration=[NarrationSegment(speaker="narrator", text=text)])
+    room.quiet(s, "p1", r, action)
+    return " ".join(x.text for x in r.narration)
+
+
+def test_safe_and_always_night(tmp_path):
+    s = _home(tmp_path)
+    assert _seen(s, "You sit on your bed. The door creaks open. You know who it is.", "I go home.") == "You sit on your bed."
+    assert _seen(s, "You sleep. The first light of dawn filters in.", "I go home and sleep.") == "You sleep."
+    assert "door opens" in _seen(s, "The door opens and she comes in.", "I invite Saeko in.")
+
+
+def test_looking_around_shows_what_is_there(tmp_path):
+    s = _home(tmp_path)
+    s.rooms["p1"] = ["a string of paper lanterns over the bed", "a small plant on the windowsill"]
+    assert _seen(s, "The room is small.", "I look around my room.").endswith("A string of paper lanterns over the bed and a small plant on the windowsill: all where you left them.")
+    assert _seen(s, "The lanterns glow.", "I look around.").endswith("A small plant on the windowsill: all where you left it.")
+    assert _seen(s, "The lanterns glow over the plant.", "look") == "The lanterns glow over the plant." and "left" not in _seen(s, "Rain.", "I look out of the window.")
+
+
+def test_friends_come_over_and_go_home(tmp_path):
+    from engine import phone
+    from narrator.cast import refresh
+    s = _home(tmp_path)
+    who = phone.phone_of(s, "p1")["contacts"]["Saeko Kirigaya"] = {"name": "Saeko Kirigaya", "role": "fixer", "trust": 1.0, "pace": 0, "knows": []}
+    assert room.invite(s, "p1", "I invite Saeko over for tea.") == ("Saeko Kirigaya", "I don't do house calls.") and s.present == []
+    who["trust"] = 3.0
+    assert room.invite(s, "p1", "I invite Saeko over for tea.") == ("Saeko Kirigaya", "") and s.present == ["Saeko Kirigaya"]
+    assert "as a guest: Saeko Kirigaya" in room.note(s, "p1", "I invite Saeko over for tea.")
+    s.log.append("p1: > I invite Saeko over for tea.")
+    refresh(s, "I pour the tea.")
+    room.alone(s, "p1", "I pour the tea.")
+    assert s.present == ["Saeko Kirigaya"] and room.invite(s, "p1", "I ask Saeko about the rain.") is None
+    room.alone(s, "p1", "I say good night to Saeko.")
+    s.log.append("p1: > I say good night to Saeko.")
+    assert s.present == [] and not room.welcome(s, "p1", "Saeko Kirigaya", "I wash the cups.") and "Nobody else" in room.note(s, "p1", "I wash the cups.")
+
+
+def test_mom_comes_over(tmp_path):
+    from engine import phone
+    s = _home(tmp_path)
+    phone.phone_of(s, "p1")["contacts"]["Mom"] = {"name": "Mom", "role": "family", "trust": 2.0, "pace": 0, "knows": []}
+    assert room.invite(s, "p1", "I invite my mom over for tea.") == ("Mom", "")
+    s.log.append("p1: > I invite my mom over for tea.")
+    assert room.company(s) == ["Mom"]
+
+
+async def test_mom_sits_in_my_room_not_in_her_flat(tmp_path):
+    from engine import phone
+    from engine.persistence import JSONFileSessionStore
+    from server.narration import handle_action
+    from tests.test_narration import FakeTTSBackend, _segments_client, _UnusedImageBackend
+    s, sent = _home(tmp_path), []
+    phone.phone_of(s, "p1")["contacts"]["Mom"] = {"name": "Mom", "role": "family", "trust": 2.0, "pace": 0, "knows": []}
+    client = _segments_client([[{"speaker": "Mom", "text": "So this is where you live."}]], sent)
+    await handle_action(s, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(), "p1", {"text": "> I invite my mom over for tea."})
+    assert "Mom: So this is where you live." in s.log and s.present == ["Mom"], s.log
+    assert "as a guest: Mom" in str(sent) and "rain on the balcony" not in str(sent)

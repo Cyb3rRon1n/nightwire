@@ -52,7 +52,7 @@ def _player_turns(session: Session) -> int:
 def refresh(session: Session, action_text: str) -> None:
     """Resets the cast when the player is somewhere new. A keeper away from their place goes back to it unless the
     action names them (soak 2026-11-21: Mama Sato walked out with Rin and stayed by her side for 20 turns)."""
-    from narrator import clock, kindness, missing, promises  # clock counts turns with this module's _player_turns
+    from narrator import clock, kindness, missing, promises, room  # clock counts turns with this module's _player_turns
     # "Jun's case" is a thing: it brought Jun to the courier depot, and the job ended there (live, 2026-12-29).
     # "I go to the street and look for Hachi" had her in the street (live, 2027-01-02).
     # And "I ask Hachi if she knows Wataru Ono" put him on her pier (live, 2026-12-31).
@@ -65,7 +65,7 @@ def refresh(session: Session, action_text: str) -> None:
         session.present = list(dict.fromkeys([*keeper, *missing.along(session), *kindness.along(session), *promises.waits(session), *clock.scheduled_here(session), *named]))
         session.cast_location = session.location
     # A scheduled keeper already on stage stays until the player leaves, even when their stretch ends (review).
-    away = _away_keepers(session) - set(named) - set(promises.waits(session)) - set(clock.scheduled_here(session)) \
+    away = _away_keepers(session) - set(named) - set(room.company(session)) - set(promises.waits(session)) - set(clock.scheduled_here(session)) \
         - (set(session.present) & set(clock._where_table()))
     session.present = [name for name in session.present if name not in away]
 
