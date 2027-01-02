@@ -20,6 +20,10 @@ def you(session: Session, player_id: str) -> str:
     return "you" if len(session.characters) == 1 else session.characters[player_id].name
 
 
+def names(people: list[str]) -> str:
+    return " and ".join([", ".join(people[:-1]), people[-1]] if len(people) > 1 else people)
+
+
 def say(session: Session, text: str) -> None:
     session.log.append(f"[felt: {text}]")
 
