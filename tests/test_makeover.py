@@ -214,3 +214,16 @@ async def test_the_tailor_answers_when_the_story_forgets(tmp_path):
     assert await answer(_Says(), s, makeover.TAILOR, "what would suit me") == "The black suit. It forgives a bad night."
     s.location = "Hanabira-chō"
     assert await answer(_Says(), s, makeover.TAILOR, "what would suit me") == ""
+
+
+def test_the_buttons_follow_what_she_said(tmp_path):
+    s = _game(tmp_path)
+    s.in_combat, s.location = False, makeover.SHOP
+    s.log = ["Rika: The brown suede jacket.", "p1: > I ask the tailor what suits me for a date.", "Rika: That's not for a date, the cream linen.", "[mood: smile]", "Rika: The date? That’s for the green bomber."]
+    assert makeover.options(s, "p1") == ["I buy the green bomber jacket.", "I buy the cream linen suit."]
+    s.log[2:] = ["Rika: The grey coat? The black wool coat is better."]
+    assert makeover.options(s, "p1") == ["I buy the long black wool coat.", "I buy the grey coat with a high collar."]
+    s.log[2:] = ["Rika: Sit down, it's raining."]
+    assert len(makeover.options(s, "p1")) == 2
+    assert "On her table" in makeover.advice(s, "p1", "I thank the tailor and ask what she mends tonight.")
+    assert makeover.advice(s, "p1", "I look at the lamp.") == ""
