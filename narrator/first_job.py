@@ -56,6 +56,11 @@ def tamper(session: Session, player_id: str, action: str) -> str:
     return f"Engine: {c.name} breaks the seal on Jun's case. It can't be undone and Jun will see it. Show the seal break, and only a glimpse of what is inside."
 
 
+def only_no(action: str) -> bool:
+    """Nothing but the no: "I ignore Jun's message and look for somewhere to eat" is a turn."""
+    return " and " not in action and all(_NO_THANKS.search(s) for s in re.split(r"(?<=[.!?])\s+", action.strip(" >")))
+
+
 def declined(session: Session) -> bool:
     mine = [j["kind"] for j in session.journal if j["text"] == promises.FIRST_JOB]
     return bool(mine) and mine[-1] == "turned down"
@@ -218,8 +223,15 @@ _PRICE = re.compile(r"\byou(?:['’]ll| will| must| have to| need to)?\s+(?:pay|
 _NOT_MINE = re.compile(r"\bcase\b[^.!?]*\b(?:is(?:n['’]t| not)) for me\b", re.I)
 
 
+# "That's five hundred for the night", "One hundred thousand yen": Jun, to someone who came to sing. Nobody has money to count here (live, 2027-01-02).
+_TAB = re.compile(r"\b(?:hundred|thousand|million|ten|twenty|fifty|\d[\d,]+)\b[^.!?]*\b(?:yen|credits|for (?:the|a|one) (?:full )?(?:night|song|look|room))\b|\bgot a price\b", re.I)
+_HE_PAYS = re.compile(r"\bI(?:['’]ll| will)? (?:pay|give|owe)\b|\byou(?:['’]ll| will)? (?:get|earn|made)\b|\byours\b", re.I)
+
+
 def no_price(on: str | bool, speaker: str, text: str) -> str:
     """Hachi asked a new player for 500 thousand yen for the case they were only fetching (test 2026-12-29)."""
+    if speaker == _JUN and not str(on).startswith("Engine") and _TAB.search(text):  # at the handover he is the one who pays
+        text = " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _TAB.search(s) or _HE_PAYS.search(s))
     if not on or speaker not in (_HACHI, _JUN):
         return text
     return " ".join(s for s in re.split(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)\s+", text)

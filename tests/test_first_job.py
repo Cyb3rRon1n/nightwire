@@ -128,6 +128,11 @@ def test_other_words_do_not_turn_the_job_down(words):
     assert not job.decline(_dex(), "p1", words)
 
 
+def test_only_a_bare_no_takes_no_turn():
+    assert job.only_no("I don't want the courier job. I tell Jun no.") and job.only_no("I say no to Jun.")
+    assert not job.only_no("I ignore Jun's message and look for somewhere to eat.") and not job.only_no("I don't want a job tonight. I just want to wander.")
+
+
 def test_breaking_the_seal_costs_trust():
     s = _dex()
     job.step(s, "p1", "I ask Hachi for Jun's case.", "Courier depot")
