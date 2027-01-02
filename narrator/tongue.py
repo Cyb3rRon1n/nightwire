@@ -40,6 +40,34 @@ async def english(client, text: str) -> str:
         return text
 
 
+_HI, _YES, _OK = {"hi", "hey", "hello", "yo", "heya", "sup", "hi there", "hey there"}, {"yes", "yeah", "yep", "yup", "sure", "y"}, {"ok", "okay", "k", "kk", "fine", "alright"}
+_NO, _ON, _WHAT = {"no", "nope", "nah", "n"}, {"go", "next", "continue", "go on", "keep going", "and", "then"}, {"what", "huh", "wat", "what do you mean"}
+
+
+def _talking(session, player_id: str) -> str | None:
+    """Who spoke last to this player and is still here, or else whoever is here."""
+    here = session.present
+    for line in reversed([line for line in session.log if not line.startswith("[")][-12:]):
+        if (name := line.partition(": ")[0]) in here:
+            return name
+    return here[0] if here else None
+
+
+def bare(session, player_id: str, text: str) -> str | None:
+    """One word is a move too. "hi", "ok", "go", "yes", "no" gave five turns of shadows and no answer (live, 2027-01-02)."""
+    from narrator import first_job  # lazy: it reads the movement rules
+    word = re.sub(r"[^\w ]", "", text).strip().lower()
+    if word not in _HI | _YES | _OK | _NO | _ON | _WHAT | {"why"}:
+        return None
+    who = _talking(session, player_id)
+    if word in _HI:
+        return f"I say hello to {who or 'the nearest person'}."
+    if who and word not in _ON:
+        return (f"I ask {who} what they mean." if word in _WHAT else f"I ask {who} why." if word == "why" else
+                f"I say to {who}: \"{'Yes' if word in _YES else 'No' if word in _NO else 'Okay'}.\"")
+    return None if word in _NO or word == "why" else first_job.next_move(session, player_id) or "I look around."
+
+
 def spell_out(text: str) -> str:
     """"hachi" is "I talk to Hachi."; "go docks" is "I go to the docks." """
     bare = text.strip(" .!>").lower()

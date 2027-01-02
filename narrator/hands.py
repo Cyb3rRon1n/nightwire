@@ -8,7 +8,7 @@ from narrator import apart, felt, table
 from narrator.first_job import CASE
 from narrator.own import _said
 
-_GIVES = re.compile(r"\bI\s+(?:then\s+)?(?:\w+ly\s+)?(?:give|hand|pass|lend|slip)\b(?P<rest>[^.!?;]*)", re.I)
+_GIVES = re.compile(r"(?:\bI\s+(?:then\s+)?(?:\w+ly\s+)?(?:give|hand|pass|lend|slip)|^\W*I\b[^.!?\"“]*?\band\s+(?:then\s+)?(?:give|hand))\b(?P<rest>[^.!?;]*)", re.I)
 _SOON = re.compile(r"\b(?:if|when|once|unless|back|instead of)\b", re.I)  # a bargain or a return isn't a gift yet
 _LITTLE = {"with", "from", "that", "this", "some", "little", "stolen", "pack", "roll", "pair"}
 
@@ -41,6 +41,8 @@ def gives(session: Session, player_id: str, action: str) -> str:
     who = next((n for n in here if re.search(rf"\b(?:{re.escape(n)}|{re.escape(n.split()[0])}|{re.escape(n.split()[-1])})\b", rest, re.I)), None)
     if who is None and len(here) == 1 and re.match(r"\s+(?:him|her|them)\b|.*\bto (?:him|her|them)\b", rest, re.I):
         who = here[0]
+    if who is None and not here and re.match(r"\s+(?:him|her|them)\b|.*\bto (?:him|her|them|the (?:stranger|man|woman|kid))\b", rest, re.I):
+        who = "the stranger"  # a transit card given to a sad woman stayed in the giver's pocket (live, 2027-01-02)
     item = _carried([i for i in c.inventory if i != CASE], rest)
     if who is None or item is None:
         return ""

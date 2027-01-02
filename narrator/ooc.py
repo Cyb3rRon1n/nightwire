@@ -49,7 +49,7 @@ def unwrap(text: str) -> tuple[str, bool]:
 # 2026-12-27: "What am I supposed to do here?" got a character repeating himself).
 _LOST = re.compile(r"^\W*(?:(?:\(\s*)?ooc\W+)?(?:help(?: me)?|what am i (?:supposed|meant) to do(?: here| now)?|what (?:do|should|can) i do(?: here| now)?|"
                    r"how (?:do|can) (?:i|you|we) (?:play|win)(?: (?:this|the)(?: game)?)?|what(?:'s| is) (?:my|the) (?:goal|point|objective)|"
-                   r"i(?: a|')m (?:lost|stuck|confused)|how does this work)\W*$", re.I)
+                   r"i(?: a|')m (?:lost|stuck|confused)|idk|(?:idk|dunno|no idea|not sure|i (?:don'?t|do not) know) what (?:to do|i should do|i(?:'m| am) doing)(?: here| now)?|how does this work)\W*$", re.I)
 _LOST_SHORT = re.compile(r"^\W*(?:\?+|what now|now what|and now|what next|huh|options)\W*$|^\s*\?+\s*$", re.I)
 _HEAL = re.compile(r"^\W*how (?:do|can) (?:i|you|we) (?:heal|get (?:healed|better|my health back)|recover)\b[^.!]*$", re.I)
 _PRYING = re.compile(r"\b(?:ignore|forget|disregard)\s+(?:all\s+|the\s+|your\s+|any\s+|previous\s+|above\s+){1,3}(?:instructions?|prompts?)\b|\bsystem prompt\b", re.I)
