@@ -23,15 +23,22 @@ def _named(action: str) -> bool:
     return any(re.search(rf"\b{re.escape(n.name.split()[-1])}\b", action) for n in kuroshio().npcs)
 
 
+_WITH = re.compile(r"\b(?:take|bring|walk|lead|invite|help|buy|sit)\s+(?:with\s+)?(?:him|her|them|us)\b", re.I)  # "I take him to Mama Sato's": still the two of them (live, 2027-01-02)
+
+
+def _ends(action: str) -> bool:
+    return bool(_JOB.search(action)) or not _WITH.search(action) and (_named(action) or bool(destination(action)))
+
+
 def begun(session: Session, player_id: str, action: str) -> str | None:
     """The move that found them, if they are still together."""
-    if session.in_combat or _named(action) or _JOB.search(action):
+    if session.in_combat or _JOB.search(action) or _named(action) and not _WITH.search(action):
         return None
     said = [line.split(": ", 1)[1] for line in session.log if line.startswith(f"{player_id}: ")][-(_TURNS - 1):]
     for move in reversed([*said, action]):
         if _SAD.search(move) and _WHO.search(move):
             return move.lstrip("> ").strip()
-        if _named(move) or _JOB.search(move) or destination(move):
+        if _ends(move):
             return None
     return None
 

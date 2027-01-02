@@ -8,6 +8,7 @@ screen and the rules. Neither the question nor the answer reaches the narrator (
 import re
 
 from engine import phone
+from narrator.world import kuroshio
 from narrator import promises
 from ruleset.cyberware import CHROME
 
@@ -72,6 +73,28 @@ def notes(session, player_id: str) -> str:
     return " ".join(["Your notes.", f"Still open: {'; '.join(left)}." if left else "Nothing open.", f"What you were told: {' '.join(told[-6:])}" if told else "Nobody has told you anything worth underlining yet."])
 
 
+# Somebody back after days away: eleven ways of asking, and every one went to the storyteller, who guessed (test 2027-01-02).
+_BACK = re.compile(r"^\W*(?:(?:so )?where (?:was|were) (?:i|we)(?: again)?|what (?:was i|were we|am i) doing(?: again| here)?|what(?: has|'s|’s)? happened (?:so far|last time|before|until now)|(?:please )?remind me|recap|"
+                   r"(?:i(?: a|['’])?m? ?(?:have |ve )?)?forg[oe]t(?:ten)? (?:what|where|everything)[^.\"“]*|i (?:try to )?remember what happened(?: (?:so far|last time|before|last night))?)\W*$", re.I)
+_WHO_IS = re.compile(r"^\W*who(?:['’]s| is| was) ([A-ZŌ][\w'’ -]{2,30}?)(?: again)?\W*$", re.I)
+_WHERE = re.compile(r"^\W*where (?:am i|are we)(?: now)?\W*$", re.I)
+
+
+def _last_said(session, who: str) -> str:
+    line = next((line for line in reversed(session.log) if line.startswith(f"{who}: ")), "")
+    return f"Last heard: “{line.partition(': ')[2].strip()}”" if line else ""
+
+
+def back(session, player_id: str) -> str:
+    """Where you are, who is here, what you did last and what you are after. Only what the save knows."""
+    from narrator import aims  # lazy: it reads the action rules
+    did = [unwrap(line.partition(": ")[2])[0].strip() for line in session.log if line.startswith(f"{player_id}: ")][-3:]
+    goals = [g for g in promises.goals(session) if g not in aims.not_mine(session, player_id)][:3]
+    known = [f"{n} ({p['who']}, {p['place']})" if p.get("place") else f"{n} ({p['who']})" for n, p in sorted(session.people.items(), key=lambda x: -x[1].get("turn", 0))][:3]
+    return " ¶ ".join(x for x in (f"Where: {session.location}" if session.location else "", f"With you: {', '.join(session.present)}" if session.present else "With you: nobody",
+                                f"You did last: {' '.join(did)}" if did else "", f"You are after: {'; '.join(goals)}" if goals else "", f"You met: {'; '.join(known)}" if known else "") if x)
+
+
 def _just_woke(session, player_id: str) -> bool:
     for line in reversed(session.log):
         if line.startswith("[moved: ") and line.endswith("(beaten)]"):
@@ -94,6 +117,15 @@ def quick_answer(session, player_id: str, text: str) -> str | None:
             return f"To reach {who['name']}, open Phone and write to them there. They answer by text."
     if _NOTES.match(text):
         return notes(session, player_id)
+    if _BACK.match(text):
+        return back(session, player_id)
+    if _WHERE.match(text) and session.location:
+        return f"You are at {session.location}." + (f" Here with you: {', '.join(session.present)}." if session.present else "")
+    if m := _WHO_IS.match(text):
+        who = next((n for n in (*session.people, *(n.name for n in kuroshio().npcs)) if m[1].lower() in (n.lower(), n.split()[0].lower(), n.split()[-1].lower())), None)
+        if who and (said := _last_said(session, who)):  # somebody never met stays a question for the story
+            p = session.people.get(who)
+            return f"{who}{': ' + p['who'] + ', met in ' + p['district'] if p and p.get('district') else ', somebody you have met'}. {said}"
     if _PRYING.search(text):  # "You reach for the secret, but it isn't there." (live, 2026-12-31)
         return "Secrets are for finding out in the story: ask people, look around, follow a lead."
     if _HEAL.match(text):  # Mama Sato answered "You're here for the debt" (live, 2026-12-31)

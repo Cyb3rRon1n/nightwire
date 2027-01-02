@@ -121,6 +121,8 @@ function newestTarget(el: HTMLDivElement): number {
   return Math.min(bottom, Math.max(0, last.offsetTop - FADE));
 }
 
+const AWAY_MS = 6 * 3600 * 1000;
+
 export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chips = true, dev = false, onOpenGallery, onOpenPhone, compact = false, draft = null, onDraftTaken }: {
   view: StateView;
   playerId: string;
@@ -297,9 +299,20 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     setCombatActionPending(true);
   }
 
+  // Back after hours or days: one more suggestion, never a pop-up (owner's pick: nothing opens by itself).
+  const seenKey = `nightwire-seen:${view.session_id}:${playerId}`;
+  const [away, setAway] = useState(() => { const at = Number(browserStore.getItem(seenKey)); return at > 0 && Date.now() - at > AWAY_MS; });
+  useEffect(() => { browserStore.setItem(seenKey, String(Date.now())); }, [seenKey, view.log.length]);
+
   // On phones they sit at the end of the story, so the story has the screen (owner's go-ahead 2026-12-28).
   const suggestions = chips && !sending && !myRollPending && (view.suggestions?.length ?? 0) > 0 && (
           <div ref={ideasRef} className="nw-suggestions" role="group" aria-label="Suggested actions">
+            {away && (
+              <button type="button" className="nw-suggestion" title="A short reminder. It costs no turn." onClick={() => { setAway(false); actOnPlan("Where was I?"); }}>
+                <span>Where was I?</span>
+                <span className="nw-suggestion-tag">Reminder</span>
+              </button>
+            )}
             {view.suggestions!.map((s) => {
               const tag = chipTag(s);
               return (
@@ -422,7 +435,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             return (
               <p key={i} className="nw-ooc" data-own={question || undefined}>
                 <span className="nw-ooc-label">{question ? "You asked" : "Game"}</span>
-                {entry.text.slice(question ? "[ooc question: ".length : "[ooc: ".length, -1)}
+                {entry.text.slice(question ? "[ooc question: ".length : "[ooc: ".length, -1).split(" ¶ ").map((part, n) => <span key={n} className="block">{part}</span>)}
               </p>
             );
           }

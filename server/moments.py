@@ -125,6 +125,8 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
             sex = re.search(r"\b(woman|lady|man)\b", f"{found} {story}", re.I)
             stranger, tags = {"lady": "woman"}.get(sex[1].lower(), sex[1].lower()) if sex else "person", ["1other"]
             other = SimpleNamespace(name="", who=stranger, slug="")
+        if re.search(r"\bold(?:er)? (?:man|woman|lady)\b|\belderly\b", found, re.I):  # he was drawn at twenty-five (live, 2027-01-02)
+            stranger = f"{'old woman' if re.search(r'woman|lady', found, re.I) else 'old man'} of seventy with grey hair and a lined face"
         told = replace(told, other=shot.SAD, objects=(), player="looks")
     if subject is not None:  # through the lens: no hands, no phone
         told = replace(told, player="looks", objects=(shot.dish(subject), *told.objects[1:2]) if thing else told.objects)
