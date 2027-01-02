@@ -6,6 +6,7 @@ import re
 from engine.session import Session
 from narrator import memory
 from narrator.cast import _player_turns
+from narrator.world import kuroshio
 
 MAX_OPEN = 6
 JOURNAL_MAX = 30
@@ -198,7 +199,7 @@ def asked(session: Session, action: str, narration: str, goals: list[str] | None
 def record(session: Session, who: str, what: str) -> None:
     if any(_key(p["who"]) == _key(who) and _key(p["what"]) == _key(what) for p in session.promises):
         return
-    grown = [*session.promises, {"who": who, "what": what, "turn": _player_turns(session), "called_in": False}]
+    grown = [*session.promises, {"who": who, "what": what, "turn": _player_turns(session), "night": session.night, "place": session.location, "called_in": False}]
     for dropped in grown[:-MAX_OPEN]:
         note(session, f"{dropped['who']}: {dropped['what']}", "set aside")
     session.promises = grown[-MAX_OPEN:]
@@ -230,6 +231,59 @@ def close(session: Session, written: str, kept: bool, name: str) -> None:
     memory.remember(session, p["who"], f"{name} {'kept' if kept else 'broke'} their word: {p['what']}", memory.ENGINE)
     if not kept:
         session.pending_world_events.append(f"{p['who']} remembers {name} broke their word: {p['what']}.")
+
+
+KEPT = "has just kept their word to"
+_BACK = re.compile(r"\b(?:come|be|get|go|stop) (?:back|by|over|again)\b|\b(?:return|visit)\b", re.I)
+_LATER = re.compile(r"\b(?:promise\w*|will|want|wish|try|ask|tell|later|tomorrow|don't|won't|not|never|can't|if|how|what|when|where)\b|['’]ll\b|\?", re.I)
+_OWED = re.compile(r"\b(?:pay|debt|owe|favou?rs?|don['’]t|not|never)\b", re.I)  # no money in the game yet, and a thing not done is never done
+_SMALL = {"come", "back", "return", "visit", "again", "tomorrow", "tonight", "night", "bring", "give", "take", "with", "the", "her", "his", "him", "their", "them", "for", "and", "some", "from", "will", "you", "your", "soon", "later", "stop", "over", "same", "time", "place"}
+
+
+def waits(session: Session) -> list[str]:
+    """Whoever said "I'll wait" does, shift or no shift: who was promised a return to this place, or has just got it."""
+    came = [m[1] for line in session.log[-12:] if (m := re.match(r"\[waited: (.+) @ (.+)\]$", line)) and m[2] == session.location]
+    return [n.name for n in kuroshio().npcs if any(_is(p["who"], n.name) for p in session.promises if _BACK.search(p["what"]) and session.location and p.get("place") == session.location and session.night > p.get("night", session.night))
+            or any(_is(w, n.name) for w in came)]
+
+
+def keep(session: Session, player_id: str, action: str, going: str | None) -> str:
+    """A promise kept now, and the line for the storyteller. Hachi said "I'll wait", they came back with the matcha, and she talked of
+    Jun's case; in 150 saved games no promise was ever kept (live, 2027-01-02). The referee still hears about the others."""
+    from engine import phone
+    from narrator import cast, felt, gossip  # lazy: they read this
+    now, did = _player_turns(session), set(_key(re.sub(r"[\"“][^\"”]*[\"”]", " ", action)).split())
+    moved = bool(going) and going != session.location
+    here = cast.who_waits(session, going, action) if moved else session.present
+    for p in [p for p in session.promises if p["turn"] < now and not _OWED.search(p["what"])]:
+        who = next((n for n in here if _is(p["who"], n)), None)
+        words = {w for w in _key(p["what"]).split() if len(w) > 2} - _SMALL
+        if who is None or ("tomorrow" in p["what"].lower() and session.night <= p.get("night", session.night - 1)):
+            continue
+        if words and (_LATER.search(action) or len(words & did) < min(2, len(words))) or not words and not (moved and _BACK.search(p["what"])):
+            continue
+        name = session.characters[player_id].name
+        close(session, p["who"], True, name)
+        if moved:
+            session.log.append(f"[waited: {who} @ {going}]")
+        gossip.amends(session, who)
+        felt.say(session, f"{'You' if len(session.characters) == 1 else name} kept {'your' if len(session.characters) == 1 else 'their'} word to {who}.")
+        if contact := next((c for c in session.phone.get(player_id, {}).get("contacts", {}).values() if c["name"] == who), None):
+            phone.change_trust(contact, 1)
+        return f"\n\nEngine: {name} {KEPT} {who}: {p['what']}. {who} remembers that promise and is moved by it, in their own way, and says so. Nothing else is on {who}'s mind now: no job, no debt."
+    return ""
+
+
+def kept_to(prompt: str) -> tuple[str, str] | None:
+    """(who, what) of the promise this turn kept."""
+    m = re.search(rf"{KEPT} ([^:\n]+): (.+?)\. \1 remembers", prompt)
+    return (m[1], m[2]) if m else None
+
+
+def about_it(text: str, what: str) -> bool:
+    """Do they say anything about it?"""
+    words = {w for w in _key(what).split() if len(w) > 2} - _SMALL
+    return bool(words & set(_key(text).split()) or re.search(r"\b(?:came back|come back|came|promised?|(?:your|kept) word|kept|remember(?:ed)?|thank|waited|waiting)\b", text, re.I))
 
 
 def call_in(session: Session) -> None:

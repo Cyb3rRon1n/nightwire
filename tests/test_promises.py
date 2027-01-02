@@ -21,7 +21,7 @@ def test_a_promise_in_the_scene_is_recorded_once():
     verdict = ground(s, {"promise_made": "Mama Sato: find her nephew Kenta"}, ACTION, SCENE)
     apply_verdict(s, "p1", verdict)
     apply_verdict(s, "p1", verdict)
-    assert s.promises == [{"who": "Mama Sato", "what": "find her nephew Kenta", "turn": 0, "called_in": False}]
+    assert s.promises == [{"who": "Mama Sato", "what": "find her nephew Kenta", "turn": 0, "night": s.night, "place": s.location, "called_in": False}]
 
 
 def test_an_invented_promise_is_ignored():
