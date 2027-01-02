@@ -136,3 +136,16 @@ async def test_mom_sits_in_my_room_not_in_her_flat(tmp_path):
 def test_own_mother_is_no_walk_on():
     from narrator.people import one_person
     assert not one_person("mother") and not one_person("your mother") and one_person("worried mother") and one_person("mother with a child")
+
+
+def test_no_haunted_photo_and_no_burglary_at_home(tmp_path):
+    from engine import phone
+    s = _home(tmp_path)
+    assert _seen(s, "You fold it. The photo glows again, just a flicker. Your photo glows in the lamplight.", "I fold it.") == "You fold it. Your photo glows in the lamplight."
+    assert _seen(s, "She leans in, and for a moment, the room holds its breath.", "I show it.") == "She leans in."
+    assert _seen(s, "The room feels smaller now, like the walls have closed in.", "I sit.") == "The room feels smaller now."
+    assert len(room.ideas(s, "p1")) == 3
+    phone.phone_of(s, "p1")["contacts"]["Mom"] = {"name": "Mom", "role": "family", "trust": 2.0, "pace": 0, "knows": []}
+    room.invite(s, "p1", "I invite my mom over for tea.")
+    s.log.append("p1: > I invite my mom over for tea.")
+    assert room.ideas(s, "p1")[-1] == "I say good night to Mom."

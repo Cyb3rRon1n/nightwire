@@ -34,6 +34,9 @@ IDEAS = ("I hang something on the wall.", "I make tea and look out of the window
 _UNSAFE = re.compile(r"\bdoor (?:\w+ )?(?:creaks?|opens?|swings?|rattles?|slides?) ?(?:open)?\b|\bknocks?\b|\byou know who it is\b|\b(?:someone|somebody|a (?:figure|shadow|voice|hand))\b|\bfootsteps\b", re.I)
 _DAY = re.compile(r"\b(?:morning|dawn|sunrise|sunlight|daylight|first light|the sun)\b", re.I)
 _LOOKS = re.compile(r"^\W*(?:I\s+)?look\b(?:\s+(?:around|about|at)\b(?:\s+(?:my|the)\s+(?:room|place|home|flat))?)?\W*$", re.I)
+# "The photo glows again, just a flicker": a grandmother's picture was haunted for a whole evening (live, 2027-01-02).
+_HAUNTED = re.compile(r"\b(?:photo|picture|poster|colou?rs)\b(?![^.!?]*\blamp)[^.!?]*\b(?:glow|flicker|bleed)(?:s|ing)?\b", re.I)
+_EERIE = re.compile(r",?\s*(?:\b(?:and|but)\s+)?(?:\bfor a moment,?\s+)?(?:\b(?:as if|like)\b[^.!?]*\b(?:remembers?|escape|beneath|breath|hidden|dead|to wake|closed in)\b|\b(?:the|your) (?:room|air|space)\b[^,.!?]*\bhold(?:s|ing) its breath\b)[^.!?]*(?=[.!?])", re.I)
 QUIET = "The room is quiet, and it is yours."
 
 
@@ -167,14 +170,16 @@ def quiet(session: Session, player_id: str, response, action: str) -> None:
         seg.speaker = next((n for n in session.present if n.lower() == seg.speaker.lower() or _KIN.get(seg.speaker.lower()) == _KIN.get(n.lower(), 0)), seg.speaker)
     here = re.findall(r"\w+", session.location or "")
     open_door = any(_LETS_IN.search(a) for a in [action, *_lately(session, player_id)])
-    bad = lambda s: absent.search(s) or _DAY.search(s) or not open_door and _UNSAFE.search(s)  # noqa: E731
+    bad = lambda s: absent.search(s) or _HAUNTED.search(s) or _DAY.search(s) or not open_door and _UNSAFE.search(s)  # noqa: E731
     for seg in response.narration:
         if not welcome(session, player_id, seg.speaker, action):
             seg.text = ""
         elif seg.speaker != "narrator":
-            seg.text = meal.only_dinner(seg.text, [*session.present, *here])
+            seg.text = meal.only_dinner(seg.text.strip("'‘ "), [*session.present, *here])
+            if any(seg.text.rstrip(".!? ").lower() in line.lower() for line in session.log[-20:] if line.startswith(f"{seg.speaker}: ")):
+                seg.text = ""  # "'It's nice.", again, for the cup of tea
         else:
-            seg.text = meal.only_dinner(" ".join(s for s in re.split(r"(?<=[.!?…])\s+", seg.text) if not bad(s)), [*session.present, *here])
+            seg.text = meal.only_dinner(" ".join(t for t in (_EERIE.sub("", s) for s in re.split(r"(?<=[.!?…])\s+", seg.text) if not bad(s)) if t.strip(" .!?")), [*session.present, *here])
     response.narration[:] = [s for s in response.narration if s.text.strip()]
     have = things(session, player_id)
     if _LOOKS.match(unwrap(action)[0]) and (unseen := [t for t in have if not _told(t, " ".join(s.text for s in response.narration))]):
@@ -199,4 +204,7 @@ def alone(session: Session, player_id: str, action: str = "") -> None:
 def ideas(session: Session, player_id: str) -> list[str]:
     if not inside(session, player_id):
         return []
-    return [IDEAS[sum(1 for line in session.log if not line.startswith("[")) % len(IDEAS)]]
+    if guest := next((n for n in session.present if welcome(session, player_id, n)), None):
+        return [f"I ask {guest} how their day was.", "I pour us more tea.", f"I say good night to {guest}."]
+    at = sum(1 for line in session.log if not line.startswith("["))
+    return [IDEAS[(at + i) % len(IDEAS)] for i in range(3)]
