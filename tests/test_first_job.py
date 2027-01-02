@@ -141,6 +141,14 @@ def test_a_changed_mind_brings_the_job_back():
         assert not job.accept(s, "p1", words), words
 
 
+def test_one_players_no_leaves_the_job_to_the_other():
+    s = _dex()
+    s.characters["p2"] = CharacterSheet("p2", "Mia", "fixer", "streetkid")
+    no = "I don't want the courier job."
+    assert job.decline(s, "p1", no) and s.active_objectives == [promises.FIRST_JOB] and "crew" in s.log[-1] and not job.declined(s)
+    assert job.decline(s, "p2", no) and not s.active_objectives and job.declined(s)
+
+
 def test_only_a_bare_no_takes_no_turn():
     assert job.only_no("I don't want the courier job. I tell Jun no.") and job.only_no("I say no to Jun.")
     assert not job.only_no("I ignore Jun's message and look for somewhere to eat.") and not job.only_no("I don't want a job tonight. I just want to wander.")

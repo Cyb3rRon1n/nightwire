@@ -349,7 +349,7 @@ _WHAT_SHE_IS = re.compile(r"\b(?:I['’]?m|I am)\s+(?:not (?:an? )?(?:human|pers
 
 _TELLS_ON_HER = re.compile(r"\b(?:Hachi|[Ss]he|[Hh]er)\b[^.!?]*\b(?:android|robot|not (?:quite |entirely |fully )?human|too human|(?:isn['’]t|is not) human|synthetic (?:skin|body))\b|"
                            r"\b(?:android|machine|robot)\b[^.!?]*\bpretending to be\b|\bpretending to be human\b|(?:Hachi|[Ss]he)(?:['’]s| is) (?:an? )?(?:android|machine|robot)\b|"
-                           r"\b[Hh]er (?:own )?rented (?:shell|body)\b|" + promises.HER_SECRET.pattern)  # "Hachi's shell is two payments behind", in the first minute (live, 2027-01-02)
+                           r"\b[Hh]er (?:own )?rented (?:shell|body)\b|\b(?:[Ss]he|Hachi)\b[^.!?]*\b(?:seen as|pass (?:as|for)|be) (?:ordinary|human)\b|" + promises.HER_SECRET.pattern)  # "Hachi's shell is two payments behind", in the first minute (live, 2027-01-02)
 
 
 _IS_A_LEAD = re.compile(r"\bNo payment is named\b[^.]*\.|,? (?:but|and) (?:his|her|their|the) silence is a lead\b", re.I)  # a rule read out, twice in one evening (live, 2026-12-31)
