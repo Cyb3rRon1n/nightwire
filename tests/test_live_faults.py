@@ -789,3 +789,13 @@ def test_two_words_said_again_by_the_same_person_go():
     r = SimpleNamespace(narration=[seg("Old Hara", "That’s something.")])
     _drop_repeated_lines(r, s)  # alone it may stay: the speech never goes silent
     assert r.narration
+
+
+def test_no_to_the_courier_job_is_heard_and_a_gesture_is_no_speech():
+    from narrator.first_job import _NO_THANKS
+    from narrator.speakers import is_story
+    for t in ("I don't want the courier job. I tell Jun no.", "I say no to Jun.", "I don't want your job.", "I won’t do the courier job."):
+        assert _NO_THANKS.search(t), t
+    for t in ("I don't want trouble on the job.", "I tell Jun nobody came.", "I won't take the train."):
+        assert not _NO_THANKS.search(t), t
+    assert is_story("He taps the table, counting.") and not is_story("He taps the phones for Ōgane, and I let him.") and not is_story("She sings at the club.")

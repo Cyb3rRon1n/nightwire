@@ -79,6 +79,24 @@ def _short(text: str) -> str | None:
     return _SHORT[m[1]] if m else None
 
 
+_WHOSE = re.compile(r"((?:[^\W\d_]+ ){0,2}[^\W\d_]+)'s?(?: (?:own |old |little )?(?:karaoke(?: (?:box|bar|place|room))?|box|place|spot|shop|store|workshop|garage|clinic|office|bar|club|room|pier|shrine|stage|yard))?"
+                    r"(?=\W*$|[,.;!?]|\s+(?:and|to|alone|by|with|again|now|then|for|tonight)\b)")
+
+
+def _whose(text: str) -> str | None:
+    """"I go to Jun's karaoke box": nowhere, so the story made a second one at the docks and the rematch was off (live, 2027-01-02).
+    "Hara's", "Goro's place": the place somebody runs, or where they mostly are."""
+    from narrator import clock
+    from narrator.world import _design_places, _mentions  # world -> place_art -> movement would loop at import time
+    m = _WHOSE.match(_norm(text).strip().removeprefix("the "))
+    npc = m and next((n for n in kuroshio().npcs if _mentions(n, m[1])), None)
+    if not npc:
+        return None
+    own = next((p for p in _design_places() if _mentions(npc, _normalize(p))), None)
+    usual = list(clock._where_table().get(npc.name, {}).values())
+    return known_place(own, cased=False) or (max(usual, key=usual.count) if usual else None)
+
+
 _CARRY = re.compile(r"(?:^\W*(?:(?:i|we)\s+)?|\band\s+(?:then\s+)?(?:i\s+)?)(?:carry|bring|take|haul|deliver)\b(?:[^.!?]|\bmr\.){0,40}?\bto\s+(.+)")
 
 
@@ -90,11 +108,11 @@ def destination(action: str) -> str | None:
         # "carry the case to Mama Sato's": the story went there and the game stayed on the pier (playthrough 2026-12-28).
         carry = _CARRY.search(_norm(re.sub(r'"[^"]*"', " ", action)))
         to = carry.group(1).removeprefix("the ") if carry else ""
-        return next((name for key, name in _keys() if re.match(rf"{re.escape(key.removeprefix('the '))}(?!\w)", to)), None)
+        return next((name for key, name in _keys() if re.match(rf"{re.escape(key.removeprefix('the '))}(?!\w)", to)), None) or (_whose(to) if to else None)
     tail = t[move.end():]
     toward = _TOWARD.search(tail)
     rest = tail[toward.end():] if toward else tail
-    return known_place(rest, cased=False) or (_short(rest) if toward else None)
+    return known_place(rest, cased=False) or (_short(rest) or _whose(rest) if toward else None)
 
 
 # Where a player lives: there was no such place, and "I go home and sleep" did nothing (live, 2026-12-29).
