@@ -1069,9 +1069,11 @@ async def handle_action(
     character = session.characters.get(player_id)
     if chip is None and not is_ooc(action_text):
         typed, speech = unwrap(action_text)
-        plain = await tongue.english(narrator_client, typed) if tongue.foreign(typed) else typed if speech else tongue.bare(session, player_id, typed) or tongue.spell_out(typed)
+        other = tongue.foreign(typed, tongue.lately(session, player_id))
+        plain = await tongue.english(narrator_client, typed) if other else typed
+        plain = plain if speech else tongue.bare(session, player_id, plain) or tongue.spell_out(plain)  # "Hola" is a hello too
         if plain != typed:
-            session.log.append(f"[in plain words: {typed.strip()}]")
+            session.log.append(f"{tongue.MARK}{player_id}: {typed.strip()}]" if other else f"[in plain words: {typed.strip()}]")
             action_text = action_text.replace(typed, plain, 1)
     cut = apart.enter(session, player_id, unwrap(action_text)[0])
     stood = {"place": session.location, "present": list(session.present)}

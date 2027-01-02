@@ -13,6 +13,10 @@ ich du er sie wir ihr der das den dem ein eine einen und ist bin gehe zu zum zur
 eu um uma uns umas os não estou quero vou com meu minha onde olho procuro pergunto
 io il lo gli uno sono vado voglio con della mio mia dove cerco guardo chiedo""".split()) - {"den", "sur", "des", "con", "sole", "mi", "ma", "um", "io", "lo", "il", "du", "au", "pour", "sus", "er", "mia", "sono", "al", "et", "est", "y", "tu"}
 _FIRST = set("voy quiero busco pregunto miro hablo camino entro tomo le ich je j'ai vou quero vado voglio cerco idę chcę".split())
+# A whole move in one word, or a first word no English move starts with ("Ayuda" and "Salgo a la calle" were missed: live, 2027-01-02).
+_FIRST |= set("salgo sigo hago compro como bebo abro cojo agarro corro espero duermo vuelvo llamo saco doy pongo escucho ayudo necesito puedo dónde qué quién cómo hola gracias ayuda sí "
+              "j'aide j'attends j'ouvre j'achète bonjour merci aide oui hallo danke hilfe olá obrigado obrigada ajuda saio compro ciao grazie aiuto esco".split()) - {"como"}
+_ENGLISH = set("i the to my a an is are you your it and of in on for with what where who how why me we this that do go look ask say tell talk walk take give yes no ok help wait".split()) - {"a", "me", "no", "in", "on", "do"}
 _SCRIPT = re.compile(r"[\u0400-\u04ff\u0600-\u06ff\u0e00-\u0eff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]{2,}")
 SCHEMA = {"type": "object", "properties": {"english": {"type": "string", "maxLength": 600}}, "required": ["english"], "additionalProperties": False}
 _SYSTEM = ("You translate what a tabletop RPG player types into plain English. First person, present tense: \"I go to ...\". Keep names of people and places as they are "
@@ -20,15 +24,26 @@ _SYSTEM = ("You translate what a tabletop RPG player types into plain English. F
            "Keep words said aloud in quotation marks. Add nothing.")
 
 
-def foreign(text: str) -> bool:
-    """Not English. Two small words of another language, and at least one in five."""
+def foreign(text: str, before: bool = False) -> bool:
+    """Not English. Two small words of another language, and at least one in five. `before`: this player wrote in another
+    language a moment ago, so anything without one plain English word is taken for it too."""
     if _SCRIPT.search(text):
         return True
     words = re.findall(r"[^\W\d_]+", text.lower())
     if words and words[0] in _FIRST:
         return True
+    if before and words and not _ENGLISH & set(words) and not (len(words) < 3 and spell_out(text) != text):
+        return True
     hits = [w for w in words if w in _OTHER]
     return len(hits) >= 2 and len(hits) * 5 >= len(words) and not re.search(r"\b(?:the|I|my)\b", text)
+
+
+MARK = "[their own words, "
+
+
+def lately(session, player_id: str) -> bool:
+    """This player wrote in another language in one of their last few moves."""
+    return any(line.startswith(f"{MARK}{player_id}: ") for line in session.log[-80:])
 
 
 async def english(client, text: str) -> str:
