@@ -34,32 +34,55 @@ def family(session: Session, player_id: str, action: str) -> tuple[str, str] | N
 
 HOME = "Harbor danchi"  # "Working families … live door to door" (kuroshio.toml)
 _VISIT = re.compile(rf"^\W*I\s+(?:(?:want to|decide to|then)\s+)?(?:visit|(?:go|head|walk|run|drive|ride|come|travel|(?:take|call|grab|catch|get) (?:a|the) (?:taxi|cab|train))\b(?:\s+(?:back|over|home|out|and|to|see|visit|find|meet))*)\s+"
-                    rf"(?:my\s+)?(?:\w+\s+)?({_KIN})(?:['’]?s)?\b", re.I)
+                    rf"(?:(my)\s+(?:\w+\s+)?)?({_KIN})(?:['’]?s)?\b(?!\s+(?-i:[A-Z]))", re.I)
 
 
 def visit(session: Session, player_id: str, action: str) -> str | None:
     """"Come home, I'll make you some tea": whose door the player goes to. They are somebody from then on, and at home."""
     m = None if session.in_combat else _VISIT.match(unwrap(action)[0])
-    if not m or not (known := family(session, player_id, f"I call my {m[1]}")):
+    # "I go to Mama Sato's izakaya" made Mama Sato the player's own mama (live, 2027-01-02): "my", or somebody already in the phone.
+    if not m or not m[1] and m[2].capitalize() not in phone.phone_of(session, player_id)["contacts"] or not (known := family(session, player_id, f"I call my {m[2]}")):
         return None
-    name, kin = known[0], m[1].lower()
+    name, kin = known[0], m[2].lower()
     me = session.characters[player_id].name
     session.people.setdefault(name, {"who": f"{me}'s {kin}", "what": f"{me}'s {kin}, at home in a small warm flat", "district": "Kuroshio Docks", "place": HOME,
                                      "turn": phone.phone_of(session, player_id)["turn"], "weight": 3, "returned": None})
     return name
 
 
+def with_family(session: Session, player_id: str) -> str | None:
+    """Who of their family sits with the player."""
+    contacts = session.phone.get(player_id, {}).get("contacts", {})
+    return next((n for n in session.present if contacts.get(n, {}).get("role") in ("family", "partner")), None)
+
+
+_DARK = re.compile(r"\b(?:went|go|goes|going) wrong\b|\bsomething(?:['’]s| is) (?:off|wrong)\b|\bget the message\b|\b(?:brother|sister|father|mother|dad)(?:['’]s| is| has)? (?:still |been )?(?:out|missing|gone|late)\b|"
+                   r"\b(?:debts?|repo|keiretsu|danger(?:ous)?|watching (?:you|us)|following you)\b", re.I)
+
+
+def homely(text: str, action: str) -> str:
+    """"Your brother's still out. Did you get the message?" and a new goal with it; "waiting for something to go wrong. And it did, didn't it?" (live, 2027-01-02)."""
+    if _DARK.search(action) or re.search(r"\b(?:trouble|afraid|scared|help)\b", action, re.I):
+        return text
+    kept, cut = [], False
+    for s in re.split(r"(?<=[.!?…])\s+", text):
+        cut = bool(_DARK.search(s)) or cut and bool(re.match(r"(?:And|But) (?:it|they|he|she)\b", s))
+        if not cut:
+            kept.append(s)
+    return " ".join(kept)
+
+
 def at_home(session: Session, player_id: str, arriving: str | None) -> str:
     """The note for a scene with family: on arrival, and as long as they sit together."""
-    contacts = phone.phone_of(session, player_id)["contacts"]
-    name = arriving or next((n for n in session.present if contacts.get(n, {}).get("role") in ("family", "partner")), None)
+    name = arriving or with_family(session, player_id)
     if not name:
         return ""
+    contacts = phone.phone_of(session, player_id)["contacts"]
     me = session.characters[player_id].name
     if arriving and name not in session.present:
         session.present, session.cast_location = [name], session.location  # narrator/cast.py clears the room on arrival
     return (f"\n\nEngine: {me} is at home with {name} ({session.people.get(name, {}).get('who', 'family')}), in a small warm flat in the {HOME}: a low table, a kettle, rain on the balcony. {about(contacts[name], me)} "
-            f"{name} is the only other person here and speaks as \"{name}\". Nothing else happens and nobody comes; the evening is quiet and kind.")
+            f"{name} is the only other person here and speaks as \"{name}\". {name} is glad to see them, asks and tells small things, and speaks of nobody else. Nothing else happens, nobody comes or is missed; the evening is quiet and kind.")
 
 
 def about(contact: dict, player: str) -> str:

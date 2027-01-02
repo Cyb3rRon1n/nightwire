@@ -227,6 +227,9 @@ def due(session: Session, player_id: str, before: tuple) -> bool:
     asked = (photo(last_action(session, player_id)) is not None or bool(pets.wishes(last_action(session, player_id)))) and not (session.moments and session.moments[-1]["turn"] == _player_turns(session))
     if not asked and session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
         return False
+    from narrator import calls  # lazy: it reads the help desk
+    if calls.with_family(session, player_id):  # their flat has no picture either: Mom stood in the street, beside a kettle (live, 2027-01-02)
+        return False
     if _in_own_room(session, player_id, character.lifepath):  # there is no picture of it: a bedroom came out as an alley (live, 2026-12-31)
         return False
     location, _, last = before
