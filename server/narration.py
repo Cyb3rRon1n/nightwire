@@ -1079,8 +1079,9 @@ async def handle_action(
     character = session.characters.get(player_id)
     if chip is None and not is_ooc(action_text):
         typed, speech = unwrap(action_text)
-        other = tongue.foreign(typed, tongue.lately(session, player_id))
-        plain = await tongue.english(narrator_client, typed) if other else typed
+        emoji = not speech and tongue.in_emoji(typed)
+        other = not emoji and tongue.foreign(typed, tongue.lately(session, player_id))
+        plain = await tongue.english(narrator_client, typed) if other or emoji else typed if speech else tongue.without_emoji(typed)
         plain = plain if speech else tongue.bare(session, player_id, plain) or tongue.spell_out(plain)  # "Hola" is a hello too
         if plain != typed:
             session.log.append(f"{tongue.MARK}{player_id}: {typed.strip()}]" if other else f"[in plain words: {typed.strip()}]")
