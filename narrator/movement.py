@@ -136,7 +136,7 @@ _ADDRESS = re.compile(r"\b(?:ask|asks|tell|tells|talk(?:s)? (?:to|with)|speak(?:
                       r"visits|show|shows|pay|pays|thank|thanks)\s+((?:\S+\s+){0,2}\S+)")
 
 
-_FERRY = re.compile(r"\bi\s+(?:take|catch|board|ride|hop on|get on|step onto|jump on)\s+(?:the|a|an|any)\s+(?:[\w'’-]+\s+){0,2}?(?:ferry|boat)\b", re.I)
+_FERRY = re.compile(r"\bi\s+(?:take|catch|board|ride|hop on|get on|step onto|jump on)\s+(?:the|a|an|any)\s+(?:(?!paper|toy|model|folded|wooden)[\w'’-]+\s+){0,2}?(?:ferry|boat)\b", re.I)
 FERRY_NOTE = ("Engine: that was the harbour ferry, a small old boat with one lamp. The only one aboard besides the passengers is the ferryman, an old man nobody "
               "knows by name. Show the crossing in two sentences: black water, the city from outside. He says one short plain thing. Nobody else is there or speaks, by phone neither.")
 

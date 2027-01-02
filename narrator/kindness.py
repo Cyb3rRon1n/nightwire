@@ -62,8 +62,23 @@ def along(session: Session) -> list[str]:
     return [n for n, p in session.people.items() if now - p.get("along", -9) <= 2]
 
 
+_KIN = r"(?:gran\w*|mother|mum|mom|mama|father|dad|papa|parents|brother|sister|son|daughter|child|baby|wife|husband|partner|girlfriend|boyfriend|friend|uncle|aunt|dog|cat)"
+_GONE = re.compile(rf"\bmy (?:\w+ )?{_KIN}\b[^.!?]*\b(?:used to|was called|would have been|died|dead|passed away|is gone|was killed|buried|grave|funeral)\b|"
+                   rf"\b(?:I miss|in memory of|the (?:grave|funeral|death) of) my (?:\w+ )?{_KIN}\b", re.I)
+GRIEF = "remembering somebody they have lost"
+
+
+def grieves(session: Session, player_id: str, action: str) -> bool:
+    """This turn or in the last two: "tonight would have been her birthday", and Hachi said "The sea's not forgiving, and neither am I." (live, 2027-01-02)."""
+    mine = [line for line in session.log if line.startswith(f"{player_id}: > ")][-2:]
+    return not session.in_combat and any(_GONE.search(t) for t in (action, *mine))
+
+
 def note(session: Session, player_id: str, action: str) -> str:
     found = begun(session, player_id, action)
+    if not found and grieves(session, player_id, action):
+        return (f"\n\nEngine: {session.characters[player_id].name} is {GRIEF}. This is the whole scene: quiet and warm, nothing new happens, nobody else comes. Whoever is here really listens "
+                "and answers about the one who is gone, kindly and in plain words, in their own way. Nobody is cold, warns, bargains, or speaks of work, debts or danger. Use only what the player has said about them.")
     if not found:
         return ""
     trouble = _TROUBLES[zlib.crc32(f"{session.session_id} {found}".encode()) % len(_TROUBLES)]

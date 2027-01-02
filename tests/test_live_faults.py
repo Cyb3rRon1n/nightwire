@@ -768,7 +768,7 @@ def test_the_same_remark_in_other_words_goes_and_a_new_one_stays():
 def test_what_hachi_hides_stays_hidden():
     from narrator import promises
     from server.narration import _TELLS_ON_HER
-    for t in ("Hachi’s shell is two payments behind.", "Her rented shell is a flawless fit.", "Hachi is two installments behind.", "She just wants to be seen as ordinary."):
+    for t in ("Hachi’s shell is two payments behind.", "Her rented shell is a flawless fit.", "Hachi is two installments behind.", "She just wants to be seen as ordinary.", "You see the flicker of something mechanical in her gaze."):
         assert _TELLS_ON_HER.search(t), t
     for t in ("Hachi slides the case across.", "She picks up a shell from the sand.", "Your rented shell hums.", "Hachi watches the sea. Mia is two payments behind."):
         assert not _TELLS_ON_HER.search(t), t
@@ -806,3 +806,22 @@ def test_jun_names_no_price_to_somebody_who_came_to_sing():
     assert no_price("", "Jun Arakawa", "The ledger’s still open. That’s five hundred for the night, or you can pay in favors. What’s your name?") == "The ledger’s still open. What’s your name?"
     assert no_price("", "Jun Arakawa", "I’ll pay you ten thousand yen for it.") == "I’ll pay you ten thousand yen for it."
     assert no_price("", "Ayane", "A quiet hour is 300 yen.") == "A quiet hour is 300 yen."
+
+
+def test_a_night_for_somebody_who_is_gone(tmp_path):
+    from narrator import kindness, people, possible
+    from narrator.movement import ferry
+    from tests.test_makeover import _game
+    s = _game(tmp_path)
+    s.in_combat, s.present, s.location = False, ["Hachi"], "Hachi's pier"
+    assert ferry("I take the little paper boat I folded out of my pocket.", "Hachi's pier") is None and ferry("I take the old boat across.", "Hachi's pier")
+    assert people.meet(s, "lone figure", "stands at the edge") is None
+    before = list(s.characters["p1"].inventory)
+    possible.keep_everyday(s, "p1", ["collar"])
+    assert s.characters["p1"].inventory == before
+    said = "I walk to the pier, because my grandmother used to take me fishing there, and tonight would have been her birthday."
+    assert kindness.GRIEF in kindness.note(s, "p1", said)
+    s.log.append(f"p1: > {said}")
+    assert kindness.GRIEF in kindness.note(s, "p1", "I light the candle and watch it.")
+    s.log += ["p1: > I walk on.", "p1: > I walk on."]
+    assert kindness.note(s, "p1", "I ask my brother to call me.") == ""
