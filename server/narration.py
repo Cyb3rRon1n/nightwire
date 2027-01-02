@@ -311,10 +311,11 @@ def _drop_echo(response, action: str | None) -> None:
     said = [s.strip() for q in _QUOTED.findall(action or "") for s in _SENTENCE.split(q)]
     # Their own name or words in someone else's mouth: Old Hara's "Hello. I am Ruth." (live, 2026-12-29).
     mine = {" ".join(_words(s)) for s in said if len(_words(s)) >= 3 and set(_words(s)) & {"i", "i'm", "i'll", "i've", "i'd", "my", "me"}}
+    whole = {" ".join(_words(q)) for q in re.findall(r"[\"“]([^\"”]+)[\"”]", action or "")}  # "Yes.", and Mama Sato said "Yes." (live, 2027-01-02)
     for seg in response.narration:
         if seg.speaker != "narrator":
             left = [s for s in _SENTENCE.split(seg.text.strip()) if " ".join(_words(s)) not in mine]
-            seg.text = " ".join(left)
+            seg.text = "" if " ".join(_words(seg.text)) in whole else " ".join(left)
     response.narration[:] = [seg for seg in response.narration if seg.text.strip()] or response.narration
     questions = {_opening_key(s) for s in said if s.endswith("?")}
     if not questions:

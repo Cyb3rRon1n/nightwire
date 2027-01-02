@@ -151,6 +151,8 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   const [combatActionPending, setCombatActionPending] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // The story opens ready to type: the box was 18 Tabs away (keyboard test 2027-01-02). Not on a phone, where its keyboard would cover the story.
+  useEffect(() => { if (matchMedia("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true }); }, []);
   const ideasRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(true);
   const pinnedRef = useRef(true);
