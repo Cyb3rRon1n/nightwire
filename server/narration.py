@@ -1100,6 +1100,9 @@ async def handle_action(
     if character is not None and chip is None and not is_ooc(action_text):
         aims.hear(session, player_id, unwrap(action_text)[0])
         missing.hear(session, player_id, unwrap(action_text)[0])
+    if character is not None and not is_ooc(action_text) and (asked := room.invite(session, player_id, action_text)) and asked[1]:
+        session.log += [f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]", f"[phone: {asked[0]}: {asked[1]}]"]
+        return
     if character is not None and not is_ooc(action_text) and (mail := calls.family(session, player_id, action_text) or ooc.texts(session, player_id, unwrap(action_text)[0])):
         who, words = mail
         await handle_text(session, narrator_client, player_id, {"to": who, "text": words[:MAX_TEXT]})
@@ -1233,7 +1236,7 @@ async def handle_action(
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
     if not session.in_combat and not trade and not handover:
-        aside += calls.at_home(session, player_id, visiting)
+        aside += "" if not visiting and room.inside(session, player_id) else calls.at_home(session, player_id, visiting)  # Mom may sit in the player's room, too
         aside += pets.note(session, player_id, unwrap(action_text)[0])
         if pets.wishes(unwrap(action_text)[0]):
             must_roll, no_roll = False, True  # "can we find a dragon" was a Perception roll, and no dragon (live, 2027-01-02)
@@ -1669,6 +1672,9 @@ async def _run_turn(
             seg.text = calls.homely(seg.text, referee_action or "") or ("" if seg.speaker == "narrator" else "Eat something first. It's still warm.")
     if room.MARK in prompt_text:
         room.quiet(session, player_id, response, referee_action or "")
+        guest = next((n for n in session.present if room.welcome(session, player_id, n, referee_action or "")), None)
+        if guest and not _someone_speaks(response) and (line := meal.only_dinner(await answer(narrator_client, session, guest, referee_action or "", note=room.GUEST), session.present)):
+            response.narration.append(NarrationSegment(speaker=guest, text=line))
         if not response.narration:
             response.narration.append(NarrationSegment(speaker="narrator", text=room.QUIET))
     if meal.calm(prompt_text):

@@ -303,6 +303,8 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
         lead = ""  # "Ask Old Hara about his first patient", just after he answered that (test game 2026-12-30)
     if "yomi line data" in _squash(lead) and "yomi" not in _squash(f"{action}\n{narration}"):
         lead = ""  # the question's own example, copied (test game 2026-12-27)
+    if re.match(r"(?:sit|eat|drink|order|try on|stay|rest|take a seat)\b|tell .*\bon your mind\b", lead, re.I):
+        lead = ""  # "Sit with Mama Sato", "Eat the food then talk": 16 goals in the saved games that were only good manners (2027-01-02)
     from narrator import aims  # lazy: it reads the goals, which this writes
     if lead and aims.calm(session) and not aims.took_up(lead, action):  # "Look for the man in a trench coat", for somebody only looking around
         lead = ""

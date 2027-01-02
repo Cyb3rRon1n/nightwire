@@ -21,8 +21,18 @@ _NOT_STAY = re.compile(r"\b(?:hands?|feet|head|clothes|coat|jacket|shoes|boots|s
                        r"music|song|light(?:s)? (?:off|on)|trust|fire|blame|bet|foot|face|weight)\b", re.I)
 _LETS_IN = re.compile(r"\b(?:invite|let (?:him|her|them|[A-Z]\w+)(?: \w+)? in|open the door|answer the door|come (?:in|over|inside|up)|neighbou?rs?|visitor|guests?|party)\b", re.I)
 _OUT_A_MOMENT = re.compile(r"\b(?:buy|stall|shop|store|market|vendor|corridor|hallway|stairs|roof|knock)\b", re.I)
+_INVITES = re.compile(r"\b(?:invite|ask|call|tell|text)\s+(?:my )?(?P<who>mom|mum|mama|dad|papa|[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)\s+(?:to come |to |if (?:he|she|they) (?:wants?|would like) to come )?(?:over|in|up|round|home|here|for (?:tea|dinner|a drink|noodles|coffee))\b|"
+                      r"\binvite\s+(?:my )?(?P<who2>mom|mum|mama|dad|papa|[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)", re.S)
+_TO_FAMILY = re.compile(r"\b(?:go|walk|head|drive|ride|get|visit|taxi)\b[^.?!]*\b(?:mom|mum|mama|mother|dad|papa|father|parents|family|gran\w*|partner|wife|husband|sister|brother)\b", re.I)
+_BYE = re.compile(r"\b(?:say|wish|tell)\b[^.?!]*\bgood ?(?:night|bye)\b|\b(?:walk|bring|see|show|send)\b[^.?!]*\b(?:to the door|out|home)\b", re.I)
+# Who comes depends on how they stand with each other, as their texts do (spec 2026-11-06).
+FRIENDLY, _NO = 3, ("No.", "I don't do house calls.", "Maybe another night. Ask me again when we know each other better.")
 IDEAS = ("I hang something on the wall.", "I make tea and look out of the window.", "I tidy up a little.", "I put something small on the windowsill.",
          "I lie down and listen to the rain.", "I look around my room.")
+# "The door creaks open. You don't look up. You know who it is." on coming home, and a dawn in a city of nights (live, 2027-01-02).
+_UNSAFE = re.compile(r"\bdoor (?:\w+ )?(?:creaks?|opens?|swings?|rattles?|slides?) ?(?:open)?\b|\bknocks?\b|\byou know who it is\b|\b(?:someone|somebody|a (?:figure|shadow|voice|hand))\b|\bfootsteps\b", re.I)
+_DAY = re.compile(r"\b(?:morning|dawn|sunrise|sunlight|daylight|first light|the sun)\b", re.I)
+_LOOKS = re.compile(r"^\W*(?:I\s+)?look\b(?:\s+(?:around|about|at)\b(?:\s+(?:my|the)\s+(?:room|place|home|flat))?)?\W*$", re.I)
 QUIET = "The room is quiet, and it is yours."
 
 
@@ -35,15 +45,16 @@ def place(session: Session, player_id: str) -> str | None:
 
 def _since(session: Session, player_id: str) -> list[str] | None:
     """What the player did since they came home; None when they are out."""
-    from narrator import calls
     from narrator.movement import destination, home, outside
     c, here = session.characters.get(player_id), session.location
-    if c is None or not here or here != place(session, player_id) or session.in_combat or calls.with_family(session, player_id):
+    if c is None or not here or here != place(session, player_id) or session.in_combat:
         return None
     done = []
     for line in reversed(session.log):
         if line.startswith(f"{player_id}: "):
             done.append(line.partition(": ")[2])
+            if _TO_FAMILY.search(line):  # theirs is a flat in the same block as a nomad's
+                return None
             if home(line, c.lifepath):
                 return done
             if destination(line) or outside(line, here):
@@ -59,13 +70,45 @@ def welcome(session: Session, player_id: str, name: str, action: str = "") -> bo
     """Somebody the player brought, named or let in. A dog they gave a name lives here too."""
     from narrator import kindness, missing
     from narrator.world import kuroshio
-    done = [*(_since(session, player_id) or []), action]
+    done = [*_lately(session, player_id), action]
     if name == "narrator" or name in (*missing.along(session), *kindness.along(session)) or any(c.name == name for c in session.characters.values()):
         return True
     if any(_LETS_IN.search(a) for a in done) or _OUT_A_MOMENT.search(action):
         return True
     said = done if any(n.name == name for n in kuroshio().npcs) else [l for l in session.log if l.split(": ")[0] in session.characters] + done
     return any(re.search(rf"\b{re.escape(name.split()[0])}\b", a, re.I) for a in said)
+
+
+def _lately(session: Session, player_id: str) -> list[str]:
+    """Since they came home, or since the last guest left."""
+    done = _since(session, player_id) or []
+    return done[:next((i for i, a in enumerate(done) if _BYE.search(a)), len(done))]
+
+
+def invite(session: Session, player_id: str, action: str) -> tuple[str, str] | None:
+    """(who, what they answer) for somebody asked over; "" when they come."""
+    from engine import phone
+    from narrator import clock
+    said, speech = unwrap(action)
+    m = None if speech or not inside(session, player_id) else _INVITES.search(said)
+    who = m and phone.find_contact(phone.phone_of(session, player_id)["contacts"], m["who"] or m["who2"])
+    if not who or who["name"] in session.present:
+        return None
+    if who["role"] not in ("family", "partner"):
+        if who["trust"] < FRIENDLY:
+            return who["name"], _NO[max(0, min(2, int(who["trust"])))]
+        if clock.asleep(session, who["name"]):
+            return who["name"], "Half asleep already. Tomorrow?"
+    session.present.append(who["name"])
+    return who["name"], ""
+
+
+def company(session: Session) -> list[str]:
+    """Guests stay until they are sent home, a keeper of their own place too."""
+    return [n for n in session.present for p in session.characters if any((m := _INVITES.search(a)) and n.split()[0].lower() in m[0].lower() for a in _lately(session, p))]
+
+
+GUEST = "You are a guest in their small room tonight, off work and at ease. Say one short warm or funny thing about the room, the tea, or your own day. Nothing else."
 
 
 def things(session: Session, player_id: str) -> list[str]:
@@ -98,7 +141,7 @@ def keep(session: Session, player_id: str, action: str) -> list[str]:
 
 def homely(action: str) -> bool:
     from narrator import meal
-    return not unwrap(action)[1] and not meal._MORE.search(unwrap(action)[0]) and not meal._PLOT.search(unwrap(action)[0])
+    return not unwrap(action)[1] and not meal._MORE.search(_LETS_IN.sub("", unwrap(action)[0])) and not meal._PLOT.search(unwrap(action)[0])
 
 
 def note(session: Session, player_id: str, action: str, arriving: bool = False) -> str:
@@ -106,7 +149,9 @@ def note(session: Session, player_id: str, action: str, arriving: bool = False) 
         return ""
     have, name = things(session, player_id), session.characters[player_id].name
     kept = f" {name} has put these here, and they are still here: {'; '.join(have[-8:])}. Let one of them be seen." if have else ""
-    alone = "" if _OUT_A_MOMENT.search(action) or any(_LETS_IN.search(a) for a in [action, *(_since(session, player_id) or [])]) else " Nobody else is in the room, comes in, calls or speaks."
+    alone = "" if _OUT_A_MOMENT.search(action) or any(_LETS_IN.search(a) for a in [action, *_lately(session, player_id)]) else " Nobody else is in the room, comes in, calls or speaks."
+    if guests := [n for n in session.present if welcome(session, player_id, n, action)]:
+        alone = f" With them as a guest: {' and '.join(guests)}, off work and at ease, who talks about small things: the room, the tea, their own day."
     return (f"\n\nEngine: {name} {MARK}, small and safe, the door shut.{kept}{alone} Show what they do and how the room looks now, in two or three warm, plain sentences. Nothing threatens, nobody watches, no message comes.")
 
 
@@ -117,17 +162,34 @@ def quiet(session: Session, player_id: str, response, action: str) -> None:
     strangers = [n.name for n in kuroshio().npcs if not welcome(session, player_id, n.name, action)]
     absent = re.compile("|".join(rf"\b{re.escape(n)}\b" for n in strangers) or r"(?!)")
     here = re.findall(r"\w+", session.location or "")
+    open_door = any(_LETS_IN.search(a) for a in [action, *_lately(session, player_id)])
+    bad = lambda s: absent.search(s) or _DAY.search(s) or not open_door and _UNSAFE.search(s)  # noqa: E731
     for seg in response.narration:
         if not welcome(session, player_id, seg.speaker, action):
             seg.text = ""
-        elif seg.speaker == "narrator":
-            seg.text = meal.only_dinner(" ".join(s for s in re.split(r"(?<=[.!?…])\s+", seg.text) if not absent.search(s)), here)
+        elif seg.speaker != "narrator":
+            seg.text = meal.only_dinner(seg.text, [*session.present, *here])
+        else:
+            seg.text = meal.only_dinner(" ".join(s for s in re.split(r"(?<=[.!?…])\s+", seg.text) if not bad(s)), [*session.present, *here])
     response.narration[:] = [s for s in response.narration if s.text.strip()]
+    have = things(session, player_id)
+    if _LOOKS.match(unwrap(action)[0]) and (unseen := [t for t in have if not _told(t, " ".join(s.text for s in response.narration))]):
+        from narrator import felt
+        from narrator.client import NarrationSegment
+        line = felt.names(unseen[-4:])
+        response.narration.append(NarrationSegment(speaker="narrator", text=f"{line[0].upper()}{line[1:]}: all where you left {'it' if len(unseen) == 1 else 'them'}."))
+
+
+def _told(thing: str, text: str) -> bool:
+    """Its own word is in there: "lanterns" for "a string of paper lanterns over the bed"."""
+    words = re.findall(r"[a-z]{4,}", re.split(rf"\s+{_SPOT}\s+(?:the|a)\s", thing.lower())[0])
+    return bool(words) and words[-1].rstrip("s") in text.lower()
 
 
 def alone(session: Session, player_id: str, action: str = "") -> None:
     """Whoever only came along because the last scene had them goes back to their own evening."""
-    session.present = [n for n in session.present if welcome(session, player_id, n, action)]
+    leaving = _BYE.search(unwrap(action)[0])
+    session.present = [] if leaving else [n for n in session.present if welcome(session, player_id, n, action)]
 
 
 def ideas(session: Session, player_id: str) -> list[str]:
