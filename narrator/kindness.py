@@ -74,11 +74,35 @@ def grieves(session: Session, player_id: str, action: str) -> bool:
     return not session.in_combat and any(_GONE.search(t) for t in (action, *mine) if t)
 
 
+CARE = "asks for nothing and is only being kind to"
+_CARES = re.compile(r"\bhow (?:are you|have you been|(?:is|was) your (?:night|day))\b|\b(?:asked|ask) how (?:they|he|she|you) (?:are|is|feels?|were)\b|\bare you (?:ok|okay|alright|all right)\b|\b(?:eat|drink|sit) alone\b|"
+                    r"\b(?:don['’]t|do not) want anything from (?:you|them|him|her)\b|\byou (?:look|sound|seem) (?:tired|sad|cold|lonely|worn out)\b|\b(?:just|only) (?:tea|company|a friend)\b|\bdo this again\b", re.I)
+
+
+def cares(session: Session, action: str) -> str | None:
+    """Who the player is being kind to: the one they name, else whoever here spoke last."""
+    if session.in_combat or not _CARES.search(action):
+        return None
+    here = [n for n in session.present if n not in session.people]
+    named = next((n for n in here if re.search(rf"\b{re.escape(n.split()[0])}\b", action)), None)
+    return named or next((n for line in reversed(session.log) for n in here if line.startswith(f"{n}: ")), None)
+
+
+def no_business(text: str) -> str:
+    """Everything before the job: "If you want the case, you'll need to find Ryo Hanazawa" (Saeko at tea, live, 2027-01-02)."""
+    said = re.split(r"(?<=[.!?…])\s+", text)
+    stop = next((i for i, s in enumerate(said) if _JOB.search(s) or _PRICE.search(s)), len(said))
+    return " ".join(said[:stop])
+
+
 def note(session: Session, player_id: str, action: str) -> str:
     found = begun(session, player_id, action)
     if not found and grieves(session, player_id, action):
         return (f"\n\nEngine: {session.characters[player_id].name} is {GRIEF}. This is the whole scene: quiet and warm, nothing new happens, nobody else comes. Whoever is here really listens "
                 "and answers about the one who is gone, kindly and in plain words, in their own way. Nobody is cold, warns, bargains, or speaks of work, debts or danger. Use only what the player has said about them.")
+    if not found and (who := cares(session, action)):
+        return (f"\n\nEngine: {session.characters[player_id].name} {CARE} {who}, who sits right here with them. {who} answers in person: surprised, guarded at first, and then honest about something small and true. "
+                "No price, no case, no job, no lead, no errand and no other name comes up; the moment is all there is.")
     if not found:
         return ""
     trouble = _TROUBLES[zlib.crc32(f"{session.session_id} {found}".encode()) % len(_TROUBLES)]

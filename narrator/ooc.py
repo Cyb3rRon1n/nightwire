@@ -61,6 +61,18 @@ _POCKETS = re.compile(r"^\W*(?:what (?:do i have|have i got|am i carrying)(?: on
 _CALLS = re.compile(r"\s*I\s+(?:call|phone|text|message|ring)\s+((?:Old |Mama |Captain )?\w+)\b", re.I)
 
 
+_TEXTS = re.compile(r"\W*I\s+(?:(?:text|message)|(?:send|write)\s+(?:a\s+)?(?:text|message)\s+to)\s+((?:Old |Mama |Captain )?\w+)(?:\s+(?:Arakawa|Kirigaya|Hara|Sato))?\b\s*[:,]?\s*"
+                    r"(?:(?:back|and (?:say|tell \w+|ask(?: \w+)?)|to (?:say|tell \w+|ask(?: \w+)?)|saying|that)\b\s*[:,]?\s*)?(.+)$", re.I | re.S)
+
+
+def texts(session, player_id: str, action: str) -> tuple[str, str] | None:
+    """"I text Saeko: want to get tea with me?": (who, what). She was told to open Phone and write it all again, twice (live, 2027-01-02)."""
+    m = _TEXTS.match(action)
+    who = m and phone.find_contact(phone.phone_of(session, player_id)["contacts"], m[1])
+    words = m[2].strip().strip("\"“”").strip() if m else ""
+    return (who["name"], words) if who and who["name"] not in session.present and words else None
+
+
 _NOTES = re.compile(r"^\W*(?:what do (?:i|we) know(?: so far| now)?|(?:i )?(?:write|note|jot)(?: down)? (?:what|everything) (?:i|we) (?:know|have|learned|found)[^.\"“]*|"
                     r"(?:i )?(?:read|check|go over|go through|look at|look through|look over|review) (?:my|our|the) notes)\W*$", re.I)
 
