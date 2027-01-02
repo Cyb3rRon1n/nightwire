@@ -17,7 +17,8 @@ def _open(session: Session) -> list[str]:
         what = p["what"].rstrip(".")
         if len(session.characters) == 1:
             what = re.sub(rf"\b{re.escape(next(iter(session.characters.values())).name)}\b(?!['’])", "you", what)
-        out.append(f"{p['who']} has not forgotten what you owe: {what}.")
+        owes = promises._OWED.search(what)  # "what you owe: come back tomorrow", to somebody who gave his word (live, 2027-01-02)
+        out.append(f"{p['who']} has not forgotten what you owe: {what}." if owes else f"{p['who']} is counting on your promise: {what}.")
     for c in clocks.view(session):  # only the dangers the player can see under Status
         if c["filled"] * 2 >= c["size"]:
             out.append(f"Sirens, far off, then closer. {c['name']}: it is worse than it was this morning.")

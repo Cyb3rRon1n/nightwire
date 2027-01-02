@@ -492,7 +492,9 @@ def _drop_repeated_lines(response, session: Session) -> bool:
     for seg in response.narration:
         if seg.speaker != "narrator":
             parts = _SENTENCE.split(seg.text)
-            old = [len(_words(x)) >= 3 and bare(_LOOSE_START.sub("", x)) in own or _retold(session, seg.speaker, x) for x in parts]
+            lately = {" ".join(_words(x)) for l in [l for l in session.log if l.startswith(f"{seg.speaker}: ")][-3:] for x in _SENTENCE.split(l.split(": ", 1)[1])}
+            old = [len(_words(x)) == 2 and len(parts) > 1 and " ".join(_words(x)) in lately  # "That's something.", four lines running (Old Hara, live 2027-01-02)
+                   or len(_words(x)) >= 3 and bare(_LOOSE_START.sub("", x)) in own or _retold(session, seg.speaker, x) for x in parts]
             for order in (range(1, len(parts)), range(len(parts) - 2, -1, -1)):  # "Sit. Eat." goes with "Then we'll talk."
                 for n in order:
                     old[n] = old[n] or (len(_words(parts[n])) < 3 and old[n - order.step])

@@ -40,10 +40,18 @@ export function SheetHead({ character, standing }: { character: Sheet; standing?
           <strong>{healthWord(share)}</strong> · health {character.health} of {character.max_health}{character.armor > 0 ? ` · armor ${character.armor}` : ""}
           {character.conditions.length > 0 && ` · ${character.conditions.join(", ")}`}
         </p>
+        {toSpend(character) > 0 && (
+          <button type="button" className="nw-cs-tospend" onClick={() => document.getElementById(character.unspent_skill_points > 0 ? "nw-skills" : "nw-attributes")?.scrollIntoView({ block: "start" })}>
+            {toSpend(character)} point{toSpend(character) === 1 ? "" : "s"} to spend ↓
+          </button>
+        )}
       </div>
     </header>
   );
 }
+
+// Points lay unspent for nights: the only word of them was halfway down the page.
+export const toSpend = (c: Sheet | undefined) => (c ? c.unspent_skill_points + c.unspent_attribute_points : 0);
 
 // Laid out like a paper sheet (owner 2026-12-29: it began as a tabletop game with character sheets): boxes with the number
 // you add to the dice, skills as dots with what they are for, then what you carry.
@@ -81,7 +89,7 @@ export function SheetBody({ character, around, onAllocateSkill, onAllocateAttrib
         )}
       </section>
 
-      <section aria-label="Attributes">
+      <section id="nw-attributes" aria-label="Attributes">
         <h3 className="nw-panel-heading">Attributes</h3>
         {more > 0 && <p className="nw-cs-spend">You can raise {more === 1 ? "one of these" : `these ${more} times`}.</p>}
         <div className="nw-cs-stats">
@@ -101,7 +109,7 @@ export function SheetBody({ character, around, onAllocateSkill, onAllocateAttrib
         </div>
       </section>
 
-      <section aria-label="Skills">
+      <section id="nw-skills" aria-label="Skills">
         <h3 className="nw-panel-heading">What you are good at</h3>
         {points > 0 && <p className="nw-cs-spend">You learned something: {points} point{points === 1 ? "" : "s"} to spend. Tap + on a skill.</p>}
         {trained.length === 0 ? <p className="nw-cs-note">Nothing trained yet.</p> : <ul className="nw-cs-skills">{trained.map(row)}</ul>}

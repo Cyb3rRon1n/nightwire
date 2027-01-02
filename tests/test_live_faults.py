@@ -776,3 +776,16 @@ def test_what_hachi_hides_stays_hidden():
     promises.add_lead(s, "Find Hachi's shell payment status")
     promises.add_lead(s, "Ask Hachi about the map")
     assert s.active_objectives == ["Ask Hachi about the map"]
+
+
+def test_two_words_said_again_by_the_same_person_go():
+    from types import SimpleNamespace
+    from server.narration import _drop_repeated_lines
+    seg = lambda who, text: SimpleNamespace(speaker=who, text=text)
+    s = Session(session_id="t", log=["Old Hara: You kept your word. That’s something."])
+    r = SimpleNamespace(narration=[seg("Old Hara", "You’ve come back tonight. That’s something.")])
+    _drop_repeated_lines(r, s)
+    assert [x.text for x in r.narration] == ["You’ve come back tonight."]
+    r = SimpleNamespace(narration=[seg("Old Hara", "That’s something.")])
+    _drop_repeated_lines(r, s)  # alone it may stay: the speech never goes silent
+    assert r.narration
