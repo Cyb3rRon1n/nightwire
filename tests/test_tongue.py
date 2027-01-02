@@ -72,3 +72,24 @@ def test_yes_is_one_word_and_looking_for_somebody_goes_to_them():
     s.location, s.cast_location = "Ikebe Low", "Mama Sato's izakaya"
     refresh(s, move)
     assert "Hachi" not in s.present
+
+
+async def test_a_move_in_emoji_is_a_move():
+    class Reader:
+        async def judge(self, messages, schema):
+            assert "emoji only" in messages[0]["content"]
+            return {"english": "I ask for something to eat."}
+    assert tongue.in_emoji("🍜?") and tongue.in_emoji("🚶‍♂️🌧️") and not tongue.in_emoji("go 🏮") and not tongue.in_emoji("?")
+    assert await tongue.english(Reader(), "🍜?") == "I ask for something to eat."
+    assert await tongue.english(None, "👍🏽") == "yes"
+    assert tongue.without_emoji("go mama sato 🏮") == "go mama sato" and tongue.without_emoji("I wait.") == "I wait."
+    assert tongue.spell_out("go mama sato") == "I go to see Mama Sato." and tongue.spell_out("go docks") == "I go to the Kuroshio Docks."
+
+
+def test_go_and_a_name_gets_there(tmp_path):
+    from narrator.movement import seek
+    from tests.test_makeover import _game
+    s = _game(tmp_path)
+    s.present, s.location = [], "Ikebe Low"
+    for typed, place in (("go mama sato", "Mama Sato's izakaya"), ("go to old hara", "Old Hara's clinic"), ("go see jun", "Jun Arakawa's karaoke box")):
+        assert seek(tongue.spell_out(typed), s) == place

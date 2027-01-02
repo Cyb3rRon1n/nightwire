@@ -47,12 +47,32 @@ def lately(session, player_id: str) -> bool:
     return any(line.startswith(f"{MARK}{player_id}: ") for line in session.log[-80:])
 
 
+# "🍜?" got the help text and "🏠😴" a turn on the street; "go mama sato 🏮" failed for its lantern (live, 2027-01-02).
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u20E3]+")
+_SIGNS = {"👋": "hi", "👍": "yes", "👌": "ok", "👎": "no", "🏠": "I go home.", "😴": "sleep", "👀": "I look around."}
+_IN_EMOJI = ("A tabletop RPG player writes their move in emoji only. Say that move as one short plain English sentence in first person, present tense, starting with \"I\". "
+             "Examples: 👋 is \"I wave hello.\" 🍜? is \"I ask for something to eat.\" 🏠😴 is \"I go home and go to sleep.\" ❓📦 is \"I ask about the package.\" "
+             "😋👍 is \"I smile and say it tastes good.\" 🏃💨 is \"I run away.\" Use every emoji, add nothing else, no names.")
+
+
+def in_emoji(text: str) -> bool:
+    """Nothing but emoji: no letter and no number."""
+    return bool(_EMOJI.search(text)) and not re.search(r"\w", text)
+
+
+def without_emoji(text: str) -> str:
+    """Beside words they are decoration."""
+    return " ".join(_EMOJI.sub(" ", text).split()) if _EMOJI.search(text) else text
+
+
 async def english(client, text: str) -> str:
     """The same action in English, or the text as it is when that fails."""
+    if in_emoji(text) and (sign := _SIGNS.get(re.sub("[\uFE0F\U0001F3FB-\U0001F3FF\\s.!>]", "", text))):
+        return sign
     if said := _ANSWERS.get(text.strip(" .!¡>").lower()):
         return said
     try:
-        answer = await client.judge([{"role": "system", "content": _SYSTEM}, {"role": "user", "content": text}], SCHEMA)
+        answer = await client.judge([{"role": "system", "content": _IN_EMOJI if in_emoji(text) else _SYSTEM}, {"role": "user", "content": text}], SCHEMA)
         return " ".join(str(answer.get("english", "")).split()) or text
     except Exception:  # noqa: BLE001 - a failed translation must never block the turn
         return text
@@ -94,6 +114,8 @@ def spell_out(text: str) -> str:
     who = next((n for n in kuroshio().npcs if bare and _normalize(bare) in {_normalize(x) for x in (n.name, *n.aliases, *(w for w in n.name.split() if w not in ("Mama", "Old", "Captain", "Mei")))}), None)
     if who:
         return f"I talk to {who.name}."
+    if (to := re.match(r"(?:go|walk|run|head)(?: to)?(?: see)? (?=\w)", bare)) and (who := spell_out(bare[to.end():])).startswith("I talk to "):
+        return f"I go to see {who[len('I talk to '):]}"  # "go mama sato": "Mama Sato isn't here" (live, 2027-01-02)
     if m := len(bare.split()) <= 4 and not bare.startswith("i ") and re.fullmatch(r"(?:(go|head|walk|run)(?: to)?(?: the)? )?([\w'’ -]{3,30})", bare):
         from narrator.movement import destination
         if (place := destination(f"I go to the {m[2]}")) and (m[1] or len(m[2].split()) < 3):
