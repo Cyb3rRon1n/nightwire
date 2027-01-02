@@ -99,22 +99,22 @@ async def suggest(client, story: list[str], place: str | None, character, presen
         ask = (f"{who} just spoke to {first} and waits for an answer.\n"
                f"- answer: what {first} says back, the spoken words only. It picks up one thing {who} just said and asks or answers it.\n"
                f"- press: {first} says something bolder to get more out of {who}, the spoken words only: an offer, a dare, a guess, a warning.\n"
-               f"- notice: \"I ...\": {first} looks closely at one thing the last lines show about {who} or this room.\n"
+               f"- notice: one action, starting with \"I look at\", \"I study\" or \"I check\": {first} looks closely at one thing the last lines show about {who} or this room.\n"
                "Spoken words sound like a person talking: short, plain, a little edge. Never repeat a sentence from the scene.")
     elif fighting:
         schema = _object(plain=text, strike=_move([s for s in skills if s in ("melee", "ranged_combat", "intimidation", "hacking", "demolitions")]),
                          escape=_move([s for s in skills if s in ("athletics", "stealth", "perception", "persuasion", "piloting")]))
         ask = (f"{first} is in danger. Each move is the next two seconds.\n"
-               "- plain: \"I ...\": a safe move, no roll: back off, get behind something, call out.\n"
-               "- strike: \"I ...\": go for the exact opening the scene shows: a wrist, a foot, a bad grip.\n"
-               "- escape: \"I ...\": use the exact thing or gap the scene shows to dodge, get past or get away.")
+               "- plain: (starts with \"I\" and a verb) a safe move, no roll: back off, get behind something, call out.\n"
+               "- strike: (starts with \"I\" and a verb) go for the exact opening the scene shows: a wrist, a foot, a bad grip.\n"
+               "- escape: (starts with \"I\" and a verb) use the exact thing or gap the scene shows to dodge, get past or get away.")
     else:
         bold = sorted({*(s for s in skills if s not in (*_TALK, "deduction")), "stealth"} - {"performance"})
         schema = _object(plain=text, person=_move([s for s in (*_TALK, "perception") if s in skills]), bold=_move(bold))
-        ask = ("- plain: \"I ...\": an easy step into the scene: go up to somebody, sit down, look closer at one thing.\n"
-               "- person: \"I ...\": get something out of one person the last lines show: win them over, sound them out, ask what they would "
+        ask = ("- plain: (starts with \"I\" and a verb) an easy step into the scene: go up to somebody, sit down, look closer at one thing.\n"
+               "- person: (starts with \"I\" and a verb) get something out of one person the last lines show: win them over, sound them out, ask what they would "
                "rather not say. With nobody there: find out who was.\n"
-               "- bold: \"I ...\": what a careful guest would not do here, and worth it: follow somebody, slip in where guests don't go, "
+               "- bold: (starts with \"I\" and a verb) what a careful guest would not do here, and worth it: follow somebody, slip in where guests don't go, "
                "see what somebody hides. Never something trivial like reading a sign or drinking.")
     prompt = (
         "Scene (latest last):\n" + "\n".join(story) + "\n\n"
