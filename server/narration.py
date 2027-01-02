@@ -1598,13 +1598,17 @@ async def _run_turn(
             _tidy(response)
             session.log.append(f"[answered: {silent}]")
     if kindness.MARK in prompt_text:
-        who = next((seg.speaker for seg in response.narration if seg.speaker != "narrator" and not speakers.known(seg.speaker)), "stranger")
+        trouble = prompt_text.split(kindness.MARK + ": ", 1)[1].split(". It is the whole", 1)[0]
         for seg in response.narration:
-            if seg.speaker != "narrator" and not _is_player_voice(session, seg.speaker):
-                seg.text = kindness.only_theirs(seg.text)
+            if seg.speaker == "narrator" or _is_player_voice(session, seg.speaker):
+                continue
+            seg.text = kindness.only_theirs(seg.text)
+            if not speakers.known(seg.speaker):
+                name = kindness.whose(session, trouble, seg.speaker)
+                seg.speaker, seg.text = name or seg.speaker, seg.text if name else ""
+        who = kindness.them(session, trouble) or next((seg.speaker for seg in response.narration if seg.text.strip() and seg.speaker != "narrator" and not speakers.known(seg.speaker)), "stranger")
         response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
         if not _someone_speaks(response):
-            trouble = prompt_text.split(kindness.MARK + ": ", 1)[1].split(". It is the whole", 1)[0]
             if line := await answer(narrator_client, session, who, referee_action or "", card=f"An ordinary person of this city, unhappy tonight: {trouble}. You talk plainly about that and nothing else."):
                 response.narration.append(NarrationSegment(speaker=who, text=line))
     if makeover.COUNTER in prompt_text and not _someone_speaks(response) and (line := await answer(narrator_client, session, makeover.TAILOR, prompt_text[prompt_text.index(makeover.COUNTER):][:400])):

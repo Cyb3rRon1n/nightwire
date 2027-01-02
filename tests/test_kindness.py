@@ -73,3 +73,27 @@ def test_a_plain_yes_gets_a_reply(tmp_path):
     assert _left_unsaid(s, 'I say to Hachi: "Yes."', quiet) == "Hachi"
     assert _left_unsaid(s, 'I say to Hachi: "Yes."', N(narration=[N(speaker="Hachi", text="Good.")])) is None
     assert _left_unsaid(s, "I look at Hachi.", quiet) is None
+
+
+def test_the_scene_is_between_two_people(tmp_path):
+    from narrator import people
+    s = _game(tmp_path)
+    s.people = {"Daisuke": {"who": "man on a bench", "turn": 1}, "Tomoe": {"who": "woman", "turn": 2}}
+    s.present = ["Daisuke"]
+    t = "their mother no longer knew their name today"
+    assert kindness.whose(s, t, "Daisuke") == "Daisuke" == kindness.whose(s, t, "stranger")
+    assert people.mind(s, "Daisuke") == t
+    s.present = ["Daisuke", "Tomoe"]
+    assert kindness.whose(s, t, "Tomoe") is None and kindness.whose(s, t, "Tomoe, stranger") is None and kindness.them(s, t) == "Daisuke"
+    assert people.mind(s, "Tomoe") != t
+    s.present = []
+    assert kindness.whose(s, t, "stranger") == "stranger"
+    assert kindness.only_theirs("You don't get to know. Not unless you're willing to pay the price.") == ""
+
+
+def test_the_picture_of_them_is_a_person_on_a_bench():
+    from narrator import shot
+    sad = shot.pov(shot.Shot("looks", shot.SAD), "", "alley, rain", "woman", False)
+    assert "low bench" in sad and "eyes on us" not in sad and "arm's length" not in sad
+    assert "exhales" not in shot.pov(shot.Shot("looks", "exhales"), "", "alley", "man", False)
+    assert "scar" not in shot.pov(shot.Shot("looks", "", ("ring of scar",)), "", "alley")

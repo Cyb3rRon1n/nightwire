@@ -36,6 +36,8 @@ def mind(session: Session, name: str) -> str:
     for m in session.missing.values():  # asked why he never called, Sora spoke of a broken lift (live, 2026-12-31)
         if m["name"] == name:
             return m["why"]
+    if own := session.people.get(name, {}).get("trouble"):  # narrator/kindness.py: his mother forgot his name, and then it was the lift (live, 2027-01-02)
+        return own
     return _MINDS[zlib.crc32(f"{session.session_id} {name}".encode()) % len(_MINDS)]
 
 
