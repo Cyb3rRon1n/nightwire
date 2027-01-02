@@ -234,3 +234,16 @@ def test_a_scheduled_keeper_on_stage_stays_when_their_stretch_ends():
     s.stretch = 2  # shutters down: she's at the pier now, but not mid-conversation
     refresh(s, "I keep talking.")
     assert "Hachi" in s.present
+
+
+def test_going_to_sleep_said_plainly_ends_the_night_whatever_the_model_says():
+    from narrator.referee import goes_to_sleep, ground
+    s = _session()
+    for t in ("I go home and sleep.", "I go to sleep there.", "I sleep.", "I go to bed.", "I lie down and sleep.", "I fall asleep.", "I go back to my room and go to bed.",
+              "I'm going to sleep.", "I crawl into bed.", "I head home, then go to sleep."):
+        assert goes_to_sleep(s, t), t
+    for t in ("I look for a place up here where I could sleep.", "I go to the club and ask Mei Lan how she slept.", "I make a bed for Mochi from an old shirt.", "I can't sleep.",
+              "I want to sleep with Jun.", "I sleep with Jun.", "I don't go to bed.", "I wait until Mama Sato goes to bed.", 'I say "I go to sleep now."', "I sit on the bed.",
+              "I pretend to sleep.", "I walk to the bedroom door.", "I go home.", "I sleep on it.", "I go and buy a bed."):
+        assert not goes_to_sleep(s, t), t
+    assert ground(s, {"went_to_sleep": False}, "I go home and sleep.", "You close your eyes.")["went_to_sleep"]
