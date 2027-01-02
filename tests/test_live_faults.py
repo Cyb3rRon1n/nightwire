@@ -768,7 +768,8 @@ def test_the_same_remark_in_other_words_goes_and_a_new_one_stays():
 def test_what_hachi_hides_stays_hidden():
     from narrator import promises
     from server.narration import _TELLS_ON_HER
-    for t in ("Hachi’s shell is two payments behind.", "Her rented shell is a flawless fit.", "Hachi is two installments behind.", "She just wants to be seen as ordinary.", "You see the flicker of something mechanical in her gaze."):
+    for t in ("Hachi’s shell is two payments behind.", "Her rented shell is a flawless fit.", "Hachi is two installments behind.", "She just wants to be seen as ordinary.", "You see the flicker of something mechanical in her gaze.",
+              "She doesn’t speak of the debt, or the shell, or the Yomi Line."):
         assert _TELLS_ON_HER.search(t), t
     for t in ("Hachi slides the case across.", "She picks up a shell from the sand.", "Your rented shell hums.", "Hachi watches the sea. Mia is two payments behind."):
         assert not _TELLS_ON_HER.search(t), t
@@ -835,3 +836,13 @@ def test_they_know_the_name_you_told_them():
     assert memory.told_name(s, "I ask Hachi if she remembers my grandmother's name.") == ("Hachi", "Fumi")
     for other in ("I ask Hachi what my brother was called.", "I tell Hachi my grandmother was called Fumi.", "I ask Hachi what she is called."):
         assert memory.told_name(s, other) is None, other
+
+
+def test_speech_loses_the_quotes_around_all_of_it():
+    from types import SimpleNamespace
+    from narrator.client import NarrationSegment
+    from server.narration import _tidy
+    for said, shown in (("'It’s a good name for a boat. Fumi.'", "It’s a good name for a boat. Fumi."), ("“Come in.”", "Come in."), ("It’s late.", "It’s late.")):
+        r = SimpleNamespace(narration=[NarrationSegment(speaker="Hachi", text=said)])
+        _tidy(r)
+        assert " ".join(x.text for x in r.narration) == shown, said
