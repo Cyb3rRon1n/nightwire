@@ -23,6 +23,9 @@ const SCENE_ART_KEY = "nightwire-scene-art";
 const CHIPS_KEY = "nightwire-chips";
 const MUSIC_KEY = "nightwire-music";
 const DEV_KEY = "nightwire-dev";
+const SIZE_KEY = "nightwire-text-size";
+const SIZES = { normal: "", large: "125%", larger: "150%" };
+type Size = keyof typeof SIZES;
 const NARROW = "(max-width: 1023.98px)";
 const TAB_LABEL = { feed: "STORY", status: "CHARACTER", world: "MAP", phone: "PHONE" };
 const TABS = ["feed", "status", "world", "phone"] as const;
@@ -100,6 +103,12 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
     writeFlag(browserStore, DEV_KEY, !dev);
     setDev(!dev);
   }
+  const [size, setSize] = useState<Size>(() => { const s = browserStore.getItem(SIZE_KEY); return s === "large" || s === "larger" ? s : "normal"; });
+  useEffect(() => {
+    browserStore.setItem(SIZE_KEY, size);
+    document.documentElement.style.fontSize = SIZES[size];
+    return () => { document.documentElement.style.fontSize = ""; };
+  }, [size]);
   const [music, setMusic] = useState(() => readFlag(browserStore, MUSIC_KEY, true));
   // A new text dings, wherever the player is looking.
   const texts = Object.values(view.phone.threads).flat().length + unread;
@@ -165,6 +174,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
 
   return (
     <div className="nw-play flex h-dvh w-full flex-col" data-phone-open={!narrow && phoneOpen && worldCollapsed ? "true" : undefined}>
+      <a href="#nw-action" className="nw-skip" onClick={(e) => { e.preventDefault(); if (narrow) setTab("feed"); setTimeout(() => document.getElementById("nw-action")?.focus()); }}>Go to the writing box</a>
       <header className="nw-play-header">
         <span style={{ color: "var(--nw-cyan)", fontWeight: 700, letterSpacing: ".22em" }}>NIGHTWIRE</span>
         <span className="flex-1" />
@@ -180,6 +190,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
         <details ref={menuRef} className="nw-menu">
           <summary className="nw-chip">Menu</summary>
           <div className="nw-menu-list">
+            <button type="button" className="nw-chip" onClick={() => setSize(size === "normal" ? "large" : size === "large" ? "larger" : "normal")}>Text size: {size}</button>
             <button type="button" className="nw-chip" aria-pressed={sceneArt} onClick={toggleSceneArt}>Scene art {sceneArt ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={music} onClick={toggleMusic}>Sound {music ? "on" : "off"}</button>
             <button type="button" className="nw-chip" aria-pressed={chips} onClick={toggleChips}>Suggestions {chips ? "on" : "off"}</button>
