@@ -178,6 +178,8 @@ def meet(session: Session, who: str, what: str) -> str | None:
     """A walk-on the player dealt with: raise an existing person's weight, or name a new one. Returns the name."""
     if _normalize(who) in _NOBODY or _ANIMAL.search(who.strip()):
         return None
+    if re.search(r"\b(?:figure|silhouette|shape)\b", who, re.I) and any(n not in session.people for n in session.present):
+        return None  # the "lone figure" on the pier was Hachi; named Okiku, she answered for her (live, 2027-01-02)
     from narrator import episode  # lazy: it reads this
     if episode.plays(session, who):  # "the pawnbroker" of a written night became Rika halfway (live, 2026-12-29)
         return None

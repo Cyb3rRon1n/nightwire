@@ -128,6 +128,7 @@ def shown(item: str, story: str) -> bool:
 
 def keep_everyday(session: Session, player_id: str, things: list[str]) -> None:
     """A small thing the player declared is now something they carry, and counts toward tonight's limit."""
+    things = [t for t in things if not re.fullmatch(r"(?:\w+ )?(?:collar|sleeves?|hood|pockets?|cuffs?|lapels?|hem|zipper|laces)", t.strip(), re.I)]  # "I pull my collar up" (live, 2027-01-02)
     if not things:
         return
     night, count = session.everyday.get(player_id, [session.night, 0])
