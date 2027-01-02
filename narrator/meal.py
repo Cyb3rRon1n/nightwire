@@ -25,13 +25,16 @@ _PLAYS = re.compile(rf"^\W*I\s+(?:(?:just|softly|quietly|slowly|then|keep)\s+)*(
 _ENCORE = re.compile(rf"^\W*I\s+(?:play (?:it|another|one more|for|on)\b|(?:ask|look|see|watch|check|count|bow|thank|smile)\b[^.?!]*(?:\b{_MUSIC}|\b(?:stopped|listen\w*|liked|clap\w*|coins|tips|crowd|audience|hat)\b)|bow\b)", re.I)
 _PLOT = re.compile(r"\b(?:distract|so that|while (?:\w+ )?(?:steal|slip|sneak|search)|steal|sneak|slip|signal|warn|lure|secret|code|hypnoti|jun['’]s case|courier|follow|attack|hide|badly on purpose|(?:taught|first|her|his|their) song|who taught)\b", re.I)
 
+_GIG = re.compile(r"\bask\w*\b[^.?!]*\bif I (?:can|could|may|might) (?:play|sing|perform)\b(?! (?:a game|cards|shogi|chess|with\b))", re.I)
+ASKS = "asks to play here tonight"
+
 
 def tune(session: Session, action: str, before: bool = True) -> bool:
     """They make music, or are still in the middle of it."""
     said, speech = unwrap(action)
     if session.in_combat or speech or _PLOT.search(said):
         return False
-    if _PLAYS.match(said):
+    if _PLAYS.match(said) or _GIG.search(said):
         return True
     mine = [line.partition(": ")[2] for line in session.log if line.split(": ")[0] in session.characters][-5:]
     return before and bool(_ENCORE.match(said)) and any(tune(session, line, False) for line in mine if line != action)
@@ -45,6 +48,8 @@ def quiet(session: Session, action: str) -> bool:
 
 def word(prompt: str) -> tuple[str, str]:
     """What to ask somebody who only had business to say, and the line if that fails too."""
+    if ASKS in prompt:
+        return "They ask if they may play their music here tonight. Say yes in your own way, and where to sit or what to play first. Nothing else.", "Go on, then. Play something."
     if TUNE in prompt:
         return "They play music for whoever is here. Say one short thing about the song you just heard, in your own way: what it made you think of, or what they could play next. Nothing else.", "Play another one."
     return "They only eat and rest. Say one short warm or funny thing about the food, the rain or your day, nothing else.", "Eat while it's hot."
@@ -58,6 +63,9 @@ def now(session: Session, player_id: str) -> bool:
 def note(session: Session, player_id: str, action: str) -> str:
     if not quiet(session, action):
         return ""
+    if _GIG.search(unwrap(action)[0]) and tune(session, action):
+        return (f"\n\nEngine: {session.characters[player_id].name} {ASKS}. Whoever runs this place answers right away and plainly: yes, and where to sit or what to play first. Nobody asks for a price, a debt, a story or a favour, "
+                f"and nobody warns or hints. {session.characters[player_id].name} {TUNE}.")
     if tune(session, action):
         return (f"\n\nEngine: {session.characters[player_id].name} {TUNE}: how the song sounds in this place, and one or two ordinary people who stop, each with one small true thing they do (a foot tapping, a can set down, a child pulled "
                 "closer, a coin). If somebody speaks, it is about the song, plainly: what it reminds them of, or what they want to hear. A bad song gets a friendly laugh. Nobody warns, hints, watches from the dark, or speaks of a case, a job, a debt or somebody to find.")
