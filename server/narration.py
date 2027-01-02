@@ -20,7 +20,7 @@ from engine.session import Session
 from narrator.client import NarrationSegment, NarratorClient, _NoTool
 from narrator.image_backend import ImageBackend
 from narrator.image_prompt import resolve
-from narrator.movement import outside, FERRY_NOTE, destination, ferry, home, known_place, places_in, seek, visit, wanders
+from narrator.movement import outside, FERRY_NOTE, destination, ferry, home, known_place, places_in, seek, skip, there, visit, wanders
 from narrator.place_art import district_art, location_art
 from narrator.referee import goes_to_sleep, run_referee
 from narrator.suggestions import LOOK_AROUND, check_chips, suggest
@@ -35,7 +35,7 @@ from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, pets, places, possible, ratings
-from narrator import apart, calls, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, meal, missing, own, room, table
+from narrator import apart, byline, calls, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, meal, missing, own, room, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -342,7 +342,7 @@ _HOUSE_AS_MONEY = re.compile(r"\b(\d+|two|three|four|five|six|seven|eight|nine|t
 
 
 # "Hachi: The tide's gone out.' Her status light flickers" (live, 2026-12-31): the voice read the description aloud.
-_RUNS_ON = re.compile(r"((?:[^'‘’\"“”]|(?<=\w)['’](?=\w))+[.!?…,])['’”\"]\s+((?:She|He|They|Her|His|Their|The)\b.+)", re.S)
+_RUNS_ON = re.compile(r"['‘\"“]?((?:[^'‘’\"“”]|(?<=\w)['’](?=\w))+[.!?…,])['’”\"]\s+((?:She|He|They|Her|His|Their|The)\b.+)", re.S)
 
 
 # Hachi's card: she hides it with shame. She told two strangers at once (two players, 2026-12-31).
@@ -373,7 +373,7 @@ def _not_there_yet(response, name: str) -> None:
 def _split_run_on(response) -> None:
     out = []
     for seg in response.narration:
-        seg.text = re.sub(r"[\"”]?\s*\n+\s*(?:smirk|neutral|angry|sad|happy|surprised)\s*$", "", seg.text, flags=re.I)  # his face, on a line of its own (live, 2026-12-31)
+        seg.text = re.sub(r"[\"”]?\s*\n+\s*(?:Mood:\s*)?(?:smirk|neutral|angry|sad|happy|surprised)\s*$", "", seg.text, flags=re.I)  # his face, on a line of its own (live, 2026-12-31)
         if seg.speaker != "narrator" and (m := _RUNS_ON.fullmatch(seg.text.strip())):
             rest = copy.copy(seg)
             seg.text, rest.speaker, rest.text = m[1], "narrator", m[2]
@@ -1077,6 +1077,13 @@ async def handle_action(
     if len(action_text) > 1000:
         raise ValueError("action text too long")
     character = session.characters.get(player_id)
+    if character is not None and chip is None:
+        said, speech = unwrap(action_text)
+        way = None if speech else skip(said) or there(said, session, player_id)
+        if way == "":
+            session.log += [f"[ooc question: {character.name}: {said.strip()}]", "[ooc: Where to? Write the name of the place, or tap it on the map.]"]
+            return
+        action_text = f"> {way}." if way else action_text
     if chip is None and not is_ooc(action_text):
         typed, speech = unwrap(action_text)
         emoji = not speech and tongue.in_emoji(typed)
@@ -1260,6 +1267,7 @@ async def handle_action(
         cut = ""  # the scene left behind needs no title
     if cut and not going:  # "Meanwhile, in Ikebe Low." for somebody who is just leaving it (live, 2027-01-01)
         session.log.append(cut)
+    aside += "" if handover or opened else byline.note(session, player_id, action_text)
     aside += table.still_failed(session, player_id) if not going and not trade and not handover else ""
     told = scene or (None if must_roll or handover or trade or friend else mysteries.telling(session, action_text, going=bool(arrival)))
     if told is None and not friend and not handover and not trade and not (chip and chip["skill"]) and (
@@ -1819,6 +1827,8 @@ async def _run_turn(
     felt.body(session, player_id, health_before, points_before)
     refresh_cast(session, referee_action or prompt_text)  # update_world or the referee may have moved them
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])
+    if byline.MARK in prompt_text and referee_action and (work := byline.publishes(session, player_id, referee_action)):
+        felt.say(session, f"{work[0].upper()}{work[1:]}: it is out, and the city has it.")
     if room.MARK in prompt_text and referee_action:
         for thing in room.keep(session, player_id, referee_action):
             felt.say(session, f"In {'your' if len(session.characters) == 1 else session.characters[player_id].name + chr(8217) + 's'} room now: {thing}.")

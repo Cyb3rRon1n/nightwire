@@ -119,6 +119,8 @@ summary.nw-panel-heading { min-height: 28px; align-content: center; }
 .nw-takeback { display: flex; gap: 8px; justify-content: flex-end; }
 .nw-takeback button { min-height: 40px; padding: 0 10px; font: 600 0.875rem var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .06em; color: #9aa3ad; text-decoration: underline; text-underline-offset: 3px; }
 .nw-takeback button[data-sure] { color: var(--nw-gold); }
+.nw-cityword { display: inline; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; text-decoration: underline dotted; text-decoration-color: var(--nw-gold); text-underline-offset: 4px; cursor: help; }
+.nw-meaning { font-size: 0.9em; color: var(--nw-gold); }
 .nw-ooc { border-left: 2px solid var(--nw-frame-cool); padding: 4px 10px; font-size: 0.875rem; line-height: 1.5; color: #b8c2cc; background: rgba(11,13,17,.7); }
 .nw-felt { margin: 2px 0; padding-left: 10px; border-left: 2px solid var(--nw-gold); font: 600 0.9375rem/1.45 var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .02em; color: var(--nw-gold); }
 .nw-ending { margin: 20px 0 12px; padding: 22px 18px; border: 1.5px solid var(--nw-gold); background: rgba(7,8,11,.82); text-align: center; }

@@ -53,7 +53,7 @@ card = "The Ring Line is the commuter loop under the expressway, stopping in eve
 [[district]]
 name = "Yomi Line"
 aliases = ["the sealed line", "the dead line"]
-card = "The Yomi Line is a subway line sealed after an AI incident twenty years ago. Station signs still announce trains that never come, and the net is so thick that the dead speak through the platform speakers. Tsukumogami nest in the ticket machines and the dead trains. Hazard: stay too long and Yomi seeps into your chrome. Hook: the Lantern Guild wants something carried out of the deepest station."
+card = "The Yomi Line is Asahina's subway line, sealed after an AI incident twenty years ago. Station signs announce trains that never come, and the net is so thick that the dead speak through the platform speakers. Tsukumogami nest in the ticket machines and the dead trains. Hazard: stay too long and Yomi seeps into your chrome. Hook: the Lantern Guild wants something carried out of the deepest station."
 
 # Places: spots inside a district, loaded when the party is there or names them. home = an existing district.
 

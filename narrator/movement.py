@@ -115,6 +115,26 @@ def destination(action: str) -> str | None:
     return known_place(rest, cased=False) or (_short(rest) or _whose(rest) if toward else None)
 
 
+# "((ooc: can we skip to the docks?))": "Sure, let's head to the docks", and nobody went anywhere (live, 2027-01-02).
+_SKIP = re.compile(r"\b(?:skip|jump|cut|fast[- ]?forward|time[- ]?skip)\s+(?:ahead\s+|forward\s+|straight\s+|right\s+)?to\s+(?P<to>[^.?!()\[\]]+)", re.I)
+_THERE = re.compile(r"^\W*(?:I\s+)?(?:go|walk|head|run|ride|drive|let['’]?s go|take me)\s+(?:over\s+|straight\s+|right\s+)?there(?:\s+(?:now|then|at once|right away))?\W*$", re.I)
+
+
+def skip(text: str) -> str | None:
+    """ "I go to the docks" for "can we skip to the docks?", when there is such a place."""
+    m = _SKIP.search(text)
+    return f"I go to {m['to'].strip()}" if m and destination(f"I go to {m['to'].strip()}") else None
+
+
+def there(text: str, session, player_id: str) -> str | None:
+    """Where "I go there" leads: the one place named since this player's last move. "" when nobody can tell. None: not such a move."""
+    if not _THERE.match(text):
+        return None
+    last = next((i for i in range(len(session.log) - 1, -1, -1) if session.log[i].startswith(f"{player_id}: > ")), 0)
+    named = {p for line in session.log[last:] if not line.startswith("[") for p in places_in(line)} - {session.location}
+    return f"I go to {named.pop()}" if len(named) == 1 else ""
+
+
 # Where a player lives: there was no such place, and "I go home and sleep" did nothing (live, 2026-12-29).
 HOMES = {"streetkid": "Stacked block", "corpo": "Capsule tower", "nomad": "Harbor danchi", "tsukumogami": "Capsule tower"}
 _HOME = re.compile(r"\b(?:go|goes|head|walk|return|get|run|ride|drive|leave|set off|(?:take|catch|hail|call|order|get|grab) (?:a|the) (?:taxi|cab|train))(?:\s+(?:back|straight|on|for|to))*\s+"
