@@ -124,11 +124,16 @@ def tick(session: Session) -> None:
 def sleep(session: Session, player_id: str) -> None:
     """Sleep always works (Disco Elysium players get stuck when it doesn't): the next night's evening, once the whole
     party sleeps (owner's call 2026-11-23); until then the sleeper just rests."""
+    from narrator import felt  # lazy: it reads the phone, the phone this clock
+    again = player_id in session.sleepers
     session.sleepers = sorted({*session.sleepers, player_id})
-    if set(session.characters) - set(session.sleepers):
+    if up := [c.name for pid, c in session.characters.items() if pid not in session.sleepers]:
+        if not again:  # nobody was told why the night went on (2027-01-02)
+            felt.say(session, f"{session.characters[player_id].name} sleeps. The new night begins when everyone does: {felt.names(up)} {'is' if len(up) == 1 else 'are'} still up.")
         session.log.append(f"[clock: {session.characters[player_id].name} sleeps; the night goes on until everyone does]")
         return
     session.sleepers = []
+    hurt = any(c.health < c.max_health for c in session.characters.values())
     for c in session.characters.values():  # a night's sleep mends: nothing else in the game did (test game 2026-12-29)
         c.health = c.max_health
     session.night += 1
@@ -138,6 +143,7 @@ def sleep(session: Session, player_id: str) -> None:
     from narrator import hook  # lazy: the promises read the cast, the cast this clock
     session.log.append(hook.tonight(session))
     session.log.append(f"[clock: slept; night {session.night}, evening]")
+    felt.say(session, f"{'You slept' if len(session.characters) == 1 else 'Everyone slept'}{' and the wounds healed' if hurt else ''}. Night {session.night} begins.")
 
 
 # The player's own wait, not "I can't wait to..." or "tell her to wait" (review 2026-11-23).

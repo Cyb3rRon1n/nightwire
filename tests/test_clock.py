@@ -247,3 +247,15 @@ def test_going_to_sleep_said_plainly_ends_the_night_whatever_the_model_says():
               "I pretend to sleep.", "I walk to the bedroom door.", "I go home.", "I sleep on it.", "I go and buy a bed."):
         assert not goes_to_sleep(s, t), t
     assert ground(s, {"went_to_sleep": False}, "I go home and sleep.", "You close your eyes.")["went_to_sleep"]
+
+
+def test_the_players_are_told_a_new_night_began_and_who_is_still_up():
+    s = _session()
+    s.characters["p2"] = CharacterSheet(player_id="p2", name="Mia", role="solo", lifepath="streetkid")
+    s.characters["p1"].health = 60
+    clock.sleep(s, "p1")
+    clock.sleep(s, "p1")
+    told = [line for line in s.log if line.startswith("[felt: ")]
+    assert len(told) == 1 and "Mia is still up" in told[0]
+    clock.sleep(s, "p2")
+    assert s.log[-1] == "[felt: Everyone slept and the wounds healed. Night 2 begins.]"
