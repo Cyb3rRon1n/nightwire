@@ -137,7 +137,10 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   onDraftTaken?: () => void;
 }) {
   const [composerMode, setComposerMode] = useState<ComposerMode>("do");
-  const [composerText, setComposerText] = useState("");
+  // Half a sentence was gone after a look at the map (rough test 2027-01-02).
+  const typedKey = `nightwire-typed:${view.session_id}:${playerId}`;
+  const [composerText, setComposerText] = useState(() => browserStore.getItem(typedKey) ?? "");
+  useEffect(() => { browserStore.setItem(typedKey, composerText); }, [typedKey, composerText]);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState("");  // shown at once, until the story answers (playtest: the phone looked dead while waiting)
   const askedAt = useRef<number | undefined>(undefined);  // view.answered and errorSeq when the message went out

@@ -79,6 +79,20 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
     return () => window.removeEventListener("pointerdown", outside);
   }, []);
 
+  // The phone's Back button left the game from the map, the character page or a big picture; now it goes back to the story.
+  const away = narrow && (tab !== "feed" || galleryIndex !== null);
+  useEffect(() => {
+    if (!away) return;
+    let popped = false;
+    const back = () => { popped = true; setTab("feed"); setGalleryIndex(null); };
+    window.history.pushState({ ...window.history.state }, "");
+    window.addEventListener("popstate", back);
+    return () => {
+      window.removeEventListener("popstate", back);
+      if (!popped) window.history.back();
+    };
+  }, [away]);
+
   const [chips, setChips] = useState(() => readFlag(browserStore, CHIPS_KEY, true));
   // Developer mode: 👍/👎 under every newest turn (spec 2026-11-22 liked turns); players only see calm check-ins.
   const [dev, setDev] = useState(() => readFlag(browserStore, DEV_KEY, false));
@@ -183,6 +197,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           </div>
         </details>
       </header>
+      {readyLabel !== "Connected" && <p className="nw-lost" role="status">No signal. Trying again… What you send will wait.</p>}
       {narrow ? (
         <>
           <div className="min-h-0 flex-1">
