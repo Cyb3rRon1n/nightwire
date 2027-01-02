@@ -13,7 +13,7 @@ MARK = "has a trouble of their own"
 _SAD = re.compile(r"\b(?:sad|lonely|crying|cries|weeping|in tears|upset|heartbroken|miserable|unhappy|looks? (?:lost|alone|down|worn out))\b", re.I)
 _WHO = re.compile(r"\b(?:someone|somebody|anyone|anybody|person|stranger|woman|man|kid|boy|girl|old (?:lady|man))\b", re.I)
 _JOB = re.compile(r"\b(?:case|job|jun|hachi|courier|smuggl\w*)\b", re.I)
-_PRICE = re.compile(r"\b(?:pay|name) (?:the|a|your) price\b|\byou don['’]t (?:get to )?(?:ask|know)\b|^you ask\b|^you['’]re asking the wrong\b|^some things are enough\b|\brepo (?:crew|men)\b", re.I)
+_PRICE = re.compile(r"\b(?:pay|name) (?:the|a|your) price\b|\byou don['’]t (?:get to )?(?:ask|know)\b|\b(?:unless|until|if) you(?:['’]re willing to|['’]ll)? pay\b|^you want to know(?: more)?\?|^you ask\b|^you['’]re asking the wrong\b|^some things are enough\b|\brepo (?:crew|men)\b", re.I)
 _TURNS = 7  # the one who was sad, and six moves with them
 _TROUBLES = ("their dog of fourteen years died this morning and the flat is too quiet to go back to", "they cooked a birthday dinner and nobody came", "their mother no longer knew their name today, for the first time",
              "they were let go after nineteen years, by text message, and have not told their family", "the person they were going to marry left on the early train, and they still have both tickets",
