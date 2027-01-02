@@ -21,6 +21,16 @@ export function PhonePanel({ view, send, onClose }: { view: StateView; send: (ms
   const thread = (name && view.phone.threads[name]) || [];
   const typing = !!name && view.phone.typing.includes(name);
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Floating, it lies behind everything else on the page for the Tab key: start in it, and go back where they came from.
+  const floating = Boolean(onClose);
+  useEffect(() => {
+    if (!floating) return;
+    const from = document.activeElement as HTMLElement | null;
+    inputRef.current?.focus();
+    return () => { if (document.activeElement === document.body) from?.focus(); };
+  }, [floating]);
 
   // Mark read when the thread is open and has unread; the server clears unread, so this cannot loop.
   useEffect(() => {
@@ -73,7 +83,7 @@ export function PhonePanel({ view, send, onClose }: { view: StateView; send: (ms
             <div ref={endRef} />
           </div>
           <form className="nw-phone-form" onSubmit={submit}>
-            <input aria-label={`Text ${name}`} placeholder={`Text ${name}`} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <input ref={inputRef} aria-label={`Text ${name}`} placeholder={`Text ${name}`} value={draft} onChange={(e) => setDraft(e.target.value)} />
             <button type="submit" className="nw-send" disabled={!draft.trim()}>Send</button>
           </form>
         </>

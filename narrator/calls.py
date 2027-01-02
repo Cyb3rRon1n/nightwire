@@ -57,7 +57,7 @@ def with_family(session: Session, player_id: str) -> str | None:
 
 
 _DARK = re.compile(r"\b(?:went|go|goes|going) wrong\b|\bsomething(?:['’]s| is) (?:off|wrong)\b|\bget the message\b|\b(?:brother|sister|father|mother|dad)(?:['’]s| is| has)? (?:still |been )?(?:out|missing|gone|late)\b|"
-                   r"\b(?:debts?|repo|keiretsu|danger(?:ous)?|watching (?:you|us)|following you)\b", re.I)
+                   r"\b(?:home|back) by now\b|\b(?:debts?|repo|keiretsu|danger(?:ous)?|watching (?:you|us)|following you)\b", re.I)
 
 
 def homely(text: str, action: str) -> str:
