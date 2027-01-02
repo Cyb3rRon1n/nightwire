@@ -59,6 +59,10 @@ def already(session: Session, lead: str) -> bool:
 _THREAT = re.compile(r"^(?:pay up|walk away|leave now|get out|back off|come back|she|he|they|it|you|i|an?|the)\b|^\S+ (?:nods|warn(?:s|ed)|sa(?:ys|id)|told|steps|leans|looks|waits|wants|tells|asks|offers|knows|will|shows|leads|follows)\b|^\S+['’]s looking\b|^think of\b|^(?-i:[A-Z]\S+ [A-Z]\S+) will\b", re.I)  # "Pay up, or walk away" was a goal (live, 2026-12-29)
 
 
+# What Hachi hides. "Find Hachi's shell payment status" was on the list before anybody had asked her anything (live, 2027-01-02).
+HER_SECRET = re.compile(r"\bHachi['’]s (?:own |rented )*shell\b|\bHachi\b[^.!?]*\b(?:rented (?:shell|body)|(?:payments?|installments?) behind)\b")
+
+
 def copies(lead: str, task: str) -> bool:
     """The storyteller's own version of work somebody handed out: "Check the burned hand on the third floor" stayed after the
     hand was wrapped (live, 2026-12-30)."""
@@ -94,7 +98,7 @@ def add_lead(session: Session, lead: str) -> None:
         return
     if any(j["text"] == lead and j["kind"] == "done" and _player_turns(session) - j["turn"] < 10 for j in session.journal):
         return  # finished a moment ago, then handed out again (live test 2026-12-28)
-    if lead in session.active_objectives or already(session, lead) or re.search(r"[.!?]\s", lead) or ":" in lead or _THREAT.search(lead):  # "Old Hara: patching chrome" is a note, not something to do
+    if lead in session.active_objectives or already(session, lead) or re.search(r"[.!?]\s", lead) or ":" in lead or _THREAT.search(lead) or HER_SECRET.search(lead):  # "Old Hara: patching chrome" is a note, not something to do
         return
     if any(copies(lead, o) for o in session.active_objectives):
         return
