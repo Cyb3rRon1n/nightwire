@@ -398,6 +398,12 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
         elif not people.dealt_with(parts[0], action):
             session.log.append(f'[referee: new_person "{person}" is not someone the action dealt with, ignored]')
             person = ""
+    # "Wataru: The phone's been ringing for hours", and the one in the corner became a Tomoe as well (live, 2027-01-02).
+    if person and (new := [m[1] for line in narration.splitlines() if (m := _SPEAKER.match(line)) and m[1][:1].isupper() and people.has_a_name(session, m[1])
+                           and m[1] not in session.present and sum(said.startswith(f"{m[1]}: ") for said in session.log) < 2]) \
+            and re.match(r"\W*(?:an? |the )?(?:person|man|woman|figure|stranger|someone|somebody|one)\b", person.partition(":")[0], re.I) and not _unnamed_speaker(narration):
+        session.log.append(f'[referee: new_person "{person}" is {new[0]}, ignored]')
+        person = ""
     if not person and (speaker := _unnamed_speaker(narration)) and not people.has_a_name(session, speaker) \
             and people.one_person(speaker):
         # The speaker is in the scene by construction, so only "not someone already named" is checked.

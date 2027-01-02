@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { CharacterSheet, ClientMessage, RedactedCharacter, RollResult, StateView, Suggestion } from "@/lib/nightwire/protocol";
 import { portraitFor } from "@/lib/nightwire/portrait";
 import { mediaUrl, serverUrl } from "@/lib/nightwire/media";
@@ -11,6 +11,7 @@ import { PendingRollCard, RollResultCard } from "../RollCard";
 import { ChromeOfferCard } from "../ChromeOfferCard";
 import { browserStore, readFlag, writeFlag } from "@/lib/nightwire/safeStorage";
 import { clips } from "@/lib/nightwire/reading";
+import { firstWords, type CityWord } from "@/lib/nightwire/cityWords";
 import { FloorPlan } from "./FloorPlan";
 import { RateTurn } from "./RateTurn";
 import { StandIn } from "./StandIn";
@@ -264,6 +265,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     return speakerKey(entry);
   }));
   const images = sceneImages(view.log);
+  const cityWords = firstWords(entries.map((e) => (e.kind === "narration" || e.kind === "speaking" ? e.text : null)));
   const lastOwn = entries.findLastIndex((e) => e.kind === "own");
   // How many scene images existed when the player got here: newer ones replace the place's approved art.
   const [arrival, setArrival] = useState({ location: view.location, images: images.length });
@@ -465,7 +467,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
                 {starts[i] ? <SpeakerAvatar name={entry.name} character={entry.character} colour={colour} look={view.speakers?.[entry.name.toLowerCase()]} /> : <span className="nw-avatar-gap" />}
                 <div>
                   {starts[i] && <div className="nw-speaker" style={{ color: colour }}>{entry.name}</div>}
-                  <div className="nw-speech" style={{ color: teammate ? "#c9f6f7" : colour }}><Words text={entry.text} skip={line.length - entry.text.length} reading={reading} line={i} />{voice(i)}</div>
+                  <div className="nw-speech" style={{ color: teammate ? "#c9f6f7" : colour }}><Words text={entry.text} skip={line.length - entry.text.length} reading={reading} line={i} known={cityWords.get(i)} tab={stop(i)} />{voice(i)}</div>
                 </div>
               </div>
             );
@@ -514,7 +516,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             );
           }
           if (entry.kind === "meta") return <p key={i} className="nw-hud text-center text-xs" style={{ color: "#9aa3ad" }}>{entry.text.slice(1, -1)}</p>;
-          return <p key={i} {...lineProps(i)} className="nw-line-narrator"><Words text={entry.text} reading={reading} line={i} />{voice(i)}</p>;
+          return <p key={i} {...lineProps(i)} className="nw-line-narrator"><Words text={entry.text} reading={reading} line={i} known={cityWords.get(i)} tab={stop(i)} />{voice(i)}</p>;
         })}
         {!sending && <RateTurn view={view} send={send} dev={dev} />}
         {view.pending_chrome_offers?.[playerId] && (
@@ -633,11 +635,20 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 
 
 // The line as it is read: the word being said is lit. `skip` is the "Name: " the clip's text doesn't show.
-function Words({ text, reading, line, skip = 0 }: { text: string; reading: Reading | null; line: number; skip?: number }) {
+function Words({ text, reading, line, skip = 0, known, tab }: { text: string; reading: Reading | null; line: number; skip?: number; known?: CityWord[]; tab?: number }) {
   const at = reading?.line === line ? reading.at : null;
-  if (!at || at.from < skip) return text;
+  if (!at || at.from < skip) {
+    if (!known) return text;
+    return <>{known.map((w, n) => <Fragment key={w.from}>{text.slice(known[n - 1]?.to ?? 0, w.from)}<Meaning word={text.slice(w.from, w.to)} meaning={w.meaning} tab={tab} /></Fragment>)}{text.slice(known[known.length - 1].to)}</>;
+  }
   const [from, to] = [at.from - skip, at.to - skip];
   return <>{text.slice(0, from)}<mark className="nw-word">{text.slice(from, to)}</mark>{text.slice(to)}</>;
+}
+
+// A word of the city, explained in place when tapped: no pop-up to close, and a screen reader meets the meaning right after it.
+function Meaning({ word, meaning, tab }: { word: string; meaning: string; tab?: number }) {
+  const [open, setOpen] = useState(false);
+  return <><button type="button" className="nw-cityword" tabIndex={tab} aria-expanded={open} title="What is this?" onClick={() => setOpen(!open)}>{word}</button>{open && <span className="nw-meaning" role="note"> ({meaning})</span>}</>;
 }
 
 // A small play button at the end of a voiced line: the browser's full audio player between every paragraph broke the scene
