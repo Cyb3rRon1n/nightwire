@@ -349,7 +349,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
         )}
       </div>
 
-      <div ref={listRef} onScroll={onScroll} className="nw-feed relative min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-8">
+      <div ref={listRef} role="log" aria-label="Story" onScroll={onScroll} className="nw-feed relative min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-8">
         {view.log.map((line, i) => {
           if (ROLL_PENDING_LINE.test(line)) return null;
           const rollMatch = line.match(ROLL_LINE);
@@ -546,6 +546,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
           <span aria-hidden="true" className="nw-prompt">&gt;</span>
           <textarea
             ref={inputRef}
+            id="nw-action"
             rows={1}
             maxLength={MAX_INPUT}
             value={composerText}
