@@ -69,3 +69,23 @@ async def test_words_that_only_come_back_are_asked_for_again():
     assert await write_reply(Parrot(), mom, "warm", thread, "Kit") == "The soup is ready."
     Parrot.said = ["I think I'm in trouble"]
     assert "soup" in await write_reply(Parrot(), mom, "warm", thread, "Kit")
+
+
+@pytest.mark.parametrize("typed", ["> I go to my mom's place.", "I visit my mom.", "I go to see my mom.", "I take a taxi to my mom's flat.", "I go home to my mom.", "I go to mom's."])
+def test_her_door(tmp_path, typed):
+    assert calls.visit(_game(tmp_path), "p1", typed) == "Mom"
+
+
+async def test_she_is_home_and_stays_in_the_room(tmp_path):
+    from engine.persistence import JSONFileSessionStore
+    from server.narration import handle_action
+    from tests.test_narration import FakeTTSBackend, _segments_client, _UnusedImageBackend
+    s, sent = _game(tmp_path), []
+    s.location = s.cast_location = "Ikebe Low"
+    for n, text in enumerate(("> I go to my mom's place.", "> I eat her soup.")):
+        client = _segments_client([[{"speaker": "narrator", "text": f"The kettle sings {n}."}, {"speaker": "Mom", "text": f"Shoes off, love. There is soup number {n}."}]], sent)
+        await handle_action(s, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(), "p1", {"text": text})
+        assert s.location == calls.HOME and s.present == ["Mom"], s.log[-12:]
+        assert any(line.startswith("Mom: Shoes off") for line in s.log), s.log
+        assert "small warm flat" in str(sent[-1])
+    assert list(s.people) == ["Mom"]

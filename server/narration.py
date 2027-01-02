@@ -1136,7 +1136,8 @@ async def handle_action(
     own.rename(session, player_id, action_text)
     looking = crimescene.looks(session, action_text)
     rejoin = apart.join(session, player_id, action_text)
-    going = None if opened or looking else rejoin or own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
+    visiting = None if opened or looking or unwrap(action_text)[1] else calls.visit(session, player_id, action_text)
+    going = None if opened or looking else rejoin or (calls.HOME if visiting and session.location != calls.HOME else None) or own.going(session, player_id, action_text) or destination(action_text) or found.going(session, action_text) or found.heads(session, action_text)
     crossing = None if going or opened or looking else ferry(action_text, session.location)
     going = going or crossing
     own_room = home(action_text, character.lifepath) if character is not None and not going and not opened and not looking else None
@@ -1232,6 +1233,7 @@ async def handle_action(
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
     if not session.in_combat and not trade and not handover:
+        aside += calls.at_home(session, player_id, visiting)
         aside += pets.note(session, player_id, unwrap(action_text)[0])
         if pets.wishes(unwrap(action_text)[0]):
             must_roll, no_roll = False, True  # "can we find a dragon" was a Perception roll, and no dragon (live, 2027-01-02)
