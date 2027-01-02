@@ -58,3 +58,17 @@ def test_somebody_who_plays_in_another_language_stays_understood():
     assert tongue.lately(s, "p") and not tongue.lately(s, "q")
     assert tongue.foreign("Me siento", True)
     assert not any(tongue.foreign(t, True) for t in ("I sit down.", "hachi", "ask Hachi about work", "go docks", "look"))
+
+
+def test_yes_is_one_word_and_looking_for_somebody_goes_to_them():
+    from narrator.cast import refresh
+    from narrator.movement import seek
+    s = Session(session_id="t", location="Mama Sato's izakaya", characters={"p": CharacterSheet("p", "Mia", "solo", "nomad")})
+    s.present = ["Mama Sato"]
+    assert asyncio.run(tongue.english(None, "Sí")) == "Yes." and asyncio.run(tongue.english(None, "ແມ່ນ")) == "Yes."
+    assert tongue.foreign("Sí") and tongue.bare(s, "p", "Good day.") == "I say hello to Mama Sato."
+    move = "I go to the street and look for Hachi."
+    assert seek(move, s) and seek(move, s) != "Ikebe Low" and seek("I go outside and look for work.", s) is None
+    s.location, s.cast_location = "Ikebe Low", "Mama Sato's izakaya"
+    refresh(s, move)
+    assert "Hachi" not in s.present

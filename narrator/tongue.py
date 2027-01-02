@@ -21,7 +21,8 @@ _SCRIPT = re.compile(r"[\u0400-\u04ff\u0600-\u06ff\u0e00-\u0eff\u3040-\u30ff\u4e
 SCHEMA = {"type": "object", "properties": {"english": {"type": "string", "maxLength": 600}}, "required": ["english"], "additionalProperties": False}
 _SYSTEM = ("You translate what a tabletop RPG player types into plain English. First person, present tense: \"I go to ...\". Keep names of people and places as they are "
            "(Mama Sato, Hachi, Jun Arakawa, Old Hara, Kuroshio Docks, Low-city shrine); \"muelle de Hachi\" is \"Hachi's pier\" and Jun's \"maletin\" is \"Jun's case\". "
-           "Keep words said aloud in quotation marks. Add nothing.")
+           "Keep words said aloud in quotation marks. One translation, never two choices. \"Me siento\" is \"I sit down\", \"Espero\" is \"I wait\". Add nothing.")
+_ANSWERS = {**dict.fromkeys("sí si oui ja sim да はい 네 ແມ່ນ ใช่ vâng 是".split(), "Yes."), **dict.fromkeys("non nein não nao нет いいえ 아니요 ບໍ່ ไม่ không 不".split(), "No.")}  # "Sí" came back as "Yes / no" (live, 2027-01-02)
 
 
 def foreign(text: str, before: bool = False) -> bool:
@@ -48,6 +49,8 @@ def lately(session, player_id: str) -> bool:
 
 async def english(client, text: str) -> str:
     """The same action in English, or the text as it is when that fails."""
+    if said := _ANSWERS.get(text.strip(" .!¡>").lower()):
+        return said
     try:
         answer = await client.judge([{"role": "system", "content": _SYSTEM}, {"role": "user", "content": text}], SCHEMA)
         return " ".join(str(answer.get("english", "")).split()) or text
@@ -55,7 +58,7 @@ async def english(client, text: str) -> str:
         return text
 
 
-_HI, _YES, _OK = {"hi", "hey", "hello", "yo", "heya", "sup", "hi there", "hey there"}, {"yes", "yeah", "yep", "yup", "sure", "y"}, {"ok", "okay", "k", "kk", "fine", "alright"}
+_HI, _YES, _OK = {"hi", "hey", "hello", "yo", "heya", "sup", "hi there", "hey there", "good day", "good morning", "good evening", "good night"}, {"yes", "yeah", "yep", "yup", "sure", "y"}, {"ok", "okay", "k", "kk", "fine", "alright"}
 _NO, _ON, _WHAT = {"no", "nope", "nah", "n"}, {"go", "next", "continue", "go on", "keep going", "and", "then"}, {"what", "huh", "wat", "what do you mean"}
 
 
