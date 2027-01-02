@@ -825,3 +825,13 @@ def test_a_night_for_somebody_who_is_gone(tmp_path):
     assert kindness.GRIEF in kindness.note(s, "p1", "I light the candle and watch it.")
     s.log += ["p1: > I walk on.", "p1: > I walk on."]
     assert kindness.note(s, "p1", "I ask my brother to call me.") == ""
+
+
+def test_they_know_the_name_you_told_them():
+    from narrator import memory
+    s = Session(session_id="t", present=["Hachi"])
+    memory.remember(s, "Hachi", "Ren told them: my grandmother was called Fumi", memory.NOTABLE)
+    assert memory.told_name(s, "I ask Hachi what my grandmother was called.") == ("Hachi", "Fumi")
+    assert memory.told_name(s, "I ask Hachi if she remembers my grandmother's name.") == ("Hachi", "Fumi")
+    for other in ("I ask Hachi what my brother was called.", "I tell Hachi my grandmother was called Fumi.", "I ask Hachi what she is called."):
+        assert memory.told_name(s, other) is None, other
