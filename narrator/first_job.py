@@ -56,6 +56,9 @@ def tamper(session: Session, player_id: str, action: str) -> str:
     return f"Engine: {c.name} breaks the seal on Jun's case. It can't be undone and Jun will see it. Show the seal break, and only a glimpse of what is inside."
 
 
+_SAID_NO = "[job: no from "
+
+
 def only_no(action: str) -> bool:
     """Nothing but the no: "I ignore Jun's message and look for somewhere to eat" is a turn."""
     return " and " not in action and all(_NO_THANKS.search(s) for s in re.split(r"(?<=[.!?])\s+", action.strip(" >")))
@@ -70,9 +73,13 @@ def decline(session: Session, player_id: str, action: str) -> bool:
     """Not everybody wants to be a courier. Jun shrugs, and the goal goes; asking Hachi or him brings it back."""
     if promises.FIRST_JOB not in session.active_objectives or not _NO_THANKS.search(action):
         return False
-    session.active_objectives = [o for o in session.active_objectives if o != promises.FIRST_JOB]
-    promises.note(session, promises.FIRST_JOB, "turned down")
-    line = "Your call, friend. No hard feelings. The night's yours. If you change your mind, you know where I sing."
+    # One player's no took the job off the other's list too (live, 2027-01-02): it goes when everybody has said it.
+    session.log.append(f"{_SAID_NO}{player_id}]")
+    line = "Your call, friend. No hard feelings. Your crew can still have it."
+    if all(f"{_SAID_NO}{pid}]" in session.log for pid in session.characters):
+        session.active_objectives = [o for o in session.active_objectives if o != promises.FIRST_JOB]
+        promises.note(session, promises.FIRST_JOB, "turned down")
+        line = "Your call, friend. No hard feelings. The night's yours. If you change your mind, you know where I sing."
     phone.post(session, player_id, _JUN, _JUN, line, phone.phone_of(session, player_id)["turn"])
     session.log.append(f"[phone: {_JUN}: {line}]")
     return True

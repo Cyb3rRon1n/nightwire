@@ -768,7 +768,7 @@ def test_the_same_remark_in_other_words_goes_and_a_new_one_stays():
 def test_what_hachi_hides_stays_hidden():
     from narrator import promises
     from server.narration import _TELLS_ON_HER
-    for t in ("Hachi’s shell is two payments behind.", "Her rented shell is a flawless fit.", "Hachi is two installments behind."):
+    for t in ("Hachi’s shell is two payments behind.", "Her rented shell is a flawless fit.", "Hachi is two installments behind.", "She just wants to be seen as ordinary."):
         assert _TELLS_ON_HER.search(t), t
     for t in ("Hachi slides the case across.", "She picks up a shell from the sand.", "Your rented shell hums.", "Hachi watches the sea. Mia is two payments behind."):
         assert not _TELLS_ON_HER.search(t), t
