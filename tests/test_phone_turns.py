@@ -129,11 +129,13 @@ async def test_small_talk_with_a_fixer_keeps_the_usual_delay():
     assert _texts(s)[-1]["deliver_at"] > s.phone["p1"]["turn"] + 1
 
 
-async def test_a_text_clears_the_players_chips():
+async def test_a_text_leaves_the_suggestions_and_is_told_once():
+    """Back from the phone there was nothing left to tap (live, 2027-01-02): a text changes nothing in the scene."""
     s = _session("partner", 5)
     s.suggestions["p1"] = [{"id": "c1", "text": "I wait."}]
-    await handle_text(s, Judge(), "p1", {"to": "Mika", "text": "hi"})
-    assert "p1" not in s.suggestions
+    for _ in range(2):
+        await handle_text(s, Judge(), "p1", {"to": "Mika", "text": "hi"})
+    assert s.suggestions["p1"] and len(s.pending_world_events) == 1
 
 
 async def test_a_contact_asleep_answers_when_they_wake():
