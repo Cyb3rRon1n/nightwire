@@ -32,6 +32,36 @@ def family(session: Session, player_id: str, action: str) -> tuple[str, str] | N
     return name, (m[2].strip(" \"“”") if m[2].strip(" .!\"“”") else "") or "Hi, it's me. How are you?"
 
 
+HOME = "Harbor danchi"  # "Working families … live door to door" (kuroshio.toml)
+_VISIT = re.compile(rf"^\W*I\s+(?:(?:want to|decide to|then)\s+)?(?:visit|(?:go|head|walk|run|drive|ride|come|travel|(?:take|call|grab|catch|get) (?:a|the) (?:taxi|cab|train))\b(?:\s+(?:back|over|home|out|and|to|see|visit|find|meet))*)\s+"
+                    rf"(?:my\s+)?(?:\w+\s+)?({_KIN})(?:['’]?s)?\b", re.I)
+
+
+def visit(session: Session, player_id: str, action: str) -> str | None:
+    """"Come home, I'll make you some tea": whose door the player goes to. They are somebody from then on, and at home."""
+    m = None if session.in_combat else _VISIT.match(unwrap(action)[0])
+    if not m or not (known := family(session, player_id, f"I call my {m[1]}")):
+        return None
+    name, kin = known[0], m[1].lower()
+    me = session.characters[player_id].name
+    session.people.setdefault(name, {"who": f"{me}'s {kin}", "what": f"{me}'s {kin}, at home in a small warm flat", "district": "Kuroshio Docks", "place": HOME,
+                                     "turn": phone.phone_of(session, player_id)["turn"], "weight": 3, "returned": None})
+    return name
+
+
+def at_home(session: Session, player_id: str, arriving: str | None) -> str:
+    """The note for a scene with family: on arrival, and as long as they sit together."""
+    contacts = phone.phone_of(session, player_id)["contacts"]
+    name = arriving or next((n for n in session.present if contacts.get(n, {}).get("role") in ("family", "partner")), None)
+    if not name:
+        return ""
+    me = session.characters[player_id].name
+    if arriving and name not in session.present:
+        session.present, session.cast_location = [name], session.location  # narrator/cast.py clears the room on arrival
+    return (f"\n\nEngine: {me} is at home with {name} ({session.people.get(name, {}).get('who', 'family')}), in a small warm flat in the {HOME}: a low table, a kettle, rain on the balcony. {about(contacts[name], me)} "
+            f"{name} is the only other person here and speaks as \"{name}\". Nothing else happens and nobody comes; the evening is quiet and kind.")
+
+
 def about(contact: dict, player: str) -> str:
     """What family knows when it writes."""
     if contact["role"] not in ("family", "partner"):

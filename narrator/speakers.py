@@ -11,8 +11,8 @@ from narrator.people import _MENS, _WOMENS
 from narrator.tts_backend import casting
 from narrator.world import _mentions, _normalize, kuroshio
 
-_WOMAN = r"woman|girl|lady|waitress|hostess|grandmother|granny|mother|sister|daughter|auntie|aunt|nun|madam|seamstress|actress|geisha|miko|queen|wife"
-_MAN = r"man|boy|guy|waiter|grandfather|grandpa|father|brother|son|uncle|monk|salaryman|gentleman|priest|king|husband|bouncer"
+_WOMAN = r"woman|girl|lady|waitress|hostess|grandmother|granny|mother|sister|daughter|auntie|aunt|nun|madam|seamstress|actress|geisha|miko|queen|wife|mom|mum|grandma|girlfriend"
+_MAN = r"man|boy|guy|waiter|grandfather|grandpa|father|brother|son|uncle|monk|salaryman|gentleman|priest|king|husband|bouncer|dad|papa|boyfriend"
 _ANYONE = (r"guard|vendor|cook|chef|bartender|driver|officer|clerk|auditor|courier|ganger|thug|dealer|fixer|doctor|nurse|kid|teenager|stranger|figure|"
            r"runner|worker|mechanic|merchant|keeper|owner|attendant|android|soldier|agent|enforcer|collector|drunk|customer|singer|dancer|barber|member|fisher(?:man|woman)?|sailor")
 _PERSON = re.compile(rf"\b(?:the|a|an|another|one)\s+((?:[\w-]+\s+){{0,3}}?(?:{_WOMAN}|{_MAN}|{_ANYONE}))\b((?:\s+(?:in|with|behind|at|by)\s+(?:the|a|an|her|his|their)?\s*[\w-]+(?:\s+(?:coat|suit|jacket|apron|hoodie|mask|dress|kimono|hat|scar|arm|eyes?))?)?)", re.I)
