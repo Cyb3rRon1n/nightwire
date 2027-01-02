@@ -81,3 +81,15 @@ async def test_nobody_reads_the_note_out_loud(tmp_path):
     note = "They promised you: come back tomorrow. They did it, just now. Say so to them, and that they kept their word."
     assert await answer(Says("Child, they promised you come back tomorrow. They did it. Say so to them."), s, "Hachi", "I go to the pier.", note=note) == ""
     assert await answer(Says("You came back. I am glad."), s, "Hachi", "I go to the pier.", note=note)
+
+
+def test_coming_back_for_a_rematch_is_coming_back(tmp_path):
+    for what in ("come back tomorrow for a rematch", "come back tomorrow to sing again", "return tomorrow and play"):
+        s = _promised(tmp_path / what.replace(" ", "_"), what)
+        s.night = 2
+        s.log.append("[moved: Hachi's pier (action)]")
+        assert promises.keep(s, "p1", "I go to Hachi's pier."), what
+    s = _promised(tmp_path / "x", "come back tomorrow and bring matcha")
+    s.night = 2
+    s.log.append("[moved: Hachi's pier (action)]")
+    assert promises.keep(s, "p1", "I go to Hachi's pier.") == ""

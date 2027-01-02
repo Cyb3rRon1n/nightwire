@@ -258,7 +258,9 @@ def keep(session: Session, player_id: str, action: str) -> str:
     here = cast.who_waits(session, action) if moved else session.present
     for p in [p for p in session.promises if p["turn"] < now and not _OWED.search(p["what"])]:
         who = next((n for n in here if _is(p["who"], n)), None)
-        words = {w for w in _key(p["what"]).split() if len(w) > 2} - _SMALL
+        # "come back tomorrow for a rematch": coming back is the promise; "with matcha" is a thing to bring.
+        what = re.sub(r"\b(?:for|to(?! bring)|and(?! bring))\b.*$", "", p["what"]) if _BACK.search(p["what"]) else p["what"]
+        words = {w for w in _key(what).split() if len(w) > 2} - _SMALL
         if who is None or ("tomorrow" in p["what"].lower() and session.night <= p.get("night", session.night - 1)):
             continue
         if words and (_LATER.search(action) or len(words & did) < min(2, len(words))) or not words and not (moved and _BACK.search(p["what"])):

@@ -799,3 +799,10 @@ def test_no_to_the_courier_job_is_heard_and_a_gesture_is_no_speech():
     for t in ("I don't want trouble on the job.", "I tell Jun nobody came.", "I won't take the train."):
         assert not _NO_THANKS.search(t), t
     assert is_story("He taps the table, counting.") and not is_story("He taps the phones for Ōgane, and I let him.") and not is_story("She sings at the club.")
+
+
+def test_jun_names_no_price_to_somebody_who_came_to_sing():
+    from narrator.first_job import no_price
+    assert no_price("", "Jun Arakawa", "The ledger’s still open. That’s five hundred for the night, or you can pay in favors. What’s your name?") == "The ledger’s still open. What’s your name?"
+    assert no_price("", "Jun Arakawa", "I’ll pay you ten thousand yen for it.") == "I’ll pay you ten thousand yen for it."
+    assert no_price("", "Ayane", "A quiet hour is 300 yen.") == "A quiet hour is 300 yen."

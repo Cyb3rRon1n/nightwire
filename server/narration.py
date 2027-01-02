@@ -1081,8 +1081,11 @@ async def handle_action(
             action_text = action_text.replace(typed, plain, 1)
     cut = apart.enter(session, player_id, unwrap(action_text)[0])
     stood = {"place": session.location, "present": list(session.present)}
-    if character is not None and first_job.decline(session, player_id, action_text) and re.match(r"\W*(?:I )?(?:text|message|call|phone)\b", action_text, re.I):
-        return  # said by phone, and Jun has answered
+    if character is not None and first_job.decline(session, player_id, action_text) and (re.match(r"\W*(?:I )?(?:text|message|call|phone)\b", action_text, re.I)
+                                      or "Jun Arakawa" not in session.present and first_job.only_no(unwrap(action_text)[0])):
+        # Said by phone, and Jun has answered: "Jun Arakawa isn't here" stood right under his own text (live, 2027-01-02).
+        session.log.insert(len(session.log) - 1, f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]")
+        return
     if character is not None and chip is None and not is_ooc(action_text):
         aims.hear(session, player_id, unwrap(action_text)[0])
         missing.hear(session, player_id, unwrap(action_text)[0])
