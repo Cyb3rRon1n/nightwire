@@ -69,3 +69,20 @@ def test_may_i_play_here(tmp_path):
     s = _game(tmp_path)
     note = meal.note(s, "p1", "I go to Mama Sato's izakaya and ask if I can play there tonight.")
     assert meal.ASKS in note and meal.word(note)[1].startswith("Go on") and not meal.tune(s, "I ask if I can play a game with them.")
+
+
+@pytest.mark.parametrize("typed", ["I draw the people at the counter in my sketchbook.", "I show Mama Sato the drawing.", "I paint a big blue whale on an empty wall.", '> I read my new poem out loud: "The rain knows every name."'])
+def test_what_they_make_is_looked_at(tmp_path, typed):
+    s = _game(tmp_path)
+    assert meal.ART in meal.note(s, "p1", typed) and meal.calm(meal.note(s, "p1", typed)) and "make that" in meal.word(meal.ART)[1]
+
+
+@pytest.mark.parametrize("typed", ["I draw my gun.", "I draw his attention.", "I draw the gun and shoot.", "I show Hachi my knife.", "I paint over the camera to hide.", "I draw a map of the exits.", "I show her the picture.", "I give Goro the painting."])
+def test_drawing_a_gun_is_no_art(tmp_path, typed):
+    assert meal.ART not in meal.note(_game(tmp_path), "p1", typed)
+
+
+def test_another_one(tmp_path):
+    s = _game(tmp_path)
+    s.log.append("p1: > I play a cheerful song.")
+    assert meal.tune(s, "I ask who wants to hear another one.")
