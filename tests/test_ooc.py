@@ -57,3 +57,19 @@ def test_a_detective_gets_their_notes():
     seen = quick_answer(s, "p", "> I check my notes.")
     assert truth["says"][0]["line"] in seen and not any(x["line"] in seen for x in truth["says"][1:] if x["who"] != truth["says"][0]["who"])
     assert quick_answer(s, "p", "> I write down his number.") is None
+
+
+def test_a_suggested_call_is_a_text(tmp_path):
+    from engine import phone
+    from narrator import ooc
+    from tests.test_makeover import _game
+    s = _game(tmp_path)
+    s.present = []
+    phone.add_contact(s, "p1", "Jun Arakawa", "fixer")
+    assert ooc.by_phone(s, "p1", "I call Jun to ask about the case.") == "I text Jun: I wanted to ask about the case."
+    assert ooc.texts(s, "p1", "I text Jun: I wanted to ask about the case.") == ("Jun Arakawa", "I wanted to ask about the case.")
+    assert ooc.texts(s, "p1", "I call Jun and tell him I'm late.") == ("Jun Arakawa", "I'm late.")
+    assert ooc.by_phone(s, "p1", "I call Jun") == "" and ooc.texts(s, "p1", "I call Jun") is None
+    assert ooc.by_phone(s, "p1", "I call out to the cook.") is None and ooc.by_phone(s, "p1", "I look around.") is None
+    s.present = ["Jun Arakawa"]
+    assert ooc.by_phone(s, "p1", "I call Jun to ask about the case.") is None

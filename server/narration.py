@@ -1100,7 +1100,7 @@ async def handle_action(
     if character is not None and chip is None and not is_ooc(action_text):
         aims.hear(session, player_id, unwrap(action_text)[0])
         missing.hear(session, player_id, unwrap(action_text)[0])
-    if character is not None and chip is None and not is_ooc(action_text) and (mail := ooc.texts(session, player_id, unwrap(action_text)[0])):
+    if character is not None and not is_ooc(action_text) and (mail := ooc.texts(session, player_id, unwrap(action_text)[0])):
         who, words = mail
         await handle_text(session, narrator_client, player_id, {"to": who, "text": words[:MAX_TEXT]})
         reply = next((m for m in session.phone[player_id]["threads"][who][-1:] if m["sender"] == who and m["text"]), None)
@@ -2071,6 +2071,8 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
             raw = [c for c in raw if not table.reaches_out(t := str(c.get("text") if isinstance(c, dict) else c)) and not any(n in t for n in session.present)]
         raw = [c for c in raw if not first_job.speaks_of_case(session, str(c.get("text") if isinstance(c, dict) else c))]
         raw = [{**c, "text": not_the_players(session, str(c.get("text") or ""))} if isinstance(c, dict) else c for c in raw]
+        mails = [(c, ooc.by_phone(session, player_id, str(c.get("text") or ""))) for c in raw if isinstance(c, dict)]
+        raw = [c if mail is None else {"text": mail, "skill": "none", "stakes": "none"} for c, mail in mails if mail != ""]  # no dice for a text
         chips = check_chips(raw, character, session.recent_stakes, scene)
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")

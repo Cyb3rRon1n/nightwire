@@ -62,14 +62,19 @@ _CALLS = re.compile(r"\s*I\s+(?:call|phone|text|message|ring)\s+((?:Old |Mama |C
 
 
 _TEXTS = re.compile(r"\W*I\s+(?:(?:text|message)|(?:send|write)\s+(?:a\s+)?(?:text|message)\s+to)\s+((?:Old |Mama |Captain )?\w+)(?:\s+(?:Arakawa|Kirigaya|Hara|Sato))?\b\s*[:,]?\s*"
-                    r"(?:(?:back|and (?:say|tell \w+|ask(?: \w+)?)|to (?:say|tell \w+|ask(?: \w+)?)|saying|that)\b\s*[:,]?\s*)?(.+)$", re.I | re.S)
+                    r"(?:(?:back|and (?:say|tell \w+|ask(?: (?!about\b)\w+)?)|to (?:say|tell \w+|ask(?: (?!about\b)\w+)?)|saying|that)\b\s*[:,]?\s*)?(.+)$", re.I | re.S)
+
+
+# "I call Jun to ask about the case": nobody picks up in this city, they write. So it goes out as a text (suggested twice, live, 2027-01-02).
+_RINGS = re.compile(r"^(\W*I\s+)(?:call|phone|ring)(\s+(?:Old |Mama |Captain )?\w+(?:\s+(?:Arakawa|Kirigaya|Hara|Sato))?\s+(?:and|to)\s+(?:say|tell|ask)\b)", re.I)
 
 
 def texts(session, player_id: str, action: str) -> tuple[str, str] | None:
     """"I text Saeko: want to get tea with me?": (who, what). She was told to open Phone and write it all again, twice (live, 2027-01-02)."""
-    m = _TEXTS.match(action)
+    m = _TEXTS.match(_RINGS.sub(r"\1text\2", action))
     who = m and phone.find_contact(phone.phone_of(session, player_id)["contacts"], m[1])
     words = m[2].strip().strip("\"“”").strip() if m else ""
+    words = f"I wanted to ask {words}" if words.lower().startswith("about ") else words
     return (who["name"], words) if who and who["name"] not in session.present and words else None
 
 
@@ -114,6 +119,16 @@ def _just_woke(session, player_id: str) -> bool:
         if line.startswith(f"{player_id}: ") or line.startswith("[moved: "):
             return False
     return False
+
+
+def by_phone(session, player_id: str, chip: str) -> str | None:
+    """A suggested call as the text it is; "" when it says nothing to write. None: no call to anybody they know."""
+    m = _CALLS.match(chip)
+    who = m and phone.find_contact(phone.phone_of(session, player_id)["contacts"], m[1])
+    if not who or who["name"] in session.present:
+        return None
+    mail = texts(session, player_id, chip)
+    return f"I text {who['name'].split()[0] if who['name'].split()[0] not in ('Old', 'Mama', 'Captain') else who['name']}: {mail[1]}" if mail else ""
 
 
 def quick_answer(session, player_id: str, text: str) -> str | None:
