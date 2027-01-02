@@ -69,3 +69,15 @@ def test_trust_comes_once_and_not_for_the_promise_itself(tmp_path):
     assert said("I give Hachi the matcha.") == ""
     s.log += ["Hachi: Thank you.", "p1: > I sit with Hachi."]
     assert said("I sit with Hachi.") == "Hachi"
+
+
+async def test_nobody_reads_the_note_out_loud(tmp_path):
+    from narrator.answers import answer
+    s = _promised(tmp_path, "come back tomorrow")
+
+    class Says:
+        def __init__(self, text): self.text = text
+        async def judge(self, messages, schema): return {"answer": self.text}
+    note = "They promised you: come back tomorrow. They did it, just now. Say so to them, and that they kept their word."
+    assert await answer(Says("Child, they promised you come back tomorrow. They did it. Say so to them."), s, "Hachi", "I go to the pier.", note=note) == ""
+    assert await answer(Says("You came back. I am glad."), s, "Hachi", "I go to the pier.", note=note)

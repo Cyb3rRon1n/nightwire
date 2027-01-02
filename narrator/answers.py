@@ -32,7 +32,14 @@ def only_words(text: str, action: str = "") -> str:
     return text
 
 
-async def answer(client, session: Session, who: str, action: str, card: str = "") -> str:
+def _reads_out(text: str, note: str) -> bool:
+    """"Child, they promised you this and have now kept it: come back tomorrow. Say what that means to you." (Mama Sato, live 2027-01-02)."""
+    said, told = (" ".join(re.findall(r"\w+", t.lower())) for t in (text, note))
+    words = said.split()
+    return any(" ".join(words[i:i + 5]) in told for i in range(len(words) - 4))
+
+
+async def answer(client, session: Session, who: str, action: str, card: str = "", note: str = "") -> str:
     """Their line, or "" when they aren't someone we know or the model fails."""
     if _BLOW.search(action):  # nobody answers a punch: it came back as "You hit him again." twice (live, 2026-12-31)
         return ""
@@ -50,10 +57,12 @@ async def answer(client, session: Session, who: str, action: str, card: str = ""
     try:
         got = await client.judge([
             {"role": "system", "content": _RULES.format(name=who, known=known, card=card, soul=play(who) or "nothing you would tell", ties=ties_line(session, action) or "", place=session.location or "home")},
-            {"role": "user", "content": f"Just before:\n{recent}\n\nNow: {action}"}], _SCHEMA)
+            {"role": "user", "content": f"Just before:\n{recent}\n\nNow: {action}" + (f"\n\n({note})" if note else "")}], _SCHEMA)
         text = " ".join(str(got.get("answer", "")).split()).strip('"“” ')
         text = only_words(text.removeprefix(f"{who}:").strip(), action)
     except Exception:  # noqa: BLE001 - the redo is still there
+        return ""
+    if note and _reads_out(text, note):
         return ""
     if re.search(r"[.!?]\s+[\"“]", text):  # 'You hit him again. ... "You don't get to leave here, Tetsu."': a scene, no answer (live, 2026-12-31)
         return ""
