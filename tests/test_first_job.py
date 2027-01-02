@@ -128,6 +128,19 @@ def test_other_words_do_not_turn_the_job_down(words):
     assert not job.decline(_dex(), "p1", words)
 
 
+def test_a_changed_mind_brings_the_job_back():
+    for words in ("Actually, I'll take that courier job.", "I changed my mind about the job.", "Is the job still open?", "I want the job."):
+        s = _dex()
+        assert not job.accept(s, "p1", words)  # never turned down
+        job.decline(s, "p1", "I don't want the courier job.")
+        assert job.accept(s, "p1", words) and s.active_objectives == [promises.FIRST_JOB] and "Hachi still has it" in s.log[-1], words
+        assert not job.declined(s) and not job.accept(s, "p1", words)
+    for words in ("I don't want the job.", "I changed my mind, I want ramen.", "I take a job from Ayame."):
+        s = _dex()
+        job.decline(s, "p1", "I don't want the courier job.")
+        assert not job.accept(s, "p1", words), words
+
+
 def test_only_a_bare_no_takes_no_turn():
     assert job.only_no("I don't want the courier job. I tell Jun no.") and job.only_no("I say no to Jun.")
     assert not job.only_no("I ignore Jun's message and look for somewhere to eat.") and not job.only_no("I don't want a job tonight. I just want to wander.")

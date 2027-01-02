@@ -78,6 +78,26 @@ def decline(session: Session, player_id: str, action: str) -> bool:
     return True
 
 
+_TAKES_IT = re.compile(r"\bI(?:['’]ll| will| can| want to|['’]d like to)? (?:take|do|accept|want) (?:the |that |this |your |jun['’]s )?(?:courier )?(?:job|work|gig|errand)\b(?! from)|\bI(?:['’]ve| have)? changed? my mind\b[^.!?]*\b(?:job|case|jun)\b|"
+                       r"\bis (?:the|that|your) (?:courier )?job still\b", re.I)
+TAKEN = "takes Jun's courier job after all"
+AGREED = "Good. Hachi still has it: a small sealed case, at the Kuroshio Docks. Bring it here. Don't open it."
+
+
+def accept(session: Session, player_id: str, action: str) -> bool:
+    """"If you change your mind, you know where I sing", and "I'll take that courier job" brought nothing back (live, 2027-01-02).
+    The goal is on the list again; from elsewhere, Jun answers by text."""
+    if not declined(session) or _NO_THANKS.search(action) or not _TAKES_IT.search(action):
+        return False
+    session.active_objectives = [promises.FIRST_JOB, *session.active_objectives]
+    promises.note(session, promises.FIRST_JOB, "taken after all")
+    if _JUN not in session.present:
+        line = AGREED.replace("Bring it here", "Bring it to my karaoke box")
+        phone.post(session, player_id, _JUN, _JUN, line, phone.phone_of(session, player_id)["turn"])
+        session.log.append(f"[phone: {_JUN}: {line}]")
+    return True
+
+
 def from_afar(session: Session, player_id: str, action: str) -> str | None:
     """"I hand Jun the case and ask for my pay", typed at the docks: the story had him there, and the job never ended (live, 2027-01-01)."""
     c = session.characters.get(player_id)
