@@ -1203,7 +1203,7 @@ async def handle_action(
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
     aside += "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
-    aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0], going)
+    aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0])
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:

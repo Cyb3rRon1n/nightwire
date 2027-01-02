@@ -70,11 +70,10 @@ def refresh(session: Session, action_text: str) -> None:
     session.present = [name for name in session.present if name not in away]
 
 
-def who_waits(session: Session, place: str, action: str) -> list[str]:
-    """Who the player finds there on arriving, before anybody has moved."""
+def who_waits(session: Session, action: str) -> list[str]:
+    """Who the player finds on arriving, before the scene has changed over."""
     from copy import copy
     then = copy(session)  # refresh() sets new lists and changes none
-    then.location = place
     refresh(then, action)
     return then.present
 

@@ -247,14 +247,15 @@ def waits(session: Session) -> list[str]:
             or any(_is(w, n.name) for w in came)]
 
 
-def keep(session: Session, player_id: str, action: str, going: str | None) -> str:
+def keep(session: Session, player_id: str, action: str) -> str:
     """A promise kept now, and the line for the storyteller. Hachi said "I'll wait", they came back with the matcha, and she talked of
     Jun's case; in 150 saved games no promise was ever kept (live, 2027-01-02). The referee still hears about the others."""
     from engine import phone
     from narrator import cast, felt, gossip  # lazy: they read this
     now, did = _player_turns(session), set(_key(re.sub(r"[\"“][^\"”]*[\"”]", " ", action)).split())
-    moved = bool(going) and going != session.location
-    here = cast.who_waits(session, going, action) if moved else session.present
+    last = max((i for i, line in enumerate(session.log) if line.startswith(tuple(f"{pid}: " for pid in session.characters))), default=0)
+    moved = f"[moved: {session.location} (action)]" in session.log[last:]  # they are there already, the cast is not (Bo's return went unseen, live 2027-01-02)
+    here = cast.who_waits(session, action) if moved else session.present
     for p in [p for p in session.promises if p["turn"] < now and not _OWED.search(p["what"])]:
         who = next((n for n in here if _is(p["who"], n)), None)
         words = {w for w in _key(p["what"]).split() if len(w) > 2} - _SMALL
@@ -264,8 +265,10 @@ def keep(session: Session, player_id: str, action: str, going: str | None) -> st
             continue
         name = session.characters[player_id].name
         close(session, p["who"], True, name)
+        for goal in [o for o in session.active_objectives if not held(o) and who in o and re.search(r"\bpromise|\btomorrow\b|\bcome back\b|\breturn\b", o, re.I)]:
+            finish(session, goal)  # "Tomorrow, go to Mama Sato's" stayed on the list after he had
         if moved:
-            session.log.append(f"[waited: {who} @ {going}]")
+            session.log.append(f"[waited: {who} @ {session.location}]")
         gossip.amends(session, who)
         felt.say(session, f"{'You' if len(session.characters) == 1 else name} kept {'your' if len(session.characters) == 1 else 'their'} word to {who}.")
         if contact := next((c for c in session.phone.get(player_id, {}).get("contacts", {}).values() if c["name"] == who), None):
