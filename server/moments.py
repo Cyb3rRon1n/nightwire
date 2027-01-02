@@ -39,9 +39,12 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
     action = session.log[at][len(pid):] if session.log[at:at + 1] and session.log[at].startswith(pid) else ""
     story = "\n".join(l for l in session.log[at + 1:] if not l.startswith("["))
     eyes = eyes and scene is None
+    us = eyes and moments.of_us(action)
+    if us and character.portrait_path:
+        eyes = False  # they asked to be in it (owner 2026-12-31); without a face yet, it is the other one through the lens
     if hasattr(image_backend, "compose"):
         try:
-            png, other, told = await _as_told(session, store, narrator_client, image_backend, tts_backend, character, player_id, action, story, scene, eyes)
+            png, other, told = await _as_told(session, store, narrator_client, image_backend, tts_backend, character, player_id, action, story, scene, eyes, us)
             return _keep(live, session, store, player_id, png, other, scene, told, eyes)
         except _ERRORS as e:  # the older way still makes a picture
             live.log.append(f"[picture note: not from the story, {type(e).__name__}: {str(e)[:120]}]")
@@ -77,7 +80,7 @@ async def take(session: Session, store: JSONFileSessionStore, narrator_client, i
 
 
 async def _as_told(session: Session, store: JSONFileSessionStore, narrator_client, image_backend, tts_backend, character, player_id: str, action: str,
-                   story: str, scene: cinema.Scene | None, eyes: bool = False) -> tuple[bytes, str, str]:
+                   story: str, scene: cinema.Scene | None, eyes: bool = False, us: bool = False) -> tuple[bytes, str, str]:
     """(picture, who is with the player, what was asked for), from what the story says and everybody's own portrait (narrator/shot.py)."""
     words, art = moments.place(session.location)
     if art is None:
@@ -87,7 +90,7 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
     if portrait and character.figure.get("of") == character.portrait_path:  # they finished their character: these are their clothes
         portrait = moments.sheet(portrait, (store.directory / character.figure["front"]).read_bytes())
         person = [t for t in person if not together._COAT.search(t) and "shirt" not in t] + [character.figure["outfit"]]
-    other, seen, stranger, tags = together.beside(session, action, story, scene.who if scene else ""), None, "", []
+    other, seen, stranger, tags = together.beside(session, action, story, scene.who if scene else together.in_the_photo(session, action) if us else ""), None, "", []
     if other is not None and other.slug:
         seen = (CHARACTER_ART / other.slug / "neutral.jpg").read_bytes()
         tags = [{"feminine": "1girl", "masculine": "1boy"}.get(other.presentation, "1other"), *(together.face_to_face if eyes else together.on_the_street)(other)]
@@ -130,6 +133,8 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
         told = replace(told, other=shot.SAD, objects=(), player="looks")
     if subject is not None:  # through the lens: no hands, no phone
         told = replace(told, player="looks", objects=(shot.dish(subject), *told.objects[1:2]) if thing else told.objects)
+    if us and other is not None:
+        told = replace(told, other="smiles a little, leaning in" if eyes else shot.US, player="looks", objects=())
     if missing.pet_away(session):
         told = replace(told, objects=tuple(o for o in told.objects if not shot._PET.search(o)))
     if eyes:

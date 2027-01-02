@@ -186,7 +186,7 @@ def _in_own_room(session: Session, player_id: str, lifepath: str) -> bool:
     return False
 
 
-_PHOTO = re.compile(r"\bI\s+(?:\w+ly\s+)?(?:(?:take|snap|shoot)\s+(?:a |an |another |one |some |her |his |their )?(?:\w+ )?(?:photo|photograph|picture|pic|snapshot|polaroid)s?\b(?:\s+of\s+(?P<of>[^.!?,]+))?|photograph\s+(?P<it>[^.!?,]+))", re.I)
+_PHOTO = re.compile(r"\b(?:I|and|to)\s+(?:\w+ly\s+)?(?:(?:take|snap|shoot)\s+(?:a |an |another |one |some |her |his |their )?(?:\w+ )?(?:photo|photograph|picture|pic|snapshot|polaroid|selfie)s?\b(?:\s+of\s+(?P<of>[^.!?,]+))?|photograph\s+(?P<it>[^.!?,]+))", re.I)
 _SOMEBODY = re.compile(r"\b(?:me|us|myself|her|him|them|man|woman|lady|guy|person|people|stranger|singer|friends?|every(?:body|one)|vendor|customers?|guests?|regulars?|clients?|cook|driver|dancer|biker|worker)\b", re.I)
 _CHILD = re.compile(r"\b(?:kids?|child(?:ren)?|boys?|girls?|bab(?:y|ies)|toddlers?|students?|schoolgirls?|schoolboys?)\b", re.I)
 
@@ -198,6 +198,13 @@ def photo(action: str) -> str | None:
         return None
     of = re.split(r"\s+(?:while|when|before|as|for|from|with|and|to|outside|inside|in|on|at)\b", m["of"] or m["it"] or "")[0]
     return re.sub(r"^(?:my|the|this|that|our|an?)\s+", "", of.strip(), flags=re.I)
+
+
+def of_us(action: str) -> bool:
+    """"I take a picture of us together" got an empty pier and a big camera (live, 2027-01-02)."""
+    m = _PHOTO.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", action))
+    return bool(m) and not _CHILD.search(action) and bool(re.search(
+        r"\bselfie\b|\bof (?:us|(?:the )?(?:two|both) of us|me (?:and|with)\b|[^.!?]{2,40} (?:and|with) me\b|you and me\b)|\b(?:photo|picture|pic|snapshot|polaroid) (?:together )?with (?!my\b|the\b|an?\b)|\b(?:photo|picture|pic) together\b", action[m.start():], re.I))
 
 
 def of_a_thing(session: Session, subject: str | None) -> bool:
