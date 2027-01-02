@@ -15,6 +15,8 @@ async def write_reply(client, contact: dict, tone: str, thread: list[dict], char
               + (f" True right now, never contradict it: {facts}" if facts else ""))
     lines = [f"{character_name if m['sender'] == 'me' else m['sender']}: {m['text']}"
              for m in thread if m.get("text")][-6:]
+    if lines:
+        lines.append(f"(Write what {name} texts back. It answers the last text directly and in plain words.)")
     user = "\n".join(lines) or f"Write the first text of a new conversation with {character_name}."
     try:
         out = await client.judge([{"role": "system", "content": system},
@@ -25,6 +27,8 @@ async def write_reply(client, contact: dict, tone: str, thread: list[dict], char
             if m:
                 reply = reply[m.end():].strip()
                 break
+        if lines and reply.lower() in lines[-2].lower():
+            reply = ""  # "can i pay later?", said back (tried 2027-01-02)
     except Exception:  # a failed reply must never break the game
         reply = ""
     return reply or _FALLBACK.get(contact["role"], "Can't talk now.")
