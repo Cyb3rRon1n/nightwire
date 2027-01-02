@@ -99,3 +99,13 @@ def test_the_picture_of_them_is_a_person_on_a_bench():
     assert "low bench" in sad and "eyes on us" not in sad and "arm's length" not in sad
     assert "exhales" not in shot.pov(shot.Shot("looks", "exhales"), "", "alley", "man", False)
     assert "scar" not in shot.pov(shot.Shot("looks", "", ("ring of scar",)), "", "alley")
+
+
+def test_taking_them_somewhere_warm_is_still_the_same_scene(tmp_path):
+    s = _game(tmp_path)
+    s.in_combat, move = False, "I take him to Mama Sato's izakaya and buy us both a hot drink."
+    s.log = ["p1: > I see an old man crying outside the pachinko hall and sit beside him."]
+    assert kindness.begun(s, "p1", move)
+    s.log.append(f"p1: > {move}")
+    assert kindness.begun(s, "p1", "I ask what he will do tomorrow.")
+    assert kindness.begun(s, "p1", "I ask Mama Sato for the bill.") is None
