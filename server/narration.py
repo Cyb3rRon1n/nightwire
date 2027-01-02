@@ -1086,6 +1086,10 @@ async def handle_action(
         # Said by phone, and Jun has answered: "Jun Arakawa isn't here" stood right under his own text (live, 2027-01-02).
         session.log.insert(len(session.log) - 1, f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]")
         return
+    taken = character is not None and not is_ooc(action_text) and first_job.accept(session, player_id, unwrap(action_text)[0])
+    if taken and "Jun Arakawa" not in session.present and not destination(action_text):
+        session.log.insert(len(session.log) - 1, f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]")
+        return
     if character is not None and chip is None and not is_ooc(action_text):
         aims.hear(session, player_id, unwrap(action_text)[0])
         missing.hear(session, player_id, unwrap(action_text)[0])
@@ -1211,6 +1215,9 @@ async def handle_action(
     if not unwrap(action_text)[1] and goes_to_sleep(session, unwrap(action_text)[0]):  # "They don't sleep. They wait.", and then the new night (live, 2027-01-02)
         aside += f"\n\nEngine: {character.name} falls asleep in this scene and sleeps until the next evening. End there; nothing wakes them."
     aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0])
+    if taken and "Jun Arakawa" in session.present and not going:
+        must_roll, no_roll = False, True
+        aside += f"\n\nEngine: {character.name} {first_job.TAKEN}. Jun is pleased and doesn't show it. He says: \"{first_job.AGREED}\""
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:
@@ -1625,6 +1632,8 @@ async def _run_turn(
         if not _someone_speaks(response):
             if line := await answer(narrator_client, session, who, referee_action or "", card=f"An ordinary person of this city, unhappy tonight: {trouble}. You talk plainly about that and nothing else."):
                 response.narration.append(NarrationSegment(speaker=who, text=line))
+    if first_job.TAKEN in prompt_text:  # in his own words it was "a dimly lit corridor"
+        response.narration[:] = [*(seg for seg in response.narration if seg.speaker != "Jun Arakawa"), NarrationSegment(speaker="Jun Arakawa", text=first_job.AGREED)]
     if (word := promises.kept_to(prompt_text)) and not any(seg.speaker == word[0] and promises.about_it(seg.text, word[1]) for seg in response.narration):
         if (line := await answer(narrator_client, session, word[0], referee_action or "", note=f"They promised you: {word[1]}. They did it, just now. You are glad, in your own way: say so to them, and that they kept their word. No price, no business, no question.")) and promises.about_it(line, word[1]):
             response.narration[:] = [*(seg for seg in response.narration if seg.speaker != word[0]), NarrationSegment(speaker=word[0], text=line)]

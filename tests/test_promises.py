@@ -250,3 +250,10 @@ def test_somebody_found_is_no_longer_to_be_found_and_an_answer_is_no_new_goal():
     assert promises.asked(s, "> I look around.", "Hachi: Quiet night.") == ""
     lead = "Ask Old Hara about his first patient"
     assert promises.asked(s, "> I ask Old Hara about his first patient.", "Old Hara: She never came back.", [lead]) == lead
+
+
+def test_a_song_sung_now_is_no_promise():
+    s = _session()
+    for action in ("I wash the dishes for Mama Sato.", "I ask Mama Sato to let me wash the dishes."):
+        assert ground(s, {"promise_made": "Mama Sato: wash the dishes"}, action, "Mama Sato: Wash the dishes, child.")["promise_made"] == "", action
+    assert ground(s, {"promise_made": "Mama Sato: wash the dishes"}, "I'll wash the dishes, Mama Sato.", "Mama Sato: Good.")["promise_made"]

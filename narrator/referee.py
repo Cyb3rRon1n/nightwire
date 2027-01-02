@@ -305,6 +305,11 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     # A promise counts only if its person is in the scene and its "what" names or quotes something there too.
     # Whole words only (review 2026-11-22: "Ken" matched "token"); split before capping, so "what" isn't cut mid-word.
     promise = " ".join(str(grounded.get("promise_made", "")).split())
+    if promise and not (_PROMISE.search(action) or _PROMISED_AFTER.search(action) or _AGREES.search(action)):
+        # "I sing one line, badly" became "sing the whole song", a stolen bottle "pay the debt": 14 of 28 promises in the
+        # saved games were never given (2027-01-02).
+        session.log.append(f'[referee: promise "{promise}" was not promised by the player, ignored]')
+        promise = ""
     if promise:
         parts = promises.split(promise)
         said = f"{action}\n{narration}"
