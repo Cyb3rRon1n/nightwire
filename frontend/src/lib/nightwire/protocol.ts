@@ -141,6 +141,7 @@ export interface StateView {
   sketching?: string | null  // what the portrait maker is doing now, for this player
   suggestions?: Suggestion[]
   answered?: number
+  can_take_back?: boolean  // the last move was this player's, and no dice fell (server/takeback.py)
   hook?: string  // what is left open tonight, for the Leave screen
 }
 

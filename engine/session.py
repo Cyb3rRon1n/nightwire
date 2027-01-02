@@ -99,5 +99,6 @@ class Session:
     drawing: str | None = None  # whose picture is being drawn right now (never loaded back)
     # The turn each open goal was first seen, so a cold one can be set aside (narrator/promises.py).
     goal_turns: dict[str, int] = field(default_factory=dict)
+    taken_back: int = 0  # keeps the count of answers growing when a move is taken back (server/takeback.py)
     # Proposed canon (narrator/lore.py): things the table named this session, {turn, name, fact, source_line}.
     proposed_facts: list[dict] = field(default_factory=list)

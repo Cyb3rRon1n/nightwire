@@ -498,3 +498,15 @@ def test_a_corrupt_session_file_sends_an_error_and_keeps_the_file(tmp_path):
         assert error["type"] == "error"
         assert "could not be loaded" in error["message"]
     assert (tmp_path / "s1.json").read_text() == '{"session_id": "s1", "charac'
+
+
+def test_a_move_is_taken_back_over_the_socket(tmp_path):
+    client = _client(tmp_path)
+    with client.websocket_connect("/ws/s9/p1") as ws:
+        ws.send_json({"type": "join", "character": {"player_id": "p1", "name": "Rook", "role": "solo", "lifepath": "streetkid"}})
+        ws.receive_json()
+        ws.send_json({"type": "action", "text": "> can I go back one turn?"})
+        view = ws.receive_json()
+        while not any("can't be taken back" in line for line in view["log"]):
+            view = ws.receive_json()
+        assert view["can_take_back"] is False

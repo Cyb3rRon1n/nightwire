@@ -14,7 +14,7 @@ from narrator.music import MUSIC_DIR
 from narrator.place_art import ART_DIR
 from narrator.tts_backend import TTSBackend
 from server.connection_manager import ConnectionManager
-from server import moments as pictures
+from server import moments as pictures, takeback
 from server.dispatch import handle_message
 from server.narration import handle_action, narrate_roll, open_scene, refresh_friends, refresh_suggestions, resolve_roll
 from server.phone_turns import deliver_due, handle_text
@@ -118,7 +118,10 @@ def create_app(
         if message.get("type") in ("action", "roll", "join", "approve_character", "draw_figure") and hasattr(image_backend, "make_room"):
             if await image_backend.make_room() and hasattr(narrator_client, "back_on_card"):
                 await narrator_client.back_on_card()
-        if message.get("type") == "action":
+        if takeback.asks(message):
+            takeback.take(session, player_id, message)
+            late.pop(session.session_id, None)
+        elif message.get("type") == "action":
             await handle_action(session, narrator_client, store, image_backend, tts_backend, player_id, message)
             await deliver_due(session, narrator_client, player_id)
         elif message.get("type") == "text":
@@ -230,6 +233,7 @@ def create_app(
                     if message.get("type") in HURRY:
                         waiting[session_id] -= 1
                     mark = monitor.start(session, str(message.get("type")))
+                    was = takeback.before(session, message)
                     before, big, stood = moments.mark(session), cinema.mark(session, player_id), session.location
                     try:
                         await _handle(session, player_id, message)
@@ -242,6 +246,7 @@ def create_app(
                             break
                         continue
                     monitor.end(session, mark)
+                    takeback.after(session, player_id, message, was)
                     store.save(session)
                     await manager.broadcast(session_id, session)
                     if message.get("type") in ("action", "roll", "join") and not (
@@ -256,6 +261,8 @@ def create_app(
                         if player_id in session.suggestions:
                             store.save(session)
                             await manager.broadcast(session_id, session)
+                    if takeback.asks(message):
+                        continue  # back in the old place is no arrival: no picture
                     # A picture of the moment, when there is one and nobody is waiting for the story.
                     if message.get("type") in ("action", "roll", "end_combat", "restyle") and hasattr(image_backend, "generate_moment") and inbox.empty():
                         scene = cinema.scene(session, player_id, big)
@@ -264,6 +271,7 @@ def create_app(
                             scene, then, whose = late[session_id]
                         new_look = next((p for p in (player_id, *session.characters) if makeover.waiting(session, p)), None) if hasattr(image_backend, "edit") else None
                         if new_look:
+                            takeback.forget(session)  # a drawing was paid for with this move
                             mark = monitor.start(session, "picture")
                             try:
                                 await _picture(session, new_look, inbox, work=handle_restyle(session, store, narrator_client, image_backend, tts_backend, new_look,
