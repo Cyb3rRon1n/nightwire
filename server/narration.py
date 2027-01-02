@@ -35,7 +35,7 @@ from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, pets, places, possible, ratings
-from narrator import apart, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, missing, own, table
+from narrator import apart, calls, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, missing, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -1100,7 +1100,7 @@ async def handle_action(
     if character is not None and chip is None and not is_ooc(action_text):
         aims.hear(session, player_id, unwrap(action_text)[0])
         missing.hear(session, player_id, unwrap(action_text)[0])
-    if character is not None and not is_ooc(action_text) and (mail := ooc.texts(session, player_id, unwrap(action_text)[0])):
+    if character is not None and not is_ooc(action_text) and (mail := calls.family(session, player_id, action_text) or ooc.texts(session, player_id, unwrap(action_text)[0])):
         who, words = mail
         await handle_text(session, narrator_client, player_id, {"to": who, "text": words[:MAX_TEXT]})
         reply = next((m for m in session.phone[player_id]["threads"][who][-1:] if m["sender"] == who and m["text"]), None)
@@ -1109,6 +1109,9 @@ async def handle_action(
         memory.remember(session, who, f"{character.name} told them by text: {words[:140]}", memory.NOTABLE)
         if reply:
             reply["read"] = True  # it stands right here
+        return
+    if character is not None and not is_ooc(action_text) and (line := calls.office(action_text)):
+        session.log += [f"[ooc question: {character.name}: {unwrap(action_text)[0].strip()}]", f"[phone: {line[0]}: {line[1]}]"]
         return
     quick = quick_answer(session, player_id, action_text) if character is not None and chip is None else None
     if quick is not None:

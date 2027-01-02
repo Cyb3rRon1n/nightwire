@@ -3,7 +3,7 @@
 import re
 
 from engine import phone
-from narrator import clock, first_job, promises
+from narrator import calls, clock, first_job, promises
 from narrator.phone_reply import write_reply
 from narrator.world import kuroshio
 
@@ -17,7 +17,7 @@ async def _fill(session, client, player_id, msg, contact_name) -> None:
         contact = {**contact, "role": "debt collector they owe nothing"}  # "creditor" alone made her collect anyway
     msg["text"] = await write_reply(client, contact, phone.tone(contact, p["turn"]), p["threads"][contact_name],
                                     session.characters[player_id].name,
-                                    " ".join(filter(None, (_about(contact_name), first_job.for_jun(session) if contact_name == "Jun Arakawa" else "",
+                                    " ".join(filter(None, (_about(contact_name) or calls.about(contact, session.characters[player_id].name), first_job.for_jun(session) if contact_name == "Jun Arakawa" else "",
                                                           _owed(session.characters[player_id]) if "creditor" in contact["role"] or "collector" in contact["role"] else ""))))
 
 
@@ -39,7 +39,7 @@ def _owed(character) -> str:
 def _at_once(session, contact: dict) -> bool:
     """Written in the design (2026-11-06), never built: Saeko answers debtors instantly, a fixer whose job you have too. They are
     everybody's first two contacts, and "is this job dangerous?" got no answer (live, 2027-01-02)."""
-    return contact["role"] == "creditor" and contact["pace"] < 0 or contact["name"] == "Jun Arakawa" and any(
+    return contact["role"] in ("family", "partner") or contact["role"] == "creditor" and contact["pace"] < 0 or contact["name"] == "Jun Arakawa" and any(
         g in session.active_objectives for g in (promises.FIRST_JOB, promises.SECOND_STEP))
 
 
@@ -59,7 +59,7 @@ async def deliver_due(session, client, player_id) -> None:
             last = msgs[-1]["turn"] if msgs else 0
             if c["role"] in ("family", "partner") and c["trust"] >= 3 and last <= p["turn"] - 8 \
                     and not clock.asleep(session, name):
-                text = await write_reply(client, c, phone.tone(c, p["turn"]), [], session.characters[player_id].name)
+                text = await write_reply(client, c, phone.tone(c, p["turn"]), [], session.characters[player_id].name, calls.about(c, session.characters[player_id].name))
                 phone.post(session, player_id, name, name, text, p["turn"])
                 phone.mark_unprompted(session, player_id)
                 break
