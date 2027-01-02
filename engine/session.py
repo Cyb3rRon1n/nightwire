@@ -92,6 +92,7 @@ class Session:
     found: dict[str, dict] = field(default_factory=dict)  # places the players discovered (narrator/found.py)
     missing: dict[str, dict] = field(default_factory=dict)  # somebody of their own a player looks for (narrator/missing.py)
     venues: dict[str, dict] = field(default_factory=dict)  # a place of their own, per player (narrator/own.py)
+    rooms: dict[str, list[str]] = field(default_factory=dict)  # what each player put into their own room (narrator/room.py)
     offers: dict[str, str] = field(default_factory=dict)  # mystery -> who asked the player to look into it (narrator/mysteries.py)
     # Pictures of the players in the story (narrator/moments.py): {path, player, place, night, turn}.
     moments: list[dict] = field(default_factory=list)

@@ -556,8 +556,8 @@ def apply_verdict(session: Session, player_id: str, verdict: dict) -> None:
     bad = verdict.get("broke_promise_to") or verdict.get("lie_discovered_by")
     places.warm(session, (1 if good else 0) - (1 if bad else 0))
     from narrator import mysteries  # lazy: it reads the director, which reads this
-    from narrator import calls, meal
-    if verdict.get("new_lead") and not calls.with_family(session, player_id) and not meal.now(session, player_id) and not mysteries.is_offer(verdict["new_lead"]) and not mysteries.echoes(session, verdict["new_lead"]):
+    from narrator import calls, meal, room
+    if verdict.get("new_lead") and not calls.with_family(session, player_id) and not meal.now(session, player_id) and not room.inside(session, player_id) and not mysteries.is_offer(verdict["new_lead"]) and not mysteries.echoes(session, verdict["new_lead"]):
         promises.add_lead(session, verdict["new_lead"])
     if verdict.get("moved_to") and verdict["moved_to"] != session.location and not own.stays(session, verdict["moved_to"]) and not _just_left(session, verdict["moved_to"]):
         session.location = verdict["moved_to"]

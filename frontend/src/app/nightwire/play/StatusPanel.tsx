@@ -43,6 +43,12 @@ export function StatusPanel({ view, playerId, send, error, errorSeq, onSay }: { 
           <p className="text-sm" style={{ color: "#9aa3ad" }}>{v.regulars.length ? `Regulars: ${v.regulars.join(", ")}` : "No regulars yet."}</p>
         </section>
       ))}
+      {(view.room ?? []).length > 0 && (
+        <section aria-label="Your room">
+          <h2 className="nw-panel-heading">Your room</h2>
+          <ul className="flex flex-col gap-1 text-sm">{view.room!.map((t) => <li key={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</li>)}</ul>
+        </section>
+      )}
       <SheetBody
         character={me}
         around={view.around ?? []}

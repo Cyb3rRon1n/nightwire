@@ -6,7 +6,7 @@ from engine.chrome import usable_overclocks
 from engine.phone import unread
 from engine.session import Session
 from engine.turns import current_turn, is_players_turn
-from narrator import aims, apart, citymap, climb, clock, clocks, crimescene, episode, gossip, hands, hook, music, places, promises, recap
+from narrator import aims, apart, citymap, climb, clock, clocks, crimescene, episode, gossip, hands, hook, music, places, promises, recap, room
 from narrator.cast import _player_turns
 from narrator.place_art import location_art
 from narrator.tools import roll_chance
@@ -97,6 +97,7 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "climb": climb.view(session),
         "venues": [{"owner": session.characters[p].name, "name": v["name"], "kind": v["kind"], "district": v["district"], "regulars": v["guests"]}
                    for p, v in session.venues.items() if p in session.characters],
+        "room": room.things(session, viewer_id),
         "here": places.view(session),
         "pressure": clocks.view(session),
         "map": citymap.view(session),
