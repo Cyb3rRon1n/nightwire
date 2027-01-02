@@ -12,12 +12,12 @@ dependencies = [
     "pydantic>=2.13",
     "ollama>=0.6.2",
     "httpx>=0.27",
-    "pillow>=10",
+    "pillow>=10,<13.1",  # 13.1.0 refuses numpy whole numbers in crop() and picks other palette colours (2027-01-02)
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-asyncio>=0.24", "pillow>=10", "numpy>=1.26", "opencv-python-headless", "scipy"]
-design = ["pillow>=10", "numpy>=1.26", "opencv-python-headless", "scipy", "dghs-imgutils", "onnxruntime"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.24", "pillow>=10,<13.1", "numpy>=1.26", "opencv-python-headless", "scipy"]
+design = ["pillow>=10,<13.1", "numpy>=1.26", "opencv-python-headless", "scipy", "dghs-imgutils", "onnxruntime"]
 qa = ["dghs-imgutils", "onnxruntime"]
 loops = ["onnxruntime", "torch", "transformers", "sam-2 @ git+https://github.com/facebookresearch/sam2.git"]  # tools/loop_still: matte, LaMa, SAM 2 region masks, depth (CPU)
 
