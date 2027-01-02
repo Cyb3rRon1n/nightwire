@@ -88,6 +88,17 @@ def cares(session: Session, action: str) -> str | None:
     return named or next((n for line in reversed(session.log) for n in here if line.startswith(f"{n}: ")), None)
 
 
+def warms(session: Session, player_id: str, prompt: str) -> None:
+    """An evening of tea, and Saeko trusted nobody more (live, 2027-01-02): the referee only counts it with one person in the room."""
+    from engine import phone
+    from narrator import felt  # lazy: it reads this
+    m = re.search(rf"{CARE} ([^,]+), who sits", prompt)
+    p = phone.phone_of(session, player_id) if m else None
+    if p and (who := p["contacts"].get(m[1])) and p["turn"] - who.get("warmed", -9) >= 6:
+        who["warmed"] = p["turn"]
+        felt.trust(session, player_id, who, 0.5, f"a good moment with {felt.you(session, player_id)}")
+
+
 def no_business(text: str) -> str:
     """Everything before the job: "If you want the case, you'll need to find Ryo Hanazawa" (Saeko at tea, live, 2027-01-02)."""
     said = re.split(r"(?<=[.!?…])\s+", text)

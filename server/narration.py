@@ -1774,6 +1774,7 @@ async def _run_turn(
     if player_id not in session.pending_rolls and narration_text:
         first_job.after(session, player_id, narration_text, handover)
         await run_referee(session, narrator_client, player_id, referee_action or prompt_text, narration_text)
+        kindness.warms(session, player_id, prompt_text)
     if unhurt and c and c.health < health_before:  # a lie that failed took fifteen health (playbook games, 2026-12-30)
         c.health = health_before
     felt.body(session, player_id, health_before, points_before)

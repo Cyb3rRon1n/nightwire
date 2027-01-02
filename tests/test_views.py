@@ -248,3 +248,13 @@ def test_view_shows_shown_pressure_clocks_only():
     pressure = build_view(s, "p1")["pressure"]
     assert [(c["name"], c["filled"], c["size"]) for c in pressure] == [
         ("Ōgane crackdown on the Docks", 0, 6), ("Kuze-gumi squeeze on Ikebe Low", 3, 6)]
+
+
+def test_the_story_can_be_read_back_and_notes_stay_home():
+    """Three to five turns were all a player could see (live, 2027-01-02)."""
+    from server.views import story_lines
+    log = [line for i in range(40) for line in (f"p1: > turn {i}", "Rain.", "[moment prompt: x]", "[remember_npc: {'facts': ['a secret']}]", "[referee: x]", "[moment: a.jpg]", "[felt: She trusts you more.]")]
+    shown = story_lines(log)
+    assert shown[0] == "p1: > turn 0" and len(shown) == 160 and not any("secret" in l or "prompt" in l for l in shown)
+    lengths = [len(story_lines(["Rain."] * n)) for n in range(390, 410)]
+    assert lengths[9] == 399 and lengths[10] == 300 and max(lengths) < 401

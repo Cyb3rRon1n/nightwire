@@ -383,7 +383,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             return (
               <button key={i} type="button" className="nw-scene-frame" onClick={() => onOpenGallery(index)} aria-label={`Open scene image ${index + 1} in the gallery`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaUrl(imageMatch[1])} alt="" className="block w-full" onLoad={stickToBottom} />
+                <img src={mediaUrl(imageMatch[1])} alt="" loading="lazy" className="block w-full" onLoad={stickToBottom} />
               </button>
             );
           }
@@ -396,7 +396,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
               <figure key={i} className={big?.title ? "nw-moment nw-cinema" : big?.eyes ? "nw-moment nw-eyes" : "nw-moment"}>
                 <button type="button" onClick={() => onOpenGallery((view.images?.length ?? images.length) + Math.max(at, 0))} aria-label={`Open the picture: ${caption}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={mediaUrl(momentMatch[1])} alt="" onLoad={stickToBottom} />
+                  <img src={mediaUrl(momentMatch[1])} alt="" loading="lazy" onLoad={stickToBottom} />
                   {big?.title && <span className="nw-cinema-title"><b>{big.title}</b>{big.line && <i>{big.line}</i>}</span>}
                 </button>
                 <figcaption className="nw-moment-caption">{big?.title ? momentCaption({ ...big, title: "" }) : caption}</figcaption>
