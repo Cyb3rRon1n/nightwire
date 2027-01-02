@@ -83,6 +83,9 @@ _FIXTURES = ((r"karaoke|club|stage", {"microphone", "mic", "tambourine", "songbo
              (r"clinic", {"bandage", "blanket", "towel", "cup"}), (r"garage|workshop|bike", {"wrench", "screwdriver", "rag", "toolbox"}),
              (r"shrine", {"incense", "candle", "charm", "broom", "bell"}))
 _MADE = {"page", "poem", "note", "letter", "drawing", "sketch", "picture", "painting", "song", "list", "portrait", "crane", "card", "haiku", "map"}
+# What somebody does with their evenings is part of who they are: "my old guitar" was there in one game and refused in the next (live, 2027-01-02).
+_HOBBY = re.compile(r"\b(?:guitar|ukulele|violin|fiddle|flute|harmonica|saxophone|sax|trumpet|accordion|shamisen|drum(?:stick)?s?|tambourine|camera|sketch ?book|notebook|diary|journal|paints?|paintbrush|brush(?:es)?|spray can|chalk|"
+                    r"crayons?|pencils?|knitting|yarn|needlework|skateboard|roller ?skates|yo-?yo|juggling balls|kite|book|novel|comic|tarot(?: cards| deck)?|playing cards|dice|chess ?(?:set|board)|shogi ?(?:set|board)|harmonium|kalimba)\b", re.I)
 # Things that are never something in a pocket.
 _NOT_THINGS = {"number", "name", "noodle", "food", "meal", "drink", "tea", "sake", "beer", "action", "voice", "hand", "face"}
 
@@ -194,7 +197,7 @@ def sort_out(session: Session, player_id: str, action: str, uses: list, moved: b
             continue  # "to find", "will help": something to do, not something to have
         elif kind == "in_place" and not _NEVER_EVERYDAY.search(f"{quote} {thing}"):
             continue  # a bar has a bar: furniture the story hasn't mentioned is fair, a machine gun is not
-        elif not use.get("everyday") or _NEVER_EVERYDAY.search(f"{quote} {thing}"):
+        elif not (use.get("everyday") or _HOBBY.search(thing) and _on_them(thing, action)) or _NEVER_EVERYDAY.search(f"{quote} {thing}"):
             needs.missing.append(f"There's no {thing} here." if kind == "in_place"
                                  else f"You reach for the {thing}, but it isn't there. You'd have to get hold of it first.")
         elif kind == "carried" and not _words(thing) & _MONEY and _on_them(thing, action):

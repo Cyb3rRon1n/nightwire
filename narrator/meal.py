@@ -1,4 +1,4 @@
-"""Just dinner. In 18 of 82 turns of eating, drinking or listening to the rain somebody talked business, and two bowls of noodles gave
+"""Just dinner, or just a song. In 18 of 82 turns of eating, drinking or listening to the rain somebody talked business, and two bowls of noodles gave
 three new goals: "what goes into the broth?", "you'll need to talk to Rin Kageyama … She takes payment" (counted in the saved games, 2027-01-02)."""
 
 import re
@@ -14,13 +14,40 @@ _QUIET = re.compile(rf"^\W*I\s+(?:(?:just|slowly|quietly|happily|then)\s+)*(?:(?
 _MORE = re.compile(r"\b(?:case|job|jun|hachi|work|docks?|pier|courier|deal|debts?|owe|find|who|where|when|news|trouble|repo|crew|kuze|kaminari|steal|poison|slip|follow|spy|overhear|eavesdrop|bribe|buy (?:him|her|them)|"
                    r"fight|punch|throw|hide|secret|robot|android|invite|for (?:everyone|everybody)|about|look(?:ing)? (?:at|for|closely)|check|inspect|study|smell)\b", re.I)
 _BUSINESS = re.compile(r"\b(?:kaminari|kuze|torite|keiretsu|repo(?: (?:crews?|men|boys|man))?|docks|hachi|jun|jun['’]s|goro|ryo|cases?|debts?|owes?|favou?rs?|jobs?|deal|data|status lights?|payment|price|"
-                       r"watching you|you['’]re late|the truth|then we talk|what(?:['’]s| is) the (?:word|news)|looking for|not here for|need to (?:talk|find|see|ask)|be (?:warned|careful)|what comes next|for the road|need your strength|why you(?:['’]re| are) here|knowing (?:smile|look|nod)|^choose(?=[.!]?$)|took something|left in the dark|ran away|who ran)\b", re.I)
+                       r"watching you|you['’]re late|the truth|then we talk|what(?:['’]s| is) the (?:word|news)|looking for|not here for|need to (?:talk|find|see|ask)|be (?:warned|careful)|find (?:him|her|them)|more than coins|third shift|dangerous|(?:shadow|figure)s?\b[^.!?]*\b(?:watch\w*|linger\w*|moves?|edge)|the next move|what comes next|for the road|need your strength|why you(?:['’]re| are) here|knowing (?:smile|look|nod)|^choose(?=[.!]?$)|took something|left in the dark|ran away|who ran)\b", re.I)
+
+
+# A street musician under the expressway: "You'll find him at the third shift", "You'll need more than coins", and not a word about the
+# song; in older games a shadow watched from the edge of the light, and a ballad was "for the debt" (live, 2027-01-02).
+TUNE = "is making music, and that is the whole scene"
+_MUSIC = r"(?:song|songs|tune|melody|ballad|lullaby|music|guitar|violin|flute|harmonica|drums?|piano|chorus|duet|encore|verse)"
+_PLAYS = re.compile(rf"^\W*I\s+(?:(?:just|softly|quietly|slowly|then|keep)\s+)*(?:(?:sing|singing|hum|strum|humming|strumming)\b|(?:play|perform|start|finish|write|tune|practi[sc]e|take out|pick up)\b[^.?!]*\b{_MUSIC}\b)", re.I)
+_ENCORE = re.compile(rf"^\W*I\s+(?:play (?:it|another|one more|for|on)\b|(?:ask|look|see|watch|check|count|bow|thank|smile)\b[^.?!]*(?:\b{_MUSIC}|\b(?:stopped|listen\w*|liked|clap\w*|coins|tips|crowd|audience|hat)\b)|bow\b)", re.I)
+_PLOT = re.compile(r"\b(?:distract|so that|while (?:\w+ )?(?:steal|slip|sneak|search)|steal|sneak|slip|signal|warn|lure|secret|code|hypnoti|jun['’]s case|courier|follow|attack|hide|badly on purpose|(?:taught|first|her|his|their) song|who taught)\b", re.I)
+
+
+def tune(session: Session, action: str, before: bool = True) -> bool:
+    """They make music, or are still in the middle of it."""
+    said, speech = unwrap(action)
+    if session.in_combat or speech or _PLOT.search(said):
+        return False
+    if _PLAYS.match(said):
+        return True
+    mine = [line.partition(": ")[2] for line in session.log if line.split(": ")[0] in session.characters][-5:]
+    return before and bool(_ENCORE.match(said)) and any(tune(session, line, False) for line in mine if line != action)
 
 
 def quiet(session: Session, action: str) -> bool:
-    """They eat, drink or listen to the rain, and ask for nothing else."""
+    """They eat, drink, listen to the rain or make music, and ask for nothing else."""
     said, speech = unwrap(action)
-    return not session.in_combat and not speech and bool(_QUIET.match(said)) and not _MORE.search(said)
+    return tune(session, action) or not session.in_combat and not speech and bool(_QUIET.match(said)) and not _MORE.search(said)
+
+
+def word(prompt: str) -> tuple[str, str]:
+    """What to ask somebody who only had business to say, and the line if that fails too."""
+    if TUNE in prompt:
+        return "They play music for whoever is here. Say one short thing about the song you just heard, in your own way: what it made you think of, or what they could play next. Nothing else.", "Play another one."
+    return "They only eat and rest. Say one short warm or funny thing about the food, the rain or your day, nothing else.", "Eat while it's hot."
 
 
 def now(session: Session, player_id: str) -> bool:
@@ -31,6 +58,9 @@ def now(session: Session, player_id: str) -> bool:
 def note(session: Session, player_id: str, action: str) -> str:
     if not quiet(session, action):
         return ""
+    if tune(session, action):
+        return (f"\n\nEngine: {session.characters[player_id].name} {TUNE}: how the song sounds in this place, and one or two ordinary people who stop, each with one small true thing they do (a foot tapping, a can set down, a child pulled "
+                "closer, a coin). If somebody speaks, it is about the song, plainly: what it reminds them of, or what they want to hear. A bad song gets a friendly laugh. Nobody warns, hints, watches from the dark, or speaks of a case, a job, a debt or somebody to find.")
     return (f"\n\nEngine: {session.characters[player_id].name} {MARK}. That is the whole scene: the food, the warmth, the rain, one small thing going on in the room. Whoever serves them says one short thing about the food, "
             "the weather, a guest or their own day, warm or funny, in their own way, and answers a question about the food plainly. Nobody warns, hints, asks for news, or speaks of a case, a job, a debt or somebody to find.")
 
