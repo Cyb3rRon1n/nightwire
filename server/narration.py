@@ -1632,6 +1632,8 @@ async def _run_turn(
         if not _someone_speaks(response):
             if line := await answer(narrator_client, session, who, referee_action or "", card=f"An ordinary person of this city, unhappy tonight: {trouble}. You talk plainly about that and nothing else."):
                 response.narration.append(NarrationSegment(speaker=who, text=line))
+    if (known := memory.told_name(session, referee_action or "")) and not any(known[1] in seg.text for seg in response.narration):
+        response.narration[:] = [*(seg for seg in response.narration if seg.speaker != known[0]), NarrationSegment(speaker=known[0], text=f"{known[1]}. You told me.")]
     if first_job.TAKEN in prompt_text:  # in his own words it was "a dimly lit corridor"
         response.narration[:] = [*(seg for seg in response.narration if seg.speaker != "Jun Arakawa"), NarrationSegment(speaker="Jun Arakawa", text=first_job.AGREED)]
     if (word := promises.kept_to(prompt_text)) and not any(seg.speaker == word[0] and promises.about_it(seg.text, word[1]) for seg in response.narration):
@@ -2047,7 +2049,10 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None}
                for text in own.options(session)), *chips][:3]
     kept = [c["text"] for c in chips]
-    step = first_job.next_move(session, player_id)
+    quiet = kindness.grieves(session, player_id, "")  # "I ask Hachi for Jun's case." under the candle for a grandmother (live, 2027-01-02)
+    if quiet:
+        chips = [_plain_chip("I stay a while and say nothing."), *(c for c in chips if not c["skill"])][:3]
+    step = None if quiet else first_job.next_move(session, player_id)
     if step and unwrap(_last_action(session, player_id) or "")[0].strip() != step:  # the way on, always one tap away
         # On top: somebody who only taps the first button sat at one bar for twelve turns (playbook games, 2026-12-30).
         chips = [{"id": uuid.uuid4().hex[:8], "text": step, "skill": None, "attribute": None, "stakes": None,

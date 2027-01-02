@@ -59,6 +59,23 @@ def knows(session: Session, name: str) -> list[str]:
     return [f["text"] for f in sorted(facts, key=lambda f: (f["weight"], f["turn"])) if _words(f["text"]) & players]
 
 
+_MY_NAME_FOR = re.compile(r"\bmy (?:\w+ )?(\w+)(?:['’]s name| (?:was|is) (?:called|named)\b(?!\s+[A-Z]))")
+
+
+def told_name(session: Session, action: str) -> tuple[str, str] | None:
+    """(who, name) when the player asks somebody here for a name they told them: "I ask Hachi what my grandmother was called." Once it
+    was "Fumi. You said that already.", once "some names don't fade" (live, 2027-01-02)."""
+    m = _MY_NAME_FOR.search(action)
+    if not m or not re.search(r"\b(?:ask|remember|what)\b", action, re.I):
+        return None
+    for who in sorted(session.present, key=lambda n: n.split()[0] not in action):
+        for f in reversed(session.npc_memory.get(canonical(session, who), [])):
+            text = fact(f)["text"]
+            if "told them: " in text and (n := re.search(rf"\bmy (?:\w+ )?{re.escape(m[1])} (?:was|is) (?:called |named )?([A-Z][\w'’-]+)", text)):
+                return who, n[1]
+    return None
+
+
 # Mama Sato, whom Ruth had promised to find the nephew: "What's your name?", "What brings you to Ikebe?" (live, 2026-12-29).
 _STRANGER = re.compile(r"\b(?:what(?:'s| is) your name|who are you|(?:do|have) (?:i know you|we met)|what brings you to (?:ikebe|kuroshio|the city|town))\b[^.!?]*\?", re.I)
 

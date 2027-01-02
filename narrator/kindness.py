@@ -71,7 +71,7 @@ GRIEF = "remembering somebody they have lost"
 def grieves(session: Session, player_id: str, action: str) -> bool:
     """This turn or in the last two: "tonight would have been her birthday", and Hachi said "The sea's not forgiving, and neither am I." (live, 2027-01-02)."""
     mine = [line for line in session.log if line.startswith(f"{player_id}: > ")][-2:]
-    return not session.in_combat and any(_GONE.search(t) for t in (action, *mine))
+    return not session.in_combat and any(_GONE.search(t) for t in (action, *mine) if t)
 
 
 def note(session: Session, player_id: str, action: str) -> str:
