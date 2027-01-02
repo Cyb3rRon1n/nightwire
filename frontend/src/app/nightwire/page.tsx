@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReadyState } from "react-use-websocket";
 import { useNightwireSocket } from "@/lib/nightwire/useNightwireSocket";
 import type { CharacterSheet } from "@/lib/nightwire/protocol";
@@ -78,6 +78,9 @@ export default function NightwirePage() {
     setSkills({ ...BUILDS[value].skills });
   }
   const [connected, setConnected] = useState(false);
+  const [ready, setReady] = useState(false);  // before the page's code runs, Start reloaded it and wiped the name (slow phone test 2027-01-02)
+  const [returning, setReturning] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [connectHint, setConnectHint] = useState("");
   const [startingChrome, setStartingChrome] = useState("");
   const [portraitSkipped, setPortraitSkipped] = useState(false);
@@ -97,12 +100,15 @@ export default function NightwirePage() {
     const invited = new URLSearchParams(window.location.search).get("game");  // a friend's link: /nightwire?game=neon-4821
     const saved = browserStore.getItem(LAST_GAME_KEY);
     /* eslint-disable react-hooks/set-state-in-effect -- reading the address and browser storage once after mount */
+    setReady(true);
+    if (nameRef.current?.value) setName(nameRef.current.value);  // typed while the page was still loading
+    delete document.documentElement.dataset.nwBack;
     if (invited) setSessionId(normalizeId(invited));
     if (!saved) return;
     try {
-      const { session, player } = JSON.parse(saved) as { session: string; player: string };
+      const { session, player, made } = JSON.parse(saved) as { session: string; player: string; made?: boolean };
       if (invited && normalizeId(invited) !== session) return;
-      setSessionId(session); setPlayerId(player); setName(player); setConnected(true);
+      setSessionId(session); setPlayerId(player); setName(player); setConnected(true); setReturning(Boolean(made));
     } catch { /* ignore a damaged entry */ }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -133,7 +139,16 @@ export default function NightwirePage() {
   }
 
   const me = view?.characters[playerId];
+  const opening = returning && !view && !error;
   const joined = Boolean(me && "player_id" in me);  // a view can arrive before this player has a character (a friend is playing)
+  useEffect(() => {  // from now on this browser comes back to a game, not to a form
+    if (joined) browserStore.setItem(LAST_GAME_KEY, JSON.stringify({ session: sessionId, player: playerId, made: true }));
+  }, [joined, sessionId, playerId]);
+  useEffect(() => {  // the server answers a known player at once: silence means that game is gone, so the form comes back
+    if (!opening || readyState !== ReadyState.OPEN) return;
+    const wait = setTimeout(() => setReturning(false), 8000);
+    return () => clearTimeout(wait);
+  }, [opening, readyState]);
   const inPlay = me && "player_id" in me && (portraitSkipped || !justJoined);
   if (view && inPlay) {
     return <PlayScreen view={view} playerId={playerId} send={send} readyLabel={READY_STATE_LABEL[readyState]} error={error} errorSeq={errorSeq} onLeave={handleLeave} />;
@@ -143,25 +158,31 @@ export default function NightwirePage() {
     <main className="nw-theme mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-4 p-6 lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl">
       <header className="nw-welcome">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={serverUrl("place-art/ikebe-low.jpg")} alt="" />
+        <img src={serverUrl("place-art/ikebe-low.jpg")} alt="" fetchPriority="low" />
         <div>
           <h1 className="nw-heading text-3xl">Nightwire</h1>
           <p>A story you play by typing. You live in a neon city where everyone owes somebody.</p>
         </div>
       </header>
 
-      {!connected ? (
-        <form onSubmit={handleConnect} className="flex flex-col gap-4">
+      {(!connected || opening) && (
+        <p className="nw-opening" data-on={opening || undefined} role="status">
+          Opening your game…{" "}
+          {opening && <button type="button" className="underline" onClick={handleLeave}>start over</button>}
+        </p>
+      )}
+      {opening ? null : !connected ? (
+        <form onSubmit={handleConnect} className="nw-sign-in flex flex-col gap-4">
           <label className="nw-ask">
             What’s your name?
-            <input className="nw-field" value={name} maxLength={30} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+            <input ref={nameRef} className="nw-field" value={name} maxLength={30} autoComplete="off" onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="nw-ask">
             Game code
             <small>From a friend? Type it here. Leave it empty to start a new game.</small>
             <input className="nw-field" value={sessionId} autoCapitalize="none" autoComplete="off" onChange={(e) => setSessionId(e.target.value)} />
           </label>
-          <button type="submit" className="nw-btn-primary nw-big">Start</button>
+          <button type="submit" className="nw-btn-primary nw-big" disabled={!ready}>{ready ? "Start" : "One moment…"}</button>
           {connectHint && <p className="text-sm nw-text-danger" role="alert">{connectHint}</p>}
         </form>
       ) : (

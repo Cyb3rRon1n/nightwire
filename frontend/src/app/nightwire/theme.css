@@ -7,7 +7,6 @@
    harsher chrome-black HUD. See docs/superpowers/specs/ for the
    brainstormed design this implements. */
 
-@import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap");
 
 .nw-theme {
   --nw-bg-0: #0d0620;
@@ -233,6 +232,9 @@
 .nw-welcome img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .nw-welcome::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, var(--nw-bg-0) 96%); }
 .nw-welcome > div { position: relative; z-index: 1; padding: 1.5rem; color: var(--nw-text); font-size: 1.0625rem; line-height: 1.5; text-shadow: 0 0 6px #000; }
+.nw-opening { display: none; font-size: 1.125rem; color: var(--nw-text); }
+.nw-opening[data-on], html[data-nw-back] .nw-opening { display: block; }
+html[data-nw-back] .nw-sign-in { display: none; }
 .nw-ask { display: flex; flex-direction: column; gap: 6px; font-size: 1.0625rem; font-weight: 600; color: var(--nw-text); }
 .nw-ask small { font-size: .875rem; font-weight: 400; color: #bdb2cf; }
 .nw-ask .nw-field { font-size: 1rem; min-height: 48px; }
