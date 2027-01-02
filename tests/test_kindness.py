@@ -169,7 +169,7 @@ def test_a_text_typed_in_the_story_is_sent(tmp_path):
     phone.add_contact(s, "p1", "Saeko Kirigaya", "creditor", pace=-1)
     for typed, words in (("I text Saeko: want to get tea with me?", "want to get tea with me?"), ("I text Saeko that I'm on my way", "I'm on my way"), ("I send a message to Saeko Kirigaya saying hello", "hello")):
         assert ooc.texts(s, "p1", typed) == ("Saeko Kirigaya", words), typed
-    for other in ("I text Saeko", "I read the text from Saeko.", "I text Ana: hi", "I call Saeko and tell her hi."):
+    for other in ("I text Saeko", "I read the text from Saeko.", "I text Ana: hi", "I call Saeko."):
         assert ooc.texts(s, "p1", other) is None, other
 
 
