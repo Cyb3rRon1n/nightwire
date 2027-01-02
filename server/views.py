@@ -10,6 +10,7 @@ from narrator import aims, apart, citymap, climb, clock, clocks, crimescene, epi
 from narrator.cast import _player_turns
 from narrator.place_art import location_art
 from narrator.tools import roll_chance
+from server import takeback
 
 CHARACTER_ART = Path(__file__).parent.parent / "narrator" / "worlds" / "character_art"
 _REDACTED_FIELDS = ("name", "role", "health", "max_health", "armor", "conditions")
@@ -68,7 +69,8 @@ def build_view(session: Session, viewer_id: str) -> dict:
         "log": story_lines(session.log),
         # Grows when this player's own message is answered: suggestions and pictures broadcast too, and the page took one
         # for the answer and looked dead for 10 seconds (live, 2026-12-29).
-        "answered": sum(line.startswith((f"{viewer_id}: ", "[ooc: ")) for line in session.log),
+        "answered": sum(line.startswith((f"{viewer_id}: ", "[ooc: ")) for line in session.log) + session.taken_back,
+        "can_take_back": takeback.may(session, viewer_id),
         # The whole session's images: the gallery was built from the last 50 lines and lost older ones (playthrough).
         "images": [line[len("[image: "):-1] for line in session.log if line.startswith("[image: ") and line.endswith("]")],
         "moments": [{"path": m["path"], "place": m["place"], "night": m["night"], "with": m.get("with", ""), "title": m.get("title", ""), "line": m.get("line", ""), "eyes": m.get("eyes", False),

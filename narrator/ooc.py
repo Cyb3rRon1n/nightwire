@@ -25,11 +25,11 @@ GUIDE = """Nightwire screen and rules, for answering players' out-of-character q
 - Header: Scene art on/off, Gallery (the session's scene images), Immersive view, Reset layout, Leave (forget this
   session in this browser).
 - Rolls: 1d10 + attribute modifier + skill vs a difficulty (easy 6, moderate 9, hard 12, extreme 15).
-- There is no undo: what happened stays in the story. Describe what your character does next instead.
+- Typing "undo", or "Take back" under your last move, takes back that one move. Not after dice or in a fight: then what happened stays.
 - Chrome costs humanity and is paid in installments; miss them and Hoshikawa's torite come for it."""
 
 _FALLBACK = ("Out of character: your skills, things and goals are on your character sheet, on the left (Ctrl+K). "
-             "There is no undo; just describe what your character does next.")
+             "Type \"undo\" to take back your last move, or just describe what your character does next.")
 SCHEMA = {"type": "object", "properties": {"answer": {"type": "string", "maxLength": 400}},
           "required": ["answer"], "additionalProperties": False}
 

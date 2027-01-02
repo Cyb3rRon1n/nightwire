@@ -145,6 +145,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
   useEffect(() => { browserStore.setItem(typedKey, composerText); }, [typedKey, composerText]);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState("");  // shown at once, until the story answers (playtest: the phone looked dead while waiting)
+  const [askBack, setAskBack] = useState(false);  // "Take back" was tapped once
   const askedAt = useRef<number | undefined>(undefined);  // view.answered and errorSeq when the message went out
   const errorAt = useRef(errorSeq);
   const [rolling, setRolling] = useState(false);
@@ -246,6 +247,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     return speakerKey(entry);
   }));
   const images = sceneImages(view.log);
+  const lastOwn = entries.findLastIndex((e) => e.kind === "own");
   // How many scene images existed when the player got here: newer ones replace the place's approved art.
   const [arrival, setArrival] = useState({ location: view.location, images: images.length });
   if (arrival.location !== view.location) setArrival({ location: view.location, images: images.length }); // derived state, set during render
@@ -277,6 +279,20 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     askedAt.current = view.answered;
     errorAt.current = errorSeq;
     setSent(s.text);
+    setSending(true);
+    setPinned(true);
+    pinnedRef.current = true;
+    inputRef.current?.focus();
+  }
+
+  function takeBack() {
+    if (sending) return;
+    setAskBack(false);
+    stopReading();
+    send({ type: "action", text: "undo" });
+    askedAt.current = view.answered;
+    errorAt.current = errorSeq;
+    setSent("undo");
     setSending(true);
     setPinned(true);
     pinnedRef.current = true;
@@ -414,6 +430,12 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
                 <div>
                   {starts[i] && <div className="nw-speaker" style={{ color: "var(--nw-cyan)" }}>{me.name}</div>}
                   <div className="nw-speech" style={{ color: "#c9f6f7" }}>{entry.text.replace(/^You say "([\s\S]*)"$/, "“$1”")}</div>
+                  {i === lastOwn && view.can_take_back && !sending && (
+                    <div className="nw-takeback">
+                      {askBack && <button type="button" onClick={() => setAskBack(false)}>Keep it</button>}
+                      <button type="button" data-sure={askBack || undefined} onClick={askBack ? takeBack : () => setAskBack(true)}>{askBack ? "Yes, take it back" : "Take back"}</button>
+                    </div>
+                  )}
                 </div>
               </div>
             );

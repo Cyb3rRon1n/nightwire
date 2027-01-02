@@ -225,6 +225,10 @@ def _unnamed_speaker(narration: str) -> str | None:
     return None
 
 
+# "I tell Mama Sato her noodles are awful": "Mama Sato trusts you more: a good moment with you." (live, 2027-01-02)
+_RUDE = re.compile(r"\b(?:awful|terrible|disgusting|horrible|stupid|idiot|pathetic|worthless|shut up|hate (?:you|your|her|his|this)|sucks?|garbage|insult|mock|laugh at|spit|you stink|(?:is|are) (?:trash|crap|shit))\b", re.I)
+
+
 def ground(session: Session, verdict: dict, action: str, narration: str, player: str = "the player") -> dict:
     """A level answer counts only if its quote really is in the text it may come from
     (Phase 18 live: plain stealth and jump turns earned +2 "human moments"). A human
@@ -246,6 +250,8 @@ def ground(session: Session, verdict: dict, action: str, narration: str, player:
     if grounded.get("lie_discovered_by") and not _caught(action, narration):
         grounded["lie_discovered_by"] = ""
         session.log.append("[referee: lie_discovered_by without a lie in the scene, ignored]")
+    if grounded.get("human_moment", "none") != "none" and _RUDE.search(action) and not re.search(r"\b(?:sorry|joke|joking|kidding|I(?: a|['’])m|I feel)\b", action, re.I):
+        grounded["human_moment"] = "none"
     for k in _LEVEL_FIELDS:
         text, where = sources[k]
         quote = _squash(verdict.get(f"{k}_quote", ""))

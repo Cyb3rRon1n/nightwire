@@ -122,5 +122,6 @@ class JSONFileSessionStore:
             climbs=data.get("climbs", {}),
             moments=data.get("moments", []),
             goal_turns=data.get("goal_turns", {}),
+            taken_back=data.get("taken_back", 0),
             proposed_facts=data.get("proposed_facts", []),
         )
