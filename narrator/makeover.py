@@ -4,6 +4,7 @@ their character unique". Free, never a stat, and never a dice roll; being stuck 
 Red Dead Redemption 2 wanted to turn remarks on their clothes off (steamcommunity.com/app/1174180/discussions/0/4030221003337430868)."""
 
 import re
+import zlib
 
 from engine import phone
 from engine.session import Session
@@ -140,10 +141,36 @@ def on_the_rails(session: Session, player_id: str, now: str = "") -> tuple[str, 
     return rails[2 * len(said) % len(rails)], rails[(2 * len(said) + 1) % len(rails)]
 
 
+def _named(session: Session, player_id: str) -> list[str]:
+    """What was just spoken of in the shop, the last one first. Told to offer a black coat or a red jacket, she still said "the green
+    bomber", from two moves ago (live, 2027-01-02): the buttons follow her words."""
+    told: list[str] = []
+    for line in reversed(session.log):
+        if line.startswith(f"{player_id}: "):
+            break
+        if not line.startswith("["):
+            told.insert(0, line.lower())
+    text, worn = " ".join(told), session.characters[player_id].style.get("wear", "")
+    at = {}
+    for g in dict.fromkeys((*_RAILS, *_SOLEMN)):
+        words = [w for w in g.split() if w not in ("the", "a", "with", "long", "short", "high", "plain")]
+        spots = [m.start() for m in re.finditer(rf"\b{words[0]} (?:\w+ )?(?:{'|'.join(words[1:])})\b", text)]
+        if spots and g != worn:
+            at[g] = spots[-1]
+    return sorted(at, key=at.get, reverse=True)
+
+
+_TO_HER = re.compile(r"\b(?:tailor|ask|tell|say|thank|talk)\b", re.I)
+_MENDING = ("a courier's jacket, torn at the elbow", "a wedding kimono, let out for a second bride", "a dock worker's coat that lost both pockets", "a stage dress with half its beads gone")
+
+
 def advice(session: Session, player_id: str, action: str) -> str:
     """"I have a funeral tomorrow and nothing to wear", and she sent him away for "a name to wear" (live, 2027-01-02)."""
-    if session.location != SHOP or player_id not in session.characters or not _ADVICE.search(action):
+    if session.location != SHOP or player_id not in session.characters:
         return ""
+    if not _ADVICE.search(action):  # "what do you mend tonight?" got "You'll need more than a coat to survive this." (live, 2027-01-02)
+        return (f"\n\nEngine: if the tailor is spoken to, she answers exactly that, in plain everyday words, no warnings and no riddles. On her table tonight: {_MENDING[zlib.crc32(session.session_id.encode()) % len(_MENDING)]}."
+                if _TO_HER.search(action) else "")
     one, two = on_the_rails(session, player_id, action)
     return (f"\n\nEngine: {COUNTER}: out loud, in one or two plain sentences, she offers {one} or {two} and says honestly which is better on them and why. "
             "She sells to anybody: no riddles, no conditions, nobody is turned away.")
@@ -153,7 +180,7 @@ def options(session: Session, player_id: str) -> list[str]:
     """Clothes to buy with one tap."""
     if session.location != SHOP or session.in_combat or player_id not in session.characters:
         return []
-    return [f"I buy {g}." for g in on_the_rails(session, player_id)]
+    return [f"I buy {g}." for g in list(dict.fromkeys((*_named(session, player_id), *on_the_rails(session, player_id))))[:2]]
 
 
 def hear(session: Session, player_id: str, action: str, place: str | None = None) -> str:
