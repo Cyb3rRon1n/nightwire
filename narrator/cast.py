@@ -52,7 +52,7 @@ def _player_turns(session: Session) -> int:
 def refresh(session: Session, action_text: str) -> None:
     """Resets the cast when the player is somewhere new. A keeper away from their place goes back to it unless the
     action names them (soak 2026-11-21: Mama Sato walked out with Rin and stayed by her side for 20 turns)."""
-    from narrator import clock, kindness, missing  # clock counts turns with this module's _player_turns
+    from narrator import clock, kindness, missing, promises  # clock counts turns with this module's _player_turns
     # "Jun's case" is a thing: it brought Jun to the courier depot, and the job ended there (live, 2026-12-29).
     # "I go to the street and look for Hachi" had her in the street (live, 2027-01-02).
     # And "I ask Hachi if she knows Wataru Ono" put him on her pier (live, 2026-12-31).
@@ -62,12 +62,21 @@ def refresh(session: Session, action_text: str) -> None:
         # now is (spec 2026-11-23-whereabouts); someone the action names still is.
         keeper = [n for n in _named(session.location or "") if not clock.asleep(session, n)
                   and not clock.elsewhere(session, n)]
-        session.present = list(dict.fromkeys([*keeper, *missing.along(session), *kindness.along(session), *clock.scheduled_here(session), *named]))
+        session.present = list(dict.fromkeys([*keeper, *missing.along(session), *kindness.along(session), *promises.waits(session), *clock.scheduled_here(session), *named]))
         session.cast_location = session.location
     # A scheduled keeper already on stage stays until the player leaves, even when their stretch ends (review).
-    away = _away_keepers(session) - set(named) - set(clock.scheduled_here(session)) \
+    away = _away_keepers(session) - set(named) - set(promises.waits(session)) - set(clock.scheduled_here(session)) \
         - (set(session.present) & set(clock._where_table()))
     session.present = [name for name in session.present if name not in away]
+
+
+def who_waits(session: Session, place: str, action: str) -> list[str]:
+    """Who the player finds there on arriving, before anybody has moved."""
+    from copy import copy
+    then = copy(session)  # refresh() sets new lists and changes none
+    then.location = place
+    refresh(then, action)
+    return then.present
 
 
 def keep_away_keepers(session: Session, lines: list[tuple]) -> list[tuple]:

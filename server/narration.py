@@ -1203,6 +1203,7 @@ async def handle_action(
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
     aside += "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
+    aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0], going)
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:
@@ -1617,6 +1618,10 @@ async def _run_turn(
         if not _someone_speaks(response):
             if line := await answer(narrator_client, session, who, referee_action or "", card=f"An ordinary person of this city, unhappy tonight: {trouble}. You talk plainly about that and nothing else."):
                 response.narration.append(NarrationSegment(speaker=who, text=line))
+    if (word := promises.kept_to(prompt_text)) and not any(seg.speaker == word[0] and promises.about_it(seg.text, word[1]) for seg in response.narration):
+        if line := await answer(narrator_client, session, word[0], f"{referee_action or ''} They promised you this and have now kept it: {word[1]}. Say what that means to you."):
+            response.narration[:] = [*(seg for seg in response.narration if seg.speaker != word[0]), NarrationSegment(speaker=word[0], text=line)]
+            session.log.append(f"[answered: {word[0]}]")
     if makeover.COUNTER in prompt_text and not _someone_speaks(response) and (line := await answer(narrator_client, session, makeover.TAILOR, prompt_text[prompt_text.index(makeover.COUNTER):][:400])):
         response.narration.append(NarrationSegment(speaker=makeover.TAILOR, text=line))
     if ANSWER in prompt_text and not _someone_speaks(response):
