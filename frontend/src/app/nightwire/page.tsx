@@ -172,7 +172,7 @@ export default function NightwirePage() {
           </p>
 
           {!joined && (
-            <div className="flex flex-col gap-5">
+            <div ref={arrive} tabIndex={-1} className="flex flex-col gap-5 outline-none">
               <label className="nw-ask">
                 Your character’s name
                 <input className="nw-field" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} />
@@ -235,7 +235,7 @@ export default function NightwirePage() {
           {error && <p className="text-sm nw-text-danger">{error}</p>}
 
           {view && joined && !portraitSkipped && justJoined && (
-            <div className="nw-divider flex flex-col gap-3 rounded-lg border p-3 text-sm">
+            <div ref={arrive} tabIndex={-1} className="nw-divider flex flex-col gap-3 rounded-lg border p-3 text-sm outline-none">
               <p className="nw-text-body">You’re in, {name}. {view.log.every((l) => l.startsWith("[")) ? "The story is being written now." : "Your story is ready."}</p>
               <button type="button" onClick={() => setPortraitSkipped(true)} className="nw-btn-primary nw-big">Start playing</button>
               {!(view.characters[playerId] as CharacterSheet).portrait_path && <p className="nw-text-body">Or give them a face first: one photo of you, or none. Then pick hair and clothes.</p>}
@@ -251,6 +251,9 @@ export default function NightwirePage() {
     </main>
   );
 }
+
+// Each step replaces the last, and the keyboard fell back to the top of the page (keyboard test 2027-01-02).
+const arrive = (step: HTMLElement | null) => step?.focus({ preventScroll: true });
 
 function Choice({ legend, options, value, onPick }: {
   legend: string;

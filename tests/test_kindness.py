@@ -132,3 +132,16 @@ def test_they_keep_one_name_and_come_along(tmp_path):
     assert who in kindness.note(s, "p1", move) and who in s.present
     refresh(s, move)
     assert who in s.present and "Mama Sato" in s.present
+
+
+def test_the_players_own_words_are_no_answer(tmp_path):
+    from types import SimpleNamespace as N
+    from server.narration import _drop_echo, _left_unsaid
+    s = _game(tmp_path)
+    s.in_combat, s.present = False, ["Mama Sato"]
+    said = N(narration=[N(speaker="narrator", text="You nod."), N(speaker="Mama Sato", text="Yes.")])
+    _drop_echo(said, 'I say to Mama Sato: "Yes."')
+    assert [seg.speaker for seg in said.narration] == ["narrator"] and _left_unsaid(s, 'I say to Mama Sato: "Yes."', said) == "Mama Sato"
+    kept = N(narration=[N(speaker="Mama Sato", text="Yes. Then sit.")])
+    _drop_echo(kept, 'I say to Mama Sato: "Yes."')
+    assert kept.narration
