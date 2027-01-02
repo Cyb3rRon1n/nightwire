@@ -2116,8 +2116,9 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
     except Exception as e:  # timeout, bad JSON, a backend down: the story already went out
         session.log.append(f"[chips error: {e}]")
         raw, chips = [], []  # the way on is still offered
+    home = room.ideas(session, player_id)  # written ones only: "I slip behind the poster, checking for hidden compartments", at home (live, 2027-01-02)
     chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None}
-               for text in own.options(session) or room.ideas(session, player_id)), *chips][:3]
+               for text in own.options(session) or home), *([] if home else chips)][:3]
     kept = [c["text"] for c in chips]
     quiet = kindness.grieves(session, player_id, "")  # "I ask Hachi for Jun's case." under the candle for a grandmother (live, 2027-01-02)
     if quiet:
