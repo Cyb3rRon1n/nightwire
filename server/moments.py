@@ -3,12 +3,13 @@
 import re
 import time
 from dataclasses import replace
+from types import SimpleNamespace
 
 import httpx
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import cinema, film, missing, moments, own, shot, stall, together
+from narrator import cinema, film, kindness, missing, moments, own, shot, stall, together
 from narrator.cast import _player_turns
 from narrator.image_prompt import QUALITY
 from server.views import CHARACTER_ART
@@ -91,7 +92,8 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
         seen = (CHARACTER_ART / other.slug / "neutral.jpg").read_bytes()
         tags = [{"feminine": "1girl", "masculine": "1boy"}.get(other.presentation, "1other"), *(together.face_to_face if eyes else together.on_the_street)(other)]
     elif other is not None:
-        stranger, tags = other.who, ["1other"]
+        # "man in frayed", the words cut off before the coat (live, 2027-01-02)
+        stranger, tags = re.sub(r"\s+(?:in|with)(?: an?| the)?\s+(?:\w{3,}ed|torn)$", "", other.who), ["1other"]
     elif friend := together.friend(session, player_id):
         other, seen = friend, (store.directory / friend.portrait_path).read_bytes()
         tags = await moments.look(narrator_client, friend, seen)
@@ -118,6 +120,12 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
         if other is not None or not eyes:
             return await _at_stall(session, venue, k, plate, (narrator_client, tts_backend), image_backend, player_id == owner_id, person, portrait, other, stranger or tags, seen, eyes, bool(re.search(r"\b(?:eat|slurp|drink|sip|bite|tast)", action, re.I)))
     told = await shot.describe(narrator_client, character.name, other.name if other else None, action, story)
+    if eyes and subject is None and seen is None and (found := kindness.begun(session, player_id, action)):
+        if other is None:
+            sex = re.search(r"\b(woman|lady|man)\b", f"{found} {story}", re.I)
+            stranger, tags = {"lady": "woman"}.get(sex[1].lower(), sex[1].lower()) if sex else "person", ["1other"]
+            other = SimpleNamespace(name="", who=stranger, slug="")
+        told = replace(told, other=shot.SAD, objects=(), player="looks")
     if subject is not None:  # through the lens: no hands, no phone
         told = replace(told, player="looks", objects=(shot.dish(subject), *told.objects[1:2]) if thing else told.objects)
     if missing.pet_away(session):
