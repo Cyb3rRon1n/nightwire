@@ -155,6 +155,8 @@ def quick_answer(session, player_id: str, text: str) -> str | None:
             return f"{who}{': ' + p['who'] + ', met in ' + p['district'] if p and p.get('district') else ', somebody you have met'}. {said}"
     if _PRYING.search(text):  # "You reach for the secret, but it isn't there." (live, 2026-12-31)
         return "Secrets are for finding out in the story: ask people, look around, follow a lead."
+    if re.match(r"^\W*I\s+(?:call|hail|order|get|take|grab|catch)\s+(?:a|the)\s+(?:taxi|cab)\W*$", text, re.I):
+        return "Where to? Write the place, like \"I take a taxi to Hachi's pier\", or tap it on the map."
     if _HEAL.match(text):  # Mama Sato answered "You're here for the debt" (live, 2026-12-31)
         return "Go to Old Hara's clinic and ask to be patched up. Your health is on your character sheet."
     if _LOST.match(text) or _LOST_SHORT.match(text):

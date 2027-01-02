@@ -13,7 +13,7 @@ from narrator.world import _normalize, kuroshio
 
 # "I head to", "I take the Ring Line to", "I walk back toward": a movement verb, then the place after it.
 _MOVE = re.compile(r"\b(?:go|goes|going|head|heads|heading|walk|walks|run|runs|drive|ride|rides|travel|return|returns"
-                   r"|enter|enters|follow|follows|step (?:into|inside)|make (?:my|our|his|her|their) way|take the (?:ring|yomi) line|(?:take|takes|catch|catches|hail|hails) (?:a|the) (?:taxi|cab)"
+                   r"|enter|enters|follow|follows|step (?:into|inside)|make (?:my|our|his|her|their) way|take the (?:ring|yomi) line|(?:take|takes|catch|catches|hail|hails|call|calls|order|get|grab) (?:a|the) (?:taxi|cab)"
                    # "I thank Mama Sato and leave for Kuroshio Docks" went nowhere (live, 2026-12-29).
                    r"|(?:leave|leaves|leaving|depart|set off|set out|head off)(?: here| now)?(?= (?:for|to|toward|towards)\b))\b")
 _TOWARD = re.compile(r"\b(?:to|toward|towards|into|for)\b")
@@ -117,7 +117,7 @@ def destination(action: str) -> str | None:
 
 # Where a player lives: there was no such place, and "I go home and sleep" did nothing (live, 2026-12-29).
 HOMES = {"streetkid": "Stacked block", "corpo": "Capsule tower", "nomad": "Harbor danchi", "tsukumogami": "Capsule tower"}
-_HOME = re.compile(r"\b(?:go|goes|head|walk|return|get|run|ride|drive|leave|set off)(?:\s+(?:back|straight|on|for|to))*\s+"
+_HOME = re.compile(r"\b(?:go|goes|head|walk|return|get|run|ride|drive|leave|set off|(?:take|catch|hail|call|order|get|grab) (?:a|the) (?:taxi|cab|train))(?:\s+(?:back|straight|on|for|to))*\s+"
                    r"(?:home\b(?!\s+of\b)|my (?:own )?(?:home|room|place|flat|apartment|pod|bed)\b)", re.I)
 
 
