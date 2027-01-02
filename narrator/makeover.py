@@ -130,11 +130,12 @@ _ADVICE = re.compile(r"\b(?:suits? me|fits? me|recommend|suggest|what (?:should|
 TAILOR, COUNTER = "tailor", "The tailor looks them over and helps"
 
 
-def on_the_rails(session: Session, player_id: str) -> tuple[str, str]:
-    said = [line for line in session.log if line.startswith(f"{player_id}: ")]
-    if any(re.search(r"\bfuneral\b", line, re.I) for line in said[-3:]):
-        return _SOLEMN
+def on_the_rails(session: Session, player_id: str, now: str = "") -> tuple[str, str]:
+    """`now`: the move being made, not in the log yet. She praised the green bomber and the buttons sold a suede jacket (live, 2027-01-02)."""
+    said = [line for line in session.log if line.startswith(f"{player_id}: ")] + ([now] if now else [])
     worn = session.characters[player_id].style.get("wear", "")
+    if any(re.search(r"\bfuneral\b", line, re.I) for line in said[-3:]) and worn not in _SOLEMN:
+        return _SOLEMN
     rails = [g for g in _RAILS if g != worn]
     return rails[2 * len(said) % len(rails)], rails[(2 * len(said) + 1) % len(rails)]
 
@@ -143,7 +144,7 @@ def advice(session: Session, player_id: str, action: str) -> str:
     """"I have a funeral tomorrow and nothing to wear", and she sent him away for "a name to wear" (live, 2027-01-02)."""
     if session.location != SHOP or player_id not in session.characters or not _ADVICE.search(action):
         return ""
-    one, two = _SOLEMN if re.search(r"\bfuneral\b", action, re.I) else on_the_rails(session, player_id)
+    one, two = on_the_rails(session, player_id, action)
     return (f"\n\nEngine: {COUNTER}: out loud, in one or two plain sentences, she offers {one} or {two} and says honestly which is better on them and why. "
             "She sells to anybody: no riddles, no conditions, nobody is turned away.")
 
