@@ -63,6 +63,16 @@ def beside(session: Session, action: str, story: str, who: str = "") -> Design |
     return None
 
 
+def in_the_photo(session: Session, action: str) -> str:
+    """Who "us" is: whoever the move names, or whoever spoke last and is still here."""
+    here = session.present
+    named = next((n for n in here if re.search(rf"\b{re.escape(n.split()[0] if n.split()[0] not in ('Mama', 'Old', 'Captain') else n)}\b", action, re.I)), None)
+    if pal := next((c.name for c in session.characters.values() if re.search(rf"\b{re.escape(c.name)}\b", action, re.I)), None):
+        return pal  # a friend who plays too: friend() has their portrait
+    last = next((n for line in reversed(session.log) if (n := line.partition(": ")[0]) in here), None)
+    return named or last or (here[0] if here else "")
+
+
 def friend(session: Session, player_id: str) -> CharacterSheet | None:
     """Another player with a finished portrait: friends who play together share the picture."""
     return next((c for pid, c in session.characters.items() if pid != player_id and c.portrait_path), None)

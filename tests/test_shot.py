@@ -244,3 +244,21 @@ def test_somebody_near_is_not_drawn_head_to_foot():
     said = shot.pov(shot.Shot("talks, one hand open", "stands facing the other person", ("cigarette", "neon sign")), "", "street", ["1girl", "red hair", "black high heels"])
     assert "heels" not in said and "does this: stands" not in said and "leaning in" in said and "cigarette" not in said and "neon sign" not in said
     assert "does this: arms crossed." in shot.pov(shot.Shot("talks, one hand open", "stands, arms crossed"), "", "street", ["1girl", "red hair"])
+
+
+def test_a_picture_of_us_is_of_both():
+    """ "I take a picture of us together" got an empty pier and a big camera (live, 2027-01-02)."""
+    from narrator import moments, shot, together
+    from engine.session import Session
+    for t in ("I take a picture of us together.", "I take a selfie with Hachi.", "I snap a photo of me and Mama Sato.", "I take a photo of Hachi and me.", "I use my phone to take a photo of us."):
+        assert moments.of_us(t), t
+    for t in ("I take a photo of Hachi.", "I take a picture of the sea with my phone.", "I take a photo with my phone.", "I take a photo of us and the kids."):
+        assert not moments.of_us(t), t
+    s = Session(session_id="t", present=["Mama Sato", "Hachi"], log=["Hachi: Mind the gap.", "p: > I take a picture of us."])
+    assert together.in_the_photo(s, "I take a picture of us.") == "Hachi" and together.in_the_photo(s, "I take a selfie with Mama Sato.") == "Mama Sato"
+    from engine.character import CharacterSheet
+    s.characters = {"b": CharacterSheet("b", "Bo", "solo", "nomad")}
+    assert together.in_the_photo(s, "I take a selfie with Bo.") == "Bo" and together.beside(s, "", "", "Bo") is None  # friend() steps in
+    asked = shot.prompt(shot.Shot("looks", shot.US), "", "a pier", ["1girl", "brown hair"], ["1girl", "aqua hair"])
+    assert "side by side" in asked and "Nobody looks at the camera" not in asked and "image 3" in asked
+    assert "looking at viewer" in ", ".join(shot.finish(["1girl"], ["1girl"], shot.Shot("looks", shot.US), "", ""))

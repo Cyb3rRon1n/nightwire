@@ -160,6 +160,12 @@ def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: l
     if not other:
         text.append(f"One person is {where}. The {_who(player)} does this: {shot.player}. {near} Nobody else is there.")
         text.append(f"They are the {looks(player)} from image 2, {same}.")
+    elif shot.other == US:
+        them = _who(other) if isinstance(other, list) else "other person"
+        text.append(f"The result is a snapshot two friends took of themselves at arm's length. Exactly two people are {where}, side by side and close, shoulders touching, heads leaning together: the {_who(player)} on the left with an easy smile, "
+                    f"the {them} on the right with a small, shy smile. Close view from the chest up, a little from above, both faces turned to us and easy to recognise, clothes closed. No phone, no camera and no outstretched hand in the picture. Nobody else is there.")
+        text.append(f"On the left is the {looks(player)} from image 2, {same}, wearing the clothes of image 2.")
+        text.append(f"On the right is the {looks(other)} from image 3, {same}, wearing the clothes of image 3." if other_seen and isinstance(other, list) else f"On the right is {other}.")
     else:
         them = _who(other) if isinstance(other, list) else "other person"
         text.append(f"Two people are {where}. The {_who(player)} on the left does this: {shot.player}. The {them} on the right does this: {shot.other}. "
@@ -172,7 +178,7 @@ def prompt(shot: Shot, light: str, place_words: str, player: list[str], other: l
         text.append(f"Clearly visible: {', '.join(shot.objects)}.")
     if shot.light or light:
         text.append(f"Light: {', '.join(x for x in (shot.light, light) if x)}.")
-    text.append("Nobody looks at the camera. The light of the place falls on them. Drawn as in image 1 and 2: anime film still, soft cel shading, thin lines. No new signs or lamps, no text, no tattoos.")
+    text.append(("" if shot.other == US else "Nobody looks at the camera. ") + "The light of the place falls on them. Drawn as in image 1 and 2: anime film still, soft cel shading, thin lines. No new signs or lamps, no text, no tattoos.")
     return " ".join(text)
 
 
@@ -181,6 +187,7 @@ _HANDLES = re.compile(r"\b(?:picks? up|hold|holds|open|opens|take|takes|grab|gra
 # Close, with something near the lens: what the eyes of somebody in the scene see, not a stage seen from the stalls.
 # Somebody sad, and the player beside them: Daisuke, crying on a bench, was drawn standing and cross in the street (live, 2027-01-02).
 SAD = "sits beside us on a low bench, turned half away, shoulders low, head bowed, hands folded in the lap"
+US = "leans in beside the other for a photo of the two of them"  # the picture is that photo
 _BREATH = re.compile(r"^(?:slowly |softly )?(?:exhales?|inhales?|breathes?|sighs?)\b[^,]*", re.I)  # a blue cloud came out of his mouth (live, 2027-01-02)
 _LENS = "This is what the viewer sees with their own eyes: no part of the viewer is in the picture but what is named here, no shoulder, no back of a head. A frame from an anime feature film, deep soft shadows, soft light from one side."
 
@@ -262,4 +269,6 @@ def finish(person: list[str], other: list[str], shot: Shot, style: str, place_wo
     who = [_kind(person)] + ([_kind(other)] if other else [])
     count = {"1girl": "2girls", "1boy": "2boys"}.get(who[0], "2others") if len(who) == 2 and who[0] == who[1] else ", ".join(who)
     both = [t for t in dict.fromkeys(person + other) if t not in ("1girl", "1boy", "1other", "solo")]
+    if other and shot.other == US:
+        return [count, *both, "upper body, close-up, side by side, heads together, smile, looking at viewer, selfie", style, place_words]
     return [count, *(["facing another"] if other else ["solo"]), *both, "upper body, three-quarter view, looking at another" if other else "upper body, three-quarter view, looking away", *shot.objects, style, place_words]
