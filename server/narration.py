@@ -34,7 +34,7 @@ from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, places, possible, ratings
-from narrator import apart, climb, crimescene, episode, felt, first_job, found, hands, loot, makeover, missing, own, table
+from narrator import apart, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, missing, own, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -1064,7 +1064,7 @@ async def handle_action(
     character = session.characters.get(player_id)
     if chip is None and not is_ooc(action_text):
         typed, speech = unwrap(action_text)
-        plain = await tongue.english(narrator_client, typed) if tongue.foreign(typed) else typed if speech else tongue.spell_out(typed)
+        plain = await tongue.english(narrator_client, typed) if tongue.foreign(typed) else typed if speech else tongue.bare(session, player_id, typed) or tongue.spell_out(typed)
         if plain != typed:
             session.log.append(f"[in plain words: {typed.strip()}]")
             action_text = action_text.replace(typed, plain, 1)
@@ -1193,6 +1193,7 @@ async def handle_action(
         must_roll, no_roll = False, True  # two players talking is no gamble, and nobody else's question
     aside = table.touch_note(session, player_id, friend) if touched else table.between_players(session, player_id, friend) if friend else ""  # not in arrival: that being empty means nobody went anywhere
     aside += possible.grand(unwrap(action_text)[0]) + apart.note(session, player_id, cut) + loot.note(session, player_id) + ("" if restyled else notices + makeover.where(session, unwrap(action_text)[0]) + makeover.advice(session, player_id, unwrap(action_text)[0]))
+    aside += "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
     if felt.over(session) and not session.in_combat and not going:
         aside += f"\n\n{felt.OVER_NOW}"
     if rejoin:
@@ -1591,6 +1592,16 @@ async def _run_turn(
             response.narration.append(NarrationSegment(speaker=silent, text=line))
             _tidy(response)
             session.log.append(f"[answered: {silent}]")
+    if kindness.MARK in prompt_text:
+        who = next((seg.speaker for seg in response.narration if seg.speaker != "narrator" and not speakers.known(seg.speaker)), "stranger")
+        for seg in response.narration:
+            if seg.speaker != "narrator" and not _is_player_voice(session, seg.speaker):
+                seg.text = kindness.only_theirs(seg.text)
+        response.narration[:] = [seg for seg in response.narration if seg.text.strip()]
+        if not _someone_speaks(response):
+            trouble = prompt_text.split(kindness.MARK + ": ", 1)[1].split(". It is the whole", 1)[0]
+            if line := await answer(narrator_client, session, who, referee_action or "", card=f"An ordinary person of this city, unhappy tonight: {trouble}. You talk plainly about that and nothing else."):
+                response.narration.append(NarrationSegment(speaker=who, text=line))
     if makeover.COUNTER in prompt_text and not _someone_speaks(response) and (line := await answer(narrator_client, session, makeover.TAILOR, prompt_text[prompt_text.index(makeover.COUNTER):][:400])):
         response.narration.append(NarrationSegment(speaker=makeover.TAILOR, text=line))
     if ANSWER in prompt_text and not _someone_speaks(response):

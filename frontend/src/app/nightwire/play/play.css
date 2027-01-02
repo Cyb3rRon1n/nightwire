@@ -258,7 +258,7 @@ button.nw-plan-spot:hover { background: #2a2414; }
   .nw-scene-title-over { margin-top: -64px; margin-bottom: 4px; border-bottom: 0; background: linear-gradient(180deg, transparent, rgba(7,8,11,.92) 55%); }
   .nw-suggestions { flex-direction: column; gap: 6px; }
   .nw-suggestion { display: block; max-width: none; width: 100%; padding: 5px 10px; min-height: 40px; line-height: 1.25; }
-  .nw-suggestion-tag { margin-left: 8px; white-space: nowrap; }  /* on the text's last line: the story gets the room */
+  .nw-suggestion-tag { margin-left: 8px; display: inline-block; max-width: calc(100% - 8px); }  /* on the text's last line: the story gets the room */
 }
 
 /* The character sheet: a paper one, lit by neon. */

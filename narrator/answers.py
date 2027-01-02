@@ -32,16 +32,16 @@ def only_words(text: str, action: str = "") -> str:
     return text
 
 
-async def answer(client, session: Session, who: str, action: str) -> str:
+async def answer(client, session: Session, who: str, action: str, card: str = "") -> str:
     """Their line, or "" when they aren't someone we know or the model fails."""
     if _BLOW.search(action):  # nobody answers a punch: it came back as "You hit him again." twice (live, 2026-12-31)
         return ""
     npc = next((n for n in kuroshio().npcs if n.name == who), None)
     met = session.people.get(who)
     shop = who == makeover.TAILOR and session.location == makeover.SHOP
-    if npc is None and met is None and not shop:
+    if npc is None and met is None and not shop and not card:
         return ""
-    card = next(p.card for p in kuroshio().places if p.name == makeover.SHOP) if shop else npc.card if npc else f"You are {met['who']}. On your mind tonight: {people.mind(session, who)}. You know no secrets."
+    card = card or (next(p.card for p in kuroshio().places if p.name == makeover.SHOP) if shop else npc.card if npc else f"You are {met['who']}. On your mind tonight: {people.mind(session, who)}. You know no secrets.")
     known = "; ".join(knows(session, who)[-4:])[:500]
     known = f"You know the one in front of you well enough. You remember: {known}. Never ask their name or treat them as new.\n" if known else ""
     if search := missing.line(session):

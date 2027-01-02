@@ -19,6 +19,7 @@ export function HowToPlay({ goal, code }: { goal?: string; code: string }) {
             <p><b>Play</b>Tap a suggestion, or type anything your character does or says. The story answers.</p>
             <p><b>Do and Say</b>Do is an action, Say is out loud. A thought works in Do as well: “I wonder who she is.”</p>
             <p><b>Read aloud</b>Turn it on and every new line is read to you. The arrow after a line reads just that one.</p>
+            <p><b>Bigger text</b>Menu, then Text size. It remembers.</p>
             <p><b>Rolls</b>Risky moves roll a die. The percentage on a suggestion is your chance: green is a safe bet, red a long shot.</p>
             <p><b>Your character</b>Change your hair and clothes there, or tap a thing you carry to use it, show it or give it away. Phone has your messages.</p>
             <p><b>Stuck?</b>Type “help”. It never costs you a turn.</p>
