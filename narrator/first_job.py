@@ -172,6 +172,17 @@ def told_right(session: Session, handover: str, segments: list[tuple[str, str]])
     return [*out, (who, lines[sum(map(ord, session.session_id)) % len(lines)])]
 
 
+_IN_HAND = re.compile(rf"(?<!guitar ){_THING}[^.?!]*\b(?:in your (?:hands?|arms|bag)|under your arm)\b|\byou (?:open|unlock|unseal|pick up|lift|hold|carry|take)\b[^.?!]*(?<!guitar ){_THING}|"
+                      rf"(?<!guitar ){_THING}[^.?!]*\bwatch\w* you open\b|\bwatch\w* you open (?:it|the (?:case|box|package))\b", re.I)
+
+
+def not_yet(session: Session, text: str) -> str:
+    """Asked about the case, a stranger's street had it open in the player's hands, with a note from Jun in it (live, 2027-01-02). Hachi still has it."""
+    if promises.FIRST_JOB not in session.active_objectives or session.location in _HACHI_PLACES or _HACHI in session.present or not _IN_HAND.search(text):
+        return text
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text) if not _IN_HAND.search(s) and not re.match(r"Inside\b", s))
+
+
 def missing(handover: str, narration: str) -> str:
     """The handover in plain words when the narrator was told to show it and didn't: Ruth had the case in her bag and
     never saw Hachi give it to her (playthrough 2026-12-28)."""

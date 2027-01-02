@@ -36,7 +36,9 @@ _NEEDS = {
 _BY_HAND = re.compile(r"\b(?:wrist|arm|elbow|hand|knee|jaw|throat|ankle|punch|kick|shove|tackle|grab|catch)\b", re.I)
 _DANGER = re.compile(r"\b(?:blade|knife|gun|pistol|rifle|weapon|lunges?|swings?|attack(?:s|ing)?|punch(?:es)?|shots?|shoot(?:s|ing)?|"
                      r"fight(?:s|ing)?|chas(?:e|es|ing)|ambush|corner(?:s|ed) you|surround(?:s|ed)?)\b", re.I)
-_SPEAKS = re.compile(r"^(?!\s)([A-Za-zÀ-ž][\wÀ-ž' .-]{0,40}): \S")
+# The same rule as SPEAKER_LINE in feed.ts. "Your phone lights up. Jun: …" was somebody of that name, and a player alone at home got
+# lines to say to them; "One thing will not leave you alone: …" stood on the page as a speaker (live, 2027-01-02).
+_SPEAKS = re.compile(r"^(?!You )(?![^:]* (?:is|has|will|sweeps) )((?:(?:Mr|Ms|Mrs|Dr)\. )?[A-Za-zÀ-ž][\wÀ-ž'’ -]{0,40}): \S")
 
 
 _AS_IF = re.compile(r'[“"][^”"]*[”"]|\b(?:as|like) (?:a|an|the) (?:\w+ )?\w+', re.I)  # quoted, or only compared: "a voice sharp as a blade"

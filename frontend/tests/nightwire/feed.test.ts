@@ -16,6 +16,9 @@ test("classifies own, teammate, npc, meta and narration lines", () => {
   const npc = classifyLine("Mama Sato: Sit, Rin.", view, "p1");
   assert.equal(npc.kind, "speaking");
   assert.equal(npc.kind === "speaking" && npc.name, "Mama Sato");
+  for (const line of ["One thing will not leave you alone: ask at the shrine.", "Old Hara has not forgotten what you owe: a favor.", "You wake to the sound of the city: rain."])
+    assert.equal(classifyLine(line, view, "p1").kind, "narration");
+  assert.equal(classifyLine("woman behind you: Hungry?", view, "p1").kind, "speaking");
   assert.equal(classifyLine("[torite: amber]", view, "p1").kind, "meta");
   assert.equal(classifyLine("Rain drums on the awning.", view, "p1").kind, "narration");
 });

@@ -11,7 +11,8 @@ import type { CharacterSheet, Moment, RedactedCharacter, StateView } from "./pro
 // safe to match on shape without a new protocol field for known speakers.
 // Case isn't a signal here - the model doesn't always capitalize a
 // role-based NPC name (observed live: "fixer: Rook, you don't just...").
-export const SPEAKER_LINE = /^((?:(?:Mr|Ms|Mrs|Dr)\. )?[A-Za-zÀ-ž][A-Za-zÀ-ž0-9'’ -]{0,39}): ([\s\S]+)$/;
+// A sentence with a colon is nobody: "One thing will not leave you alone: …" (live, 2027-01-02). Same rule in narrator/suggestions.py.
+export const SPEAKER_LINE = /^(?!You )(?![^:]* (?:is|has|will|sweeps) )((?:(?:Mr|Ms|Mrs|Dr)\. )?[A-Za-zÀ-ž][A-Za-zÀ-ž0-9'’ -]{0,39}): ([\s\S]+)$/;
 
 // Reuses the same [tag: value] bracket convention tool results already use
 // in session.log - no new StateView field for image lines.
