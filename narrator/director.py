@@ -60,9 +60,9 @@ def _met(session: Session, player_id: str, need: str) -> bool:
 
 
 def pick(session: Session, player_id: str) -> dict | None:
-    """Conditions met, not used in the last 40 turns; this district before anywhere, tied to the player before
-    generic, then the one used longest ago (never used first), then each game its own order: 12 of 20 games opened on the
-    jammed crane, the first in the file (saved games, 2026-12-30)."""
+    """Conditions met, not used in the last 40 turns; tied to the player before the city's own, then the one used longest ago (never used first), then each game its own order: 12 of 20 games opened on the
+    jammed crane, the first in the file (saved games, 2026-12-30). This district used to come before anywhere: 57 of 118 games
+    opened on the same two in Ikebe Low, and the three that can happen anywhere never did (2027-01-02)."""
     from narrator import mysteries  # lazy: mysteries reads the events from here
     now = _player_turns(session)
     district = _where(kuroshio(), session.location)[1]
@@ -76,7 +76,7 @@ def pick(session: Session, player_id: str) -> dict | None:
     if not ok:
         return None
     # Someone the player met coming back counts as local: it is about them (emerging characters spec).
-    return min(ok, key=lambda e: (not (e.get("where") or "people" in e.get("needs", [])), not e.get("needs"),
+    return min(ok, key=lambda e: ("people" not in e.get("needs", []), not e.get("needs"),
                                   session.events_used.get(e["id"], -1), zlib.crc32(f"{session.session_id}/{e['id']}".encode())))
 
 

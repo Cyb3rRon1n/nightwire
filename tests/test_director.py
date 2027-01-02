@@ -59,7 +59,7 @@ def test_a_quiet_spell_fires_one_district_event_and_its_lead_becomes_an_objectiv
         director.tick(s, "p1", _turn(s))
     assert len(s.pending_world_events) == 1
     event = next(e for e in director.events() if e["text"] == s.pending_world_events[0])
-    assert "Kuroshio Docks" in event["where"]
+    assert "Kuroshio Docks" in event.get("where", ["Kuroshio Docks"])  # this district's, or one that can happen anywhere
     assert event["lead"] in s.active_objectives
     s.pending_world_events.clear()
     for _ in range(4):  # quiet again, but within 6 turns of the last event
@@ -101,11 +101,14 @@ def test_debt_events_need_debt():
 
 def test_no_event_repeats_within_forty_turns():
     s = _session()
-    s.location = "Yomi Line"
-    director.fire(s, director.pick(s, "p1"))
-    assert director.pick(s, "p1")["id"] != "yomi-lantern"
+    s.location, seen = "Yomi Line", []
+    while (event := director.pick(s, "p1")) and len(seen) < 9:
+        director.fire(s, event)
+        s.promises, s.people = [], {}
+        seen.append(event["id"])
+    assert sorted(seen) == ["doorway-job", "photo-text", "red-light", "yomi-lantern"]
     s.log += ["p1: I wait."] * 40
-    assert director.pick(s, "p1")["id"] == "yomi-lantern"
+    assert director.pick(s, "p1")["id"] in seen
 
 
 def test_every_generic_event_has_a_lead():
@@ -153,4 +156,4 @@ def test_two_games_do_not_open_the_same_way():
         s = Session(session_id=f"game-{n}", location="Kuroshio Docks")
         s.characters["p1"] = CharacterSheet("p1", "Noa", "techie", "nomad")
         first.add(director.pick(s, "p1")["id"])
-    assert first == {"crane-jam", "three-horns", "paid-rent"}
+    assert first >= {"crane-jam", "three-horns", "paid-rent"} and first & {"photo-text", "doorway-job", "red-light"}

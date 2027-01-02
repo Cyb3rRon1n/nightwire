@@ -63,3 +63,9 @@ def test_my_guitar_is_mine(tmp_path):
     got = use("I take out my old guitar and sit down.", "guitar")
     assert got.everyday == ["guitar"] and not got.missing
     assert use("I take out my rocket launcher.", "rocket launcher").missing and use("I show my police badge.", "police badge").missing
+
+
+def test_may_i_play_here(tmp_path):
+    s = _game(tmp_path)
+    note = meal.note(s, "p1", "I go to Mama Sato's izakaya and ask if I can play there tonight.")
+    assert meal.ASKS in note and meal.word(note)[1].startswith("Go on") and not meal.tune(s, "I ask if I can play a game with them.")
