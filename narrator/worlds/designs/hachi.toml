@@ -36,6 +36,6 @@ tags = "black cropped jacket, magenta trim, white collared shirt, (magenta neckt
 props = ["delivery parcel"]
 
 [wardrobe.offduty]
-text = "Long slim-fitted cream rib-knit cardigan worn open over a fitted black turtleneck, black leggings and white sneakers, jacket and tie left at the depot."
-tags = "(long cream cardigan:1.2), fitted ribbed cardigan, open cardigan, ribbed cuffs, ribbed hem, fitted black turtleneck, matte, black leggings, white sneakers"
+text = "Long slim-fitted cream knit cardigan with a smooth body and ribbed cuffs, hem and neck band, worn open over a fitted black turtleneck, black leggings and white sneakers, jacket and tie left at the depot."
+tags = "(long cream cardigan:1.2), fitted knit cardigan, open cardigan, ribbed cuffs, ribbed hem, fitted black turtleneck, matte, black leggings, white sneakers"
 lift = ["sweater", "knit jacket"]
