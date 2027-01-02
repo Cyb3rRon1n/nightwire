@@ -10,7 +10,7 @@ from narrator.ooc import unwrap
 
 MARK = "is at home, in their own room"
 MOST = 12
-_SPOT = r"(?:over|on|onto|above|by|beside|next to|near|under|in front of|in|into|against|at|between|from|across|around|along)"
+_SPOT = r"(?:to|over|on|onto|above|by|beside|next to|near|under|in front of|in|into|against|at|between|from|across|around|along)"
 _PUTS = re.compile(rf"\bI\s+(?:\w+ly\s+|then\s+)?(?:hang|put|place|set|stick|pin|tape|lay|roll out|mount|lean|stand|string|install|build|arrange|make(?=\s+an?\s+(?:\w+\s+)?(?:bed|nest|shelf|corner|altar|shrine|desk|curtain)\b))\s+(?:up\s+|down\s+|out\s+)?"
                    rf"(?P<what>(?:an?|the|my|some|two|three|a few|our)\s+[^.?!,;]{{3,50}}?)(?:\s+up)?(?:\s+(?P<spot>{_SPOT}\s+(?:my|the|a)\s+[a-z][^.?!,;]{{2,30}}?))?(?=\s+(?:and|so|while|then|because|to)\b|[.?!,;]|$)", re.I)
 _BRINGS = re.compile(rf"\bI\s+(?:\w+ly\s+)?(?:buy|get|find|take|bring|carry|pick up|make|fold|paint|draw)\s+(?P<what>(?:an?|some|two|three|a few|my)\s+[^.?!,;]{{3,40}}?)(?:\s+(?:at|from|home|with)\b[^.?!,;]*?)?\s+and\s+"
@@ -23,6 +23,7 @@ _LETS_IN = re.compile(r"\b(?:invite|let (?:him|her|them|[A-Z]\w+)(?: \w+)? in|op
 _OUT_A_MOMENT = re.compile(r"\b(?:buy|stall|shop|store|market|vendor|corridor|hallway|stairs|roof|knock)\b", re.I)
 _INVITES = re.compile(r"\b(?:invite|ask|call|tell|text)\s+(?:my )?(?P<who>mom|mum|mama|dad|papa|[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)\s+(?:to come |to |if (?:he|she|they) (?:wants?|would like) to come )?(?:over|in|up|round|home|here|for (?:tea|dinner|a drink|noodles|coffee))\b|"
                       r"\binvite\s+(?:my )?(?P<who2>mom|mum|mama|dad|papa|[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)", re.S)
+_KIN = {**dict.fromkeys(("mom", "mum", "mama", "mother", "your mother", "your mom"), 1), **dict.fromkeys(("dad", "papa", "father", "your father", "your dad"), 2)}
 _TO_FAMILY = re.compile(r"\b(?:go|walk|head|drive|ride|get|visit|taxi)\b[^.?!]*\b(?:mom|mum|mama|mother|dad|papa|father|parents|family|gran\w*|partner|wife|husband|sister|brother)\b", re.I)
 _BYE = re.compile(r"\b(?:say|wish|tell)\b[^.?!]*\bgood ?(?:night|bye)\b|\b(?:walk|bring|see|show|send)\b[^.?!]*\b(?:to the door|out|home)\b", re.I)
 # Who comes depends on how they stand with each other, as their texts do (spec 2026-11-06).
@@ -75,7 +76,8 @@ def welcome(session: Session, player_id: str, name: str, action: str = "") -> bo
         return True
     if any(_LETS_IN.search(a) for a in done) or _OUT_A_MOMENT.search(action):
         return True
-    said = done if any(n.name == name for n in kuroshio().npcs) else [l for l in session.log if l.split(": ")[0] in session.characters] + done
+    known = {c.lower() for p in session.phone.values() for c in p.get("contacts", {})}  # "mom", after good night (live, 2027-01-02)
+    said = done if name.lower() in known or any(n.name == name for n in kuroshio().npcs) else [l for l in session.log if l.split(": ")[0] in session.characters] + done
     return any(re.search(rf"\b{re.escape(name.split()[0])}\b", a, re.I) for a in said)
 
 
@@ -116,7 +118,7 @@ def things(session: Session, player_id: str) -> list[str]:
 
 
 def _mine(text: str) -> str:
-    return re.sub(r"\bmy\b", "the", " ".join(text.split()), flags=re.I)
+    return re.sub(r"\bmy\b", "the", re.sub(r"\bof my\b", "of your", " ".join(text.split()), flags=re.I), flags=re.I)
 
 
 def keep(session: Session, player_id: str, action: str) -> list[str]:
@@ -161,6 +163,8 @@ def quiet(session: Session, player_id: str, response, action: str) -> None:
     from narrator.world import kuroshio
     strangers = [n.name for n in kuroshio().npcs if not welcome(session, player_id, n.name, action)]
     absent = re.compile("|".join(rf"\b{re.escape(n)}\b" for n in strangers) or r"(?!)")
+    for seg in response.narration:  # "mom", "mother": the one in the phone as Mom
+        seg.speaker = next((n for n in session.present if n.lower() == seg.speaker.lower() or _KIN.get(seg.speaker.lower()) == _KIN.get(n.lower(), 0)), seg.speaker)
     here = re.findall(r"\w+", session.location or "")
     open_door = any(_LETS_IN.search(a) for a in [action, *_lately(session, player_id)])
     bad = lambda s: absent.search(s) or _DAY.search(s) or not open_door and _UNSAFE.search(s)  # noqa: E731
@@ -177,7 +181,7 @@ def quiet(session: Session, player_id: str, response, action: str) -> None:
         from narrator import felt
         from narrator.client import NarrationSegment
         line = felt.names(unseen[-4:])
-        response.narration.append(NarrationSegment(speaker="narrator", text=f"{line[0].upper()}{line[1:]}: all where you left {'it' if len(unseen) == 1 else 'them'}."))
+        response.narration.append(NarrationSegment(speaker="narrator", text=f"{line[0].upper()}{line[1:]}: {'still where you left it' if len(unseen) == 1 else 'all where you left them'}."))
 
 
 def _told(thing: str, text: str) -> bool:
