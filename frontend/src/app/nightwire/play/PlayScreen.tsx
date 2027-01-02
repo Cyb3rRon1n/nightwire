@@ -1,8 +1,9 @@
 "use client";
 
+import { toSpend } from "../CharacterSheet";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Group, Panel, Separator, useDefaultLayout, type GroupImperativeHandle, type PanelImperativeHandle } from "react-resizable-panels";
-import type { ClientMessage, StateView } from "@/lib/nightwire/protocol";
+import type { CharacterSheet, ClientMessage, StateView } from "@/lib/nightwire/protocol";
 import { browserStore, readFlag, writeFlag } from "@/lib/nightwire/safeStorage";
 import { momentCaption, sceneImages } from "@/lib/nightwire/feed";
 import { totalUnread } from "@/lib/nightwire/phone";
@@ -62,6 +63,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const unread = totalUnread(view);
+  const points = toSpend(view.characters[playerId] as CharacterSheet | undefined);
   const [tab, setTab] = useState<(typeof TABS)[number]>("feed");
   // Go on the district map fills the action box (never sends); seq makes the same line twice still land.
   // Cleared once the feed has used it, so a remounted feed (tab switch, resize) never refills an old line.
@@ -219,8 +221,8 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
           </div>
           <nav aria-label="Panels" className="nw-tabs">
             {TABS.map((t) => (
-              <button key={t} type="button" aria-current={tab === t ? "page" : undefined} aria-label={t === "phone" && unread ? `Phone, ${unread} unread` : undefined} onClick={() => setTab(t)}>
-                {TAB_LABEL[t]}{t === "phone" && unread > 0 && <b className="nw-badge" aria-hidden="true">{unread}</b>}
+              <button key={t} type="button" aria-current={tab === t ? "page" : undefined} aria-label={t === "phone" && unread ? `Phone, ${unread} unread` : t === "status" && points ? `Character, ${points} to spend` : undefined} onClick={() => setTab(t)}>
+                {TAB_LABEL[t]}{t === "status" && points > 0 && <b className="nw-badge" data-kind="gain" aria-hidden="true">+</b>}{t === "phone" && unread > 0 && <b className="nw-badge" aria-hidden="true">{unread}</b>}
               </button>
             ))}
           </nav>

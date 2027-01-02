@@ -23,8 +23,10 @@
 .nw-side.nw-theme { min-height: 0; } /* .nw-theme is a full screen tall: the end of the sheet sat behind the tabs (2027-01-01) */
 .nw-rail { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 18px; background: #0b0d11; border: 0; color: #9aa3ad; cursor: pointer; font-family: var(--font-rajdhani), "Rajdhani", sans-serif; }
 .nw-rail-label { writing-mode: vertical-rl; font-size: 0.8125rem; letter-spacing: .24em; text-transform: uppercase; }
-.nw-rail-badge { min-width: 18px; height: 18px; background: var(--nw-red); color: var(--nw-ink); font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.nw-rail-badge { min-width: 18px; height: 18px; background: #f0584a; color: var(--nw-ink); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
 .nw-panel-heading { margin-bottom: 6px; font: 700 0.8125rem var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--nw-gold); }
+
+summary.nw-panel-heading { min-height: 28px; align-content: center; }
 
 /* Conversation panel */
 .nw-feed { mask-image: linear-gradient(to bottom, transparent 0, #000 28px); display: flex; flex-direction: column; align-items: center; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--nw-red) transparent; }
@@ -123,7 +125,11 @@
 .nw-ooc-label { display: block; font: 600 0.75rem var(--font-rajdhani), "Rajdhani", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--nw-cyan); }
 
 /* Phone: floats over the right of the scene on wide screens, inline in the PHONE tab on narrow ones */
-.nw-badge { margin-left: 6px; min-width: 18px; height: 18px; padding: 0 4px; background: var(--nw-red); color: var(--nw-ink); font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.nw-badge { margin-left: 6px; min-width: 18px; height: 18px; padding: 0 4px; background: #f0584a; color: var(--nw-ink); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.nw-badge[data-kind="gain"] { background: var(--nw-gold); }
+.nw-cs-tospend { min-height: 32px; text-align: left; font-weight: 700; color: var(--nw-gold); cursor: pointer; }
+.nw-cs-tospend:hover { text-decoration: underline; }
+#nw-skills, #nw-attributes { scroll-margin-top: 12px; }
 .nw-phone-float { position: fixed; top: 64px; right: 16px; width: 330px; height: min(620px, calc(100dvh - 80px)); z-index: 20; border: 1.5px solid var(--nw-frame); background: #0b0d11; box-shadow: 0 8px 32px rgba(0,0,0,.6); }
 .nw-phone-body { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #0b0d11; font-family: var(--font-rajdhani), "Rajdhani", sans-serif; }
 .nw-phone-top { display: flex; align-items: center; justify-content: space-between; }
@@ -296,9 +302,10 @@ button.nw-plan-spot:hover { background: #2a2414; }
 .nw-cs-more summary { min-height: 44px; display: flex; align-items: center; font-size: 0.9375rem; font-weight: 600; color: var(--nw-cyan); cursor: pointer; }
 .nw-cs-more summary::before { content: "+"; width: 20px; font-size: 1.25rem; }
 .nw-cs-more[open] summary::before { content: "−"; }
-.nw-tabs .nw-badge { vertical-align: middle; }
+.nw-tabs button { position: relative; }
+.nw-tabs .nw-badge { position: absolute; top: 3px; right: 4px; margin: 0; min-width: 17px; height: 17px; }  /* beside the word it wrapped under it on a phone */
 @media (pointer: coarse) {
-  .nw-chip { min-height: 40px; }
+  .nw-chip, .nw-fine summary, .nw-cs-tospend { min-height: 40px; }
   summary.nw-panel-heading { min-height: 40px; align-content: center; }
   .nw-voice { position: relative; }
   .nw-voice::after { content: ""; position: absolute; inset: -9px; }  /* the finger gets 44 px, the eye still 26 */
