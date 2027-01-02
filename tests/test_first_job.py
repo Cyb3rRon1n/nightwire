@@ -162,3 +162,13 @@ def test_breaking_the_seal_costs_trust():
     assert "seal's broken" in job.told_right(s, h, [("narrator", "He counts out the cash.")])[-1][1]
     job.after(s, "p1", "", h)
     assert any("trusts you less: the seal" in l for l in s.log)
+
+
+def test_the_case_is_with_hachi_until_she_gives_it():
+    s = Session(session_id="t", location="Ikebe Low")
+    s.active_objectives = [promises.FIRST_JOB]
+    told = "Rain. The case is a sealed metal box, cold and heavy in your hands. Tomoe watches you open it. Inside, a data chip."
+    assert job.not_yet(s, told) == "Rain."
+    assert job.not_yet(s, "A busker opens the guitar case in your hands.").startswith("A busker")
+    s.location = "Kuroshio Docks"
+    assert job.not_yet(s, told) == told

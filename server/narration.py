@@ -1727,6 +1727,9 @@ async def _run_turn(
         card = next((p.card for p in kuroshio().places if p.name == session.location), "")  # it read the place's own card out (live, 2026-12-29)
         shown = [seg for seg in response.narration[:at] if not (told.scene and _copies(seg.text, card))] or ([NarrationSegment(speaker="narrator", text=told.scene)] if told.scene else [])  # his one line, and no room around it
         response.narration[:] = [*shown, NarrationSegment(speaker=told.who, text=told.line)]
+    if not handover:
+        for seg in response.narration:
+            seg.text = first_job.not_yet(session, seg.text) if seg.speaker == "narrator" else seg.text
     for seg in response.narration:
         if _PAID_ALREADY in prompt_text and re.search(r"\b(?:give|hand|pay)\b", referee_action or "", re.I):
             seg.text = first_job.no_second_pay(seg.text) if seg.speaker == "narrator" else seg.text

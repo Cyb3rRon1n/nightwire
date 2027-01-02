@@ -232,3 +232,13 @@ def test_a_caught_wrist_is_no_gunshot():
     assert [c["skill"] for c in chips if c["skill"]] == ["melee"]
     chips = check_chips([_tagged("I draw and fire at the lamp.", "ranged_combat")], _rin(), [], "")
     assert [c["skill"] for c in chips if c["skill"]] == ["ranged_combat"]
+
+
+def test_a_sentence_with_a_colon_is_nobody():
+    from types import SimpleNamespace
+    from narrator.suggestions import _talking_to
+    me = SimpleNamespace(player_id="p1", name="Rook")
+    for line in ('Your phone lights up. Jun: "Hachi won\'t hold that case forever."', "One thing will not leave you alone: ask at the shrine.",
+                 "Jun Arakawa is counting on your promise: the case.", "Ōgane Heavy sweeps Kuroshio Docks: checkpoints go up."):
+        assert _talking_to(["p1: > I go home and sleep.", "Your room is small.", line], me) is None
+    assert _talking_to(["p1: > I wait.", "woman behind you: Hungry?"], me) == "woman behind you"
