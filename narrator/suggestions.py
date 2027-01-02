@@ -131,6 +131,7 @@ async def suggest(client, story: list[str], place: str | None, character, presen
 
 
 def _spoken(words) -> str:
+    words = re.sub(r"^\W*(?:You|I) [^\"“”]{2,60}[.,:]\s*[\"“](?=\w)", "", str(words or ""))  # "You nod. "You're not my dog." (live, 2027-01-02)
     words = re.sub(r"^\W*(?:I (?:say|ask|tell \w+)[,:]?\s*)?[\"“'‘]*|[\"”'’\s]*$", "", str(words or "").strip())
     return f"“{words}”" if words else ""
 

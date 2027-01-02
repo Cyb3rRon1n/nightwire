@@ -35,3 +35,10 @@ test("resolveSelected keeps the picked contact even when the sort order changes"
   assert.equal(resolveSelected(cs, "Gone"), "Bo");
   assert.equal(resolveSelected([], "Amy"), null);
 });
+
+test("whoever wrote last stands before people without a text", () => {
+  const c = (name: string) => ({ name, role: "stranger", trust: 2, unread: 0 });
+  const text = { sender: "Jun", text: "Courier job tonight.", turn: 0 };
+  const names = sortedContacts({ phone: { contacts: [c("Biscuit"), c("Daisuke"), c("Jun")], threads: { Biscuit: [], Jun: [text] } } } as never).map((x) => x.name);
+  assert.deepEqual(names, ["Jun", "Biscuit", "Daisuke"]);
+});
