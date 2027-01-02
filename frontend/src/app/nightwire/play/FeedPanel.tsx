@@ -209,14 +209,29 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
 
   // Images load after the jump to the bottom and push the newest lines out of
   // view, so a loading image re-pins the feed if the player was at the bottom.
+  const sizeRef = useRef("");
   function stickToBottom() {
     const el = listRef.current;
-    if (el && pinnedRef.current) el.scrollTop = newestTarget(el);
+    if (!el || !pinnedRef.current) return;
+    sizeRef.current = `${el.scrollHeight} ${el.clientHeight}`;
+    el.scrollTop = newestTarget(el);
   }
+
+  // Bigger letters, a turned phone, a longer answer in the box: the story fell several turns back (zoom test 2027-01-02).
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(stickToBottom);
+    watch.observe(el);
+    if (el.firstElementChild) watch.observe(el.firstElementChild);
+    return () => watch.disconnect();
+  }, []);
 
   function onScroll() {
     const el = listRef.current;
     if (!el) return;
+    // The story grew under them (a picture, bigger letters): nobody scrolled away, though it stopped following (zoom test 2027-01-02).
+    if (pinnedRef.current && sizeRef.current !== `${el.scrollHeight} ${el.clientHeight}`) return stickToBottom();
     // At the bottom, or parked at the newest-line stop: both count as following the conversation.
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48 || Math.abs(el.scrollTop - newestTarget(el)) < 4;
     pinnedRef.current = atBottom;
