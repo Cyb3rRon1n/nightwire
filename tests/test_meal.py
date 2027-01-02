@@ -39,3 +39,27 @@ async def test_mama_sato_talks_about_the_food(tmp_path):
     await handle_action(s, client, JSONFileSessionStore(tmp_path), _UnusedImageBackend(), FakeTTSBackend(), "p1", {"text": "> I ask for a second bowl."})
     said = [line for line in s.log if line.startswith("Mama Sato: ")]
     assert said[-1] == "Mama Sato: Eat while it's hot." and not any("case" in line for line in said), s.log
+
+
+@pytest.mark.parametrize("typed", ["I play a slow song about the rain.", "I sing the saddest song I know.", "I sit down. ", "I hum a slow melody.", "I play drums on an empty barrel."])
+def test_a_song_is_a_scene(tmp_path, typed):
+    s = _game(tmp_path)
+    assert meal.tune(s, typed) == (typed != "I sit down. ") and (meal.TUNE in meal.note(s, "p1", typed)) == meal.tune(s, typed)
+
+
+def test_the_crowd_belongs_to_the_song(tmp_path):
+    s = _game(tmp_path)
+    assert not meal.tune(s, "I look who stopped to listen.")
+    s.log.append("p1: > I play a slow song about the rain.")
+    assert all(meal.tune(s, t) for t in ("I look who stopped to listen.", "I ask them what song they want to hear.", "I play it as well as I can.", "I count the coins in my case."))
+    assert not any(meal.tune(s, t) for t in ("I play a song to distract the guard.", "I ask Hachi for Jun's case.", "I play pachinko.", "I go home.", "I ask who the man in the corner is."))
+
+
+def test_my_guitar_is_mine(tmp_path):
+    from narrator import possible
+    s = _game(tmp_path)
+    def use(typed, thing):
+        return possible.sort_out(s, "p1", typed, [{"quote": typed.strip("."), "thing": thing, "kind": "carried", "everyday": False}])
+    got = use("I take out my old guitar and sit down.", "guitar")
+    assert got.everyday == ["guitar"] and not got.missing
+    assert use("I take out my rocket launcher.", "rocket launcher").missing and use("I show my police badge.", "police badge").missing
