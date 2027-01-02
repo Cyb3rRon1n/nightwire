@@ -4,6 +4,7 @@ import { SheetBody, SheetHead } from "../CharacterSheet";
 import { browserStore } from "@/lib/nightwire/safeStorage";
 import { LastNightOverlay } from "./LastNightOverlay";
 import { CharacterLook } from "../CharacterLook";
+import { ago, metLine } from "@/lib/nightwire/people";
 
 const seenKey = (session: string) => `nightwire-last-night-seen:${session}`;
 
@@ -64,7 +65,7 @@ export function StatusPanel({ view, playerId, send, error, errorSeq, onSay }: { 
           <ul className="flex flex-col gap-1 text-sm">{view.people.map((p) => (
             <li key={p.name}>
               <strong>{p.name}</strong>, {p.who} <span style={{ color: "#9aa3ad" }}>· {p.place ? `${p.place} · ` : ""}{ago(p.ago)}</span>
-              <div style={{ color: "#9aa3ad" }}>{p.what}</div>
+              <div style={{ color: "#9aa3ad" }}>{metLine(p.what, view.characters[playerId]?.name ?? "")}</div>
             </li>
           ))}</ul>
         </section>
@@ -123,8 +124,4 @@ export function StatusPanel({ view, playerId, send, error, errorSeq, onSay }: { 
       )}
     </aside>
   );
-}
-
-function ago(turns: number): string {
-  return turns === 0 ? "this turn" : turns === 1 ? "1 turn ago" : `${turns} turns ago`;
 }

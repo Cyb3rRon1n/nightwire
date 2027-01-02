@@ -92,8 +92,8 @@ export function CityMap({ map, onGo }: { map: NonNullable<StateView["map"]>; onG
           )}
           <div className="flex flex-col gap-1 text-sm">
             <strong>{shown.name} <span style={{ color: "#9aa3ad" }}>· {shown.mood}</span></strong>
-            {shown.clock && (
-              <span role="img" aria-label={`Pressure ${shown.clock.filled} of ${shown.clock.size}`}>Pressure {pips(shown.clock)}</span>
+            {shown.clock && shown.clock.filled > 0 && (
+              <span role="img" aria-label={`Trouble brewing, ${shown.clock.filled} of ${shown.clock.size}`}>Trouble brewing {pips(shown.clock)}</span>
             )}
             {shown.people.length > 0 && <span>People: {shown.people.join(", ")}</span>}
             {!shown.spots && shown.places.length > 0 && <span>Places: {shown.places.join(", ")}</span>}
