@@ -1603,6 +1603,8 @@ async def _run_turn(
             if seg.speaker == "narrator" or _is_player_voice(session, seg.speaker):
                 continue
             seg.text = kindness.only_theirs(seg.text)
+            if speakers.known(seg.speaker) and asks(referee_action or "") and kindness.them(session, trouble):
+                seg.text = ""  # "I ask what she will do tomorrow", and Mama Sato told of her own plans (live, 2027-01-02)
             if not speakers.known(seg.speaker):
                 name = kindness.whose(session, trouble, seg.speaker)
                 seg.speaker, seg.text = name or seg.speaker, seg.text if name else ""

@@ -19,7 +19,9 @@ def test_a_sad_stranger_has_their_own_trouble_for_the_whole_scene(tmp_path):
 
 
 def test_the_job_is_cut_from_their_words():
-    assert kindness.only_theirs("You're asking the wrong question. You came for the case. I cooked for six.") == "You're asking the wrong question. I cooked for six."
+    assert kindness.only_theirs("You're asking the wrong question. You came for the case. I cooked for six.") == "I cooked for six."
+    assert kindness.only_theirs("You don't get to ask for more. Some things are enough.") == ""
+    assert kindness.only_theirs("You don’t ask who else knows. You ask who else needs to know. No one else saw it.") == "No one else saw it."
 
 
 def test_one_word_is_a_move(tmp_path):
