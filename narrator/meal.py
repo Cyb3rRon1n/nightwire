@@ -14,7 +14,7 @@ _QUIET = re.compile(rf"^\W*I\s+(?:(?:just|slowly|quietly|happily|then)\s+)*(?:(?
 _MORE = re.compile(r"\b(?:case|job|jun|hachi|work|docks?|pier|courier|deal|debts?|owe|find|who|where|when|news|trouble|repo|crew|kuze|kaminari|steal|poison|slip|follow|spy|overhear|eavesdrop|bribe|buy (?:him|her|them)|"
                    r"fight|punch|throw|hide|secret|robot|android|invite|for (?:everyone|everybody)|about|look(?:ing)? (?:at|for|closely)|check|inspect|study|smell)\b", re.I)
 _BUSINESS = re.compile(r"\b(?:kaminari|kuze|torite|keiretsu|repo(?: (?:crews?|men|boys|man))?|docks|hachi|jun|jun['’]s|goro|ryo|cases?|debts?|owes?|favou?rs?|jobs?|deal|data|status lights?|payment|price|"
-                       r"watching you|you['’]re late|the truth|then we talk|what(?:['’]s| is) the (?:word|news)|looking for|not here for|need to (?:talk|find|see|ask)|be (?:warned|careful)|took something|left in the dark|ran away|who ran)\b", re.I)
+                       r"watching you|you['’]re late|the truth|then we talk|what(?:['’]s| is) the (?:word|news)|looking for|not here for|need to (?:talk|find|see|ask)|be (?:warned|careful)|what comes next|for the road|need your strength|why you(?:['’]re| are) here|knowing (?:smile|look|nod)|^choose(?=[.!]?$)|took something|left in the dark|ran away|who ran)\b", re.I)
 
 
 def quiet(session: Session, action: str) -> bool:
