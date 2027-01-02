@@ -64,6 +64,7 @@ export function PhonePanel({ view, send, onClose }: { view: StateView; send: (ms
           </div>
           {selected && <p className="nw-phone-meta">{selected.role} · {trustLabel(selected.trust)}</p>}
           <div className="nw-phone-thread" role="log" aria-label={`Texts with ${name}`}>
+            {thread.length === 0 && !typing && <p className="nw-phone-empty">No texts with {name?.split(" ")[0]} yet. Write the first one below.</p>}
             {thread.map((m, i) => (
               <p key={i} className={m.sender === "me" ? "nw-bubble nw-bubble-me" : "nw-bubble"}>{m.text}</p>
             ))}

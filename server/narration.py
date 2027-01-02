@@ -1318,7 +1318,7 @@ async def _log_narration(session, response, store, tts_backend, player_id) -> st
         line = segment.text if segment.speaker == "narrator" else f"{segment.speaker}: {segment.text}"
         if segment.speaker != "narrator" and _is_a_name(segment.speaker):
             known = phone_of(session, player_id)["contacts"]
-            if not find_contact(known, segment.speaker):  # "Saeko" is Saeko Kirigaya, not a stranger
+            if not find_contact(known, segment.speaker) and not pets.is_one(session, segment.speaker):  # a robot dog has no phone; "Saeko" is Saeko Kirigaya, not a stranger
                 add_contact(session, player_id, segment.speaker.strip())
         texts.append(line)  # with the speaker, so the referee can tell narration from what NPCs say
         session.log.append(line)

@@ -45,3 +45,9 @@ def test_a_found_noodle_place_has_a_counter(tmp_path):
     s.location = "storm drain · Ikebe Low"
     assert stall.kit(found.counter(s)) is None
     assert shot.dish("a pair of chopsticks") == "a steaming bowl of food"
+
+
+def test_what_is_said_loses_the_stage_direction():
+    from narrator.suggestions import _spoken
+    assert _spoken('“You nod. "You’re not my dog. Then what are you?”') == "“You’re not my dog. Then what are you?”"
+    assert _spoken("You know the trains. But which one runs?") == "“You know the trains. But which one runs?”"
