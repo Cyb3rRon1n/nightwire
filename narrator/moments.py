@@ -11,7 +11,7 @@ from pathlib import Path
 
 from engine.character import CharacterSheet, is_tsukumogami
 from engine.session import Session
-from narrator import missing
+from narrator import missing, pets
 from narrator.cast import _player_turns
 from narrator.face import _plain
 from narrator.image_prompt import NEGATIVE, QUALITY
@@ -224,7 +224,7 @@ def due(session: Session, player_id: str, before: tuple) -> bool:
     character = session.characters.get(player_id)
     if character is None or player_id in session.pending_rolls or session.in_combat or missing.no_picture(session):
         return False
-    asked = photo(last_action(session, player_id)) is not None and not (session.moments and session.moments[-1]["turn"] == _player_turns(session))
+    asked = (photo(last_action(session, player_id)) is not None or bool(pets.wishes(last_action(session, player_id)))) and not (session.moments and session.moments[-1]["turn"] == _player_turns(session))
     if not asked and session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
         return False
     if _in_own_room(session, player_id, character.lifepath):  # there is no picture of it: a bedroom came out as an alley (live, 2026-12-31)

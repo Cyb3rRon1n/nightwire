@@ -24,6 +24,12 @@ def of(session: Session) -> dict | None:
     return next((p for n, p in session.found.items() if session.location == where(n, p)), None)
 
 
+def counter(session: Session) -> dict | None:
+    """A noodle place they found, as somewhere with a counter to draw (narrator/stall.py)."""
+    p = of(session)
+    return {"kind": session.location.split(SEP)[0], "district": p["district"]} if p else None
+
+
 def where(name: str, p: dict) -> str:
     return f"{name}{SEP}{p['district']}"
 

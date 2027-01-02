@@ -25,3 +25,23 @@ def test_somebody_who_asks_for_a_dragon_gets_one(tmp_path):
     s = _game(tmp_path)
     assert pets.wishes("can we find a dragon") == "dragon" and "found their dragon" in pets.note(s, "p1", "can we find a dragon")
     assert pets.wishes("I tell Jun the dragon tattoo looks old.") is None
+
+
+def test_the_dog_is_really_there(tmp_path):
+    s = _game(tmp_path)
+    said = "i have a robot dog called biscuit and he can talk"
+    assert "dog" not in pets.without(said) and "pistol" in pets.without("I have a dog called Rex and a pistol.")
+    s.log.append(f"p1: > {said}")
+    assert pets.beside(s, "p1", "Biscuit wags its tail.") == "a small friendly robot dog" and pets.beside(s, "p1", "Rain.") == ""
+
+
+def test_a_found_noodle_place_has_a_counter(tmp_path):
+    from narrator import found, shot, stall
+    s = _game(tmp_path)
+    s.found["noodle place"] = {"district": "Ikebe Low", "night": 1, "note": ""}
+    s.location = "noodle place · Ikebe Low"
+    assert stall.kit(found.counter(s)) and "noodle place" in stall.empty(found.counter(s), stall.kit(found.counter(s)), stall.GUEST)
+    s.found["storm drain"] = {"district": "Ikebe Low", "night": 1, "note": ""}
+    s.location = "storm drain · Ikebe Low"
+    assert stall.kit(found.counter(s)) is None
+    assert shot.dish("a pair of chopsticks") == "a steaming bowl of food"

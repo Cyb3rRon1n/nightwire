@@ -9,7 +9,7 @@ import httpx
 
 from engine.persistence import JSONFileSessionStore
 from engine.session import Session
-from narrator import cinema, film, kindness, missing, moments, own, shot, stall, together
+from narrator import cinema, film, found, kindness, missing, moments, own, pets, shot, stall, together
 from narrator.cast import _player_turns
 from narrator.image_prompt import QUALITY
 from server.views import CHARACTER_ART
@@ -100,6 +100,10 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
     elif friend := together.friend(session, player_id):
         other, seen = friend, (store.directory / friend.portrait_path).read_bytes()
         tags = await moments.look(narrator_client, friend, seen)
+    if eyes and (wish := pets.wishes(action)):
+        await _unload((narrator_client, tts_backend))
+        asked = pets.sky(wish, words)
+        return await image_backend.compose([art], asked, ", ".join([QUALITY, f"no humans, scenery, {wish}, night sky, glowing, {words}", moments.STYLE]), moments.pov_negative(words), film.WIDE), "", asked
     subject = moments.photo(action) if eyes else None
     mine = session.venues.get(player_id)
     if (other is None or re.search(r"\b(?:customer|guest|regular|client)s?\b", subject or "", re.I)) and mine and own.of(session) is mine and (here := next((n for n in reversed(mine["guests"]) if n in session.present), None)):
@@ -122,17 +126,25 @@ async def _as_told(session: Session, store: JSONFileSessionStore, narrator_clien
             tags = await moments.look(narrator_client, owner, seen)
         if other is not None or not eyes:
             return await _at_stall(session, venue, k, plate, (narrator_client, tts_backend), image_backend, player_id == owner_id, person, portrait, other, stranger or tags, seen, eyes, bool(re.search(r"\b(?:eat|slurp|drink|sip|bite|tast)", action, re.I)))
+    if not venue and eyes and (k := stall.kit(spot := found.counter(session))):  # they ate noodles in an empty alley (live, 2027-01-02)
+        first = subject is None and all(m["place"] != session.location for m in session.moments)
+        art, words = await _stall_plate(session, store, image_backend, "found", stall.GUEST, art, k, (narrator_client, tts_backend), spot), stall.words(spot, k)
+        venue = spot
+        if first and not pets.beside(session, player_id, f"{action} {story}"):
+            return art, "", "the new place itself"
     told = await shot.describe(narrator_client, character.name, other.name if other else None, action, story)
-    if eyes and subject is None and seen is None and (found := kindness.begun(session, player_id, action)):
+    if eyes and subject is None and seen is None and (unhappy := kindness.begun(session, player_id, action)):
         if other is None:
-            sex = re.search(r"\b(woman|lady|man)\b", f"{found} {story}", re.I)
+            sex = re.search(r"\b(woman|lady|man)\b", f"{unhappy} {story}", re.I)
             stranger, tags = {"lady": "woman"}.get(sex[1].lower(), sex[1].lower()) if sex else "person", ["1other"]
             other = SimpleNamespace(name="", who=stranger, slug="")
-        if re.search(r"\bold(?:er)? (?:man|woman|lady)\b|\belderly\b", found, re.I):  # he was drawn at twenty-five (live, 2027-01-02)
-            stranger = f"{'old woman' if re.search(r'woman|lady', found, re.I) else 'old man'} of seventy with grey hair and a lined face"
+        if re.search(r"\bold(?:er)? (?:man|woman|lady)\b|\belderly\b", unhappy, re.I):  # he was drawn at twenty-five (live, 2027-01-02)
+            stranger = f"{'old woman' if re.search(r'woman|lady', unhappy, re.I) else 'old man'} of seventy with grey hair and a lined face"
         told = replace(told, other=shot.SAD, objects=(), player="looks")
     if subject is not None:  # through the lens: no hands, no phone
         told = replace(told, player="looks", objects=(shot.dish(subject), *told.objects[1:2]) if thing else told.objects)
+    if eyes and subject is None and other is None and (pet := pets.beside(session, player_id, f"{action} {story}")):
+        told = replace(told, objects=(pet, *(o for o in told.objects[:1] if not shot._PET.search(o))), player="looks")
     if us and other is not None:
         told = replace(told, other="smiles a little, leaning in" if eyes else shot.US, player="looks", objects=())
     if missing.pet_away(session):
@@ -176,9 +188,9 @@ async def _unload(backends: tuple) -> None:
             pass
 
 
-async def _stall_plate(session: Session, store: JSONFileSessionStore, image_backend, owner_id: str, side: str, art: bytes, k: stall.Kit, backends: tuple) -> bytes:
+async def _stall_plate(session: Session, store: JSONFileSessionStore, image_backend, owner_id: str, side: str, art: bytes, k: stall.Kit, backends: tuple, spot: dict | None = None) -> bytes:
     """A player's own place from one side of its counter, drawn once and kept."""
-    venue = session.venues[owner_id]
+    venue = spot or session.venues[owner_id]
     made = re.sub(r"[^a-z0-9]+", "-", f"{owner_id} {venue['kind']} {venue['district']} {side}".lower())
     path = store.directory / "images" / session.session_id / f"stall-{made}.png"
     if path.is_file():

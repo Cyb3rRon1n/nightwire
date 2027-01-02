@@ -39,6 +39,23 @@ def note(session, player_id: str, action: str) -> str:
     return out
 
 
+def without(action: str) -> str:
+    """Their words without the pet: "You reach for the robot dog, but it isn't there." (live, 2027-01-02)."""
+    return _HAS.sub("am here", action)
+
+
+def beside(session, player_id: str, text: str) -> str:
+    """"a small friendly robot dog", when the story has it in view."""
+    return next((f"a small friendly {kind}" for name, (kind, _) in of(session, player_id).items() if re.search(rf"\b{re.escape(name)}\b", text, re.I)), "")
+
+
+def sky(thing: str, place_words: str) -> str:
+    """What to draw when they asked for a dragon."""
+    return (f"Edit image 1 and keep it: the same street, buildings, darkness and colours stay exactly where they are ({place_words}). High above the roofs, huge and wonderful, a {thing} made of "
+            f"glowing paper and light flies across the night sky, its warm light falling softly on the wet roofs and the street. The whole {thing} is in the picture. Nobody is in the picture. "
+            "Anime film still, soft cel shading, thin lines, as in image 1. No text.")
+
+
 def _just_now(action: str) -> dict[str, tuple[str, bool]]:
     m = _HAS.search(action)
     return {m[2][0].upper() + m[2][1:]: (m[1].lower(), bool(_TALKS.search(action)))} if m else {}

@@ -102,6 +102,8 @@ _PET = re.compile(r"\b(cat|kitten|dog|puppy|crow)\b(?!['’-]|\s+(?:statue|mask|
 
 
 def dish(thing: str) -> str:
+    if re.search(r"\bchopsticks?\b", thing, re.I):
+        return "a steaming bowl of food"  # two beams across an empty alley (live, 2027-01-02)
     return _DISH.sub(r"grilled \1 on rice in a bowl", thing.strip())
 
 
@@ -114,8 +116,9 @@ async def describe(client, player: str, other: str | None, action: str, story: s
     light = _clean(answer.get("light"), ())
     if pet := _PET.search(f"{action} {story}"):  # she asked who else fed the cat, and the picture had a curtain (live, 2026-12-31)
         objects = [f"a small {pet[1].lower()}", *(o for o in objects if not _PET.search(o))]
+    objects = list(dict.fromkeys(objects))
     return Shot(_unnamed(_acts(action, bool(other)), other), (_seen(_clean(answer.get("other_does"), names), story) or _written(other, story) or "stands facing the other person") if other else "",
-                tuple(o for o in objects if o and _told(o, f"{action} {story}")), light if light and any(_told(w, story) for w in light.split()) else "")
+                tuple(o for o in objects if o and (_told(o, f"{action} {story}") or o == "a steaming bowl of food")), light if light and any(_told(w, story) for w in light.split()) else "")
 
 
 def _kind(tags: list[str]) -> str:
