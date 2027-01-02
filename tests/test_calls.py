@@ -104,6 +104,7 @@ def test_an_evening_at_moms_stays_an_evening(tmp_path):
     from narrator import moments
     assert calls.homely("Your brother's still out. Did you get the message?", "I go to my mom's place.") == ""
     assert calls.homely("You were always the quiet one. Like you were waiting for something to go wrong. And it did, didn't it?", "I ask about me.") == "You were always the quiet one."
+    assert calls.homely("He said he'd be home by now.", "I go to my mom's place.") == ""
     assert "danger" in calls.homely("You are in danger.", "I tell her I am in trouble.")
     s = _game(tmp_path)
     phone.add_contact(s, "p1", "Mom", "family")

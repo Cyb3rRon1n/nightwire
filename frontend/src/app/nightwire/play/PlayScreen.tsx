@@ -159,6 +159,7 @@ export function PlayScreen({ view, playerId, send, readyLabel, error, errorSeq, 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPhoneOpen(false);
+        if (menuRef.current?.open && menuRef.current.contains(document.activeElement)) menuRef.current.querySelector("summary")?.focus();
         closeMenu();
       }
       if (event.key === "k" && (event.metaKey || event.ctrlKey)) {

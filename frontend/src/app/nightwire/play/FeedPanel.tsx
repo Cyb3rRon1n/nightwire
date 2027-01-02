@@ -233,7 +233,9 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
     setAloud(!aloud);
   }
   const lineProps = (i: number) => ({ "data-reading": reading?.line === i || undefined });
-  const voice = (i: number) => voiced.has(i) && <VoiceButton playing={reading?.line === i} onClick={() => toggleLine(i)} />;
+  // Tab stops only at the newest turn: the suggestions lay behind every line of the story (keyboard test 2027-01-02).
+  const stop = (i: number) => (i < lastOwn ? -1 : undefined);
+  const voice = (i: number) => voiced.has(i) && <VoiceButton playing={reading?.line === i} tab={stop(i)} onClick={() => toggleLine(i)} />;
 
   const me = view.characters[playerId];
   const goal = view.active_objectives[0];
@@ -397,7 +399,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             const counted = ++imageIndex;
             const index = view.images?.includes(imageMatch[1]) ? view.images.indexOf(imageMatch[1]) : counted;
             return (
-              <button key={i} type="button" className="nw-scene-frame" onClick={() => onOpenGallery(index)} aria-label={`Open scene image ${index + 1} in the gallery`}>
+              <button key={i} type="button" className="nw-scene-frame" tabIndex={stop(i)} onClick={() => onOpenGallery(index)} aria-label={`Open scene image ${index + 1} in the gallery`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={mediaUrl(imageMatch[1])} alt="" loading="lazy" className="block w-full" onLoad={stickToBottom} />
               </button>
@@ -410,7 +412,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
             const big = view.moments?.[at];
             return (
               <figure key={i} className={big?.title ? "nw-moment nw-cinema" : big?.eyes ? "nw-moment nw-eyes" : "nw-moment"}>
-                <button type="button" onClick={() => onOpenGallery((view.images?.length ?? images.length) + Math.max(at, 0))} aria-label={`Open the picture: ${caption}`}>
+                <button type="button" tabIndex={stop(i)} onClick={() => onOpenGallery((view.images?.length ?? images.length) + Math.max(at, 0))} aria-label={`Open the picture: ${caption}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={mediaUrl(momentMatch[1])} alt="" loading="lazy" onLoad={stickToBottom} />
                   {big?.title && <span className="nw-cinema-title"><b>{big.title}</b>{big.line && <i>{big.line}</i>}</span>}
@@ -466,7 +468,7 @@ export function FeedPanel({ view, playerId, send, error, errorSeq, sceneArt, chi
           if (entry.kind === "meta" && entry.text.startsWith("[phone: ")) {
             const [who, ...rest] = entry.text.slice("[phone: ".length, -1).split(": ");
             return (
-              <button key={i} type="button" className="nw-sms" onClick={onOpenPhone} title="Open your phone">
+              <button key={i} type="button" className="nw-sms" tabIndex={stop(i)} onClick={onOpenPhone} title="Open your phone">
                 <SpeakerAvatar name={who} colour="var(--nw-gold)" look={view.speakers?.[who.toLowerCase()]} />
                 <span className="nw-sms-body">
                   <span className="nw-sms-from">{who} <i>text message</i></span>
@@ -625,6 +627,6 @@ function Words({ text, reading, line, skip = 0 }: { text: string; reading: Readi
 
 // A small play button at the end of a voiced line: the browser's full audio player between every paragraph broke the scene
 // (playthrough 2026-11-07), and a row of its own under each line took a third of a phone's screen (2026-12-29).
-function VoiceButton({ playing, onClick }: { playing: boolean; onClick: () => void }) {
-  return <button type="button" className="nw-voice" aria-label={playing ? "Stop reading" : "Read this line aloud"} onClick={onClick}>{playing ? "■" : "▶"}</button>;
+function VoiceButton({ playing, tab, onClick }: { playing: boolean; tab?: number; onClick: () => void }) {
+  return <button type="button" className="nw-voice" tabIndex={tab} aria-label={playing ? "Stop reading" : "Read this line aloud"} onClick={onClick}>{playing ? "■" : "▶"}</button>;
 }
