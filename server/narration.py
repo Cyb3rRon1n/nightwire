@@ -296,7 +296,7 @@ _BOY = re.compile(r"(\byou(?:['’]re| are)\s+(?:\w+\s+){0,3}?a\s+(?:\w+\s+)?|,\
 # A place card read out to the player, its notes included (live, 2026-12-29).
 _STAGE_NOTE = re.compile(r"\s*\b(?:Hazard|Hook|Secret|Wants|Voice|Can):\s[^.!?]*[.!?]?")
 # In every opening of five new games (2026-12-29).
-_LONG_SHADOWS = re.compile(r"(?:,\s*(?:their|its|his|her|the) (?:\w+ ){1,3}?|,?\s*)\bcasting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through)\b[^,.;!?—]*)?", re.I)
+_LONG_SHADOWS = re.compile(r"(?:,\s*(?:their|its|his|her|the) (?:\w+ ){1,3}?|,?\s*)\bcasting long(?:, \w+)? shadows(?: (?:over|across|on|onto|against|along|down|through|that|which|of|from)\b[^,.;!?—]*)?(?:, all \w+ed\b[^,.;!?—]*)?", re.I)
 # 'Three jobs, one tonight.' in stray quotes; an apostrophe inside a word is no quote.
 _WRAPPED = re.compile(r"\s*['‘]((?:(?<=\w)['’](?=\w)|[^'‘’])+)['’]\s*")
 _MOOD_NOTE = re.compile(r"^\W*Mood:\s*\w+[.,;]?\s*", re.I)  # "Okiku: Mood: sad. You think..." (test game 2026-12-29)
