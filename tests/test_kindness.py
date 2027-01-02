@@ -145,3 +145,46 @@ def test_the_players_own_words_are_no_answer(tmp_path):
     kept = N(narration=[N(speaker="Mama Sato", text="Yes. Then sit.")])
     _drop_echo(kept, 'I say to Mama Sato: "Yes."')
     assert kept.narration
+
+
+def test_kindness_to_somebody_known_is_no_business(tmp_path):
+    from narrator import kindness
+    from tests.test_makeover import _game
+    s = _game(tmp_path)
+    s.in_combat, s.present = False, ["Mama Sato", "Saeko Kirigaya"]
+    assert kindness.cares(s, "I ask Saeko how long it has been since somebody asked how they are.") == "Saeko Kirigaya"
+    s.log.append("Saeko Kirigaya: Three weeks.")
+    assert kindness.cares(s, "I don't want anything from you. I just think nobody should eat alone.") == "Saeko Kirigaya"
+    assert kindness.CARE in kindness.note(s, "p1", "I ask Saeko if we can do this again next week.")
+    assert kindness.cares(s, "I ask Saeko about the case.") is None
+    assert kindness.no_business("Three weeks since someone asked. If you want the case, find Ryo. He's in the docks.") == "Three weeks since someone asked."
+
+
+def test_a_text_typed_in_the_story_is_sent(tmp_path):
+    from engine import phone
+    from narrator import ooc
+    from tests.test_makeover import _game
+    s = _game(tmp_path)
+    s.present = []
+    phone.add_contact(s, "p1", "Saeko Kirigaya", "creditor", pace=-1)
+    for typed, words in (("I text Saeko: want to get tea with me?", "want to get tea with me?"), ("I text Saeko that I'm on my way", "I'm on my way"), ("I send a message to Saeko Kirigaya saying hello", "hello")):
+        assert ooc.texts(s, "p1", typed) == ("Saeko Kirigaya", words), typed
+    for other in ("I text Saeko", "I read the text from Saeko.", "I text Ana: hi", "I call Saeko and tell her hi."):
+        assert ooc.texts(s, "p1", other) is None, other
+
+
+async def test_the_answer_stands_in_the_story(tmp_path):
+    from engine import phone
+    from engine.persistence import JSONFileSessionStore
+    from server.narration import handle_action
+    from tests.test_makeover import _game
+
+    class Writer:
+        async def judge(self, messages, schema):
+            return {"reply": "Tea? An hour, then."}
+    s = _game(tmp_path)
+    s.present = []
+    phone.add_contact(s, "p1", "Saeko Kirigaya", "creditor", pace=-1)
+    await handle_action(s, Writer(), JSONFileSessionStore(tmp_path), None, None, "p1", {"text": "> I text Saeko: want to get tea with me?"})
+    assert s.log[-1] == "[phone: Saeko Kirigaya: Tea? An hour, then.]" and not phone.unread(s, "p1").get("Saeko Kirigaya")
+    assert "want to get tea" in str(s.npc_memory["Saeko Kirigaya"])
