@@ -113,6 +113,7 @@ class JSONFileSessionStore:
             offers=data.get("offers", {}),
             missing=data.get("missing", {}),
             venues=data.get("venues", {}),
+            rooms=data.get("rooms", {}),
             found=data.get("found", {}),
             searched=data.get("searched", {}),
             everyday=data.get("everyday", {}),

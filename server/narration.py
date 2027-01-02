@@ -35,7 +35,7 @@ from narrator import craft, people, risk, speakers, tongue
 from narrator import aims, promises
 from narrator.promises import business_line, call_in
 from narrator import clock, clocks, director, gossip, memory, mysteries, pets, places, possible, ratings
-from narrator import apart, calls, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, meal, missing, own, table
+from narrator import apart, calls, climb, crimescene, episode, felt, first_job, found, hands, kindness, loot, makeover, meal, missing, own, room, table
 from narrator.promises import FIRST_JOB, in_scene
 from narrator.cast import absent_speakers, keep_away_keepers, note as note_cast, present_line, refresh as refresh_cast
 from narrator.souls import souls_line
@@ -1237,8 +1237,13 @@ async def handle_action(
         aside += pets.note(session, player_id, unwrap(action_text)[0])
         if pets.wishes(unwrap(action_text)[0]):
             must_roll, no_roll = False, True  # "can we find a dragon" was a Perception roll, and no dragon (live, 2027-01-02)
+    at_home = not trade and not handover and not opened and not visiting and not session.in_combat and not unwrap(action_text)[1] and (own_room or not (going and arrival)) and room.note(session, player_id, action_text, arriving=bool(own_room))
+    if at_home:
+        if not own_room:
+            room.alone(session, player_id, action_text)
+        aside += at_home
     kind = "" if trade or handover or opened else kindness.note(session, player_id, unwrap(action_text)[0])
-    aside += kind or ("" if trade or handover or opened or calls.with_family(session, player_id) or not (session.present or meal.tune(session, action_text) or meal.made(session, action_text)) else meal.note(session, player_id, action_text))
+    aside += kind or ("" if trade or handover or opened or at_home or calls.with_family(session, player_id) or not (session.present or meal.tune(session, action_text) or meal.made(session, action_text)) else meal.note(session, player_id, action_text))
     if not unwrap(action_text)[1] and goes_to_sleep(session, unwrap(action_text)[0]):  # "They don't sleep. They wait.", and then the new night (live, 2027-01-02)
         aside += f"\n\nEngine: {character.name} falls asleep in this scene and sleeps until the next evening. End there; nothing wakes them."
     aside += "" if must_roll or handover or opened or session.in_combat or unwrap(action_text)[1] else promises.keep(session, player_id, unwrap(action_text)[0])
@@ -1662,6 +1667,10 @@ async def _run_turn(
     if session.location == calls.HOME and calls.with_family(session, player_id):
         for seg in response.narration:
             seg.text = calls.homely(seg.text, referee_action or "") or ("" if seg.speaker == "narrator" else "Eat something first. It's still warm.")
+    if room.MARK in prompt_text:
+        room.quiet(session, player_id, response, referee_action or "")
+        if not response.narration:
+            response.narration.append(NarrationSegment(speaker="narrator", text=room.QUIET))
     if meal.calm(prompt_text):
         ask, plain = meal.word(prompt_text)
         here = [*session.present, *re.findall(r"\w+", session.location or "")]
@@ -1804,6 +1813,10 @@ async def _run_turn(
     felt.body(session, player_id, health_before, points_before)
     refresh_cast(session, referee_action or prompt_text)  # update_world or the referee may have moved them
     note_cast(session, [(seg.speaker, seg.text) for seg in response.narration])
+    if room.MARK in prompt_text and referee_action:
+        for thing in room.keep(session, player_id, referee_action):
+            felt.say(session, f"In {'your' if len(session.characters) == 1 else session.characters[player_id].name + chr(8217) + 's'} room now: {thing}.")
+        room.alone(session, player_id, referee_action)
     if narration_text and (actor_line is not None or referee_action):
         director.tick(session, player_id, health_before)
         episode.tick(session, player_id, referee_action or "", [r.get("outcome", "") for r in director._rolls_this_turn(session)])
@@ -2098,7 +2111,7 @@ async def refresh_suggestions(session: Session, narrator_client: NarratorClient,
         session.log.append(f"[chips error: {e}]")
         raw, chips = [], []  # the way on is still offered
     chips = [*({"id": uuid.uuid4().hex[:8], "text": text, "skill": None, "attribute": None, "stakes": None, "difficulty": None}
-               for text in own.options(session)), *chips][:3]
+               for text in own.options(session) or room.ideas(session, player_id)), *chips][:3]
     kept = [c["text"] for c in chips]
     quiet = kindness.grieves(session, player_id, "")  # "I ask Hachi for Jun's case." under the candle for a grandmother (live, 2027-01-02)
     if quiet:

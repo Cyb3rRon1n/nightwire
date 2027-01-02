@@ -175,17 +175,6 @@ def mark(session: Session) -> tuple:
     return session.location, len([j for j in session.journal if j["kind"] == "done"]), session.journal[-1:]
 
 
-def _in_own_room(session: Session, player_id: str, lifepath: str) -> bool:
-    from narrator.movement import destination, home, outside  # lazy: it reads the world
-    for line in reversed(session.log):
-        if line.startswith(f"{player_id}: "):
-            if home(line, lifepath) == session.location:
-                return True
-            if destination(line) or outside(line, session.location):
-                return False
-    return False
-
-
 _PHOTO = re.compile(r"\b(?:I|and|to)\s+(?:\w+ly\s+)?(?:(?:take|snap|shoot)\s+(?:a |an |another |one |some |her |his |their )?(?:\w+ )?(?:photo|photograph|picture|pic|snapshot|polaroid|selfie)s?\b(?:\s+of\s+(?P<of>[^.!?,]+))?|photograph\s+(?P<it>[^.!?,]+))", re.I)
 _SOMEBODY = re.compile(r"\b(?:me|us|myself|her|him|them|man|woman|lady|guy|person|people|stranger|singer|friends?|every(?:body|one)|vendor|customers?|guests?|regulars?|clients?|cook|driver|dancer|biker|worker)\b", re.I)
 _CHILD = re.compile(r"\b(?:kids?|child(?:ren)?|boys?|girls?|bab(?:y|ies)|toddlers?|students?|schoolgirls?|schoolboys?)\b", re.I)
@@ -227,10 +216,10 @@ def due(session: Session, player_id: str, before: tuple) -> bool:
     asked = (photo(last_action(session, player_id)) is not None or bool(pets.wishes(last_action(session, player_id)))) and not (session.moments and session.moments[-1]["turn"] == _player_turns(session))
     if not asked and session.moments and _player_turns(session) - session.moments[-1]["turn"] < EVERY:
         return False
-    from narrator import calls  # lazy: it reads the help desk
+    from narrator import calls, room  # lazy: they read the help desk
     if calls.with_family(session, player_id):  # their flat has no picture either: Mom stood in the street, beside a kettle (live, 2027-01-02)
         return False
-    if _in_own_room(session, player_id, character.lifepath):  # there is no picture of it: a bedroom came out as an alley (live, 2026-12-31)
+    if room.inside(session, player_id):  # there is no picture of it: a bedroom came out as an alley (live, 2026-12-31)
         return False
     location, _, last = before
     finished = session.journal[-1:] != last and any(j["kind"] == "done" and j["turn"] >= _player_turns(session) - 1 for j in session.journal[-3:])
