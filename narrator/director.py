@@ -146,8 +146,8 @@ def tick(session: Session, player_id: str, health_before: int) -> None:
     session.quiet_turns = session.quiet_turns + 1 if rise < 0 else 0
     gossip.tick(session)
     last = max(session.events_used.values(), default=-MIN_GAP)
-    from narrator import aims, episode, first_job, kindness, own  # lazy: the first job reads the clock
-    if (not aims.calm(session) and not own.of(session) and not kindness.begun(session, player_id, "") and session.quiet_turns >= QUIET_TURNS and not first_job.busy(session, _player_turns(session)) and not session.breather and not session.pending_world_events
+    from narrator import aims, calls, episode, first_job, kindness, own  # lazy: the first job reads the clock
+    if (not aims.calm(session) and not own.of(session) and not kindness.begun(session, player_id, "") and not calls.with_family(session, player_id) and session.quiet_turns >= QUIET_TURNS and not first_job.busy(session, _player_turns(session)) and not session.breather and not session.pending_world_events
             and _player_turns(session) - last >= MIN_GAP and (event := pick(session, player_id))):
         fire(session, event)
         session.quiet_turns = 0

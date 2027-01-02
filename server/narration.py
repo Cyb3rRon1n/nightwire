@@ -1658,6 +1658,9 @@ async def _run_turn(
         if not _someone_speaks(response):
             if line := await answer(narrator_client, session, who, referee_action or "", card=f"An ordinary person of this city, unhappy tonight: {trouble}. You talk plainly about that and nothing else."):
                 response.narration.append(NarrationSegment(speaker=who, text=line))
+    if session.location == calls.HOME and calls.with_family(session, player_id):
+        for seg in response.narration:
+            seg.text = calls.homely(seg.text, referee_action or "") or ("" if seg.speaker == "narrator" else "Eat something first. It's still warm.")
     if kindness.CARE in prompt_text:
         for seg in response.narration:
             if seg.speaker != "narrator":

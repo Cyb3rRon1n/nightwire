@@ -73,7 +73,16 @@ async def test_words_that_only_come_back_are_asked_for_again():
 
 @pytest.mark.parametrize("typed", ["> I go to my mom's place.", "I visit my mom.", "I go to see my mom.", "I take a taxi to my mom's flat.", "I go home to my mom.", "I go to mom's."])
 def test_her_door(tmp_path, typed):
-    assert calls.visit(_game(tmp_path), "p1", typed) == "Mom"
+    s = _game(tmp_path)
+    phone.add_contact(s, "p1", "Mom", "family")
+    assert calls.visit(s, "p1", typed) == "Mom"
+
+
+@pytest.mark.parametrize("typed", ["> I go to Mama Sato's izakaya.", "I go to mama sato", "I visit Mama Sato.", "I go to see Mama Sato.", "I take a taxi to Mama Sato's izakaya.", "I go to mom's.", "I call Mama Sato.", "I go to the family restaurant."])
+def test_mama_sato_is_nobodys_mother(tmp_path, typed):
+    s = _game(tmp_path)
+    assert calls.visit(s, "p1", typed) is None and calls.family(s, "p1", typed) is None
+    assert not s.people and "Mama" not in phone.phone_of(s, "p1")["contacts"]
 
 
 async def test_she_is_home_and_stays_in_the_room(tmp_path):
@@ -89,3 +98,14 @@ async def test_she_is_home_and_stays_in_the_room(tmp_path):
         assert any(line.startswith("Mom: Shoes off") for line in s.log), s.log
         assert "small warm flat" in str(sent[-1])
     assert list(s.people) == ["Mom"]
+
+
+def test_an_evening_at_moms_stays_an_evening(tmp_path):
+    from narrator import moments
+    assert calls.homely("Your brother's still out. Did you get the message?", "I go to my mom's place.") == ""
+    assert calls.homely("You were always the quiet one. Like you were waiting for something to go wrong. And it did, didn't it?", "I ask about me.") == "You were always the quiet one."
+    assert "danger" in calls.homely("You are in danger.", "I tell her I am in trouble.")
+    s = _game(tmp_path)
+    phone.add_contact(s, "p1", "Mom", "family")
+    s.present, s.location = ["Mom"], calls.HOME
+    assert calls.with_family(s, "p1") == "Mom" and not moments.due(s, "p1", ("Ikebe Low", [], None))
