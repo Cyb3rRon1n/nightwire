@@ -40,7 +40,7 @@ def note(session: Session, player_id: str, action: str) -> str:
     if not found:
         return ""
     trouble = _TROUBLES[zlib.crc32(f"{session.session_id} {found}".encode()) % len(_TROUBLES)]
-    return (f"\n\nEngine: the unhappy stranger with the player {MARK}: {trouble}. It is the whole scene. They tell it bit by bit, in plain words, when asked or given time; kindness helps a little. "
+    return (f"\n\nEngine: the unhappy stranger with the player {MARK}: {trouble}. It is the whole scene, and those facts stay exactly as they are: no other version, nothing new since. They tell it bit by bit, in plain words, when asked or given time; kindness helps a little. "
             "They are nobody's messenger: no job, no debt, no crime, no danger, and nobody from the player's work is known to them. Stay with these two; keep it quiet and warm.")
 
 

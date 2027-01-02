@@ -802,6 +802,11 @@ def _left_unsaid(session: Session, action: str, response) -> str | None:
         who = mysteries.asked(session, action, going=True)
         if who in session.present and spoke and not any(speakers.known(s) for s in spoke):
             return who
+        # "Yes." and "No." to Hachi, and she only looked at the conveyor belt (live, 2027-01-02).
+        told = re.match(r"\W*I (?:say (?:\w+ )?to|answer) ([^:,.\"“]+)", action, re.I)
+        here = next((n for n in session.present if told and speakers.known(n) and told[1].strip() in (n, n.split()[0])), None)
+        if here and not spoke and not any(re.search(r"[\"“‘]\w", seg.text) for seg in response.narration):
+            return here
     elif m := _SHOWS_NAMED.search(action):  # "I show Mama Sato my folding knife", and only Tomoe had something to say (live, 2027-01-01)
         who = next((n for n in session.present if speakers.known(n) and re.search(rf"\b{re.escape(n)}\b", action[m.end():])), None)
         if who and who not in spoke and not any(who in seg.text and re.search(r"[\"“‘]\w", seg.text) for seg in response.narration):

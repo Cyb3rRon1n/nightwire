@@ -46,3 +46,30 @@ def test_a_gift_to_a_stranger_leaves_the_pocket(tmp_path):
     c = s.characters["p1"]
     c.inventory = ["phone", "transit card"]
     assert "the stranger" in hands.gives(s, "p1", "I say goodnight and give them my transit card.") and c.inventory == ["phone"]
+
+
+def test_nothing_from_the_street_breaks_in_on_them(tmp_path, monkeypatch):
+    from narrator import director
+    s = _game(tmp_path)
+    s.in_combat, s.location, s.quiet_turns, s.active_objectives, s.breather = False, "Tenjō Heights", 9, [], 0
+    fired = []
+    monkeypatch.setattr(director, "pick", lambda *a: "event")
+    monkeypatch.setattr(director, "fire", lambda _s, e: fired.append(e))
+    monkeypatch.setattr(director, "_player_turns", lambda _s: 40)
+    s.log = [f"p1: > {FOUND}", "woman: Hm.", "p1: > I ask if there is somebody they can call."]
+    director.tick(s, "p1", 100)
+    assert not fired
+    s.log, s.quiet_turns = ["p1: > I look at the rain."], 9
+    director.tick(s, "p1", 100)
+    assert fired
+
+
+def test_a_plain_yes_gets_a_reply(tmp_path):
+    from types import SimpleNamespace as N
+    from server.narration import _left_unsaid
+    s = _game(tmp_path)
+    s.present = ["Hachi"]
+    quiet = N(narration=[N(speaker="narrator", text="Her eyes flick to the conveyor belt.")])
+    assert _left_unsaid(s, 'I say to Hachi: "Yes."', quiet) == "Hachi"
+    assert _left_unsaid(s, 'I say to Hachi: "Yes."', N(narration=[N(speaker="Hachi", text="Good.")])) is None
+    assert _left_unsaid(s, "I look at Hachi.", quiet) is None
