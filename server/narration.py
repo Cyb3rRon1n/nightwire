@@ -1598,7 +1598,7 @@ async def _run_turn(
             _tidy(response)
             session.log.append(f"[answered: {silent}]")
     if kindness.MARK in prompt_text:
-        trouble = prompt_text.split(kindness.MARK + ": ", 1)[1].split(". It is the whole", 1)[0]
+        trouble = prompt_text.split(kindness.MARK + ": ", 1)[1].split(". ", 1)[0]
         for seg in response.narration:
             if seg.speaker == "narrator" or _is_player_voice(session, seg.speaker):
                 continue

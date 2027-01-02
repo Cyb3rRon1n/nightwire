@@ -9,7 +9,9 @@ def test_a_sad_stranger_has_their_own_trouble_for_the_whole_scene(tmp_path):
     s = _game(tmp_path)
     s.in_combat, s.location, s.log = False, "Tenjō Heights", []
     first = kindness.note(s, "p1", FOUND)
+    who = s.present[0]
     assert kindness.MARK in first
+    assert who in first and s.people[who]["trouble"] in first
     s.log = [f"p1: > {FOUND}", "woman: Hm."]
     assert kindness.note(s, "p1", "I ask what happened.") == first and kindness.note(s, "p1", "I offer to walk them home.") == first
     assert kindness.note(s, "p1", "I ask Hachi about the case.") == ""
@@ -109,3 +111,22 @@ def test_taking_them_somewhere_warm_is_still_the_same_scene(tmp_path):
     s.log.append(f"p1: > {move}")
     assert kindness.begun(s, "p1", "I ask what he will do tomorrow.")
     assert kindness.begun(s, "p1", "I ask Mama Sato for the bill.") is None
+
+
+def test_they_keep_one_name_and_come_along(tmp_path):
+    from narrator.cast import refresh
+    s = _game(tmp_path)
+    s.in_combat, s.location, s.cast_location = False, "Kuroshio Docks", "Kuroshio Docks"
+    s.people = {"Tetsu": {"who": "vending machine", "what": "", "district": "Kuroshio Docks", "place": "Kuroshio Docks", "turn": 0, "weight": 1, "returned": None}}
+    s.present, s.log = ["Tetsu"], []
+    found = "I see an old woman crying outside the pachinko hall and sit beside her."
+    kindness.note(s, "p1", found)
+    (who,) = s.present
+    assert who != "Tetsu" and s.people[who]["who"] == "old woman in tears"
+    s.log = [f"p1: > {found}"]
+    assert kindness.whose(s, s.people[who]["trouble"], "Tetsu") is None
+    move = "I take her to Mama Sato's izakaya and buy us both a hot drink."
+    s.location = "Mama Sato's izakaya"
+    assert who in kindness.note(s, "p1", move) and who in s.present
+    refresh(s, move)
+    assert who in s.present and "Mama Sato" in s.present

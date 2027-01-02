@@ -5,6 +5,7 @@ import re
 import zlib
 
 from engine.session import Session
+from narrator.cast import _player_turns
 from narrator.movement import destination
 from narrator.world import kuroshio
 
@@ -43,12 +44,35 @@ def begun(session: Session, player_id: str, action: str) -> str | None:
     return None
 
 
+def _meets(session: Session, found: str, trouble: str) -> str | None:
+    """Their own name from the first moment. The old woman spoke as Tetsu, a man at a vending machine, and was Tomoe an hour later (live, 2027-01-02)."""
+    from narrator import people  # lazy: it reads the cast
+    m = re.search(r"\b(old|elderly|young)?\s*(woman|lady|girl|man|boy|kid)\b", found, re.I)
+    who = " ".join(w.lower() for w in (m[1], m[2]) if w) if m else "stranger"
+    name = people.meet(session, f"{who} in tears", "sat with them on a bad night")
+    if name:
+        session.people[name]["trouble"] = trouble
+        session.present = [n for n in session.present if n == name or n not in session.people]
+    return name
+
+
+def along(session: Session) -> list[str]:
+    """Taken along to somewhere warm, they come in too."""
+    now = _player_turns(session)
+    return [n for n, p in session.people.items() if now - p.get("along", -9) <= 2]
+
+
 def note(session: Session, player_id: str, action: str) -> str:
     found = begun(session, player_id, action)
     if not found:
         return ""
     trouble = _TROUBLES[zlib.crc32(f"{session.session_id} {found}".encode()) % len(_TROUBLES)]
-    return (f"\n\nEngine: the unhappy stranger with the player {MARK}: {trouble}. It is the whole scene, and those facts stay exactly as they are: no other version, nothing new since. They tell it bit by bit, in plain words, when asked or given time; kindness helps a little. "
+    who = _meets(session, found, trouble) if found == action.lstrip("> ").strip() else them(session, trouble)
+    if who and _WITH.search(action):
+        session.people[who]["along"] = _player_turns(session)
+        session.present = list(dict.fromkeys([*session.present, who]))
+    named = f"Their name is {who}; only {who} tells it. " if who else ""
+    return (f"\n\nEngine: the unhappy stranger with the player {MARK}: {trouble}. {named}It is the whole scene, and those facts stay exactly as they are: no other version, nothing new since. They tell it bit by bit, in plain words, when asked or given time; kindness helps a little. "
             "They are nobody's messenger: no job, no debt, no crime, no danger, and nobody from the player's work is known to them. Stay with these two; keep it quiet and warm.")
 
 
