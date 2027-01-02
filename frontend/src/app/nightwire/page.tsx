@@ -8,6 +8,7 @@ import { CHROME } from "./chrome";
 import { SkillPicker, STARTING_SKILL_POINTS } from "./SkillPicker";
 import { AttributePicker, attributeBudgetRemaining, startingAttributes } from "./AttributePicker";
 import { PlayScreen } from "./play/PlayScreen";
+import { keepTranslatedPagesLive } from "@/lib/nightwire/translated";
 import { browserStore } from "@/lib/nightwire/safeStorage";
 import { normalizeId } from "@/lib/nightwire/ids";
 import { BUILDS } from "@/lib/nightwire/builds";
@@ -91,6 +92,7 @@ export default function NightwirePage() {
 
   // Remembered per browser, so a refresh goes straight back into the game (dry run 2026-11-06: a refresh lost
   // the session and asked for the IDs and the whole character form again).
+  useEffect(keepTranslatedPagesLive, []);
   useEffect(() => {
     const invited = new URLSearchParams(window.location.search).get("game");  // a friend's link: /nightwire?game=neon-4821
     const saved = browserStore.getItem(LAST_GAME_KEY);
