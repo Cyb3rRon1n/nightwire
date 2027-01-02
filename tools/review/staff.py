@@ -38,6 +38,9 @@ STAFF = [
      "(a white shirt never blue).", ["Design"], "#c084fc"),
     ("continuity", "Continuity reviewer", "AI, works blind", "Every locked detail in every view, on the right side; no "
      "invented extras; no props on a sheet; colours the same in every view.", ["Design"], "#4ade80"),
+    ("figure", "Figure reviewer", "AI, works blind", "Holds every view's body against the main picture and your words for "
+     "it: height, waist, hips, legs. Clothes may cover the figure but never hide or change it (a loose cardigan that widens "
+     "the hips fails).", ["Design"], "#fda4af"),
     ("hair", "Hair checker", "AI, works blind", "Sees only the head of each view, beside the main picture, and answers "
      "every hair and face row of the list: length, the shaved side, the streak, no cheek from behind.", ["Design"], "#fb7185"),
     ("clothes", "Clothes checker", "AI, works blind", "Sees only the body crops and answers every clothes row: sleeves, "
@@ -86,7 +89,7 @@ STAFF = [
 DEPARTMENTS = [
     ("Direction", "Decides what is good enough.", ("director", "lead")),
     ("Design", "Keeps the truth about each character.", ("writer", "cast", "keeper")),
-    ("Drawing review", "Checks the drawing as a whole.", ("model", "layout", "style", "acting")),
+    ("Drawing review", "Checks the drawing as a whole.", ("model", "figure", "layout", "style", "acting")),
     ("Checking", "Goes detail by detail, view by view, before any card reaches you.", ("continuity", "hair", "clothes", "accessories", "retouch")),
     ("Colour and measuring", "Numbers, not opinions.", ("colour", "measure", "finish")),
     ("Second opinion", "Other machines and programs that double-check.", ("nuc", "loops")),

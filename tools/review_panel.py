@@ -39,7 +39,7 @@ WHOLE_SET = "whole set"  # a Style issue about the set as a whole; holds like an
 SEVERITIES = ("identity", "learned", "cosmetic")
 HOLDING = ("identity", "learned")  # cosmetic is never a note or a hold
 PLAIN = {"layout": "Layout", "model": "Model", "colour": "Colour", "continuity": "Continuity", "acting": "Acting", "style": "Style",
-         "hair": "Hair", "clothes": "Clothes", "accessories": "Accessories", "retouch": "Retouch"}
+         "figure": "Figure", "hair": "Hair", "clothes": "Clothes", "accessories": "Accessories", "retouch": "Retouch"}
 # Part checkers (spec 2026-12-22-studio-departments): each sees only its parts' crops, beside the main reference, and
 # answers item by item from the inventory. Sides come from code (tools.inventory.expected_side), never from them.
 PART_REVIEWERS = {"hair": ("hair", "face"), "clothes": ("top", "bottom", "feet", "hands"), "accessories": ("accessory",)}
@@ -78,12 +78,24 @@ REVIEWERS = {
                        "panel is THIS character's own version of the feeling: a stock anime face that any character "
                        "could wear fails (severity learned), and name what would make it theirs",
                "sees": ["views", "expressions"]},
+    # owner 2027-01-01: Hachi's off-duty sheet passed 21 reviewers with a loose cardigan that hid her waist and widened
+    # her hips; every role compared the views with each other, none the body with the main reference
+    "figure": {"asks": "the body in every view is the main reference's body and matches the figure words: height in heads, "
+                       "torso and leg length, shoulders, bust, waist, hips; clothes may cover the body but never hide or "
+                       "change its shape (a loose, boxy or flared garment that hides the waist or widens the hips or "
+                       "shoulders fails, severity learned); every view the same figure, none shorter, wider or stockier",
+               "sees": ["views", "reference", "figure"]},
     "style": {"asks": "same line weight, shading and light as the pier artist and as the character's kept sheet when "
                       "one is given; every picture of this set drawn by the same hand as its siblings (face construction, "
                       "line, colouring): name the one that stands out. If the whole set shares a finish that differs from "
                       f"the kept sheet (heavier or darker lines, harder shading, flatter colour), say so on every picture "
                       f"with where \"{WHOLE_SET}\" and severity learned",
               "sees": ["views", "pier", "kept"]},
+}
+
+ART_FIGURE = {  # docs/art-direction.md proportions, for a character with no figure words of their own
+    "feminine": ["idol proportions: mature female, slender, narrow waist, large breasts, long legs, toned; not wide hips"],
+    "masculine": ["tall, lean idol-model figure: tall, slim, lean, long legs, broad shoulders (the big men and the old stay as drawn)"],
 }
 
 FORMAT = """Answer with JSON only, in a ```json block, one entry per picture named above:
@@ -175,6 +187,9 @@ def brief(reviewer: str, who: str, state: str, views: dict[str, Path], facts: di
         out += ["", f"The style reference (the pier picture): {_abs(PIER)}"]
     if "kept" in sees and (kept := kept_look(who, state)):
         out += [f"The character's kept sheet (passed and installed for this outfit; the look to match): {_abs(kept)}"]
+    if "figure" in sees:
+        out += ["", "Figure words (the owner's, for this character's body in every outfit):",
+                *[f"- {x}" for x in d.figure or ART_FIGURE.get(d.presentation or "", ["as in the main reference"])]]
     if "identity" in sees:
         out += ["", "Identity (stays the same in every outfit):", *[f"- {x}" for x in d.identity]]
         out += ["Required: " + ", ".join(required_for(d, state))]

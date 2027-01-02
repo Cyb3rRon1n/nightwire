@@ -91,6 +91,19 @@ def test_notes_reach_expression_panel_files(tmp_path, monkeypatch):
     assert json.loads((d / "checks.json").read_text()) == {"Polite.png": {"panel": ["Acting: grin (mouth)"]}}
 
 
+def test_figure_brief_carries_owner_body_words_and_reference_others_do_not():
+    views = {"front": Path("/x/f.png")}
+    b = brief("figure", "hachi", "offduty", views, {})
+    assert "narrow waist that shows in every outfit" in b and "ed-hachi-92-full.jpg" in b
+    assert "Figure words" not in brief("style", "hachi", "offduty", views, {})
+
+
+def test_figure_brief_falls_back_to_art_direction_words():
+    from narrator.designs import load_designs
+    who = next(k for k, d in load_designs().items() if d.kind == "character" and not d.figure and d.presentation == "masculine")
+    assert "tall, lean idol-model figure" in brief("figure", who, "signature", {"front": Path("/x/f.png")}, {})
+
+
 def test_brief_cli_reads_checks_json_and_facts_override(tmp_path, capsys):
     d = _panels(tmp_path)
     (d / "checks.json").write_text('{"x/Neutral.png": {"notes": ["no face"], "numbers": {"full body": 0.91}, "held": false}}')

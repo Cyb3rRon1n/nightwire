@@ -23,7 +23,7 @@ from pathlib import Path
 
 from tools import review_panel
 
-ROLES = ("model", "continuity", "style", "colour")
+ROLES = ("model", "continuity", "style", "colour", "figure")
 PART_ROLES = tuple(review_panel.PART_REVIEWERS)
 QA_PY = Path.home() / ".cache/nightwire-qa/bin/python"
 PROMPT = ("You are one blind reviewer on an art studio's review panel. Read your brief and follow it exactly: {b}/{r}.md . "
