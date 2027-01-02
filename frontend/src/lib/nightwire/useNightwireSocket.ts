@@ -34,8 +34,8 @@ export function useNightwireSocket(sessionId: string | null, playerId: string | 
       dispatch(message)
     },
     shouldReconnect: () => true,
-    reconnectAttempts: 10,
-    reconnectInterval: (attemptNumber) => Math.min(1000 * 2 ** attemptNumber, 10000) + Math.random() * 1000,
+    reconnectAttempts: Infinity, // ten tries were a minute and a half, then a dead page for good (rough test 2027-01-02)
+    reconnectInterval: (attemptNumber) => Math.min(1000 * 2 ** attemptNumber, 5000) + Math.random() * 1000,
   })
 
   const send = useCallback((message: ClientMessage) => {

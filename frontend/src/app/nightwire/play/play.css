@@ -322,3 +322,7 @@ button.nw-plan-spot:hover { background: #2a2414; }
   .nw-prompt { display: none; }
   .nw-send { height: 40px; padding: 0 14px; }
 }
+
+/* Only after two seconds: a blink of the line is nobody's business. */
+.nw-lost { margin: 0; padding: 8px 12px; text-align: center; font-size: 14px; color: #1a1206; background: #ffd166; animation: nw-lost 0s 2s both; }
+@keyframes nw-lost { from { position: absolute; visibility: hidden; } to { visibility: visible; } }
